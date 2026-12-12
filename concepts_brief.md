@@ -83,12 +83,13 @@ The target user is a developer or small team using Claude Code on a repository w
 4. **Startup hook:** yes. It flags stalled ideas, offers open ideas for selection, and the selected idea is shown at the start of the agent's responses in chat.
 5. **Scope:** import is version 2; v1 is a bare-bones working plugin.
 
-**Proposed defaults, flagged for Devon:**
+**Further decisions and proposed defaults:**
 
-6. **File naming [PROPOSED — needs Devon]:** `IDEA-NNN-<slug>.md`, three-digit zero-padded number, lowercase hyphenated slug, e.g. `.ideas/IDEA-001-retry-policy.md`. Entry citations across files read `CN-3 in IDEA-001`.
-7. **Single writer [PROPOSED — needs Devon]:** a command shipped in the plugin's `bin/` folder (for example `idea record IDEA-001 < report.md`) is the only thing that writes an idea file. The skill calls it; a `PreToolUse` hook refuses direct `Edit`/`Write` on files under the ideas folder, so the rule is enforced rather than requested. Moves are allowed only from a caller holding the whole file (the main session), not from a subagent that never read it, matching SPEC-014's `--reconcile` rule.
-8. **Settings and their defaults [PROPOSED — needs Devon]:**
-   * `ideas_dir` (string, default `.ideas`)
+6. **File naming (decided by Devon):** `IDEA-NNN-<slug>.md`, three-digit zero-padded number, lowercase hyphenated slug, e.g. `.ideas/IDEA-001-retry-policy.md`. Entry citations across files read `CN-3 in IDEA-001`.
+7. **Single writer (decided by Devon):** a script the plugin ships does every write, deterministically, so the agent spends no tokens or judgment where none is needed. The agent's judgment is kept for what is actually judged: an entry's type, its wording, and whether an idea is finished. Proposed shape: a command in the plugin's `bin/` folder (for example `idea record IDEA-001 < report.md`) that the skill calls; a `PreToolUse` hook refuses direct `Edit`/`Write` on files under the ideas folder, so the rule is enforced rather than requested. Moves are allowed only from a caller holding the whole file (the main session), not from a subagent that never read it, matching SPEC-014's `--reconcile` rule.
+8. **Settings and their defaults:**
+   * `ideas_dir` (string, default `.ideas`). Decided by Devon: read from plugin settings for now, accepting that they are per user (Analysis item 1). A committed config file is revisited later, when ideas may be written somewhere other than a GitHub repository.
+   * The defaults for the remaining keys are **[PROPOSED — needs Devon]**:
    * `creation` (string, options `off` / `suggest` / `auto`). ADR-011's default is `auto`; for a standalone plugin a user did not design, `suggest` is proposed so the plugin does not open files nobody asked for.
    * `summaries` (boolean, default `true`): report what moved in the idea each turn.
    * `budget_lines` (number, default `1000`): project-wide default, overridable in each idea's header.
@@ -96,4 +97,6 @@ The target user is a developer or small team using Claude Code on a repository w
 
 **Fresh-reader check, explained for Devon's decision:** In SPEC-014 this is a separate reviewer agent, the "inquiry verifier", that reads only the idea file — none of the conversation that produced it — and reports whether it stands on its own. It checks that a newcomer could answer "what is the next open question?" from the file alone, that each entry has earned its type under the evidence and confirmation rules, and that links between entries make sense. It cannot tell whether the problem was carved into the right concepts; it checks coherence, not correctness. It writes nothing; it returns findings a person acts on.
 
-**Carry into `/egm-draft`:** settle items 6–9 and the fresh-reader decision, choose the runtime for the writer and hooks (Analysis item 5), choose how "show the selected idea" is delivered (Analysis item 2), and decide how to answer the per-user settings scope (Analysis item 1).
+**Still open (under discussion with Devon):** how the selected idea is shown on each response (Analysis item 2). Candidates: a `UserPromptSubmit` hook whose `systemMessage` shows the user a one-line "Active idea" notice on every message, written by the script with no model tokens; the same hook adding context that asks the model to open its reply with a banner; a plugin mod band above the prompt; or a status-line script the user adds to their own settings.
+
+**Carry into `/egm-draft`:** settle items 8–9 and the fresh-reader decision, choose the runtime for the writer and hooks (Analysis item 5), and settle how the selected idea is shown.
