@@ -80,7 +80,7 @@ The target user is a developer or small team using Claude Code on a repository w
 1. **Folder:** configurable; default `.ideas/`. Archive at `.ideas/.archive/`.
 2. **Configuration:** Claude Code plugin settings (`userConfig`), no custom config file.
 3. **Closing:** conclusions stay in the idea file's `Conclusions` section; no destination map in v1.
-4. **Startup hook:** yes. It flags stalled ideas, offers open ideas for selection, and the selected idea is shown at the start of the agent's responses in chat.
+4. **Startup hook:** yes. It flags stalled ideas and offers open ideas for selection; the selected idea is then shown on each response (see below).
 5. **Scope:** import is version 2; v1 is a bare-bones working plugin.
 
 **Further decisions and proposed defaults:**
@@ -97,6 +97,6 @@ The target user is a developer or small team using Claude Code on a repository w
 
 **Fresh-reader check, explained for Devon's decision:** In SPEC-014 this is a separate reviewer agent, the "inquiry verifier", that reads only the idea file — none of the conversation that produced it — and reports whether it stands on its own. It checks that a newcomer could answer "what is the next open question?" from the file alone, that each entry has earned its type under the evidence and confirmation rules, and that links between entries make sense. It cannot tell whether the problem was carved into the right concepts; it checks coherence, not correctness. It writes nothing; it returns findings a person acts on.
 
-**Still open (under discussion with Devon):** how the selected idea is shown on each response (Analysis item 2). Candidates: a `UserPromptSubmit` hook whose `systemMessage` shows the user a one-line "Active idea" notice on every message, written by the script with no model tokens; the same hook adding context that asks the model to open its reply with a banner; a plugin mod band above the prompt; or a status-line script the user adds to their own settings.
+**Showing the selected idea (decided by Devon):** a `UserPromptSubmit` hook runs the plugin's script on each user message and returns a `systemMessage`, which Claude Code shows the user directly, e.g. "Active idea: IDEA-003 — retry policy". The script writes it, so it is deterministic and costs no model tokens. It appears once per user message as a notice, not inside the agent's reply; it is to be prototyped to confirm how it renders. Fallback, if the idea must appear inside the reply: the same hook adds context asking the model to open its reply with the banner. A plugin mod band and a user-installed status line were considered and not chosen.
 
-**Carry into `/egm-draft`:** settle items 8–9 and the fresh-reader decision, choose the runtime for the writer and hooks (Analysis item 5), and settle how the selected idea is shown.
+**Carry into `/egm-draft`:** settle items 8–9 and the fresh-reader decision, choose the runtime for the writer and hooks (Analysis item 5).
