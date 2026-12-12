@@ -35,13 +35,13 @@ The target user is a developer or small team using Claude Code on a repository w
 - **No project config file.** Settings come from Claude Code plugin settings (`userConfig` in `.claude-plugin/plugin.json`).
 - **Delivery is solved.** TinkerBuild's commands sat in a `scripts/` folder that its upgrade path could not deliver to adopters. A plugin ships its own executables and hooks, so that gap disappears.
 
-**Risks and objections found while carrying this over.**
+**Risks found while carrying this over, and how each is answered.**
 
-1. **Plugin settings are per user, not per project.** Claude Code stores a plugin's `userConfig` answers in the user's own `settings.json`. A folder setting of `.ideas` therefore applies to every repository that user opens, and two teammates can disagree about where a repository's ideas live. This conflicts with "the idea tree belongs to the project". The draft must either accept that, or have the plugin also honour a value committed in the repository.
-2. **"Show the open idea at the start of every response" has no direct hook.** Claude Code has no per-response hook. The closest mechanisms are: a `UserPromptSubmit` hook that injects the selected idea into context once per user message and tells the model to open its reply with a one-line banner (depends on the model following the instruction), or a plugin "mod" that draws a band above the prompt (shown by the interface, not in the chat text, and a newer feature not available on every surface).
-3. **A hook cannot ask the user to pick from a list.** A `SessionStart` hook can only add context for the model (`additionalContext`) and show the user a short message (`systemMessage`). The pick itself has to be asked by the model, for example with its question tool, after the hook supplies the list.
-4. **The single-writer rule is only as strong as its enforcement.** If the skill merely asks the model to use the plugin's command, the model can still edit the file directly and the header goes stale, which is the exact failure TinkerBuild documented. A `PreToolUse` hook that refuses direct `Edit`/`Write` on idea files would make the rule mechanical.
-5. **Runtime dependency.** Hooks and the writer need an interpreter. Neither Python nor Node is guaranteed on every machine running Claude Code. This is a draft-time decision.
+1. **Plugin settings are per user, not per project.** Claude Code stores a plugin's `userConfig` answers in the user's own `settings.json`. A folder setting of `.ideas` therefore applies to every repository that user opens, and two teammates can disagree about where a repository's ideas live. This conflicts with "the idea tree belongs to the project". Answered: accepted for now (Key Decision 8); revisit a committed config file when ideas may live outside a repository.
+2. **"Show the open idea at the start of every response" has no direct hook.** Claude Code has no per-response hook. Answered: a per-message notice written by the script (see "Showing the selected idea").
+3. **A hook cannot ask the user to pick from a list.** A `SessionStart` hook can only add context for the model (`additionalContext`) and show the user a short message (`systemMessage`). The pick itself has to be asked by the model, for example with its question tool, after the hook supplies the list. Answered: the hook supplies the list; the model asks.
+4. **The single-writer rule is only as strong as its enforcement.** If the skill merely asked the model to use the plugin's command, the model could still edit the file directly and the header would go stale, which is the exact failure TinkerBuild documented. Answered: a `PreToolUse` hook refuses the file-editing tools (`Edit`, `Write`, `MultiEdit`) on any path under the ideas folder (Key Decision 7). One gap remains: a shell command run through `Bash` (`sed -i`, `echo >>`) can still write the file, and parsing arbitrary shell to catch that is unreliable. The integrity check covers it after the fact: a header that disagrees with the body is reported as a hand edit.
+5. **Runtime dependency.** Hooks and the writer need an interpreter, and Python is not guaranteed on every machine running Claude Code. Answered: Python 3, standard library only, with a check at session start (Key Decision 10). Every hook, not only the session-start one, must start with that check, because a hook that fails on a missing interpreter would otherwise print an error on every message.
 
 ## Goals vs. Non-Goals
 
@@ -49,10 +49,13 @@ The target user is a developer or small team using Claude Code on a repository w
   * Open an idea: allocate the next number, write the fixed skeleton and header.
   * Record entries into an idea, numbered correctly, with the header updated in the same write.
   * Move an entry (promote, demote, invalidate, merge, kill) with its `Retired` row, counter bump, and thrash-log line for reversals.
-  * Close an idea: every live entry is either in `Conclusions` or explicitly dropped with a reason, recorded in `Resolution`; status becomes `resolved`; the file moves to `.archive/`.
+  * Close an idea: every live entry is either in `Conclusions` or explicitly dropped with a reason, recorded in `Resolution`; status becomes `resolved`; the file moves to `<ideas folder>/.archive/`.
   * Archive as `abandoned` or `superseded` (the latter naming its replacement), and restore any archived idea.
   * A session-start hook that (a) flags stalled ideas ranked by the three signals, and (b) lists open ideas so the model can offer the user a choice of which one to work on.
-  * Show the selected idea at the start of the agent's responses in chat.
+  * Show the selected idea on each response, as a notice the script writes.
+  * Prune answered questions to stay under budget, only when the answer has been captured in another entry (Key Decision 11).
+  * A fresh-reader check of an idea file, using the Elephant-Goldfish Model plugin (Key Decision 12).
+  * A Python check at session start.
   * Settings through Claude Code plugin settings: ideas folder (default `.ideas`), creation eagerness, per-turn summaries, size budget.
   * A person-facing skill that drives all of the above without the person hand-editing the file.
 * **Out-of-Scope Non-Goals:**
@@ -60,8 +63,6 @@ The target user is a developer or small team using Claude Code on a repository w
   * Routing conclusions into other artifacts, or a role-to-artifact destination map. `Conclusions` is the output.
   * Any TinkerBuild workflow, orchestrator, spec index, or story/acceptance-criteria process.
   * A calibrated threshold for the movement signal (ADR-011 leaves it deliberately uncalibrated).
-  * Pruning answered questions to stay under budget (v1 reports budget pressure only). **[PROPOSED — needs Devon]**
-  * The fresh-reader check (see Key Decisions), pending Devon's decision.
 
 ## Alternatives Weighed
 
@@ -77,7 +78,7 @@ The target user is a developer or small team using Claude Code on a repository w
 
 **Decided by Devon:**
 
-1. **Folder:** configurable; default `.ideas/`. Archive at `.ideas/.archive/`.
+1. **Folder:** configurable; default `.ideas/`. The archive is always a subfolder inside the ideas folder (`.ideas/.archive/` by default), never a folder at the repository root, so the plugin takes exactly one name in the root.
 2. **Configuration:** Claude Code plugin settings (`userConfig`), no custom config file.
 3. **Closing:** conclusions stay in the idea file's `Conclusions` section; no destination map in v1.
 4. **Startup hook:** yes. It flags stalled ideas and offers open ideas for selection; the selected idea is then shown on each response (see below).
@@ -93,10 +94,19 @@ The target user is a developer or small team using Claude Code on a repository w
    * `creation` (string, options `off` / `suggest` / `auto`). ADR-011's default is `auto`; for a standalone plugin a user did not design, `suggest` is proposed so the plugin does not open files nobody asked for.
    * `summaries` (boolean, default `true`): report what moved in the idea each turn.
    * `budget_lines` (number, default `1000`): project-wide default, overridable in each idea's header.
-9. **Registry [PROPOSED — needs Devon]:** no `index.yml` in v1. Open ideas are listed by reading the headers of files in the ideas folder; archived ideas are listed by filename only (ID and slug are in the name), so archives are still never opened to be listed. Next number = highest number seen in either folder plus one.
+9. **Registry: open, weighed for Devon.** Three shapes were weighed.
+   * **(a) No index.** Each idea file's header holds its status and title. Listing reads every live header (the script does this, so it costs no model tokens until the list is printed); archived ideas are listed from filenames only. One source of truth and nothing to drift. Cost: there is no single file a person can open on GitHub, or an agent can read without the plugin, to see every idea at once; an archived idea's status is not visible without opening it.
+   * **(b) Derived index (SPEC-014's design).** The header stays the truth. The script regenerates `index.yml` from the headers on every write, and the integrity check fails if the file on disk differs from a fresh regeneration. One file shows every idea, its title and its status, archived ones included. TinkerBuild's index drifted only because people maintained it by hand; with the script as the only writer, regeneration is free and deterministic. Cost: two copies of the same facts, kept equal by the script and caught by the check if not. When two branches each open an idea they both change `index.yml`; that merge conflict is resolved by running the regeneration again, because the index holds nothing that is not in the files.
+   * **(c) Index as the truth; no slug in filenames** (`IDEA-004.md`, with title and status only in the index). Renaming an idea never renames a file, and status lives in one place. Cost: an idea file no longer stands alone. A reader holding only the file cannot tell its title or whether it is resolved, which breaks the "read one file and you are current" guarantee the whole design rests on. Filenames become opaque in `ls`, search results and GitHub. The index stops being regenerable, so a bad merge of it loses data instead of just needing a rerun.
+   * **Branch collisions exist in all three.** Two branches can each allocate `IDEA-004`. (a) and (c) surface this only when both files land; (b) also turns it into a conflict on `index.yml`, which is visible at merge time.
+   * **Claude's view:** (b). It gives the one-file read Devon values without moving any fact out of the idea file, and the script as sole writer removes the reason TinkerBuild's index went wrong. The slug stays in the filename because it is fixed at opening and costs nothing; a later title change updates the header and index, not the filename.
 
-**Fresh-reader check, explained for Devon's decision:** In SPEC-014 this is a separate reviewer agent, the "inquiry verifier", that reads only the idea file — none of the conversation that produced it — and reports whether it stands on its own. It checks that a newcomer could answer "what is the next open question?" from the file alone, that each entry has earned its type under the evidence and confirmation rules, and that links between entries make sense. It cannot tell whether the problem was carved into the right concepts; it checks coherence, not correctness. It writes nothing; it returns findings a person acts on.
+10. **Runtime (decided by Devon):** Python 3, standard library only. A `SessionStart` hook checks for a usable `python3` first; if it is missing, it shows the user one message saying the plugin is inactive and why, and every other hook exits quietly instead of erroring.
+11. **Pruning (decided by Devon, with a condition):** an answered question may be pruned only if its row in the `Resolved` table names the entry that captured the answer (an insight or a conclusion), and that entry exists and has not been discarded. Otherwise the prune is refused. The pruned question collapses to an index row that keeps its ID resolvable, as in SPEC-014. This guarantees an answer never disappears with its question.
+12. **Fresh-reader check (decided by Devon: in v1, via EGM).** The plugin declares a dependency on EGM (`{"name": "egm", "marketplace": "egm"}` in its `plugin.json`). Claude Code installs a declared dependency automatically, but a dependency in another marketplace is allowed only if this plugin's marketplace lists it under `allowCrossMarketplaceDependenciesOn`. The plugin ships its own standard for what an idea must satisfy, and the check sends a fresh EGM reviewer the idea file and that standard. **To verify in a prototype:** Claude Code does not document whether one plugin's skill can start another plugin's registered reviewer (for example `egm:egm-comprehension`), or read another plugin's files. If it cannot, the fallback is a read-only reviewer agent shipped in this plugin that applies the same standard, with EGM's reviewers used by the person through EGM's own commands.
+
+**What the fresh-reader check is:** In SPEC-014 this is a separate reviewer agent, the "inquiry verifier", that reads only the idea file — none of the conversation that produced it — and reports whether it stands on its own. It checks that a newcomer could answer "what is the next open question?" from the file alone, that each entry has earned its type under the evidence and confirmation rules, and that links between entries make sense. It cannot tell whether the problem was carved into the right concepts; it checks coherence, not correctness. It writes nothing; it returns findings a person acts on.
 
 **Showing the selected idea (decided by Devon):** a `UserPromptSubmit` hook runs the plugin's script on each user message and returns a `systemMessage`, which Claude Code shows the user directly, e.g. "Active idea: IDEA-003 — retry policy". The script writes it, so it is deterministic and costs no model tokens. It appears once per user message as a notice, not inside the agent's reply; it is to be prototyped to confirm how it renders. Fallback, if the idea must appear inside the reply: the same hook adds context asking the model to open its reply with the banner. A plugin mod band and a user-installed status line were considered and not chosen.
 
-**Carry into `/egm-draft`:** settle items 8–9 and the fresh-reader decision, choose the runtime for the writer and hooks (Analysis item 5).
+**Carry into `/egm-draft`:** settle the registry shape (item 9) and the default values for the remaining settings (item 8); prototype the per-message notice and cross-plugin access to EGM's reviewers.
