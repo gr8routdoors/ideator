@@ -39,7 +39,7 @@ The proposed solution keeps the file and moves every mechanical part of it into 
 *   **The index never drifts.** `index.yml` is identical to a fresh regeneration from the idea files after every operation, and the integrity check fails when it is not.
 *   **The whole life of an idea is supported without hand-editing:** open, record entries, move an entry, fork a new idea, prune an answered question, close, archive, restore, list, and check.
 *   **No answer is lost.** An answered question can be pruned only once its answer is recorded in an insight or conclusion that still stands.
-*   **Closing settles every entry.** An idea closes only when every live entry is in `Conclusions` or has been dropped with a reason.
+*   **Closing settles every entry.** An idea closes only when it has at least one conclusion, every open question has been answered, forked into a new idea or dropped with a reason, and every insight has been promoted to a conclusion or dropped with a reason. Constraints and assumptions stay as the conclusions' context.
 *   **Session start is useful and quiet.** Stalled ideas are listed, ranked by the three signals carried from ADR-011; open ideas are offered for selection; the active idea is shown to the user on each message by the script, with no model tokens spent.
 *   **Configuration lives in Claude Code plugin settings:** the ideas folder (default `.ideas`), how eagerly ideas are opened, whether the agent reports what moved each turn, and the size budget.
 *   **Missing Python is obvious and harmless.** Without a usable `python3`, the user sees one message saying the plugin is inactive, and no hook errors.
@@ -242,9 +242,9 @@ Hooks receive settings as `CLAUDE_PLUGIN_OPTION_<KEY>` environment variables and
 
 **Stalled ranking.** Carried from ADR-011, computed from headers and the index alone:
 
-1.  **Nothing landed.** No file in the repository outside the ideas folder mentions the idea's ID, and none of the paths in `resolves_into` exists.
+1.  **Nothing landed.** No tracked file outside the ideas folder mentions the idea's ID (found with one `git grep` for all IDs at once, so it stays fast on large repositories), and none of the paths in `resolves_into` exists.
 2.  **Seed never grown.** `update_count` is 0 and `updated` equals `opened`.
-3.  **Questions frozen.** `updated` is later than `last_progress`, and at least three reports have been recorded since `last_progress`. The count is taken from the thrash-free part of the header: the script stores nothing extra, because it compares `update_count` now with `update_count` recorded in the index entry at the time of `last_progress`.
+3.  **Questions frozen.** `updated` is later than `last_progress`: the idea keeps being written to, but no question has been answered and no conclusion added since. This is SPEC-014's reading of ADR-011's "open questions unchanged across several updates", using fields that already exist rather than storing a history.
 
 Ideas are ranked by how many signals they trip, then by how old `last_progress` is. Age alone never counts. The movement count is printed beside each but does not rank.
 
