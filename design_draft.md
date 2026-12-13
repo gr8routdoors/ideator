@@ -289,3 +289,232 @@ The `verify IDEA-NNN` action in the skill starts a reviewer in a fresh context t
 The plugin declares EGM as a dependency in `plugin.json` (`{"name": "egm", "marketplace": "egm"}`), and the repository's `marketplace.json` lists `egm` under `allowCrossMarketplaceDependenciesOn`, which Claude Code requires before it will install a dependency from another marketplace. The reviewer used is EGM's comprehension reviewer, `egm:egm-comprehension`, which is built to answer whether a fresh reader can understand a document and runs with read-only tools and without the project's `CLAUDE.md`.
 
 Claude Code does not document whether one plugin's skill can start another plugin's agent. This is the first thing the implementation verifies. If it cannot, the skill uses `agents/fresh-reader.md`, shipped in this plugin with the same restrictions (`tools: [Read, Grep, Glob]`, `omitClaudeMd: true`) and the same two inputs, and EGM stays available to the person through its own commands.
+
+## Alternatives Considered
+
+### Alternative A: Keep ideas by convention, with no script
+
+The skill would describe the file format and the agent would edit the file directly, as TinkerBuild's inquiries were kept.
+
+*   **Pros**: Nothing to build beyond a skill and a template; works without Python.
+*   **Cons**: Every number, date and counter is typed by the agent from memory. TinkerBuild's record shows the result: an index wrong in three of four rows, counters a week out of date, and eleven colliding entries from concurrent writers. Mechanical work also costs tokens every turn.
+*   **Reason for Rejection**: Rejected by author: writes must be deterministic and must not spend the agent's tokens or judgment where none is needed.
+
+### Alternative B: No index, or the index as the source of truth
+
+Without an index, each idea's header is the only record, and listing reads every file. With the index as the source of truth, titles and statuses live only in `index.yml` and the files carry the body alone.
+
+*   **Pros**: No index means nothing to drift. An authoritative index means status lives in exactly one place.
+*   **Cons**: Without an index there is no single file showing every idea, and an archived idea's status cannot be seen without opening it. With an authoritative index, an idea file no longer stands alone (a reader holding it cannot tell its title or whether it is resolved), and a bad merge of the index loses data that nothing can rebuild.
+*   **Reason for Rejection**: Rejected by author: a derived index gives the one-file overview while every fact stays in the idea file, and the script as sole writer removes the reason TinkerBuild's index drifted.
+
+### Alternative C: A descriptive slug in the filename (`IDEA-004-retry-policy.md`)
+
+*   **Pros**: A person scanning the folder sees what each file is about.
+*   **Cons**: The path cannot be built from the ID alone, so a document cannot link to an idea before it exists; a slug fixed at opening goes stale when the idea is reframed; the index already gives a better at-a-glance view.
+*   **Reason for Rejection**: Rejected by author: people are not meant to open idea files by hand, and a predictable path from the ID is worth more than a hint in the filename.
+
+### Alternative D: A configuration file committed to the repository
+
+A file such as `.ideas/config.yaml` would hold the settings, so every teammate shares them.
+
+*   **Pros**: Settings belong to the project, not the user, and travel with the repository.
+*   **Cons**: Another file format to read and validate; does not fit ideas stored outside a repository, which is a likely later need.
+*   **Reason for Rejection**: Rejected by author for v1: use Claude Code plugin settings now, and revisit when ideas may be stored somewhere other than a repository.
+
+### Alternative E: Route conclusions into other documents when closing
+
+TinkerBuild offers each conclusion a destination (a decision record, a spec) declared by its workflow, and writes links both ways.
+
+*   **Pros**: Conclusions reach the documents people already read.
+*   **Cons**: Needs a workflow that declares destinations, which a standalone plugin does not have.
+*   **Reason for Rejection**: Rejected by author: conclusions stay in the idea's `Conclusions` section, which other tools can read or hook into.
+
+### Alternative F: Separate commands for each kind of change
+
+Instead of one `record` command reading a report with directives, the agent would call `move`, `merge` and `answer` one at a time.
+
+*   **Pros**: Each command is simpler, and a mistake affects one entry.
+*   **Cons**: One turn of thinking would be split across several writes, each bumping `update_count`, which would distort the "questions frozen" signal and spread one reasoning step over several records.
+*   **Reason for Rejection**: Carried from ADR-017 and SPEC-014: one report per turn, recorded in one write, with changes to existing entries allowed only from the agent holding the whole file.
+
+### Alternative G: Show the active idea through the agent, a mod or a status line
+
+*   **Pros**: The agent writing a banner puts it inside the reply. A plugin mod keeps a band above the prompt at all times. A status line is always visible.
+*   **Cons**: The agent may forget and spends tokens each turn. Mods are new and not available on every surface. Plugins cannot install the main status line; the user would have to add it.
+*   **Reason for Rejection**: Rejected by author in favour of a notice written by the script on each message. Asking the agent stays as the fallback.
+
+### Alternative H: An active idea per session rather than per repository
+
+*   **Pros**: Two sessions in one repository could each work on a different idea.
+*   **Cons**: The `idea` command, run by the agent through the shell, has no reliable way to know which session called it.
+*   **Reason for Rejection**: Rejected by author: v1 keeps one active idea per repository per user. Revisit if parallel sessions on different ideas become common.
+
+### Alternative I: Split a large idea across several files
+
+*   **Pros**: No size pressure.
+*   **Cons**: A reader would have to ask which file to open, which ends the guarantee that one file makes you current.
+*   **Reason for Rejection**: Carried from ADR-011: split the problem instead, by forking.
+
+--------------------------------------------------------------------------------
+
+## Non-Functional Requirements
+
+*   **Security & Privacy**: The plugin makes no network calls. It reads the repository (headers, the index, and one `git grep` for idea IDs) and writes only inside the ideas folder and its own data folder. The PreToolUse hook narrows what the agent may edit; it never widens it.
+*   **Performance & Latency**: The prompt hook runs on every message. It reads only `active.json` and one index entry, and must finish in under 200 ms on a repository with 100 ideas. The session-start hook reads the index and active headers and runs one `git grep`; it must finish in under 2 seconds on a repository of 100,000 tracked files. No hook adds tokens on a message unless the user is shown the notice; the session-start context stays under 2,000 characters by listing at most 10 active and 5 stalled ideas.
+*   **Concurrency**: The script takes an exclusive lock on `<ideas folder>/.lock` for every write and writes each file to a temporary name before renaming it into place, so two agents writing at once cannot interleave or leave a half-written file.
+*   **Platforms**: v1 supports macOS and Linux. Windows is not verified: the hook wrapper is a shell script and the lock uses `fcntl`.
+*   **Rollout & Rollback**: Installed and removed like any plugin. Uninstalling deletes the plugin's data folder, which holds only the active-idea selection; idea files and the index stay in the repository. Removing the plugin leaves ideas readable as plain Markdown.
+
+--------------------------------------------------------------------------------
+
+### Additional Resources
+
+*   TinkerBuild SPEC-014, "Inquiry End to End": `.tinkerbuild/specs/SPEC-014-inquiry-end-to-end/` on branch `claude/spec-14-inquiry-support-kzlasm` of `gr8routdoors/tinkerbuild`.
+*   TinkerBuild ADR-011, "The inquiry as durable knowledge substrate", and ADR-017, "Movement in the report grammar".
+*   TinkerBuild `rubrics/inquiry-entries.md`, the source of the entry rules in `standards/idea-standard.md`.
+*   Claude Code documentation: plugin manifest and `userConfig`, plugin dependencies, hooks, and plugin paths (`CLAUDE_PLUGIN_ROOT`, `CLAUDE_PLUGIN_DATA`).
+
+### Future Improvements
+
+*   **Import** existing documents into an idea, entering as insights and assumptions, never conclusions (v2).
+*   **A committed configuration file**, once ideas may be stored outside a repository.
+*   **A threshold for repeated movement**, once enough ideas have been run to know what a bad number looks like.
+*   **Catching shell writes before they happen**, if after-the-fact detection proves too late in practice.
+*   **An active idea per session**, if Claude Code gives commands a reliable session identifier.
+
+--------------------------------------------------------------------------------
+
+## Detailed Implementation Plan
+
+### Step 0: Two prototypes before building
+
+Both run in a scratch directory outside the source tree with `claude --plugin-dir <idea prototype> --plugin-dir <egm copy>`.
+
+1.  **Starting EGM's reviewer from this plugin.** A minimal plugin declares the EGM dependency and has a skill that starts `egm:egm-comprehension` on a sample file through the Agent tool, passing a standard file from its own plugin folder. Record whether the agent starts, whether it can read both paths, and what permission prompts appear. If it fails, build `agents/fresh-reader.md` as the reviewer, and remove the EGM dependency unless Devon wants it kept for other reasons.
+2.  **The per-message notice.** A minimal plugin with a `UserPromptSubmit` hook that returns a `systemMessage`. Record how Claude Code shows it in the terminal and in the desktop and web apps. If it is unreadable or styled as an error, switch to the fallback (the hook adds one line of context asking the agent to open its reply with the banner).
+
+Record both results in this document before Step 1.
+
+### Target Files to Create/Modify
+
+Paths are relative to the repository root.
+
+#### 1. `.claude-plugin/marketplace.json` (Create)
+
+*   **Type / Scope**: Marketplace manifest.
+*   **Proposed Changes**: Marketplace named `ideator` with one plugin, `idea`, sourced from `./plugins/idea`, and `"allowCrossMarketplaceDependenciesOn": ["egm"]`. The plugin's dependency on EGM is also listed in its marketplace entry, so `claude plugin install` refuses with a clear message rather than installing a plugin that cannot load. The `egm` marketplace name must be confirmed from EGM's own `marketplace.json` before release.
+
+#### 2. `plugins/idea/.claude-plugin/plugin.json` (Create)
+
+*   **Type / Scope**: Plugin manifest.
+*   **Proposed Changes**: `name: "idea"`, version `0.1.0`, description, `dependencies: [{"name": "egm", "marketplace": "egm"}]` (removed if Step 0.1 fails), and `userConfig` with `ideas_dir` (string, default `.ideas`), `creation` (string, `options: ["off", "suggest", "auto"]`, default `suggest`), `summaries` (boolean, default `true`) and `budget_lines` (number, `min: 100`, default `1000`), each with a title and a one-sentence description.
+
+#### 3. `plugins/idea/bin/idea` (Create)
+
+*   **Type / Scope**: Executable Python entry point (`#!/usr/bin/env python3`, mode 755).
+*   **Proposed Changes**: Adds `../lib` to `sys.path`, parses arguments with `argparse` into the subcommands listed in the Technical Plan, and calls one function in `lib/idea/` per subcommand. It contains no logic of its own. Exit code 0 on success, 1 on a refused request (message on stderr), 2 on a usage error.
+
+#### 4. `plugins/idea/lib/idea/frontmatter.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: Reads and writes the restricted YAML used by the header and the index: strings, integers, ISO dates, flow lists (`[a, b]`) and, for the index, one level of nested mappings. No third-party YAML library. `HEADER_FIELDS` lists the ten allowed header fields in order; reading a header with any other field raises `SchemaError`.
+
+#### 5. `plugins/idea/lib/idea/document.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: Parses an idea file into its header, its sections in fixed order and its entries (identifier, headline, provenance line, body, links). `SECTIONS` fixes the order; a missing section raises `SchemaError`. `is_defined(doc, ident)` is the single definition of "defined": an entry heading, a `Resolved` row, a prune record or a `Retired` row. `next_number(doc, prefix)` is one more than the highest defined number of that prefix. `citations(doc)` returns every identifier cited, telling local ones (`CN-3`) from those in other ideas (`CN-3 in IDEA-004`). `render(doc)` writes the file back out, preserving text it did not change.
+
+#### 6. `plugins/idea/lib/idea/report.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: Parses a report from standard input into new entries (with placeholders such as `I-new1`) and directives (`move X → T · operation · reason`, `merge X → Y · reason`, `answer Q-n by X`). Operations are `promoted`, `demoted`, `invalidated`, `killed`. Rejects unknown prefixes, unknown provenance values and malformed directives with the offending line number.
+
+#### 7. `plugins/idea/lib/idea/store.py` (Create)
+
+*   **Type / Scope**: Python module; the only code that writes idea files.
+*   **Proposed Changes**: One function per writing subcommand: `open_idea`, `record`, `fork`, `link`, `prune`, `resolve`, `archive`, `restore`, `retitle`, `set_budget`. Each takes the lock, loads the file, validates the request against the rules in the Technical Plan, applies it, updates the header fields in the same write, writes atomically (temporary file, then `os.replace`), rebuilds the index, and releases the lock. Any failed check raises `Refused` with a message, and nothing is written. `record` refuses directives without `reconcile=True`, refuses an imported `CN-`, and runs the citation check on the result before writing. Moves classify thrash by the two rules (any demotion or invalidation; a promotion of an entry the thrash log already shows moving backward) and append the log line. After a write, if the file exceeds `budget_lines`, the result includes the budget warning and the list of prunable questions.
+
+#### 8. `plugins/idea/lib/idea/index.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: `build(ideas_dir)` reads every header in the ideas folder and `.archive/` and returns the index: per idea `title`, `status`, `opened`, `updated`, `last_progress`, `resolves_into`, `path`, `digest` (SHA-256 of the file as written by the script), and `next_number`. `write(ideas_dir, index)` writes `index.yml` atomically. `lookup(ideas_dir, ident)` resolves an ID to its path. `reindex(ideas_dir, accept_edits)` refuses when a file's digest differs from the stored one unless `accept_edits` is true.
+
+#### 9. `plugins/idea/lib/idea/check.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: `check(ideas_dir, ident=None)` returns a list of problems: unknown header field or missing section; a citation to an undefined local identifier; a file whose digest differs from the index (changed outside the script); an index that differs from a fresh `build`; an entry whose `rests on` names an entry under `Discarded`. Cross-idea citations are checked only for the idea existing. Exit code 1 if any problem is found.
+
+#### 10. `plugins/idea/lib/idea/status.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: `active(ideas_dir)` lists active ideas with title, `last_progress` and open-question count. `stalled(ideas_dir, repo_root)` computes the three signals (one `git grep -l -E 'IDEA-[0-9]{3}'` over tracked files outside the ideas folder for "nothing landed"; header fields for the other two) and ranks by number of signals, then by age of `last_progress`, printing `movements` beside each.
+
+#### 11. `plugins/idea/lib/idea/state.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: Reads and writes `<state dir>/active.json`, a mapping from repository root path to selected idea ID. `select` refuses an ID that is not active. A selection pointing at an idea that has since been closed is cleared on read.
+
+#### 12. `plugins/idea/lib/idea/hooks.py` (Create)
+
+*   **Type / Scope**: Python module.
+*   **Proposed Changes**: `session_start()`, `prompt()` and `pre_tool()` read the hook's JSON input from standard input and settings from `CLAUDE_PLUGIN_OPTION_*` and `CLAUDE_PLUGIN_DATA`, and print the hook's JSON output. `session_start` returns `hookSpecificOutput.additionalContext` (active ideas, at most 10; stalled ranking, at most 5; selected idea; the `creation` and `summaries` policy) and a one-line `systemMessage`. `prompt` returns `{"systemMessage": "Active idea: IDEA-NNN — <title>"}` when an idea is selected, and nothing otherwise. `pre_tool` resolves `tool_input.file_path` (or `notebook_path`) against the project directory and, if it is inside the ideas folder, returns `permissionDecision: "deny"` with a reason naming the `idea` subcommand to use. Any internal error makes the hook exit 0 with no output, so a bug never blocks the user's session.
+
+#### 13. `plugins/idea/hooks/hooks.json` (Create)
+
+*   **Type / Scope**: Hook registration.
+*   **Proposed Changes**: `SessionStart` with matcher `startup|resume|clear|compact`, `UserPromptSubmit`, and `PreToolUse` with matcher `Edit|Write|MultiEdit|NotebookEdit`, each running `"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" <name>`.
+
+#### 14. `plugins/idea/hooks/run.sh` (Create)
+
+*   **Type / Scope**: POSIX shell wrapper, mode 755.
+*   **Proposed Changes**: Checks `command -v python3` and `python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'`. If either fails: for `session-start`, prints `{"systemMessage": "idea plugin inactive: python3 3.9 or later not found"}`; for the others, prints nothing; exits 0 in every case. Otherwise runs `python3 "${CLAUDE_PLUGIN_ROOT}/bin/idea" hook <name>` with standard input passed through.
+
+#### 15. `plugins/idea/skills/idea/SKILL.md` (Create)
+
+*   **Type / Scope**: Skill (model-invocable; the person can also run `/idea:idea`).
+*   **Proposed Changes**: Front matter with a description that triggers on design discussions, decisions and returning to earlier reasoning. Body covers, in this order: the `creation` policy (`${user_config.creation}`) and what to do under each value; selecting an idea at session start with the question tool when none is selected; reading only the active idea's file; writing a report (format, placeholders, provenance, links) and recording it with `idea record --dir ${user_config.ideas_dir} --state ${CLAUDE_PLUGIN_DATA}`; when to pass `--reconcile`; the rule never to edit idea files directly; forking, pruning on budget warnings, closing (building the plan with the person, entry by entry), archiving and restoring; running the fresh-reader check (`verify`); and reporting what moved when `summaries` is `${user_config.summaries}`. It points to `standards/idea-standard.md` for the entry rules rather than restating them.
+
+#### 16. `plugins/idea/standards/idea-standard.md` (Create)
+
+*   **Type / Scope**: Standard read by the skill and the fresh reader.
+*   **Proposed Changes**: Adapted from TinkerBuild's `rubrics/inquiry-entries.md`: the evidence rule for insights, the confirmation rule for conclusions, what each provenance value means, the rule that `stated` covers only what was said, the warning signs of an unearned entry, and the re-entry test. Adds the reviewer's checklist (the three checks listed under "Fresh-reader check") and the format of its findings: one line per finding naming the entry, what is wrong, and what would fix it.
+
+#### 17. `plugins/idea/templates/idea.md` (Create)
+
+*   **Type / Scope**: Template.
+*   **Proposed Changes**: The header with placeholders for the ten fields (counters `0`; `updated` and `last_progress` equal to `opened`), the title line, the re-entry contract, and the ten sections in order, each empty section holding `*(none yet)*`. `open` fills it; the template author cannot change the field set or section list, because `document.py` checks both.
+
+#### 18. `plugins/idea/agents/fresh-reader.md` (Create)
+
+*   **Type / Scope**: Subagent definition, used only if Step 0.1 shows EGM's reviewer cannot be started.
+*   **Proposed Changes**: `tools: [Read, Grep, Glob]`, `omitClaudeMd: true`, `model: inherit`. Instructions: read only the two paths given, apply the standard's checklist, return findings in the standard's format, and write nothing.
+
+#### 19. `plugins/idea/tests/` (Create)
+
+*   **Type / Scope**: Unit and integration tests, standard-library `unittest`.
+*   **Proposed Changes**: `test_frontmatter.py` (round trip; unknown field refused). `test_document.py` (sections; the four forms of "defined"; local and cross-idea citations). `test_report.py` (placeholders; each directive; malformed lines refused). `test_store.py`, one test per rule: numbering never reuses a number in any of the four defined forms; header fields after `record`; `last_progress` moves only on a conclusion or an answer; a directive without `--reconcile` is refused; each move writes its `Retired` row; demotion and invalidation write to the thrash log and a first promotion does not; `imported` `CN-` refused; prune refused for an unanswered question, a non-question, and a question whose answer is discarded; resolve refused while an open question or insight is unplanned; superseded requires `by=`; restore returns the file and status; fork writes both links. `test_index.py` (rebuild equals stored; digest mismatch refuses `reindex` without `--accept-edits`). `test_check.py` (each problem detected). `test_hooks.py` (each hook's JSON for sample inputs; the pre-tool hook denies a path inside the ideas folder and allows one outside; an internal error produces no output and exit 0). `test_cujs.py` runs CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary repository.
+
+#### 20. `README.md` (Modify)
+
+*   **Type / Scope**: Repository documentation.
+*   **Proposed Changes**: Replace the placeholder with what the plugin does, how to install it from this marketplace (`claude plugin marketplace add gr8routdoors/ideator`, `claude plugin install idea@ideator`), the Python requirement, the four settings, and a short example of an idea file.
+
+#### 21. `.gitignore` (Create)
+
+*   **Type / Scope**: Repository configuration.
+*   **Proposed Changes**: Ignore `__pycache__/` and `*.pyc`. The ideas folder's `.lock` file is ignored by a `.gitignore` the script writes into the ideas folder on first `open`, so adopting repositories get it too.
+
+### Verification Plan
+
+*   **Compilation/Build**: `python3 -m compileall -q plugins/idea/lib plugins/idea/bin` and `claude plugin validate plugins/idea/.claude-plugin/plugin.json`.
+*   **Unit Tests**: `python3 -m unittest discover -s plugins/idea/tests`, run under Python 3.9 and the newest Python 3.
+*   **Static Analysis & Linting**: `python3 -m pyflakes plugins/idea` if available in the developer's environment; not a required dependency.
+*   **Test Coverage Requirement**: Every refusal listed in the Technical Plan has a test that triggers it.
+*   **E2E/Integration**: With `claude --plugin-dir ./plugins/idea --plugin-dir <egm copy>` in a scratch repository, walk CUJs 1 to 4 by hand and confirm: the session-start line and idea choice appear; the active-idea notice shows on each message; a direct `Edit` of an idea file is refused; `idea check` passes after each step; the fresh-reader check returns findings for a deliberately weak idea file (a conclusion with nothing under it) and none for a sound one.
+
+--------------------------------------------------------------------------------
+
+<!-- Provenance: Indicates initial structural drafting via EGM. -->
+
+*Drafted with EGM*
