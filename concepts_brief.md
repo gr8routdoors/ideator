@@ -53,6 +53,7 @@ The target user is a developer or small team using Claude Code on a repository w
   * Archive as `abandoned` or `superseded` (the latter naming its replacement), and restore any archived idea.
   * A session-start hook that (a) flags stalled ideas ranked by the three signals, and (b) lists open ideas so the model can offer the user a choice of which one to work on.
   * Show the selected idea on each response, as a notice the script writes.
+  * Fork: open a new idea from an entry in an existing one, writing the link in both files in the same operation (decided by Devon).
   * Prune answered questions to stay under budget, only when the answer has been captured in another entry (Key Decision 11).
   * A fresh-reader check of an idea file, using the Elephant-Goldfish Model plugin (Key Decision 12).
   * A Python check at session start.
@@ -110,4 +111,4 @@ The target user is a developer or small team using Claude Code on a repository w
 
 **Showing the selected idea (decided by Devon):** a `UserPromptSubmit` hook runs the plugin's script on each user message and returns a `systemMessage`, which Claude Code shows the user directly, e.g. "Active idea: IDEA-003 — retry policy". The script writes it, so it is deterministic and costs no model tokens. It appears once per user message as a notice, not inside the agent's reply; it is to be prototyped to confirm how it renders. Fallback, if the idea must appear inside the reply: the same hook adds context asking the model to open its reply with the banner. A plugin mod band and a user-installed status line were considered and not chosen.
 
-**Carry into `/egm-draft`:** settle the default values for the remaining settings (item 8) and whether forking an idea is a v1 operation (item 9); prototype the per-message notice and cross-plugin access to EGM's reviewers.
+**Carry into `/egm-draft`:** settle the default values for the remaining settings (item 8) (forking is in v1, decided by Devon); prototype the per-message notice and cross-plugin access to EGM's reviewers.
