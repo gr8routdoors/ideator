@@ -18,9 +18,9 @@ The plugin has three parts:
 *   **The skill**, which tells the agent how to work with ideas: when to propose one, how to write what it learned, when to move an entry, how to fork, close or check an idea.
 *   **Hooks** that run at session start, on each user message and before file edits: they list open and stalled ideas, show the active idea, and refuse direct edits to idea files.
 
-The design carries forward the "inquiry" model from TinkerBuild, a separate project of Devon's (see Additional Resources): the file shape, the entry types and the rules for when an entry may claim a type. It does not carry forward TinkerBuild's workflow, orchestrator or story process, and it has no dependency on TinkerBuild. Its one dependency is EGM, the Elephant-Goldfish Model plugin (`google/elephant-goldfish-model`), whose fresh-context reviewer is used to check that an idea file stands on its own. This plugin builds on EGM rather than shipping a reviewer of its own.
+The design carries forward the "inquiry" model from TinkerBuild, a separate project of Devon's (see Additional Resources): the file shape, the entry types and the rules for when an entry may claim a type. It does not carry forward TinkerBuild's workflow, orchestrator or story process, and it has no dependency on TinkerBuild. Besides `python3` 3.9+ and `git`, its one dependency is EGM, the Elephant-Goldfish Model plugin (`google/elephant-goldfish-model`), whose fresh-context reviewer is used to check that an idea file stands on its own. This plugin builds on EGM rather than shipping a reviewer of its own.
 
-**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (the person confirms the problem is answered) or *archiving* it (it was abandoned or superseded); both move the file into the `.archive/` subfolder inside the ideas folder. *History*: the table at the end of each idea that records every renumbering of an entry. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
+**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (the person confirms the problem is answered) or *archiving* it (it was abandoned or superseded); both move the file into the `.archive/` subfolder inside the ideas folder. *History*: the table at the end of each idea that records every identifier that stopped being used, and where its content went. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
 
 ## The Problem
 
@@ -94,7 +94,7 @@ Terms used here are defined in the Technical Plan.
 
 *   **Given**: IDEA-001 has conclusions, one open question that deserves its own problem, and an insight that no conclusion used.
 *   **When**: Devon forks the open question into a new idea, tells the agent the problem is answered, and agrees the one-line summary it proposes; the agent resolves IDEA-001.
-*   **Then**: IDEA-002 exists and its `Problem` starts "Forked from Q-7 in IDEA-001"; IDEA-001's `Resolution` section holds the date, the summary and the list of questions left open (Q-7, forked to IDEA-002); the unused insight is still in `Insights`; IDEA-001 has `status: resolved` and sits at `.ideas/.archive/IDEA-001.md`; the index still lists it with its title and status.
+*   **Then**: IDEA-002 exists with the line `*forked from:* Q-7 in IDEA-001` under its title; IDEA-001's `Resolution` section holds the date, the summary and the list of questions left open (Q-7, forked to IDEA-002); the unused insight is still in `Insights`; IDEA-001 has `status: resolved` and sits at `.ideas/.archive/IDEA-001.md`; the index still lists it with its title and status.
 
 ## Technical Plan (Architecture)
 
@@ -179,7 +179,7 @@ budget_lines: 1000
 
 `reports_since_progress` is one field beyond the ten TinkerBuild's ADR-011 fixed; it lets the "questions frozen" signal count reports instead of comparing dates.
 
-**Body.** The first line after the header is `# IDEA-NNN — <title>`, followed by the re-entry contract ("Reading this file makes you current. If you cannot answer 'what is the next open question?' from this file alone, the file has failed."). Then these sections, as level-2 headings, in this order: `Problem`, `Constraints`, `Assumptions`, `Open questions` (containing a level-3 `Resolved` subsection at its end), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `History`. An empty section holds the single line `*(none yet)*`, which the writer removes when it files the first entry there and restores when the last entry leaves.
+**Body.** The first line after the header is `# IDEA-NNN — <title>`, then a line `*forked from:* Q-n in IDEA-MMM` if the idea was forked, then the re-entry contract ("Reading this file makes you current. If you cannot answer 'what is the next open question?' from this file alone, the file has failed."). Then these sections, as level-2 headings, in this order: `Problem`, `Constraints`, `Assumptions`, `Open questions` (containing a level-3 `Resolved` subsection at its end), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `History`. The `Problem` section holds the person's statement of the problem as plain text, written by `open --problem` and replaced by `retitle --problem`. An empty section (and an empty `Resolved` subsection) holds the single line `*(none yet)*`, which the writer removes when it files the first entry there and restores when the last entry leaves.
 
 **Entries.** An entry is a block that starts with a heading line matching exactly
 
@@ -199,11 +199,11 @@ The retry happens inside the client library, before our code sees the error.
 
 *   **Prefixes:** `C` constraint, `A` assumption, `Q` open question, `I` insight, `CN` conclusion, `D` discarded.
 *   **Provenance line:** `` `<kind>` · <source> · <date> ``. `<kind>` is one of `stated` (source: the person's name), `discovered` (source: the file or command), `derived` (source: `from` and the entries it was reasoned from), `assumed` (source: `-`), `imported` (source: the document and passage).
-*   **Link lines:** `*rests on:*` (depends on), `*supports:*` (adds evidence for), `*narrows:*` (limits the scope of), `*kills:*` (rules out), `*supersedes:*` (replaces), `*answered by:*` (on a resolved question), `*forked to:*` (on a question forked into a new idea). Each is followed by a comma-separated list of identifiers.
+*   **Link lines:** `*rests on:*` (depends on), `*supports:*` (adds evidence for), `*narrows:*` (limits the scope of), `*kills:*` (rules out), `*supersedes:*` (replaces), `*answered by:*` (on a resolved question), `*forked to:*` (on a question forked into a new idea), `*forked from:*` (under a forked idea's title). Each is followed by a comma-separated list of identifiers.
 *   **Citations** are only the identifiers on link lines and in History. An identifier in body prose is text, not a citation, and is never checked. An identifier in another idea is written `CN-3 in IDEA-004`.
-*   **Escaping.** A body line that would match an entry heading, a section heading or a directive is written with a leading backslash (`\**C-9 — …**`); the writer adds the backslash when filing a report and the parser removes it when reading.
+*   **Escaping.** A body line that should be read as text but begins with `**`, `#`, `|` or `*<link name>:*` is written with a leading backslash (`\**C-9 — …**`). The agent writes the backslash in its report; the writer stores the line unchanged; the parser removes the backslash when reading. In a History note, `|` is written `\|`.
 
-**Answered questions.** Answering a question moves its whole entry, unchanged, from `Open questions` into the `Resolved` subsection and adds an `*answered by:*` line. It keeps its number.
+**Answered questions.** Answering a question moves its whole entry, unchanged, from `Open questions` into the `Resolved` subsection and adds an `*answered by:*` line. It keeps its number. A resolved question cannot be moved or forked.
 
 **History.** The last section is one table recording every time an identifier stopped being used:
 
@@ -220,7 +220,7 @@ Operations: `promoted`, `demoted`, `invalidated`, `killed` and `merged` are **mo
 
 **Allocated and live.** An identifier is *allocated* if it is an entry heading anywhere in the file or appears in History's `Old` column. An identifier is *live* if it is an entry heading. Numbering uses allocated: the next number of a prefix is one more than the highest allocated number of that prefix. Directives may only name live identifiers; a directive naming an identifier that is only in History is refused with a message naming where it went. Both rules are one function each in the writer, used by numbering, directives and `idea check` alike.
 
-**Thrash.** A move "reverses earlier movement" when it is a `demoted` or `invalidated` row, or a `promoted` row for an entry whose lineage (the chain of History rows leading back from its old identifier) contains a `demoted` or `invalidated` row. Thrash is counted from History on demand; nothing extra is stored.
+**Thrash.** A move is *thrash* when it reverses an earlier move of the same entry: a `demoted` or `invalidated` row whose entry's lineage (the chain of History rows leading back from its old identifier) contains a `promoted` row, or a `promoted` row whose lineage contains a `demoted` row. Thrash is counted from History on demand, nothing extra is stored, and the count is shown beside `movements` by `status` and in the session-start context. TinkerBuild's `resolve` relation is called `answered by` here, because "resolve" now names closing an idea.
 
 ### The writer: `bin/idea`
 
@@ -229,17 +229,17 @@ Operations: `promoted`, `demoted`, `invalidated`, `killed` and `merged` are **mo
 1.  takes the lock on `<ideas folder>/.lock` (for writing commands);
 2.  reads the files it needs and checks the request against the rules below;
 3.  writes each changed file to a temporary name and renames it into place, rebuilds the index the same way, and updates the user's digests;
-4.  prints one JSON object on stdout: `{"ok": true, ...}` with the results, or `{"ok": false, "error": "...", "hint": "..."}` with exit code 1. Nothing is written when a check fails.
+4.  prints one JSON object on stdout: `{"ok": true, ...}` with the results, or `{"ok": false, "error": "...", "hint": "..."}` with exit code 1. A usage error (unknown subcommand or bad arguments) exits 2 with argparse's message on stderr. Nothing is written when a check fails.
 
-Every subcommand accepts `--dir <ideas folder>` and `--state <plugin data folder>`. The session-start hook gives the agent the exact command prefix with both filled in (see Hooks), so the agent never needs to know where the settings live. The repository root is the git top level of the current directory (`git rev-parse --show-toplevel`), or the current directory if it is not in a repository; the ideas folder is relative to it.
+Three global options come before the subcommand: `--dir <ideas folder>` (absolute), `--state <plugin data folder>` (absolute) and `--default-budget N` (used by `open` and `fork` when `--budget` is not given). The session-start hook gives the agent the exact command prefix with all three filled in (see Hooks), so the agent never needs to know where the settings live. The repository root is the git top level of the current directory (`git rev-parse --show-toplevel`), or the current directory if it is not in a repository; a relative `--dir` is taken relative to it. Outside a git repository the `HEAD` comparison and the "nothing landed" signal are skipped.
 
 | Subcommand | Arguments | Result |
 |---|---|---|
-| `open` | `--title T` `[--resolves-into R]…` `[--budget N]` | New idea; result has `id`. The writer selects it. |
+| `open` | `--title T --problem TEXT` `[--resolves-into R]…` `[--budget N]` | New idea; result has `id`. The writer selects it. |
 | `record` | `IDEA-NNN` `[--reconcile]`, report on stdin | Result has `assigned` (placeholder → number), `warnings`. |
-| `fork` | `IDEA-NNN --from Q-n --title T [--budget N]` | New idea forked from a question; result has `id`. |
+| `fork` | `IDEA-NNN --from Q-n --title T [--problem TEXT] [--budget N]`, or `--repair IDEA-MMM` | New idea forked from a question; result has `id`. `--repair` adds a missing back link. |
 | `link` | `IDEA-NNN (--add R \| --drop R)` | Updates `resolves_into`. Dropping an absent value is refused. |
-| `retitle` | `IDEA-NNN --title T` | Updates the header and the `#` line. |
+| `retitle` | `IDEA-NNN [--title T] [--problem TEXT]` | Updates the title (header and `#` line) and/or replaces the `Problem` text. |
 | `budget` | `IDEA-NNN --lines N` | Updates `budget_lines`; N ≥ 100. |
 | `prune` | `IDEA-NNN --entries Q-a,Q-b` | Removes answered questions into History. |
 | `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open. |
@@ -253,18 +253,27 @@ Every subcommand accepts `--dir <ideas folder>` and `--state <plugin data folder
 
 On a closed idea, every writing command except `restore` is refused.
 
-**Recording a report.** The agent writes what it learned in the entry format above, using placeholders `<prefix>-new<k>` (for example `I-new1`) for new entries so they can cite each other. A report may also contain directives, one per line, matching:
+**Recording a report.** The agent writes what it learned in the entry format above, using placeholders `<prefix>-new<k>` (for example `I-new1`) for new entries so they can cite each other. In a report, a new entry's heading matches
+
+```text
+^\*\*(C|A|Q|I|CN)-new([0-9]+) — (.+?)\*\*$
+```
+
+and a heading with a real number is refused: a report cannot rewrite an existing entry. A correction is a new entry that `*supersedes:*` the old one, or a move. A report may also contain directives, one per line, matching:
 
 ```text
 ^\*\*move (C|A|Q|I|CN)-([0-9]+) → (A|Q|I|CN|D)\*\* · (promoted|demoted|invalidated|killed) · (.+)$
 ^\*\*merge (C|A|Q|I|CN)-([0-9]+) → \1-([0-9]+)\*\* · (.+)$
 ^\*\*answer Q-([0-9]+) by (I|CN)-([0-9]+|new[0-9]+)\*\*$
+^\*\*link (C|A|Q|I|CN)-([0-9]+)\*\* · (rests on|supports|narrows|kills|supersedes) · (.+)$
 ```
+
+The `link` directive adds a link line to an existing entry (the last group is a comma-separated list of identifiers); it only adds, so it is allowed without `--reconcile`.
 
 `->` is accepted in place of `→`. `record`:
 
 *   replaces each placeholder with the next allocated number of its prefix and files each entry at the end of its section;
-*   refuses directives unless `--reconcile` is given;
+*   refuses `move`, `merge` and `answer` directives unless `--reconcile` is given;
 *   applies each directive: a move rewrites the entry under the target section with the next number of the target prefix and adds a History row; a merge removes the source entry and adds a History row; an answer moves the question into `Resolved` and adds `*answered by:*`;
 *   updates the header in the same write: `updated`; `update_count` + 1; if the report adds a `CN` entry (new or by promotion) or answers a question, `last_progress` = today and `reports_since_progress` = 0, otherwise `reports_since_progress` + 1; `movements` + the number of move rows added;
 *   prints the budget warning when the file exceeds `budget_lines`, listing prunable questions or, if there are none, suggesting a fork or closing.
@@ -282,9 +291,9 @@ A constraint can only be invalidated. Any other pair, or an operation that does 
 
 **`--reconcile`** is a guard against accidents, not a security boundary: the skill passes it only when the agent that has read the whole file is reporting, so a subagent's report piped through without it cannot rewrite entries.
 
-**Forking.** `fork IDEA-NNN --from Q-n` requires Q-n to be a live open question. It opens a new idea whose `Problem` begins "Forked from Q-n in IDEA-NNN — <question headline>", then adds `*forked to:* IDEA-MMM` to Q-n. The new file is written first and the source second; if the second write fails, the new idea exists without the back link, and `idea check` reports "IDEA-MMM forked from Q-n in IDEA-NNN, link missing", which `fork --repair IDEA-MMM` fixes.
+**Forking.** `fork IDEA-NNN --from Q-n` requires Q-n to be a live open question without a `*forked to:*` line (a question is forked once). It opens a new idea with the line `*forked from:* Q-n in IDEA-NNN` under its title and, unless `--problem` is given, the question's headline as its `Problem`, then adds `*forked to:* IDEA-MMM` to Q-n. `fork`, `prune`, `link`, `retitle` and `budget` change `updated` but not `update_count`, which counts reports only. The new file is written first and the source second; if the second write fails, the new idea exists without the back link, and `idea check` reports "IDEA-MMM forked from Q-n in IDEA-NNN, link missing", which `fork --repair IDEA-MMM` fixes.
 
-**Pruning.** `prune` accepts only questions in `Resolved` whose `*answered by:*` entry is live and not under `Discarded`. Each pruned question is removed and becomes a `pruned` History row whose note keeps its headline. Anything else is refused.
+**Pruning.** `prune` accepts only questions in `Resolved` whose `*answered by:*` entry, followed forward through History (for example I-3 promoted to CN-5), ends at a live entry not under `Discarded`. Each pruned question is removed and becomes a `pruned` History row whose note keeps its headline. Anything else is refused.
 
 **Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved`, moves the file to `.archive/` and rebuilds the index. Every entry stays where it is.
 
@@ -344,7 +353,7 @@ Hooks read the repository root from the git top level of the hook input's `cwd`,
      "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "<context>"}}
     ```
 
-    The context gives: the command prefix to use (`python3 <plugin root>/bin/idea --dir <ideas folder> --state <data folder>`); the `creation` and `summaries` settings; the selected idea, if any, with its path; up to 10 active ideas with title, last progress and number of open questions; up to 5 stalled ideas with the signals they tripped; and any files changed outside the writer. On `compact` this re-tells the agent which idea it is working in after Claude Code compacts the conversation.
+    The context gives: the command prefix to use (`python3 <plugin root>/bin/idea --dir <ideas folder> --state <data folder> --default-budget <budget_lines>`, with absolute paths); the `creation` and `summaries` settings; the selected idea, if any, with its path; up to 10 active ideas with title, last progress and number of open questions; up to 5 stalled ideas with the signals they tripped; and any files changed outside the writer. On `compact` this re-tells the agent which idea it is working in after Claude Code compacts the conversation. When the ideas folder does not exist, the context holds only the prefix, the settings and "no ideas yet", and there is no `systemMessage`.
 *   **UserPromptSubmit.** If an idea is selected for this repository: `{"systemMessage": "Active idea: IDEA-003 — Retry policy for batch jobs"}`. Otherwise no output. It adds nothing to the model's context. If Phase 0 shows Claude Code does not display this notice, or displays it as an error, the fallback is `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "Begin your reply with: Active idea: IDEA-003 — Retry policy for batch jobs"}}`, which costs about 20 tokens per message.
 *   **PreToolUse** (matcher `Edit|Write|MultiEdit|NotebookEdit`). If `tool_input.file_path` (or `notebook_path`) resolves inside the ideas folder:
 
@@ -359,7 +368,7 @@ If a hook hits an unexpected error, it exits 0 so the user's session continues. 
 
 **Stalled ranking.** Computed from headers and one `git grep`:
 
-1.  **Nothing landed.** Applies once `update_count` ≥ 3. No tracked file outside the ideas folder mentions the idea's ID, and no `resolves_into` value that is a path (contains `/` or ends in `.md`) exists. IDs are found with one `git grep -h -o -E 'IDEA-[0-9]{3,}' -- . ':(exclude)<ideas folder>'`.
+1.  **Nothing landed.** Applies once `update_count` ≥ 3. No tracked file outside the ideas folder mentions the idea's ID, and no `resolves_into` value that is a path (contains `/` or ends in `.md`) exists. Values that are not paths, such as `"SPEC-014"`, are not checked. IDs are found with one `git grep -h -o -E 'IDEA-[0-9]{3,}' -- . ':(exclude)<ideas folder>'`.
 2.  **Seed never grown.** `update_count` is 0 and `opened` is before today.
 3.  **Questions frozen.** `reports_since_progress` ≥ 3: three reports in a row added no conclusion and answered no question.
 
@@ -562,6 +571,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 1.  **EGM reviewer from this plugin.** A minimal plugin declaring the EGM dependency, with a skill that starts `egm:egm-comprehension` through the Agent tool on a sample file, passing a standard from its own folder by absolute path. Pass if the reviewer starts and reads both files (permission prompts allowed). On fail: stop and take the result to Devon before Phase 1.
 2.  **Per-message notice.** A `UserPromptSubmit` hook returning `systemMessage`. Pass if the text is shown to the user in the terminal and is not styled as an error. On fail: `hooks.py` `prompt()` returns the `additionalContext` fallback, and the skill tells the agent to begin replies with the banner it is given.
 3.  **Installing with a cross-marketplace dependency.** From a local marketplace listing the plugin with the EGM dependency and `allowCrossMarketplaceDependenciesOn: ["egm"]`, run `claude plugin install idea@<local marketplace>` without having added EGM's marketplace. Record whether EGM is installed automatically. If not, the README lists `claude plugin marketplace add google/elephant-goldfish-model` before installing.
+4.  **Platform names.** In the same prototype, confirm: the `CLAUDE_PLUGIN_OPTION_<KEY>` variable names hooks receive for each setting; that `CLAUDE_PLUGIN_DATA` is set for hooks and survives a plugin update; that a `systemMessage` from SessionStart is shown; that the skill is invoked as `/idea:idea`; and that `claude plugin validate` exists. Correct this document for any difference before Phase 1.
 
 ### Phase 1: File model
 
@@ -575,7 +585,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 3. `plugins/idea/lib/idea/document.py` (Create)
 
-*   Parses the body into sections (fixed order in `SECTIONS`), entries (identifier, headline, provenance, body lines, link lines) and the History table, using the patterns in the Technical Plan; unescapes `\` lines. Functions: `allocated(doc) -> set`, `live(doc) -> set`, `next_number(doc, prefix)`, `citations(doc)` (link lines, History, `Resolution`), `lineage(doc, ident)`, `thrash_count(doc)`, `render(doc)`. `render(parse(text)) == text` for every file the writer produces.
+*   Parses the body into sections (fixed order in `SECTIONS`), entries (identifier, headline, provenance, body lines, link lines) and the History table, using the patterns in the Technical Plan; unescapes `\` lines. Functions: `allocated(doc) -> set`, `live(doc) -> set`, `next_number(doc, prefix)`, `citations(doc)` (link lines, including `*forked from:*`, and History), `lineage(doc, ident)`, `thrash_count(doc)`, `render(doc)`. `render(parse(text)) == text` for every file the writer produces.
 
 #### 4. `plugins/idea/templates/idea.md` (Create)
 
@@ -595,7 +605,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 7. `plugins/idea/lib/idea/store.py` (Create)
 
-*   One function per writing subcommand: `open_idea`, `record`, `fork`, `link`, `retitle`, `set_budget`. Each follows the four steps under "The writer". Holds the lock with `fcntl.flock`. Writes the ideas folder's `.gitignore` (one line, `.lock`) when it creates the folder. Raises `Refused(message, hint)` on any failed check.
+*   One function per writing subcommand: `open_idea`, `record`, `fork`, `link`, `retitle`, `set_budget`. Each follows the four steps under "The writer". Holds the lock with `fcntl.flock`. Writes the ideas folder's `.gitignore` (one line, `.lock`) whenever it is missing. Raises `Refused(message, hint)` on any failed check.
 
 #### 8. `plugins/idea/lib/idea/index.py` (Create)
 
@@ -607,11 +617,11 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 10. `plugins/idea/bin/idea` (Create, mode 755)
 
-*   `#!/usr/bin/env python3`. Inserts `Path(__file__).resolve().parent.parent / "lib"` into `sys.path`; defines the subcommands and arguments in the writer table with `argparse` (`--dir` and `--state` on every subcommand through a parent parser; defaults `.ideas` and `~/.claude/plugins/data/idea` if absent); calls one library function per subcommand; prints the JSON result; exits 0, 1 (refused) or 2 (usage).
+*   `#!/usr/bin/env python3`. Inserts `Path(__file__).resolve().parent.parent / "lib"` into `sys.path`; defines the subcommands and arguments in the writer table with `argparse` (`--dir`, `--state` and `--default-budget` on the top-level parser, before the subcommand; defaults `.ideas`, `~/.claude/plugins/data/idea` and 1000 if absent); calls one library function per subcommand; prints the JSON result; exits 0, 1 (refused) or 2 (usage).
 
 #### 11. `tests/test_report.py`, `tests/test_store.py`, `tests/test_index.py`, `tests/test_cli.py` (Create)
 
-*   Report: each directive form, `->`, each error. Store: placeholder numbering never reuses an allocated number (including after merge and prune); header fields after `record` (including `reports_since_progress` reset and increment, and `last_progress` on a promotion to `CN`); directives refused without `--reconcile`; each legal move and a refused illegal one; merge across prefixes refused; `imported` `CN` refused; link to an unallocated identifier refused; budget warning with and without prunable questions; `fork` writes both files and the back link; `link` add, drop and drop-absent; `retitle` changes the `#` line; `budget` below 100 refused; `.gitignore` written once. Index: rebuild equals stored; next number after an archived idea. CLI: JSON output shape for success and refusal; exit codes.
+*   Report: each directive form including `link`, `->`, each error, a heading with a real number refused, escaped lines kept. Store: placeholder numbering never reuses an allocated number (including after merge and prune); header fields after `record` (including `reports_since_progress` reset and increment, and `last_progress` on a promotion to `CN`); directives refused without `--reconcile`; each legal move and a refused illegal one; merge across prefixes refused; `imported` `CN` refused; link to an unallocated identifier refused; budget warning with and without prunable questions; `fork` writes both files and the back link; `link` add, drop and drop-absent; `open` writes `--problem`; `retitle` changes the `#` line and the `Problem`; forking a question twice refused; `fork`/`prune` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once. Index: rebuild equals stored; next number after an archived idea. CLI: JSON output shape for success and refusal; exit codes.
 
 **Exit test:** all tests pass.
 
@@ -627,7 +637,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
-*   Lifecycle: prune refusals (unanswered, non-question, answer discarded); resolve with open questions lists them (forked ones with their link) and still closes; resolve, archive (both statuses, `--by` must exist) and restore move files and write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
+*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; resolve with open questions lists them (forked ones with their link) and still closes; resolve, archive (both statuses, `--by` must exist) and restore move files and write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
 
@@ -685,9 +695,10 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
     {"name": "ideator",
      "owner": {"name": "Devon"},
      "allowCrossMarketplaceDependenciesOn": ["egm"],
-     "plugins": [{"name": "idea", "source": "./plugins/idea", "description": "Track an idea and the reasoning through it.",
-                  "dependencies": [{"name": "egm", "marketplace": "egm"}]}]}
+     "plugins": [{"name": "idea", "source": "./plugins/idea", "description": "Track an idea and the reasoning through it."}]}
     ```
+
+    The dependency itself is declared once, in `plugin.json`.
 
 #### 24. `README.md` (Modify) and `.gitignore` (Create)
 
