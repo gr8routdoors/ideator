@@ -1,7 +1,7 @@
 # Idea: a Claude Code plugin for tracking a thought and the reasoning through it
 
 *   **Author:** Devon
-*   **Status:** Draft (revision 3, after EGM review and Devon's answers)
+*   **Status:** Draft, reviewed (EGM stages 5–9 and one re-audit); awaiting Devon's read
 *   **Date:** 2026-12-13
 
 --------------------------------------------------------------------------------
@@ -545,7 +545,7 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
     *   Entry rules: `.tinkerbuild/rubrics/inquiry-entries.md`
 *   EGM, the Elephant-Goldfish Model plugin: `https://github.com/google/elephant-goldfish-model` (marketplace `egm`, plugin `egm`); a copy is vendored in this repository at `.claude/skills/egm/`.
 *   Claude Code documentation: plugin manifest and `userConfig`, plugin dependencies, hooks, and plugin paths and data, at `https://code.claude.com/docs/en/plugins` and `https://code.claude.com/docs/en/hooks`.
-*   Design brief for this document: `concepts_brief.md`; review reports: `consolidated_review_report.md` and the stage reports beside it.
+*   Design brief for this document: `docs/designs/idea-plugin-brief.md`; review reports: `docs/designs/idea-plugin-reviews/` (start with `consolidated_review_report.md`).
 
 ## Future Improvements
 
