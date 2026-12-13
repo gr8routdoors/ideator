@@ -1,7 +1,7 @@
 # Idea: a Claude Code plugin for tracking a thought and the reasoning through it
 
 *   **Author:** Devon
-*   **Status:** Draft (revision 2, after EGM review)
+*   **Status:** Draft (revision 3, after EGM review and Devon's answers)
 *   **Date:** 2026-12-13
 
 --------------------------------------------------------------------------------
@@ -18,9 +18,9 @@ The plugin has three parts:
 *   **The skill**, which tells the agent how to work with ideas: when to propose one, how to write what it learned, when to move an entry, how to fork, close or check an idea.
 *   **Hooks** that run at session start, on each user message and before file edits: they list open and stalled ideas, show the active idea, and refuse direct edits to idea files.
 
-The design carries forward the "inquiry" model from TinkerBuild, a separate project of Devon's (see Additional Resources): the file shape, the entry types and the rules for when an entry may claim a type. It does not carry forward TinkerBuild's workflow, orchestrator or story process, and it has no dependency on TinkerBuild. Its one dependency is EGM, the Elephant-Goldfish Model plugin (`google/elephant-goldfish-model`), whose fresh-context reviewer is used to check that an idea file stands on its own; a reviewer shipped in this plugin is the fallback.
+The design carries forward the "inquiry" model from TinkerBuild, a separate project of Devon's (see Additional Resources): the file shape, the entry types and the rules for when an entry may claim a type. It does not carry forward TinkerBuild's workflow, orchestrator or story process, and it has no dependency on TinkerBuild. Its one dependency is EGM, the Elephant-Goldfish Model plugin (`google/elephant-goldfish-model`), whose fresh-context reviewer is used to check that an idea file stands on its own. This plugin builds on EGM rather than shipping a reviewer of its own.
 
-**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (its thinking produced conclusions) or *archiving* it (it was abandoned or superseded); both move the file into the `.archive/` subfolder. *History*: the table at the end of each idea that records every renumbering of an entry. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
+**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (the person confirms the problem is answered) or *archiving* it (it was abandoned or superseded); both move the file into the `.archive/` subfolder inside the ideas folder. *History*: the table at the end of each idea that records every renumbering of an entry. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
 
 ## The Problem
 
@@ -41,11 +41,11 @@ Terms used here are defined in the Technical Plan.
 
 *   **Re-entry from the file alone.** A reviewer given only an idea file and the idea standard can state the problem, the current conclusions and the next open question. Checked by the fresh-reader check.
 *   **Writes go through the writer, and anything else is detected.** Claude's file-editing tools are refused on files in the ideas folder. Every change made by the writer updates the header in the same write. A change made by any other means (for example a shell command) is reported at the next session start and by `idea check`.
-*   **No number is handed out twice within one checkout,** and every citation still resolves after an entry is moved, merged or pruned. When two branches each allocate the same number, `idea check` reports the collision after the merge and `idea renumber` repairs it.
+*   **No number is handed out twice within one checkout,** and every citation still resolves after an entry is moved, merged or pruned. An idea is worked through one agent session at a time, so v1 does not design for two branches changing one idea; if that happens, `idea check` reports the duplicate numbers.
 *   **The index matches the files.** After every writer operation, `index.yml` equals a fresh rebuild from the idea files; `idea check` fails when it does not.
 *   **The whole life of an idea is supported without editing the file by hand:** open, record, move, fork, prune, close, restore, select, list and check.
 *   **No answer is lost.** An answered question can be pruned only when the entry that answered it still stands.
-*   **Closing settles every open thread.** See "Closing" for the exact rule.
+*   **Closing is the person's decision.** Conclusions can exist while the problem is not finished, so no rule decides when an idea is done. The writer closes an idea only when told to, records the person's summary, and lists any questions still open so the person closes knowingly. Insights are never forced into a final state; an insight no conclusion used is still true and stays.
 *   **Session start lists what matters.** Active ideas are offered for selection; stalled ideas are listed with the reasons they tripped; files changed outside the writer are reported. The session-start context stays under 2,000 characters.
 *   **The active idea is shown on each message** by a notice the writer produces, which adds nothing to the model's context.
 *   **Configuration lives in Claude Code plugin settings:** the ideas folder, how eagerly ideas are opened, whether the agent reports what moved, and the size budget.
@@ -60,17 +60,15 @@ Terms used here are defined in the Technical Plan.
 *   **A threshold for "this entry moves too often."** Moves are counted and shown; no number triggers anything until real use shows what a bad number looks like.
 *   **Blocking shell commands that write idea files.** They are detected afterwards (see Goals).
 *   **A configuration file committed to the repository.** Settings are per user for now; revisit when ideas may be stored outside a repository.
+*   **Concurrent work on one idea across branches or people.** An idea is worked through one agent session at a time, and the repository is only the first place ideas are stored (later releases may use others). Duplicate numbers after a merge are detected, not repaired.
+*   **Detecting a second ideas folder.** Teams leave the default or agree on one; code review catches strays.
+*   **A reviewer of this plugin's own.** EGM's reviewer is used; a reviewer of our own is deferred to a later release (Devon suggested release 3).
 *   **Windows.** v1 supports macOS and Linux.
 
 ## Open Questions
 
-Each has a default the design uses until it is answered.
-
-*   **E1. Fresh-reader reviewer.** Keep the EGM dependency (default), or ship only this plugin's own reviewer? Reviewers noted the dependency adds a cross-marketplace install step for a reviewer this plugin could ship in about ten lines.
-*   **E2. Archive folder.** Keep the `.archive/` subfolder (default), or record closing by `status` alone so every file stays at `IDEA-NNN.md`?
-*   **E7. Closing rule.** Constraints and assumptions stay as the conclusions' context (default), or every live entry must be in `Conclusions` or dropped?
-*   **E8. Setting defaults.** `creation: suggest`, `summaries: true`, `budget_lines: 1000` (default).
-*   **Platform behaviour to confirm in Phase 0** (see the Detailed Implementation Plan): whether this plugin can start EGM's reviewer; how Claude Code shows a hook's `systemMessage`; whether installing this plugin also installs EGM from its own marketplace.
+*   **Platform behaviour to confirm in Phase 0** (see the Detailed Implementation Plan): whether this plugin's skill can start EGM's reviewer and pass it a file from this plugin's folder; how Claude Code shows a hook's `systemMessage`; whether installing this plugin also installs EGM from its own marketplace. Claude Code's plugin documentation says a plugin may declare dependencies on other plugins, including from another marketplace when the marketplace allows it, and that they are installed automatically; Phase 0 confirms this in practice.
+*   **Idea-specific reviewers on EGM (direction, not v1 scope).** Devon would rather build on EGM, for example a reviewer persona or standard made for idea files, than build reviewers of our own. v1 already passes this plugin's idea standard to EGM's comprehension reviewer, which is the smallest form of this. A dedicated idea reviewer for EGM is listed under Future Improvements, proposed for the release after v1.
 
 ## Critical User Journeys (CUJs)
 
@@ -94,9 +92,9 @@ Each has a default the design uses until it is answered.
 
 ### CUJ 4: Close an idea and find its reasoning later
 
-*   **Given**: IDEA-001 has conclusions, one open question that deserves its own problem, and one insight nobody needs any more.
-*   **When**: Devon forks the open question into a new idea, drops the insight with a reason, and resolves IDEA-001.
-*   **Then**: IDEA-002 exists and its `Problem` starts "Forked from Q-7 in IDEA-001"; IDEA-001's `Resolution` section records the fork and the drop; IDEA-001 has `status: resolved` and sits at `.ideas/.archive/IDEA-001.md`; the index still lists it with its title and status.
+*   **Given**: IDEA-001 has conclusions, one open question that deserves its own problem, and an insight that no conclusion used.
+*   **When**: Devon forks the open question into a new idea, tells the agent the problem is answered, and agrees the one-line summary it proposes; the agent resolves IDEA-001.
+*   **Then**: IDEA-002 exists and its `Problem` starts "Forked from Q-7 in IDEA-001"; IDEA-001's `Resolution` section holds the date, the summary and the list of questions left open (Q-7, forked to IDEA-002); the unused insight is still in `Insights`; IDEA-001 has `status: resolved` and sits at `.ideas/.archive/IDEA-001.md`; the index still lists it with its title and status.
 
 ## Technical Plan (Architecture)
 
@@ -114,7 +112,6 @@ ideator/                                  repository root and marketplace
 │   ├── hooks/hooks.json                  SessionStart, UserPromptSubmit, PreToolUse
 │   ├── hooks/run.sh                      checks for python3, then calls bin/idea
 │   ├── skills/idea/SKILL.md              how the agent uses ideas
-│   ├── agents/fresh-reader.md            fallback reviewer
 │   ├── standards/idea-standard.md        entry rules and the reviewer's checklist
 │   └── templates/idea.md                 skeleton of a new idea
 └── tests/                                tests (not shipped in the plugin)
@@ -203,7 +200,7 @@ The retry happens inside the client library, before our code sees the error.
 *   **Prefixes:** `C` constraint, `A` assumption, `Q` open question, `I` insight, `CN` conclusion, `D` discarded.
 *   **Provenance line:** `` `<kind>` · <source> · <date> ``. `<kind>` is one of `stated` (source: the person's name), `discovered` (source: the file or command), `derived` (source: `from` and the entries it was reasoned from), `assumed` (source: `-`), `imported` (source: the document and passage).
 *   **Link lines:** `*rests on:*` (depends on), `*supports:*` (adds evidence for), `*narrows:*` (limits the scope of), `*kills:*` (rules out), `*supersedes:*` (replaces), `*answered by:*` (on a resolved question), `*forked to:*` (on a question forked into a new idea). Each is followed by a comma-separated list of identifiers.
-*   **Citations** are only the identifiers on link lines and in History, `Resolution` and plan lines. An identifier in body prose is text, not a citation, and is never checked. An identifier in another idea is written `CN-3 in IDEA-004`.
+*   **Citations** are only the identifiers on link lines and in History. An identifier in body prose is text, not a citation, and is never checked. An identifier in another idea is written `CN-3 in IDEA-004`.
 *   **Escaping.** A body line that would match an entry heading, a section heading or a directive is written with a leading backslash (`\**C-9 — …**`); the writer adds the backslash when filing a report and the parser removes it when reading.
 
 **Answered questions.** Answering a question moves its whole entry, unchanged, from `Open questions` into the `Resolved` subsection and adds an `*answered by:*` line. It keeps its number.
@@ -219,7 +216,7 @@ The retry happens inside the client library, before our code sees the error.
 | Q-2 | I-3 | pruned | 2026-12-13 | "Does the vendor retry 429s?" — answered by I-3. |
 ```
 
-Operations: `promoted`, `demoted`, `invalidated`, `killed` and `merged` are **moves** and are counted in `movements`; `pruned` and `renumbered` are not. For `merged` and `pruned` the note keeps the removed entry's headline.
+Operations: `promoted`, `demoted`, `invalidated`, `killed` and `merged` are **moves** and are counted in `movements`; `pruned` is not. For `merged` and `pruned` the note keeps the removed entry's headline.
 
 **Allocated and live.** An identifier is *allocated* if it is an entry heading anywhere in the file or appears in History's `Old` column. An identifier is *live* if it is an entry heading. Numbering uses allocated: the next number of a prefix is one more than the highest allocated number of that prefix. Directives may only name live identifiers; a directive naming an identifier that is only in History is refused with a message naming where it went. Both rules are one function each in the writer, used by numbering, directives and `idea check` alike.
 
@@ -245,13 +242,12 @@ Every subcommand accepts `--dir <ideas folder>` and `--state <plugin data folder
 | `retitle` | `IDEA-NNN --title T` | Updates the header and the `#` line. |
 | `budget` | `IDEA-NNN --lines N` | Updates `budget_lines`; N ≥ 100. |
 | `prune` | `IDEA-NNN --entries Q-a,Q-b` | Removes answered questions into History. |
-| `resolve` | `IDEA-NNN --plan FILE` | Closes as `resolved`. |
+| `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open. |
 | `archive` | `IDEA-NNN --status abandoned --reason TEXT` or `--status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving. `--by` must name an existing idea. |
 | `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/`. |
 | `select` | `IDEA-NNN` or `--none` | Sets the active idea for this repository. Refused unless the idea is active. |
 | `status` | (none) | Active ideas, stalled ranking, outside changes. Writes nothing. |
 | `check` | `[IDEA-NNN]` | Integrity problems; exit 1 if any. Writes nothing. |
-| `renumber` | `IDEA-NNN` | Repairs duplicate identifiers after a merge (see Branches). |
 | `reindex` | (none) | Rebuilds `index.yml`. |
 | `hook` | `session-start` \| `prompt` \| `pre-tool` | Hook entry points; read hook JSON on stdin. |
 
@@ -290,20 +286,7 @@ A constraint can only be invalidated. Any other pair, or an operation that does 
 
 **Pruning.** `prune` accepts only questions in `Resolved` whose `*answered by:*` entry is live and not under `Discarded`. Each pruned question is removed and becomes a `pruned` History row whose note keeps its headline. Anything else is refused.
 
-**Closing.** `resolve IDEA-NNN --plan FILE` closes an idea as `resolved` when:
-
-*   it has at least one live `CN` entry; and
-*   the plan has exactly one line for each live entry in `Open questions` (not `Resolved`) and each live entry in `Insights`, and no other lines.
-
-Plan lines:
-
-```text
-Q-4 → IDEA-007                     the question was forked; Q-4 must carry *forked to:* IDEA-007
-Q-5 · dropped · <reason>           the question will not be pursued
-I-5 · dropped · <reason>           the insight is not carried forward
-```
-
-An insight that should be kept is promoted to a conclusion before closing. Constraints, assumptions, resolved questions and discarded entries stay as context and may not appear in the plan (open question E7). The plan is written into `Resolution` with today's date, `status` becomes `resolved`, the file moves to `.archive/`, and the index is rebuilt. Entries stay in their sections; the `Resolution` section records what happened to each.
+**Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved`, moves the file to `.archive/` and rebuilds the index. Every entry stays where it is.
 
 `archive` writes `<status> · <date> · <reason>` (and `by IDEA-MMM` for superseded) into `Resolution` and moves the file. `restore` appends `restored · <date>` to `Resolution`, sets `active` and moves the file back.
 
@@ -342,16 +325,11 @@ A file matching either is fine; this covers teammates' changes arriving by `git 
 
 ### Branches
 
-Numbers are allocated within one checkout. Two branches can each create `IDEA-004`, or each add `Q-9` to `IDEA-001`. After such a merge:
-
-*   two idea files claiming one ID are reported by `idea check` (git usually reports this earlier as a conflict, because both files have the same name);
-*   one identifier with two entry headings in one file is reported by `idea check`.
-
-`idea renumber IDEA-NNN` gives the later duplicate (in file order) the next allocated number and adds a `renumbered` History row; for a duplicate idea ID, `idea renumber IDEA-NNN --file <path>` gives that file the next idea number. Citations from other ideas to the renumbered entry cannot be told apart automatically; `renumber` prints them for the person to check.
+Numbers are allocated within one checkout. An idea is worked through one agent session at a time, so v1 does not design for two branches changing one idea. If it happens anyway, `idea check` reports two idea files claiming one ID, or one identifier with two entry headings in a file; the person fixes the file by hand (the edit guard is bypassed by a shell edit, which is then reported as an outside change until the next writer call). Automatic renumbering is a future improvement.
 
 ### Integrity check
 
-`idea check` reports, per idea: a header field missing, unknown, out of order or with a wrong value type; `id` not matching the filename; `status` not matching the folder; a section missing or out of order; a duplicate live identifier; a citation to an identifier that is not allocated; `movements` not equal to the number of move rows in History; a forked question without its back link or the reverse; a file changed outside the writer; and, across ideas, a duplicate idea ID, an index that differs from a rebuild, an idea listed in the index with no file, and a second folder containing `IDEA-*.md` files elsewhere in the repository. It also lists, as information rather than failure, entries whose `*rests on:*` names an entry now under `Discarded` (following History forwards).
+`idea check` reports, per idea: a header field missing, unknown, out of order or with a wrong value type; `id` not matching the filename; `status` not matching the folder; a section missing or out of order; a duplicate live identifier; a citation to an identifier that is not allocated; `movements` not equal to the number of move rows in History; a forked question without its back link or the reverse; a file changed outside the writer; and, across ideas, a duplicate idea ID, an index that differs from a rebuild, and an idea listed in the index with no file. It also lists, as information rather than failure, entries whose `*rests on:*` names an entry now under `Discarded` (following History forwards).
 
 ### Hooks
 
@@ -391,7 +369,7 @@ Ideas are ranked by the number of signals tripped, then by `reports_since_progre
 
 Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values when the plugin is enabled; they can be changed with `/config` or `/plugin configure`. They are per user.
 
-| Key | Type | Default (open question E8) | Effect |
+| Key | Type | Default | Effect |
 |---|---|---|---|
 | `ideas_dir` | string | `.ideas` | Folder for ideas, relative to the repository root |
 | `creation` | string: `off`, `suggest`, `auto` | `suggest` | `off`: open an idea only when asked. `suggest`: propose one when a problem looks worth tracking and wait for a yes. `auto`: open one without asking |
@@ -415,7 +393,7 @@ Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values 
 *   to offer the active ideas with the question tool when none is selected;
 *   to read only the selected idea's file, and archived ideas only by following a citation;
 *   how to write a report (format, placeholders, provenance, links, escaping), and to pass `--reconcile` only for its own reports after reading the whole file;
-*   how to walk a person through forking, pruning on a budget warning, closing (building the plan with the person one entry at a time) and restoring;
+*   how to walk a person through forking, pruning on a budget warning, closing (asking the person to confirm the idea is finished, agreeing a one-line summary, and naming any questions still open) and restoring;
 *   how to run the fresh-reader check;
 *   when `summaries` is `true`, to say in one or two lines what moved after each change.
 
@@ -429,20 +407,20 @@ The skill starts a reviewer in a fresh context and gives it two absolute paths: 
 *   whether each entry has earned its type under the standard;
 *   whether links make sense, and whether any conclusion rests on a discarded entry.
 
-**Reviewer (open question E1).** By default the reviewer is EGM's comprehension reviewer, `egm:egm-comprehension`, which runs with read-only tools (`Read`, `Grep`, `Glob`) and without the project's `CLAUDE.md`. The plugin declares EGM as a dependency, and the repository's marketplace allows EGM's marketplace, which Claude Code requires before installing a dependency from another marketplace. Phase 0 confirms that this plugin's skill can start EGM's reviewer and that the reviewer can read the standard from this plugin's folder. If either fails, the reviewer is `agents/fresh-reader.md`, shipped in this plugin with the same restrictions, and the EGM dependency is removed.
+**Reviewer.** The reviewer is EGM's comprehension reviewer, `egm:egm-comprehension`, a "naive reader" persona instructed to read with no prior context and to change nothing. The plugin declares EGM as a dependency, and the repository's marketplace allows EGM's marketplace, which Claude Code requires before installing a dependency from another marketplace. Phase 0 confirms that this plugin's skill can start EGM's reviewer and that the reviewer can read the standard from this plugin's folder. If either fails, work stops and the choice goes to Devon; v1 does not plan a reviewer of its own.
 
 ## Risks & Mitigations
 
 | Risk | Effect | Mitigation | Detection |
 |---|---|---|---|
-| Two branches allocate the same idea or entry number | Ambiguous citations after merge | `renumber` repairs; History forwards | `idea check` after merge; git conflict for same-named files |
+| Two branches allocate the same idea or entry number | Ambiguous citations after merge | Accepted for v1: one session works an idea at a time; fixed by hand | `idea check` after merge; git conflict for same-named files |
 | A shell command or another tool edits an idea file | Header or index out of step | Writer is the documented path; edit tools refused | Session start and `idea check` compare hashes with the user's last write and with `HEAD` |
 | The edit guard hook fails | A direct edit is allowed | Hook prints a visible warning | The warning; hash check at next session start |
 | Python missing | Plugin inactive, edit guard off | One message at session start | That message |
-| Teammates set different ideas folders | Two indexes and number sequences | Accepted for v1 (per-user settings, decided by Devon) | `idea check` reports a second folder with idea files |
+| Teammates set different ideas folders | Two indexes and number sequences | Accepted for v1 (per-user settings, decided by Devon); teams agree a folder and code review catches strays | None in v1 |
 | Claude Code does not show the per-message notice | No active-idea banner | Fallback asks the agent to print it | Phase 0 |
-| This plugin cannot start EGM's reviewer | No fresh-reader check via EGM | Ship `agents/fresh-reader.md` | Phase 0 |
-| Cross-marketplace dependency blocks install | Plugin cannot be installed | README gives the EGM marketplace step; or drop the dependency (E1) | Phase 0 |
+| This plugin cannot start EGM's reviewer | No fresh-reader check | Stop and decide with Devon before Phase 1 | Phase 0 |
+| Cross-marketplace dependency blocks install | Plugin cannot be installed | README gives the EGM marketplace step | Phase 0 |
 | A crash between the two writes of `fork` | New idea without back link | Write order fixed; `fork --repair` | `idea check` |
 | A crash leaves `.lock` | Writes would block | Lock is an OS file lock (`fcntl.flock`), released when the process exits; the file's existence does not matter | None needed |
 | Large idea files | High token cost on re-entry | Budget warning, prune, fork | Budget warning |
@@ -488,7 +466,7 @@ Titles and statuses live only in `index.yml`; files carry the body.
 
 *   **Pros**: Branches can never collide.
 *   **Cons**: `IDEA-7f3a` and `devon/Q-9` are harder to read, say and cite; the predictable path is lost.
-*   **Reason for Rejection**: Collisions need two branches adding to the same idea before merging; detection plus `renumber` handles that rare case and keeps identifiers readable.
+*   **Reason for Rejection**: An idea is worked through one session at a time, so collisions need an unusual workflow; detection handles that case and keeps identifiers readable.
 
 ### Alternative G: A structured store (JSON) rendered to Markdown
 
@@ -522,7 +500,21 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
 *   **Cons**: Needs the session's identifier in every writer call.
 *   **Reason for Rejection**: Rare in v1; per user per repository is simpler. Listed under Future Improvements.
 
-### Alternative L: Split a large idea across several files
+### Alternative L: A mechanical closing rule
+
+`resolve` would refuse until every open question and insight was answered, forked, promoted or dropped.
+
+*   **Pros**: Nothing is left dangling.
+*   **Cons**: Conclusions can stand while the problem is unfinished, and an insight no conclusion used is still true; forcing each into a final state is busywork that misrepresents the thinking.
+*   **Reason for Rejection**: Devon's call: closing is a status the person confirms.
+
+### Alternative M: A reviewer shipped in this plugin
+
+*   **Pros**: No dependency; no cross-marketplace install step.
+*   **Cons**: Rebuilds something EGM already does well.
+*   **Reason for Rejection**: Devon's call: depend on EGM, and build on it later (idea-specific reviewers) rather than beside it.
+
+### Alternative N: Split a large idea across several files
 
 *   **Pros**: No size pressure.
 *   **Cons**: A reader would have to ask which file to open.
@@ -552,6 +544,9 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
 *   A committed configuration file, once ideas may be stored outside a repository.
 *   A threshold for repeated movement, once real use shows what a bad number looks like.
 *   An active idea per session.
+*   An EGM reviewer or standard made for idea files, run through EGM's review loop (proposed for the release after v1).
+*   A reviewer of this plugin's own, only if EGM no longer fits (Devon suggested release 3 at the earliest).
+*   `idea renumber` to repair duplicate numbers after branches merge, if real use shows they happen.
 *   Windows support.
 
 --------------------------------------------------------------------------------
@@ -564,7 +559,7 @@ Work proceeds in phases. Each phase ends with its tests passing and leaves the r
 
 Run in a scratch directory outside the repository with `claude --plugin-dir <prototype> --plugin-dir <egm>`, where `<egm>` is a checkout of `google/elephant-goldfish-model`. Record each result under "Phase 0 results" at the end of this document before Phase 1.
 
-1.  **EGM reviewer from this plugin.** A minimal plugin declaring the EGM dependency, with a skill that starts `egm:egm-comprehension` through the Agent tool on a sample file, passing a standard from its own folder by absolute path. Pass if the reviewer starts and reads both files (permission prompts allowed). On fail: remove the dependency from `plugin.json` and `marketplace.json`, remove the EGM install step from the README, and use `agents/fresh-reader.md` in the skill.
+1.  **EGM reviewer from this plugin.** A minimal plugin declaring the EGM dependency, with a skill that starts `egm:egm-comprehension` through the Agent tool on a sample file, passing a standard from its own folder by absolute path. Pass if the reviewer starts and reads both files (permission prompts allowed). On fail: stop and take the result to Devon before Phase 1.
 2.  **Per-message notice.** A `UserPromptSubmit` hook returning `systemMessage`. Pass if the text is shown to the user in the terminal and is not styled as an error. On fail: `hooks.py` `prompt()` returns the `additionalContext` fallback, and the skill tells the agent to begin replies with the banner it is given.
 3.  **Installing with a cross-marketplace dependency.** From a local marketplace listing the plugin with the EGM dependency and `allowCrossMarketplaceDependenciesOn: ["egm"]`, run `claude plugin install idea@<local marketplace>` without having added EGM's marketplace. Record whether EGM is installed automatically. If not, the README lists `claude plugin marketplace add google/elephant-goldfish-model` before installing.
 
@@ -624,7 +619,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 12. `plugins/idea/lib/idea/store.py` (Modify)
 
-*   Add `prune`, `resolve`, `archive`, `restore`, `renumber`, `fork --repair`, following the Technical Plan's rules and refusals; writing commands other than `restore` refused on closed ideas.
+*   Add `prune`, `resolve`, `archive`, `restore`, `fork --repair`, following the Technical Plan's rules and refusals; writing commands other than `restore` refused on closed ideas.
 
 #### 13. `plugins/idea/lib/idea/check.py` (Create)
 
@@ -632,7 +627,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
-*   Lifecycle: prune refusals (unanswered, non-question, answer discarded); resolve refusals (no conclusion, missing or extra plan line, fork line without back link, constraint in plan); resolve, archive (both statuses, `--by` must exist) and restore move files and write `Resolution`; commands refused on closed ideas; `renumber` for duplicate entry and duplicate idea. Check: each problem, using fixtures that simulate a merged branch, a shell edit, a teammate's pulled change (matches `HEAD`, not reported), and a second ideas folder. CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
+*   Lifecycle: prune refusals (unanswered, non-question, answer discarded); resolve with open questions lists them (forked ones with their link) and still closes; resolve, archive (both statuses, `--by` must exist) and restore move files and write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
 
@@ -678,17 +673,13 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 21. `plugins/idea/skills/idea/SKILL.md` (Create)
 
-*   Front matter `name: idea` and a description that triggers on design discussions, decisions and returning to earlier reasoning. Body as listed under "The skill", using the command prefix from the session-start context, and the reviewer chosen by Phase 0 step 1.
+*   Front matter `name: idea` and a description that triggers on design discussions, decisions and returning to earlier reasoning. Body as listed under "The skill", using the command prefix from the session-start context, and EGM's comprehension reviewer.
 
-#### 22. `plugins/idea/agents/fresh-reader.md` (Create only if Phase 0 step 1 fails)
+#### 22. `plugins/idea/.claude-plugin/plugin.json` (Create)
 
-*   Front matter `name: fresh-reader`, `description`, `tools: [Read, Grep, Glob]`, `model: inherit`. Instructions: read only the two paths given, apply the standard's checks, return findings in the standard's format, write nothing.
+*   `name: "idea"`, `version: "0.1.0"`, `description`, `dependencies: [{"name": "egm", "marketplace": "egm"}]`, and `userConfig` with the four settings: `ideas_dir` (`type: "string"`, `default: ".ideas"`), `creation` (`type: "string"`, `options: ["off", "suggest", "auto"]`, `default: "suggest"`), `summaries` (`type: "boolean"`, `default: true`), `budget_lines` (`type: "number"`, `min: 100`, `default: 1000`), each with `title` and `description`.
 
-#### 23. `plugins/idea/.claude-plugin/plugin.json` (Create)
-
-*   `name: "idea"`, `version: "0.1.0"`, `description`, `dependencies: [{"name": "egm", "marketplace": "egm"}]` (omitted if Phase 0 step 1 fails), and `userConfig` with the four settings: `ideas_dir` (`type: "string"`, `default: ".ideas"`), `creation` (`type: "string"`, `options: ["off", "suggest", "auto"]`, `default: "suggest"`), `summaries` (`type: "boolean"`, `default: true`), `budget_lines` (`type: "number"`, `min: 100`, `default: 1000`), each with `title` and `description`.
-
-#### 24. `.claude-plugin/marketplace.json` (Create)
+#### 23. `.claude-plugin/marketplace.json` (Create)
 
 *   ```json
     {"name": "ideator",
@@ -698,9 +689,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
                   "dependencies": [{"name": "egm", "marketplace": "egm"}]}]}
     ```
 
-    The `allowCrossMarketplaceDependenciesOn` and `dependencies` keys are omitted if Phase 0 step 1 fails.
-
-#### 25. `README.md` (Modify) and `.gitignore` (Create)
+#### 24. `README.md` (Modify) and `.gitignore` (Create)
 
 *   README: what the plugin does; install (`claude plugin marketplace add gr8routdoors/ideator`, then, if Phase 0 step 3 requires it, `claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install idea@ideator`); the Python requirement; the four settings; a short example idea file.
 *   `.gitignore`: `__pycache__/`, `*.pyc`.
@@ -709,7 +698,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 ### Phase 6: End-to-end verification
 
-In a scratch git repository, with `claude --plugin-dir ./plugins/idea` (plus `--plugin-dir <egm>` if the EGM dependency is kept), walk CUJs 1 to 4 and confirm:
+In a scratch git repository, with `claude --plugin-dir ./plugins/idea --plugin-dir <egm>`, walk CUJs 1 to 4 and confirm:
 
 *   the session-start line and the offer of active ideas appear;
 *   the active-idea notice shows on each message;
