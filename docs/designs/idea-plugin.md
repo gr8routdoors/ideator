@@ -143,84 +143,12 @@ Nothing in a committed file depends on one checkout or one user, so a merge of `
 
 An idea is `<ideas folder>/IDEA-NNN.md`; a closed idea is `<ideas folder>/.archive/IDEA-NNN.md`. `NNN` is at least three digits, zero-padded (`IDEA-001` … `IDEA-999`, then `IDEA-1000`). Ideas are cited by ID, never by path; the writer finds the file by trying both locations.
 
-**Header.** Front matter between `---` lines, one field per line in this order, each value written as JSON (which is also valid YAML, so no YAML parser is needed):
+**The grammar** of an idea, meaning its parts, the rules for changing them, and the exact written form of the file and of a report, is defined in [`idea-grammar.md`](idea-grammar.md). That document is normative; this one says how the plugin implements it. In short:
 
-| Field | Meaning | Written by |
-|---|---|---|
-| `id` | `"IDEA-NNN"` | `open`, `fork` |
-| `title` | one line | `open`, `fork`, `retitle` |
-| `status` | `"active"`, `"resolved"`, `"abandoned"` or `"superseded"` | `open`, `resolve`, `archive`, `restore` |
-| `opened` | date opened, `"YYYY-MM-DD"` in local time | `open`, `fork` |
-| `updated` | date of the last writer change | every writing command |
-| `last_progress` | date a conclusion was added or a question answered; equals `opened` at first | `record` |
-| `update_count` | number of reports recorded | `record` |
-| `reports_since_progress` | reports recorded since `last_progress` last moved | `record` |
-| `movements` | number of History rows that are moves (see History) | `record` |
-| `resolves_into` | what this thinking is for: references outside the idea such as `"SPEC-014"` or `"docs/designs/retry.md"`; may be `[]` | `open`, `link` |
-| `budget_lines` | size budget for this file | `open`, `fork`, `budget` |
-
-Example:
-
-```markdown
----
-id: "IDEA-001"
-title: "Retry policy for batch jobs"
-status: "active"
-opened: "2026-12-13"
-updated: "2026-12-13"
-last_progress: "2026-12-13"
-update_count: 1
-reports_since_progress: 0
-movements: 0
-resolves_into: []
-budget_lines: 1000
----
-```
-
-`reports_since_progress` is one field beyond the ten TinkerBuild's ADR-011 fixed; it lets the "questions frozen" signal count reports instead of comparing dates.
-
-**Body.** The first line after the header is `# IDEA-NNN — <title>`, then a line `*forked from:* Q-n in IDEA-MMM` if the idea was forked, then the re-entry contract ("Reading this file makes you current. If you cannot answer 'what is the next open question?' from this file alone, the file has failed."). Then these sections, as level-2 headings, in this order: `Problem`, `Constraints`, `Assumptions`, `Open questions` (containing a level-3 `Resolved` subsection at its end), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `History`. The `Problem` section holds the person's statement of the problem as plain text, written by `open --problem` and replaced by `retitle --problem`. An empty section (and an empty `Resolved` subsection) holds the single line `*(none yet)*`, which the writer removes when it files the first entry there and restores when the last entry leaves.
-
-**Entries.** An entry is a block that starts with a heading line matching exactly
-
-```text
-^\*\*(C|A|Q|I|CN|D)-([0-9]+) — (.+?)\*\*$
-```
-
-followed by a provenance line, an optional body, and optional link lines, and ends at the next entry heading or section heading.
-
-```markdown
-**I-3 — The vendor API already retries 429 responses three times.**
-`discovered` · docs/vendor/api.md · 2026-12-13
-The retry happens inside the client library, before our code sees the error.
-*rests on:* A-1
-*supports:* Q-2
-```
-
-*   **Prefixes:** `C` constraint, `A` assumption, `Q` open question, `I` insight, `CN` conclusion, `D` discarded.
-*   **Provenance line:** `` `<kind>` · <source> · <date> ``. `<kind>` is one of `stated` (source: the person's name), `discovered` (source: the file or command), `derived` (source: `from` and the entries it was reasoned from), `assumed` (source: `-`), `imported` (source: the document and passage).
-*   **Link lines:** `*rests on:*` (depends on), `*supports:*` (adds evidence for), `*narrows:*` (limits the scope of), `*kills:*` (rules out), `*supersedes:*` (replaces), `*answered by:*` (on a resolved question), `*forked to:*` (on a question forked into a new idea), `*forked from:*` (under a forked idea's title). Each is followed by a comma-separated list of identifiers.
-*   **Citations** are only the identifiers on link lines and in History. An identifier in body prose is text, not a citation, and is never checked. An identifier in another idea is written `CN-3 in IDEA-004`.
-*   **Escaping.** A body line that should be read as text but begins with `**`, `#`, `|` or `*<link name>:*` is written with a leading backslash (`\**C-9 — …**`). The agent writes the backslash in its report; the writer stores the line unchanged; the parser removes the backslash when reading. In a History note, `|` is written `\|`.
-
-**Answered questions.** Answering a question moves its whole entry, unchanged, from `Open questions` into the `Resolved` subsection and adds an `*answered by:*` line. It keeps its number. A resolved question cannot be moved or forked.
-
-**History.** The last section is one table recording every time an identifier stopped being used:
-
-```markdown
-| Old | New | Operation | Date | Note |
-|---|---|---|---|---|
-| A-2 | D-3 | invalidated | 2026-12-13 | The vendor API does retry on 429. |
-| CN-4 | Q-9 | demoted | 2026-12-13 | It rests on A-2, which no longer holds. |
-| I-6 | I-3 | merged | 2026-12-13 | "Vendor retries 429s" — same finding as I-3. |
-| Q-2 | I-3 | pruned | 2026-12-13 | "Does the vendor retry 429s?" — answered by I-3. |
-```
-
-Operations: `promoted`, `demoted`, `invalidated`, `killed` and `merged` are **moves** and are counted in `movements`; `pruned` is not. For `merged` and `pruned` the note keeps the removed entry's headline.
-
-**Allocated and live.** An identifier is *allocated* if it is an entry heading anywhere in the file or appears in History's `Old` column. An identifier is *live* if it is an entry heading. Numbering uses allocated: the next number of a prefix is one more than the highest allocated number of that prefix. Directives may only name live identifiers; a directive naming an identifier that is only in History is refused with a message naming where it went. Both rules are one function each in the writer, used by numbering, directives and `idea check` alike.
-
-**Thrash.** A move is *thrash* when it reverses an earlier move of the same entry: a `demoted` or `invalidated` row whose entry's lineage (the chain of History rows leading back from its old identifier) contains a `promoted` row, or a `promoted` row whose lineage contains a `demoted` row. Thrash is counted from History on demand, nothing extra is stored, and the count is shown beside `movements` by `status` and in the session-start context. TinkerBuild's `resolve` relation is called `answered by` here, because "resolve" now names closing an idea.
+*   The header is front matter of eleven `key: <JSON value>` lines in a fixed order (JSON is also valid YAML, so no YAML parser is needed). `reports_since_progress` is one field beyond the ten TinkerBuild's ADR-011 fixed; it lets the "questions frozen" signal count reports instead of comparing dates.
+*   The body is a title line, an optional `*forked from:*` line, the re-entry contract, then fixed sections: `Problem`, `Constraints`, `Assumptions`, `Open questions` (with a `Resolved` subsection), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `History`.
+*   Entries are numbered per prefix (`C`, `A`, `Q`, `I`, `CN`, `D`), each with a provenance line and optional link lines. Numbers are never reused, because History keeps every identifier that stopped being live and where its content went; citations follow History forward, so they never break.
+*   TinkerBuild's `resolve` relation is called `answered by` here, because "resolve" now names closing an idea.
 
 ### The writer: `bin/idea`
 
@@ -253,51 +181,24 @@ Three global options come before the subcommand: `--dir <ideas folder>` (absolut
 
 On a closed idea, every writing command except `restore` is refused.
 
-**Recording a report.** The agent writes what it learned in the entry format above, using placeholders `<prefix>-new<k>` (for example `I-new1`) for new entries so they can cite each other. In a report, a new entry's heading matches
+**Recording a report.** The agent writes what it learned as a report in the form defined in `idea-grammar.md` §10: new entries with placeholder identifiers (`I-new1`) so they can cite each other, and directives (`move`, `merge`, `answer`, `link`). `record`:
 
-```text
-^\*\*(C|A|Q|I|CN)-new([0-9]+) — (.+?)\*\*$
-```
-
-and a heading with a real number is refused: a report cannot rewrite an existing entry. A correction is a new entry that `*supersedes:*` the old one, or a move. A report may also contain directives, one per line, matching:
-
-```text
-^\*\*move (C|A|Q|I|CN)-([0-9]+) → (A|Q|I|CN|D)\*\* · (promoted|demoted|invalidated|killed) · (.+)$
-^\*\*merge (C|A|Q|I|CN)-([0-9]+) → \1-([0-9]+)\*\* · (.+)$
-^\*\*answer Q-([0-9]+) by (I|CN)-([0-9]+|new[0-9]+)\*\*$
-^\*\*link (C|A|Q|I|CN)-([0-9]+)\*\* · (rests on|supports|narrows|kills|supersedes) · (.+)$
-```
-
-The `link` directive adds a link line to an existing entry (the last group is a comma-separated list of identifiers); it only adds, so it is allowed without `--reconcile`.
-
-`->` is accepted in place of `→`. `record`:
-
+*   checks the report against the grammar, including the legal moves of §5, and refuses the whole report on any error, naming the report line;
 *   replaces each placeholder with the next allocated number of its prefix and files each entry at the end of its section;
 *   refuses `move`, `merge` and `answer` directives unless `--reconcile` is given;
-*   applies each directive: a move rewrites the entry under the target section with the next number of the target prefix and adds a History row; a merge removes the source entry and adds a History row; an answer moves the question into `Resolved` and adds `*answered by:*`;
-*   updates the header in the same write: `updated`; `update_count` + 1; if the report adds a `CN` entry (new or by promotion) or answers a question, `last_progress` = today and `reports_since_progress` = 0, otherwise `reports_since_progress` + 1; `movements` + the number of move rows added;
+*   applies each directive and adds its History row; links in the same report that name an entry the report moves are rewritten to its new identifier;
+*   updates the header counters as in `idea-grammar.md` §7;
 *   prints the budget warning when the file exceeds `budget_lines`, listing prunable questions or, if there are none, suggesting a fork or closing.
-
-**Legal moves.**
-
-| Operation | From → To | Meaning |
-|---|---|---|
-| `promoted` | `A`→`I`, `Q`→`I`, `I`→`CN`, `Q`→`CN` | The entry earned the next rung (an insight needs evidence; a conclusion needs a person's confirmation). |
-| `demoted` | `CN`→`I`, `CN`→`Q`, `I`→`Q`, `I`→`A` | The entry claimed more than it had earned. |
-| `invalidated` | `A`, `I`, `CN` → `D` | Evidence shows it is false. |
-| `killed` | `Q`, `I` → `D` | An option was ruled out; not false, but not pursued. |
-
-A constraint can only be invalidated. Any other pair, or an operation that does not match the direction, is refused. A `D` entry keeps the moved entry's provenance line and gains the directive's reason as its first body line. Merges are only between entries of the same prefix. `record` also refuses: an `imported` provenance on a `CN` entry; a link line citing an identifier that is not allocated; a placeholder used but not defined in the report.
 
 **`--reconcile`** is a guard against accidents, not a security boundary: the skill passes it only when the agent that has read the whole file is reporting, so a subagent's report piped through without it cannot rewrite entries.
 
 **Forking.** `fork IDEA-NNN --from Q-n` requires Q-n to be a live open question without a `*forked to:*` line (a question is forked once). It opens a new idea with the line `*forked from:* Q-n in IDEA-NNN` under its title and, unless `--problem` is given, the question's headline as its `Problem`, then adds `*forked to:* IDEA-MMM` to Q-n. `fork`, `prune`, `link`, `retitle` and `budget` change `updated` but not `update_count`, which counts reports only. The new file is written first and the source second; if the second write fails, the new idea exists without the back link, and `idea check` reports "IDEA-MMM forked from Q-n in IDEA-NNN, link missing", which `fork --repair IDEA-MMM` fixes.
 
-**Pruning.** `prune` accepts only questions in `Resolved` whose `*answered by:*` entry, followed forward through History (for example I-3 promoted to CN-5), ends at a live entry not under `Discarded`. Each pruned question is removed and becomes a `pruned` History row whose note keeps its headline. Anything else is refused.
+**Pruning.** `prune` accepts only questions whose answer still stands (`idea-grammar.md` §5): the `*answered by:*` entry, followed forward through History, ends at a live insight or conclusion. Each pruned question becomes a `pruned` History row. Anything else is refused.
 
 **Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved`, moves the file to `.archive/` and rebuilds the index. Every entry stays where it is.
 
-`archive` writes `<status> · <date> · <reason>` (and `by IDEA-MMM` for superseded) into `Resolution` and moves the file. `restore` appends `restored · <date>` to `Resolution`, sets `active` and moves the file back.
+`archive` writes an `abandoned` or `superseded` line into `Resolution` and moves the file; `restore` writes a `restored` line, sets `active` and moves the file back. The line formats are in `idea-grammar.md` §9.
 
 ```mermaid
 stateDiagram-v2
@@ -545,6 +446,7 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
     *   Entry rules: `.tinkerbuild/rubrics/inquiry-entries.md`
 *   EGM, the Elephant-Goldfish Model plugin: `https://github.com/google/elephant-goldfish-model` (marketplace `egm`, plugin `egm`); a copy is vendored in this repository at `.claude/skills/egm/`.
 *   Claude Code documentation: plugin manifest and `userConfig`, plugin dependencies, hooks, and plugin paths and data, at `https://code.claude.com/docs/en/plugins` and `https://code.claude.com/docs/en/hooks`.
+*   The idea grammar (normative for the file and report format): `docs/designs/idea-grammar.md`.
 *   Design brief for this document: `docs/designs/idea-plugin-brief.md`; review reports: `docs/designs/idea-plugin-reviews/` (start with `consolidated_review_report.md`).
 
 ## Future Improvements
@@ -585,7 +487,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 3. `plugins/idea/lib/idea/document.py` (Create)
 
-*   Parses the body into sections (fixed order in `SECTIONS`), entries (identifier, headline, provenance, body lines, link lines) and the History table, using the patterns in the Technical Plan; unescapes `\` lines. Functions: `allocated(doc) -> set`, `live(doc) -> set`, `next_number(doc, prefix)`, `citations(doc)` (link lines, including `*forked from:*`, and History), `lineage(doc, ident)`, `thrash_count(doc)`, `render(doc)`. `render(parse(text)) == text` for every file the writer produces.
+*   Parses the body into sections (fixed order in `SECTIONS`), entries (identifier, headline, provenance, body lines, link lines) and the History table, following `idea-grammar.md` §9; unescapes `\` lines. Functions: `allocated(doc) -> set`, `live(doc) -> set`, `next_number(doc, prefix)`, `citations(doc)` (link lines, including `*forked from:*`, and History), `lineage(doc, ident)`, `thrash_count(doc)`, `render(doc)`. `render(parse(text)) == text` for every file the writer produces.
 
 #### 4. `plugins/idea/templates/idea.md` (Create)
 
@@ -593,7 +495,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 5. `tests/__init__.py`, `tests/test_frontmatter.py`, `tests/test_document.py` (Create)
 
-*   `tests/__init__.py` inserts `plugins/idea/lib` into `sys.path`. Tests: header round trip; each schema error; parsing every structure in the Technical Plan's examples; escaped lines; `allocated` vs `live` with History rows; `next_number` after moves, merges and prunes; `lineage` and `thrash_count` for CUJ 3; render round trip.
+*   `tests/__init__.py` inserts `plugins/idea/lib` into `sys.path`. Tests: header round trip; each schema error; parsing every production in `idea-grammar.md` §9 and its worked example (which must round-trip exactly); escaped lines; `allocated` vs `live` with History rows; `next_number` after moves, merges and prunes; `lineage` and `thrash_count` for CUJ 3; render round trip.
 
 **Exit test:** `python3 -m unittest discover -s tests -t .` passes.
 
@@ -601,7 +503,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 6. `plugins/idea/lib/idea/report.py` (Create)
 
-*   Parses a report into new entries (with placeholders) and directives using the patterns in the Technical Plan; accepts `->` for `→`; returns errors with the report line number for unknown prefixes, provenance kinds, operations, illegal move pairs and undefined placeholders.
+*   Parses a report into new entries (with placeholders) and directives following `idea-grammar.md` §10; accepts `->` for `→`; returns errors with the report line number for unknown prefixes, provenance kinds, operations, illegal move pairs and undefined placeholders.
 
 #### 7. `plugins/idea/lib/idea/store.py` (Create)
 
@@ -633,7 +535,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 13. `plugins/idea/lib/idea/check.py` (Create)
 
-*   `check(ideas_dir, repo_root, state_dir, ident=None) -> list[Problem]` implementing every check listed under "Integrity check", plus the information list of entries resting on discarded entries.
+*   `check(ideas_dir, repo_root, state_dir, ident=None) -> list[Problem]` implementing the invariants in `idea-grammar.md` §11 and every check listed under "Integrity check", plus the information list of entries resting on discarded entries.
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
