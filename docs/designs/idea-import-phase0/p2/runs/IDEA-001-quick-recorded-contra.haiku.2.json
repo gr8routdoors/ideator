@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 12003,
+ "stop_reason": "end_turn",
+ "session_id": "26899622-c04b-42be-9b81-0c436863da05",
+ "total_cost_usd": 0.0037529000000000004,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 9806,
+  "cache_read_input_tokens": 50780,
+  "output_tokens": 2567,
+  "output_tokens_details": {
+   "thinking_tokens": 2317
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 9806,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2287,
+    "cache_read_input_tokens": 25390,
+    "cache_creation_input_tokens": 9806,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 9806
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 2567,
+   "cacheReadInputTokens": 50780,
+   "cacheCreationInputTokens": 9806,
+   "webSearchRequests": 0,
+   "costUSD": 0.0037529000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 2317,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 9806,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "No findings.",
+ "ttft_ms": 819,
+ "type": "result",
+ "duration_ms": 12067,
+ "uuid": "95b503f7-f623-4fc5-a28d-ffd7c54c4bb9",
+ "ttft_stream_ms": 622,
+ "time_to_request_ms": 56,
+ "time_to_request_phases_ms": {
+  "other": 4,
+  "system_prompt": 5,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 5,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 2,
+  "tool_pool_refresh": 0,
+  "init_message": 5,
+  "init_frame_send": 6,
+  "engine_pickup": 1,
+  "loop_entry": 3,
+  "message_prep": 0,
+  "model_config_wait": 1,
+  "autocompact": 1,
+  "request_announcements": 5,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 9,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 5
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 6,
+ "time_to_request_cpu_ms": 50,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 122,
+ "process_anon_mib_turn_start": 34,
+ "process_rss_mib_result": 131,
+ "process_anon_mib_result": 33,
+ "process_peak_rss_mib": 132,
+ "process_cpu_ms_turn": 230,
+ "process_wall_ms_turn": 12066,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 134,
+ "process_wall_ms_streaming": 10733,
+ "main_stream_count": 2,
+ "main_stream_event_count": 54,
+ "main_stream_chunk_count": 34,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 134,
+   "wall_ms": 10733,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 29,
+   "wall_ms": 1262,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 51,
+   "wall_ms": 56,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 11,
+   "wall_ms": 11,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 5,
+   "wall_ms": 4,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 4,
+  "cpu_ms": 6,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 3,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 5,
+  "placement_ms": 0,
+  "render_ms": 4,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 1,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 12,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 2,
+  "plans_ms": 1,
+  "retry_setup_ms": 1,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 622,
+ "time_to_request_from_spawn_ms": 840584,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358671727.36,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "haiku",
+  "run": 2,
+  "wall_s": 12.8,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-quick-recorded-contra.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

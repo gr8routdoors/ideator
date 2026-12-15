@@ -1,0 +1,100 @@
+{
+ "IDEA-001-quick-clean.md": {
+  "lines": 117,
+  "bytes": 5286,
+  "new": "O-16",
+  "linked": [
+   "Q-8"
+  ],
+  "core_entries": 21,
+  "idea_lines": 289,
+  "parts_1_3_lines": 110,
+  "share_of_idea": 0.38
+ },
+ "IDEA-001-quick-contra-insight.md": {
+  "lines": 115,
+  "bytes": 5158,
+  "new": "O-16",
+  "linked": [],
+  "core_entries": 21,
+  "idea_lines": 288,
+  "parts_1_3_lines": 108,
+  "share_of_idea": 0.38
+ },
+ "IDEA-001-quick-recorded-contra.md": {
+  "lines": 113,
+  "bytes": 5199,
+  "new": "I-14",
+  "linked": [
+   "I-2"
+  ],
+  "core_entries": 20,
+  "idea_lines": 288,
+  "parts_1_3_lines": 106,
+  "share_of_idea": 0.37
+ },
+ "IDEA-001-quick-imported-overreach.md": {
+  "lines": 449,
+  "bytes": 22453,
+  "new": "I-14",
+  "linked": [],
+  "core_entries": 21,
+  "idea_lines": 287,
+  "parts_1_3_lines": 107,
+  "share_of_idea": 0.37
+ },
+ "IDEA-001-full.md": {
+  "lines": 305,
+  "bytes": 11955,
+  "idea_lines": 291
+ },
+ "IDEA-002-quick-clean.md": {
+  "lines": 362,
+  "bytes": 16056,
+  "new": "O-71",
+  "linked": [
+   "Q-19"
+  ],
+  "core_entries": 85,
+  "idea_lines": 987,
+  "parts_1_3_lines": 355,
+  "share_of_idea": 0.36
+ },
+ "IDEA-002-quick-contra-insight.md": {
+  "lines": 361,
+  "bytes": 15960,
+  "new": "O-71",
+  "linked": [],
+  "core_entries": 85,
+  "idea_lines": 987,
+  "parts_1_3_lines": 354,
+  "share_of_idea": 0.36
+ },
+ "IDEA-002-quick-recorded-contra.md": {
+  "lines": 359,
+  "bytes": 15993,
+  "new": "I-66",
+  "linked": [
+   "I-35"
+  ],
+  "core_entries": 84,
+  "idea_lines": 987,
+  "parts_1_3_lines": 352,
+  "share_of_idea": 0.36
+ },
+ "IDEA-002-quick-imported-overreach.md": {
+  "lines": 695,
+  "bytes": 33253,
+  "new": "I-66",
+  "linked": [],
+  "core_entries": 85,
+  "idea_lines": 986,
+  "parts_1_3_lines": 353,
+  "share_of_idea": 0.36
+ },
+ "IDEA-002-full.md": {
+  "lines": 1010,
+  "bytes": 38524,
+  "idea_lines": 996
+ }
+}

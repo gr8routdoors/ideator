@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 8571,
+ "stop_reason": "end_turn",
+ "session_id": "0f3783bf-99d9-44c8-b0d2-a2ddb9263745",
+ "total_cost_usd": 0.2800826,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 31874,
+  "cache_read_input_tokens": 39773,
+  "output_tokens": 856,
+  "output_tokens_details": {
+   "thinking_tokens": 398
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 31874,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 613,
+    "cache_read_input_tokens": 24637,
+    "cache_creation_input_tokens": 22373,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 22373
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-opus-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 856,
+   "cacheReadInputTokens": 39773,
+   "cacheCreationInputTokens": 31874,
+   "webSearchRequests": 0,
+   "costUSD": 0.2800826,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 398,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 31874,
+   "canonicalModel": "claude-opus-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "Verdict: 1 finding.\n\n```text\nI-new1 | imported as an insight, but at 00:04:11 Lena calls it a guess (\"My guess is\u2026 probably\"; at 00:04:22 she says \"That's a guess\u2026 Why it happens, I don't know\"). The entry also says more than she did: she said \"not just us\", meaning our own job contributes, but the entry blames the 429s entirely on other customers and states the cause as fact | re-kind as an assumption whose headline keeps her hedge and the \"not just us\" part, e.g. \"The vendor's 429s at 02:00 may partly come from its other customers also starting nightly jobs at 02:00\"\n```",
+ "ttft_ms": 1060,
+ "type": "result",
+ "duration_ms": 8619,
+ "uuid": "bb9a8489-37b9-4e6e-bd4c-6fd09e1d6941",
+ "ttft_stream_ms": 611,
+ "time_to_request_ms": 38,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 5,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 2,
+  "tool_pool_refresh": 0,
+  "init_message": 2,
+  "init_frame_send": 1,
+  "engine_pickup": 1,
+  "loop_entry": 5,
+  "message_prep": 1,
+  "model_config_wait": 0,
+  "autocompact": 1,
+  "request_announcements": 4,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 5,
+  "message_normalization": 0,
+  "client_creation": 1,
+  "request_build": 3
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 48,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 122,
+ "process_anon_mib_turn_start": 35,
+ "process_rss_mib_result": 133,
+ "process_anon_mib_result": 34,
+ "process_peak_rss_mib": 133,
+ "process_cpu_ms_turn": 202,
+ "process_wall_ms_turn": 8619,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 106,
+ "process_wall_ms_streaming": 7448,
+ "main_stream_count": 2,
+ "main_stream_event_count": 82,
+ "main_stream_chunk_count": 25,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 106,
+   "wall_ms": 7448,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 28,
+   "wall_ms": 1115,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 49,
+   "wall_ms": 38,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 15,
+   "wall_ms": 15,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 4,
+   "wall_ms": 3,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 4,
+  "cpu_ms": 5,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 3,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 1,
+  "placement_ms": 1,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 11,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 1,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 612,
+ "time_to_request_from_spawn_ms": 907468,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358738695.4553,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "opus",
+  "run": 1,
+  "wall_s": 9.3,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-002-quick-imported-overreach.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

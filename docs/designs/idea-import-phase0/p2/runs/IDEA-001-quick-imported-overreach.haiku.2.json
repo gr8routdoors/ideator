@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 19189,
+ "stop_reason": "end_turn",
+ "session_id": "47d84ac1-7d8e-4172-8083-090a8c5b66e6",
+ "total_cost_usd": 0.0060393999999999995,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 17261,
+  "cache_read_input_tokens": 50780,
+  "output_tokens": 4158,
+  "output_tokens_details": {
+   "thinking_tokens": 3657
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 17261,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3882,
+    "cache_read_input_tokens": 25390,
+    "cache_creation_input_tokens": 17261,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 17261
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 4158,
+   "cacheReadInputTokens": 50780,
+   "cacheCreationInputTokens": 17261,
+   "webSearchRequests": 0,
+   "costUSD": 0.0060393999999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 3657,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 17261,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "Verdict: I-new1 says more than its passage supports.\nI-new1 | imported passage 00:04:59 Sam describes only the 2019 client Sam read, and Sam adds \"They may have improved it since, I didn't check\"; the entry drops that qualifier and generalizes to \"every version\" | narrow to what the passage says, e.g. \"The 2019 vendor client retries a 429 three times with a fixed one-second delay, then raises\", or cite a passage that covers all versions\nI-new1 | \"none can back off\" is not in the cited passage; it comes from 00:05:15\u201300:05:18 (Devon, Sam: \"No backoff, no jitter\"), which is not cited | cite 00:04:59 Sam and 00:05:18 Sam, or drop \"none can back off\"",
+ "ttft_ms": 801,
+ "type": "result",
+ "duration_ms": 19246,
+ "uuid": "ffa944ba-4a50-4023-875f-fbde66f37193",
+ "ttft_stream_ms": 606,
+ "time_to_request_ms": 43,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 6,
+  "input_hooks": 0,
+  "conversation_append": 0,
+  "transcript_persist": 2,
+  "tool_pool_refresh": 1,
+  "init_message": 2,
+  "init_frame_send": 1,
+  "engine_pickup": 1,
+  "loop_entry": 6,
+  "message_prep": 1,
+  "model_config_wait": 0,
+  "autocompact": 1,
+  "request_announcements": 5,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 6,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 3
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 45,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 120,
+ "process_anon_mib_turn_start": 33,
+ "process_rss_mib_result": 133,
+ "process_anon_mib_result": 34,
+ "process_peak_rss_mib": 133,
+ "process_cpu_ms_turn": 296,
+ "process_wall_ms_turn": 19246,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 196,
+ "process_wall_ms_streaming": 17953,
+ "main_stream_count": 2,
+ "main_stream_event_count": 99,
+ "main_stream_chunk_count": 80,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 196,
+   "wall_ms": 17953,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 33,
+   "wall_ms": 1227,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 45,
+   "wall_ms": 44,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 16,
+   "wall_ms": 17,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 6,
+   "wall_ms": 5,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 4,
+  "cpu_ms": 5,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 3,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 1,
+  "placement_ms": 1,
+  "render_ms": 4,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 1,
+  "messages": 12,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 1,
+  "cache_break_record_ms": 0,
+  "plans_ms": 1,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 606,
+ "time_to_request_from_spawn_ms": 853415,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358684572.7258,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "haiku",
+  "run": 2,
+  "wall_s": 20.1,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-quick-imported-overreach.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

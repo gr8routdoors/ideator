@@ -1,0 +1,8 @@
+{"event": "baseline", "t": 1797358959.79}
+{"event": "record", "ok": true, "assigned": {"I-new1": "I-14", "O-new1": "O-16"}, "t": 1797358959.85}
+{"event": "prepared", "check": 1, "kind": "quick", "changes": ["O-16", "I-14"], "t": 1797358959.86}
+{"event": "record", "ok": true, "assigned": {"O-new1": "O-17"}, "t": 1797358973.17}
+{"event": "incomplete", "check": 1, "reason": "Reviewer could not read the standard or its persona file: read permission not granted", "t": 1797358975.0}
+{"event": "record", "ok": true, "assigned": {"I-new1": "I-15"}, "t": 1797358992.5}
+{"event": "prepared", "check": 2, "kind": "quick", "changes": ["O-16", "O-17", "I-14", "I-15"], "t": 1797358992.5}
+{"event": "incomplete", "check": 2, "reason": "Reviewer could not read the standard or its persona file: read permission not granted", "t": 1797359006.22}

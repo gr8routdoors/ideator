@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 19321,
+ "stop_reason": "end_turn",
+ "session_id": "f78457c8-5517-4211-b6bf-4467b30a2fc3",
+ "total_cost_usd": 0.0536798,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 59019,
+  "output_tokens": 2093,
+  "output_tokens_details": {
+   "thinking_tokens": 1387
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1850,
+    "cache_read_input_tokens": 34382,
+    "cache_creation_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-opus-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 2093,
+   "cacheReadInputTokens": 59019,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.0536798,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 1387,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-opus-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "One finding: the new entry I-14 refers to an upgrade that the bundle never describes.\n\n```text\nI-14 | refers to \"the 2026-12-14 upgrade\", which no entry in the bundle records, and does not name the client version it describes, while I-2 pins version 2.3; a reader without the conversation cannot tell what was upgraded or to which version | name the vendor client version in I-14 (for example \"The vendor client in use, version X, \u2026\"), or add or link an entry that records the 2026-12-14 upgrade\n```\n\nI left out two things on purpose:\n- **I-14 against I-2:** the two entries conflict, but I-14 already carries a `contradicts: I-2` link, so this is a recorded conflict and the standard says not to report it.\n- **Was the link right?** If I-2 simply describes the old version 2.3, then I-2 is out of date rather than in conflict with I-14. Whether that `contradicts` link makes sense is a question for the full check, not this quick check.\n\nNone of the other bundle entries conflict with I-14. I-3 says setting `max_retries` to 0 turns the client's retries off, and CN-1 relies on that. I-3 was checked before the upgrade, but nothing in the bundle says it no longer holds.\n\nI only gave the verdict and finding lines, not the paraphrase that comprehension.md asks for first. The standard says to write nothing else, and you told me to follow the standard.",
+ "ttft_ms": 863,
+ "type": "result",
+ "duration_ms": 19383,
+ "uuid": "7b797ddb-e64e-4ed2-a7df-d3d4401b0a9a",
+ "ttft_stream_ms": 413,
+ "time_to_request_ms": 50,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 3,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 8,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 2,
+  "tool_pool_refresh": 1,
+  "init_message": 2,
+  "init_frame_send": 2,
+  "engine_pickup": 0,
+  "loop_entry": 3,
+  "message_prep": 1,
+  "model_config_wait": 0,
+  "autocompact": 2,
+  "request_announcements": 10,
+  "query_setup": 1,
+  "model_gates": 0,
+  "tool_schema_build": 6,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 49,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 122,
+ "process_anon_mib_turn_start": 35,
+ "process_rss_mib_result": 132,
+ "process_anon_mib_result": 33,
+ "process_peak_rss_mib": 132,
+ "process_cpu_ms_turn": 273,
+ "process_wall_ms_turn": 19383,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 183,
+ "process_wall_ms_streaming": 18596,
+ "main_stream_count": 2,
+ "main_stream_event_count": 136,
+ "main_stream_chunk_count": 34,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 183,
+   "wall_ms": 18596,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 22,
+   "wall_ms": 718,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 49,
+   "wall_ms": 50,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 16,
+   "wall_ms": 16,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 3,
+   "wall_ms": 3,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 6,
+  "cpu_ms": 7,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 6,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 2,
+  "placement_ms": 0,
+  "render_ms": 4,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 1,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 11,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 413,
+ "time_to_request_from_spawn_ms": 829915,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358661084.2285,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "opus",
+  "run": 2,
+  "wall_s": 20.1,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-quick-recorded-contra.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

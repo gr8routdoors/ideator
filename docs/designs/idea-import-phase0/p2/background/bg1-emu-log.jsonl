@@ -1,0 +1,10 @@
+{"event": "baseline", "t": 1797358820.6}
+{"event": "record", "ok": true, "assigned": {"I-new1": "I-14", "O-new1": "O-16"}, "t": 1797358820.66}
+{"event": "prepared", "check": 1, "kind": "quick", "changes": ["O-16", "I-14"], "t": 1797358820.66}
+{"event": "record", "ok": true, "assigned": {"O-new1": "O-17"}, "t": 1797358834.49}
+{"event": "recorded", "check": 1, "new": 1, "t": 1797358843.78}
+{"event": "prepared", "check": 2, "kind": "quick", "changes": ["O-17"], "t": 1797358843.78}
+{"event": "record", "ok": true, "assigned": {"I-new1": "I-15"}, "t": 1797358857.43}
+{"event": "recorded", "check": 2, "new": 0, "t": 1797358859.54}
+{"event": "prepared", "check": 3, "kind": "quick", "changes": ["I-15"], "t": 1797358859.54}
+{"event": "recorded", "check": 3, "new": 0, "t": 1797358871.93}

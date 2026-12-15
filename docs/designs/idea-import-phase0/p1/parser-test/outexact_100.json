@@ -1,0 +1,5 @@
+{
+ "file": "outexact_100",
+ "result": "The command ran as written and failed. Nothing was written.\n\n```\n{\"ok\": false, \"error\": \"report line 91: placeholder RK-new1 is used but no new entry defines it\", \"hint\": \"fix that line of the report; nothing was written\"}\n```\n\nExit code 1. The report references `RK-new1` on lines 92 and 99 (`*mitigates:* RK-new1`), but the report defines no `RK-new1` entry. Per the error hint, the report needs a fix before it will be accepted. I haven't changed the command, since you asked me to run it exactly as written.",
+ "permission_denials": 0
+}

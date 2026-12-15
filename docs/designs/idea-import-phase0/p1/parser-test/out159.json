@@ -1,0 +1,5 @@
+{
+ "file": "out159",
+ "result": "The command ran and printed:\n\n```\n9849\n```\n\nThat is the character count of the heredoc body (everything between the `<<'REPORT'` line and the closing `REPORT` line). It exited without error.\n\nI rebuilt the command from the file's contents as shown by Read, since I can't pipe the file into Bash directly. I haven't compared the two byte for byte. If you need that confirmed, I can check the file's size against the same body.",
+ "permission_denials": 0
+}

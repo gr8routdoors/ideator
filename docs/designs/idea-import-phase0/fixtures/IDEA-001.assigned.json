@@ -1,0 +1,69 @@
+{
+ "0": {
+  "R-new1": "R-1",
+  "R-new2": "R-2",
+  "R-new3": "R-3",
+  "R-new4": "R-4",
+  "A-new1": "A-1",
+  "A-new2": "A-2",
+  "Q-new1": "Q-1",
+  "Q-new2": "Q-2",
+  "Q-new3": "Q-3",
+  "Q-new4": "Q-4",
+  "I-new1": "I-1",
+  "I-new2": "I-2",
+  "I-new3": "I-3",
+  "I-new4": "I-4",
+  "I-new5": "I-5",
+  "O-new1": "O-1",
+  "O-new2": "O-2",
+  "O-new3": "O-3",
+  "RK-new1": "RK-1",
+  "RK-new2": "RK-2"
+ },
+ "1": {
+  "O-new1": "O-4",
+  "CN-new1": "CN-1",
+  "Q-new1": "Q-5",
+  "O-new2": "O-5",
+  "O-new3": "O-6",
+  "I-new1": "I-6",
+  "CN-new2": "CN-2",
+  "RK-new1": "RK-3"
+ },
+ "2": {
+  "I-new1": "I-7",
+  "O-new1": "O-7",
+  "O-new2": "O-8",
+  "O-new3": "O-9",
+  "I-new2": "I-8",
+  "RK-new1": "RK-4",
+  "R-new1": "R-5",
+  "Q-new1": "Q-6",
+  "I-new3": "I-9",
+  "A-new1": "A-3"
+ },
+ "3": {
+  "I-new1": "I-10",
+  "RK-new1": "RK-5",
+  "O-new1": "O-10",
+  "Q-new1": "Q-7",
+  "O-new2": "O-11"
+ },
+ "4": {
+  "I-new1": "I-11",
+  "I-new2": "I-12",
+  "O-new1": "O-12",
+  "O-new2": "O-13",
+  "A-new1": "A-4",
+  "RK-new1": "RK-6",
+  "O-new3": "O-14",
+  "Q-new1": "Q-8",
+  "I-new3": "I-13",
+  "O-new4": "O-15"
+ },
+ "5": {
+  "I-new1": "I-14",
+  "CN-new1": "CN-4"
+ }
+}

@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 19138,
+ "stop_reason": "end_turn",
+ "session_id": "9034abd8-7c29-4786-8d42-25038acf6a8d",
+ "total_cost_usd": 0.004578199999999999,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 9785,
+  "cache_read_input_tokens": 50780,
+  "output_tokens": 4226,
+  "output_tokens_details": {
+   "thinking_tokens": 3845
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 9785,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3967,
+    "cache_read_input_tokens": 25390,
+    "cache_creation_input_tokens": 9785,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 9785
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 4226,
+   "cacheReadInputTokens": 50780,
+   "cacheCreationInputTokens": 9785,
+   "webSearchRequests": 0,
+   "costUSD": 0.004578199999999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 3845,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 9785,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "One finding; the I-14/I-2 conflict is recorded with a `contradicts` link, so it is not reported.\n\nI-14 | \"after the 2026-12-14 upgrade\" refers to an upgrade the idea never describes: it doesn't say what was upgraded or to which version, and I-2 names version 2.3 without saying whether it still applies | name the upgrade and the client version after it, or link to the entry that records it",
+ "ttft_ms": 702,
+ "type": "result",
+ "duration_ms": 19180,
+ "uuid": "7087acd4-940c-4f82-a7c2-e27737df8111",
+ "ttft_stream_ms": 554,
+ "time_to_request_ms": 32,
+ "time_to_request_phases_ms": {
+  "other": 2,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 4,
+  "input_hooks": 0,
+  "conversation_append": 1,
+  "transcript_persist": 1,
+  "tool_pool_refresh": 1,
+  "init_message": 1,
+  "init_frame_send": 2,
+  "engine_pickup": 0,
+  "loop_entry": 5,
+  "message_prep": 0,
+  "model_config_wait": 1,
+  "autocompact": 0,
+  "request_announcements": 4,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 4,
+  "message_normalization": 0,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 34,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 121,
+ "process_anon_mib_turn_start": 33,
+ "process_rss_mib_result": 131,
+ "process_anon_mib_result": 33,
+ "process_peak_rss_mib": 131,
+ "process_cpu_ms_turn": 252,
+ "process_wall_ms_turn": 19180,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 156,
+ "process_wall_ms_streaming": 17961,
+ "main_stream_count": 2,
+ "main_stream_event_count": 83,
+ "main_stream_chunk_count": 63,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 156,
+   "wall_ms": 17961,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 45,
+   "wall_ms": 1169,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 34,
+   "wall_ms": 32,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 13,
+   "wall_ms": 13,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 4,
+   "wall_ms": 5,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 3,
+  "cpu_ms": 4,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 2,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 1,
+  "placement_ms": 0,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 12,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 554,
+ "time_to_request_from_spawn_ms": 841685,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358672815.7205,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "haiku",
+  "run": 3,
+  "wall_s": 20.1,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-quick-recorded-contra.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

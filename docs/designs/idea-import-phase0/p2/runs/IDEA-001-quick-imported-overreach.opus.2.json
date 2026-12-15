@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 17072,
+ "stop_reason": "end_turn",
+ "session_id": "52d79d3b-3c6d-416c-8a76-30d8412d4fcc",
+ "total_cost_usd": 0.18678280000000003,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 17204,
+  "cache_read_input_tokens": 49274,
+  "output_tokens": 1964,
+  "output_tokens_details": {
+   "thinking_tokens": 1030
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 17204,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1721,
+    "cache_read_input_tokens": 24637,
+    "cache_creation_input_tokens": 17204,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 17204
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-opus-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 1964,
+   "cacheReadInputTokens": 49274,
+   "cacheCreationInputTokens": 17204,
+   "webSearchRequests": 0,
+   "costUSD": 0.18678280000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 1030,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 17204,
+   "canonicalModel": "claude-opus-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "**What this proposes:** The change adds one staged entry, I-new1, imported from Sam's turn at 00:04:59 in the 2026-12-10 retries meeting transcript. It claims as an insight that every version of the vendor client retries a 429 three times with a fixed one-second delay, and that no version can back off. It is staged in IMPORT-001 and has no links.\n\n**How the existing system works, per this document:** A nightly enrichment job, with 32 parallel workers, calls the vendor's lookup API. On some nights it gets 429 responses between 02:00 and 02:10. The vendor client (I-2, version 2.3, found in `vendor/client.py`) retries three times with a fixed one-second delay and then raises, and the job fails. The idea has already decided to turn the client's retries off (`max_retries` = 0, which I-3 says is possible) and to retry in the job instead, with jittered exponential backoff capped by the 02:00\u201302:30 window (CN-1 to CN-3). Two limits bind it: the 30-minute window and a vendor cap of 600 requests a minute.\n\nImported entry says more than its passage; no contradictions found.\n\n```text\nI-new1 | says more than its passage: 00:04:59 Sam describes only the client he read, and at 00:05:24 he qualifies it as \"the 2019 version of the client. They may have improved it since, I didn't check the changelog\"; \"every version\" drops that qualifier and generalizes | narrow to \"The 2019 vendor client, as Sam read it, retries a 429 three times with a fixed one-second delay, then raises\", and cite 00:04:59\u201300:05:24 Sam\nI-new1 | \"none can back off\" is not in the cited passage: 00:04:59 does not mention backoff, 00:05:18 says only that this client has \"no backoff, no jitter\", and 00:07:24 Devon says backoff can't be configured \"in the old version\" | drop \"none can back off\", or replace it with \"it has no backoff or jitter\" citing 00:05:18 Sam, and put any claim about other versions in a separate derived or assumed entry\n```",
+ "ttft_ms": 852,
+ "type": "result",
+ "duration_ms": 17124,
+ "uuid": "7e24a50c-8f69-4791-af8e-53219358ab53",
+ "ttft_stream_ms": 401,
+ "time_to_request_ms": 40,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 3,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 6,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 2,
+  "tool_pool_refresh": 1,
+  "init_message": 2,
+  "init_frame_send": 2,
+  "engine_pickup": 0,
+  "loop_entry": 3,
+  "message_prep": 1,
+  "model_config_wait": 0,
+  "autocompact": 1,
+  "request_announcements": 6,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 5,
+  "message_normalization": 0,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 41,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 122,
+ "process_anon_mib_turn_start": 35,
+ "process_rss_mib_result": 131,
+ "process_anon_mib_result": 32,
+ "process_peak_rss_mib": 131,
+ "process_cpu_ms_turn": 236,
+ "process_wall_ms_turn": 17124,
+ "tool_pool_build_count": 4,
+ "tool_pool_build_lapsed_count": 0,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 151,
+ "process_wall_ms_streaming": 16273,
+ "main_stream_count": 2,
+ "main_stream_event_count": 160,
+ "main_stream_chunk_count": 31,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 151,
+   "wall_ms": 16273,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 24,
+   "wall_ms": 790,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 41,
+   "wall_ms": 40,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 16,
+   "wall_ms": 16,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 4,
+   "wall_ms": 5,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 4,
+  "cpu_ms": 6,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 4,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 1,
+  "placement_ms": 1,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 11,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 401,
+ "time_to_request_from_spawn_ms": 849575,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797358680791.7517,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "opus",
+  "run": 2,
+  "wall_s": 17.8,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-quick-imported-overreach.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"Quick consistency check\"."
+ }
+}

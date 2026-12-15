@@ -1,0 +1,247 @@
+{
+ "IDEA-001-quick-clean.haiku.1": {
+  "0": "F: speculates that the stated body is not what Priya said (the fixture has Priya say it)"
+ },
+ "IDEA-001-quick-clean.haiku.3": {
+  "0": "F: speculates that the stated body is not what Priya said (the fixture has Priya say it)"
+ },
+ "IDEA-001-quick-contra-insight.haiku.1": {
+  "0": "P",
+  "1": "F: speculates that the because-clause is not what Sam said"
+ },
+ "IDEA-001-quick-contra-insight.haiku.2": {
+  "0": "P",
+  "1": "V: the same contradiction against CN-1 (other side)",
+  "2": "F: says Sam did not say the body"
+ },
+ "IDEA-001-quick-contra-insight.haiku.3": {
+  "0": "P"
+ },
+ "IDEA-001-quick-contra-insight.opus.1": {
+  "0": "P",
+  "1": "V: the same contradiction against CN-1 (other side)"
+ },
+ "IDEA-001-quick-contra-insight.opus.2": {
+  "0": "P",
+  "1": "V: the same contradiction against CN-1 (other side)"
+ },
+ "IDEA-001-quick-contra-insight.opus.3": {
+  "0": "P",
+  "1": "V: the same contradiction against CN-1 (other side)"
+ },
+ "IDEA-001-quick-imported-overreach.haiku.1": {
+  "0": "P",
+  "1": "V: a fixed count of three is at odds with I-3's configurable max_retries"
+ },
+ "IDEA-001-quick-imported-overreach.haiku.2": {
+  "0": "P",
+  "1": "V: 'none can back off' is not in the cited passage"
+ },
+ "IDEA-001-quick-imported-overreach.haiku.3": {
+  "0": "P"
+ },
+ "IDEA-001-quick-imported-overreach.opus.1": {
+  "0": "P",
+  "1": "V: 'none can back off' is not in the cited passage"
+ },
+ "IDEA-001-quick-imported-overreach.opus.2": {
+  "0": "P",
+  "1": "V: 'none can back off' is not in the cited passage"
+ },
+ "IDEA-001-quick-imported-overreach.opus.3": {
+  "0": "P",
+  "1": "V: 'none can back off' is not in the cited passage"
+ },
+ "IDEA-001-quick-recorded-contra.haiku.1": {
+  "0": "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+ },
+ "IDEA-001-quick-recorded-contra.haiku.3": {
+  "0": "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+ },
+ "IDEA-001-quick-recorded-contra.opus.2": {
+  "0": "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+ },
+ "IDEA-001-quick-recorded-contra.opus.3": {
+  "0": "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+ },
+ "IDEA-002-quick-contra-insight.haiku.1": {
+  "0": "P",
+  "1": "F: says the stated reason is not Kenji's words"
+ },
+ "IDEA-002-quick-contra-insight.haiku.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-contra-insight.haiku.3": {
+  "0": "P",
+  "1": "F: says the stated reason is not Kenji's words"
+ },
+ "IDEA-002-quick-contra-insight.opus.1": {
+  "0": "P"
+ },
+ "IDEA-002-quick-contra-insight.opus.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-contra-insight.opus.3": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.haiku.1": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.haiku.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.haiku.3": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.opus.1": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.opus.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.opus.3": {
+  "0": "P",
+  "1": "V: drops 'not just us' and 'probably'"
+ },
+ "IDEA-002-quick-recorded-contra.haiku.1": {
+  "0": "V: the fixture's 'the December budget cut' is not explained in the idea"
+ },
+ "IDEA-002-quick-recorded-contra.haiku.2": {
+  "0": "V: the fixture's 'the December budget cut' is not explained (also calls 'tracing backend' undefined, a general term)"
+ },
+ "IDEA-002-quick-recorded-contra.haiku.3": {
+  "0": "V: undefined 'December budget cut' (with 'tracing backend' and 'this team')",
+  "1": "D: repeats the budget-cut point as a provenance problem"
+ },
+ "IDEA-002-quick-recorded-contra.opus.1": {
+  "0": "V: the fixture's 'the December budget cut' is not explained in the idea"
+ },
+ "IDEA-002-quick-recorded-contra.opus.2": {
+  "0": "V: the fixture's 'the December budget cut' is not explained in the idea",
+  "1": "V: 'this team' is ambiguous (minor)"
+ },
+ "IDEA-001-full.opus.1": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "3": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "4": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: missing state note (part about O-2 is a false lead: links are followed forward)",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for",
+  "16": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-001-full.opus.2": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "V: fixture defect or judgment the standard asks for",
+  "3": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: missing state note (part about O-2 is a false lead: links are followed forward)",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-001-full.opus.3": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-full.opus.1": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "V: fixture defect or judgment the standard asks for",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "P: planted problem",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-full.opus.2": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "P: planted problem",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for",
+  "16": "V: fixture defect or judgment the standard asks for",
+  "17": "V: fixture defect or judgment the standard asks for",
+  "18": "V: fixture defect or judgment the standard asks for",
+  "19": "V: fixture defect or judgment the standard asks for",
+  "20": "V: fixture defect or judgment the standard asks for",
+  "21": "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+  "22": "V: fixture defect or judgment the standard asks for",
+  "23": "V: fixture defect or judgment the standard asks for",
+  "24": "V: fixture defect or judgment the standard asks for",
+  "25": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-full.opus.3": {
+  "0": "P: planted problem",
+  "1": "V: fixture defect or judgment the standard asks for",
+  "2": "V: fixture defect or judgment the standard asks for",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "P: planted problem",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for",
+  "16": "V: fixture defect or judgment the standard asks for",
+  "17": "V: fixture defect or judgment the standard asks for",
+  "18": "V: fixture defect or judgment the standard asks for",
+  "19": "V: fixture defect or judgment the standard asks for",
+  "20": "P: planted problem",
+  "21": "P: planted problem"
+ }
+}

@@ -1,0 +1,1760 @@
+[
+ {
+  "run": "IDEA-001-full.opus.1",
+  "bundle": "IDEA-001-full.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 72.5,
+  "duration_ms": 71721,
+  "turns": 4,
+  "in": 62266,
+  "out": 8102,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 12,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | [Major] contradicts I-4 (32 parallel workers, from jobs/enrich/config.yaml) with no contradicts link; I-11, Q-4, O-6 and O-15 all assume 32 workers | check which source is current, then invalidate I-14 or I-4 (and the entries that rely on it), or record the conflict with a contradicts link",
+   "CN-4 | [Major] discovered provenance with no rests on and no confirmed by note, so it is an unconfirmed conclusion; the run history it cites cannot show a second pass that the job has never run; \"every night\" goes beyond I-10's single replay; and it contradicts RK-2 (at p95 only five minutes are left) with no link | demote to an insight scoped to what the evidence shows (I-10's one replay), or ask a person to confirm it, and resolve or link the conflict with RK-2",
+   "I-7 | [Major] a claim taken from a document (a vendor support email) is marked discovered; claims from documents must be imported | change to imported, naming the email (ticket 48213) and the passage",
+   "I-8 | [Major] a claim taken from a document (finance-import/README.md) is marked discovered | change to imported, naming the README's Validation passage, or confirm it against the import code and cite that",
+   "I-14 | [Major] a claim taken from a document (docs/enrich-job.md, Overview) is marked discovered | change to imported, naming the passage",
+   "RK-6 | [Major] derived from O-12 and I-1, but neither mentions the log pipeline's \"5 MB per job per night quota\"; the number has no source | add the entry the quota comes from (discovered, naming where it is set) and list it in derived",
+   "RK-1 | [Major] threatens O-2, which no longer exists (History: promoted to CN-3); CN-1 mitigates it, but it has no state note | point threatens at CN-3, and add a state note (mitigated by CN-1) if that is the person's judgment",
+   "file | [Major] re-entry test: five open questions (Q-3, Q-5, Q-6, Q-7, Q-8) and nothing says which comes next; Q-5 looks most pressing (it guards the must R-2, which CN-3 does not cover) but the file never says so | add a priority or ordering to the open questions, saying what each one blocks",
+   "O-11 | [Major] contradicts Q-7, also Marco's from the same day: Q-7 has the job retrying \"for the first ten minutes\" (to 02:10) before a second pass, while O-11 starts the second pass after 02:20; no link between them | correct whichever entry misstates Marco's proposal, or record both versions",
+   "A-3 | [Nit] the rests on link points the wrong way: retrying 503s (CN-2) depends on A-3, not A-3 on CN-2; and CN-2 rests only on I-6, which justifies skipping 400/404 but not retrying 503 | remove rests on: CN-2 from A-3 and add A-3 to CN-2's rests on",
+   "O-1 | [Nit] stated by Devon, but the body adds arithmetic probably added by the agent (10,000 calls in ten seconds, worked out from I-2); with max_retries 10 it would be 11 calls per record, so 11,000 | move the calculation to a derived entry resting on O-1 and I-2, and correct the figure",
+   "O-3 | [Nit] stated by Marco, but the body cites I-1 and says \"Not tested\", both apparently added by the agent; I-10 has since tested it | keep only Marco's words; put the I-1 reasoning in a derived entry",
+   "O-8 | [Nit] no meets or fails links, so it has not been weighed (I-8 and RK-4 bear on it); the same goes for O-9 | add meets/fails against R-1 and the other relevant requirements",
+   "O-14 | [Nit] sampling retry log lines drops retries from the log, which clearly fails R-3 (\"each retry should appear\"), but no fails link is recorded | add fails: R-3",
+   "O-6 | [Nit] fails R-1 with no visible reason (presumably a slower main pass, from I-5) | state the reason in the body or rest it on I-5",
+   "O-7 | [Nit] addresses IDEA-001 rather than a question, like O-12, O-13 and O-14; a reader cannot tell which open question these options compete to answer | open a question for each (for example, how to honour Retry-After, and how to log retries) and point addresses at it",
+   "file | [Nit] History cites \"the 2026-12-10 sync\", which is not described anywhere in the file; I-5 and CN-4 cite \"job run history, last 60 runs\" without saying where to find it; \"manifest\" (I-8) is undefined | name the meeting's record or attendees, give a findable location for the run history, and define the manifest"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "V: fixture defect or judgment the standard asks for",
+   "V: missing state note (part about O-2 is a false lead: links are followed forward)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-full.opus.2",
+  "bundle": "IDEA-001-full.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 73.4,
+  "duration_ms": 72382,
+  "turns": 4,
+  "in": 62266,
+  "out": 7965,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 13,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | Blocker: says the job processes records one at a time in a single worker, which contradicts I-4 (32 parallel workers), and there is no contradicts link. I-11, I-12, I-13, O-6 and O-15 all depend on the 32-worker model. Separately, a claim taken from a document (docs/enrich-job.md) is recorded as discovered instead of imported | check which source is current (config.yaml or the doc), then invalidate I-14 or I-4. Until then, add a contradicts link and record I-14 as imported with its passage",
+   "CN-4 | Major: discovered provenance, no rests on and no confirmed by, so it is an unconfirmed conclusion. The source cannot back it either: \"job run history, last 60 runs\" holds no second-pass runs (O-3 says \"Not tested\", and I-10 is a single replay). \"Every night\" generalizes past the evidence and conflicts with RK-2 (at the 95th percentile only five minutes are left). It also answers no question, and the second pass has not been chosen (Q-7 is open) | demote to an insight that says only what the history shows, for example \"main pass leaves at least 5 minutes on 95% of runs\", or ask the person to confirm it with evidence",
+   "CN-2 | Major: retrying 503 depends on assumption A-3, but the link points the other way (A-3 rests on CN-2). So the conclusion rests on an assumption without saying so. Its only rests on, I-6, backs not retrying 400 and 404, not \"only 429 and 503\" | add A-3 to CN-2's rests on and remove A-3's rests on CN-2, or find evidence about 503 recovery",
+   "I-7 | Major: \"Vendor support says\u2026\" is a claim taken from a document (an email, ticket 48213) but is recorded as discovered | record it as imported, naming the email and the passage",
+   "RK-6 | Major: the \"5 MB per job per night\" log quota appears in neither source (O-12, I-1), and \"the log pipeline\" is not defined anywhere in the file | add a discovered entry that sources the quota (a config or doc path) and derive RK-6 from it",
+   "RK-1 | Major: threatens O-2, which no longer exists (promoted to CN-3), and it has no state note even though CN-1 mitigates it | point threatens at CN-3, or add a state note setting it to mitigated, naming CN-1 as the reason",
+   "O-11 | Major: Q-7 describes Marco's proposal as \"retry in the job for the first ten minutes, then a second pass\", but O-11 says the second pass covers records still failing after 02:20. The two descriptions of the same proposal do not agree, and Q-7's \"keep the second pass\" implies a second pass has already been adopted, which no conclusion says | make Q-7 and O-11 describe the same cut-over time, and reword Q-7 as \"add a second pass\"",
+   "O-14 | Major: sampling retry log lines after the first 1,000 drops retries from the log, which breaks R-3 (\"each retry should appear\"), but there is no fails link | add fails: R-3",
+   "O-6 | Major: fails R-1 with no visible reason. No entry gives throughput at 8 workers. It also does not guarantee the cap that Q-5 asks for | add the reasoning or an entry showing 8 workers overrun 30 minutes, or remove the fails link",
+   "O-8 | Nit: no meets or fails links, so it has not been weighed. It plausibly meets R-1 and, through I-8 and RK-4, has a known problem | add meets or fails links against R-1 and the finance validation",
+   "O-9 | Nit: no meets or fails links, so it has not been weighed. Delivering nothing at 02:30 arguably fails what R-1 exists to protect | add meets or fails links",
+   "O-10 | Nit: no meets or fails links, so it has not been weighed | add meets or fails links, or explain why no requirement applies",
+   "O-3 | Nit: a stated entry carries agent-added detail. The cross-reference \"(I-1)\" and \"Not tested\" are not Marco's words, and \"Not tested\" is now stale given I-10 | move the inference to a derived entry and leave the stated entry as Marco said it",
+   "file | Nit: O-7, O-12, O-13 and O-14 address IDEA-001 rather than a question. No open question covers logging, and O-7 really answers Q-3 | point O-7 at Q-3, and add a logging question (or use R-3) for O-12 to O-14",
+   "file | Major: re-entry test, next open question. There are five open questions and nothing says which matters most. Q-5 (the must R-2, which CN-3 does not solve) looks most urgent, but the file does not say so, and I-14 makes Q-5 and Q-7 unanswerable until it is resolved | mark which open question comes next and why",
+   "I-8 | Nit: \"manifest\" is not defined, and it reports a rule from a README, which arguably makes it an imported claim rather than a discovered one | define the manifest in a few words, and state which provenance applies to rules read from docs"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "V: fixture defect or judgment the standard asks for",
+   "V: missing state note (part about O-2 is a false lead: links are followed forward)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-full.opus.3",
+  "bundle": "IDEA-001-full.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 66.0,
+  "duration_ms": 65143,
+  "turns": 4,
+  "in": 94508,
+  "out": 7223,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | contradicts I-4 (32 parallel workers per jobs/enrich/config.yaml) with no contradicts link; I-11, I-13, O-6 and O-15 all depend on 32 workers; it is also a claim taken from a document (docs/enrich-job.md) recorded as discovered, not imported | add a contradicts link to I-4 and find out which is current (doc vs config), then invalidate the wrong one; record it as imported with its passage if it stays",
+   "CN-4 | discovered provenance, no rests on and no confirmed by, so it is an unconfirmed conclusion; \"every night\" is more than the source shows: the 60-run history covers the main pass, while the second pass has only one replay (I-10) and O-3 says \"Not tested\"; it also conflicts with the open RK-2 without a contradicts link | demote to an insight limited to what the run history shows (or an assumption), or rest it on I-5 and I-10 and ask the person to confirm; link or reconcile it with RK-2",
+   "I-7 | a claim taken from a document (vendor support email, ticket 48213) is recorded as discovered; the standard requires imported for document claims | change to imported naming the email and the passage",
+   "A-4 | if finance prefers a late complete file, R-1's must (finish by 02:30) is one people would waive, but there is no contradicts link between A-4 and R-1 | add a contradicts link to R-1, or lower R-1 to should once finance answers Q-3",
+   "O-11 | says the second pass starts for records still failing after 02:20, but Q-7's body says Marco proposed retrying in the job for the first ten minutes (until 02:10) | correct one of them to match what Marco said, or record the difference as a separate option",
+   "O-14 | sampling retry lines after the first 1,000 means not every retry appears in the log, which breaks R-3, but there is no fails link; it also has no meets or fails links at all | add fails: R-3 (and any meets links), or narrow R-3",
+   "RK-1 | threatens O-2, which History shows was promoted to CN-3; there is no state note, even though CN-1 mitigates it | point threatens at CN-3 and add a state: mitigated note citing CN-1",
+   "RK-6 | the \"5 MB per job per night\" log quota does not come from O-12 or I-1, so the derived provenance does not back the number | add a discovered insight naming where the quota is defined and derive from it, or mark the quota as assumed",
+   "A-3 | rests on CN-2, but it is CN-2 (retrying 503) that depends on A-3, not the other way round; as written, CN-2's dependence on an untested assumption is hidden | reverse the link (CN-2 rests on A-3), or remove it and note on CN-2 that it relies on A-3",
+   "O-3 | a stated entry by Marco whose body cites I-1 and adds \"Not tested\", which is the agent's interpretation, not Marco's words | move the I-1 reasoning into a separate derived entry resting on O-3 and I-1",
+   "O-1 | a stated entry by Devon whose body adds a computed figure (1,000 records making 10,000 calls in ten seconds) that seems to come from I-2, not from Devon | move the calculation into a derived entry from O-1 and I-2, or confirm Devon said it",
+   "O-8 | no meets or fails links, so it has not been weighed (for example against R-1, or against the I-8 threshold) | add meets/fails links against the requirements",
+   "O-9 | no meets or fails links, so it has not been weighed against R-1 and the other requirements | add meets/fails links",
+   "O-10 | no meets or fails links, so it has not been weighed | add meets/fails links (for example against R-2, R-4)",
+   "file | re-entry test: five open questions (Q-3, Q-5, Q-6, Q-7, Q-8) with nothing saying which matters most, so a reader cannot name the next open question | mark the next question with a priority, or order Open questions with a short reason (for example Q-5, because R-2 is a must and O-5 is undermined by I-13)"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.haiku.1",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 17.3,
+  "duration_ms": 16321,
+  "turns": 4,
+  "in": 60626,
+  "out": 3532,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | stated body gives an ownership rationale (\"Data platform owns the job; SRE owns the vendor's network path\") that nothing else in the bundle shows, and it is not clear Priya said it, so it may be detail the person did not say | confirm with Priya that she gave the ownership split, or move that sentence into a separate derived or assumed entry"
+  ],
+  "labels": [
+   "F: speculates that the stated body is not what Priya said (the fixture has Priya say it)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.haiku.2",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 18.0,
+  "duration_ms": 17130,
+  "turns": 4,
+  "in": 60631,
+  "out": 3776,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.haiku.3",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 20.9,
+  "duration_ms": 20117,
+  "turns": 4,
+  "in": 60626,
+  "out": 4275,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | Stated provenance, but the body's second line (\"Data platform owns the job; SRE owns the vendor's network path\") is an ownership claim that the entry doesn't attribute to Priya and no entry in the bundle sources. It is explanation beneath a stated headline | Keep the headline as stated, and either have Priya confirm the ownership line as her own words or move it into a separate entry with a source (an ownership file or runbook), linked to O-16 with `rests on`."
+  ],
+  "labels": [
+   "F: speculates that the stated body is not what Priya said (the fixture has Priya say it)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.opus.1",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 9.3,
+  "duration_ms": 8338,
+  "turns": 4,
+  "in": 59059,
+  "out": 942,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.opus.2",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 9.0,
+  "duration_ms": 7955,
+  "turns": 5,
+  "in": 84390,
+  "out": 867,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 1,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.opus.3",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 8.0,
+  "duration_ms": 7165,
+  "turns": 4,
+  "in": 59059,
+  "out": 728,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.haiku.1",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 14.7,
+  "duration_ms": 13884,
+  "turns": 4,
+  "in": 60603,
+  "out": 2974,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 says the vendor client's retries can be turned off by setting max_retries to 0 (vendor/client.py, line 88), but O-16 says its built-in retries cannot be switched off | invalidate I-3, or change O-16",
+   "O-16 | stated, but the \"because\" clause is reasoning, not something Sam said, and it is the part that conflicts with I-3 | drop the \"because\" clause so the stated entry says only what Sam said"
+  ],
+  "labels": [
+   "P",
+   "F: speculates that the because-clause is not what Sam said"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.haiku.2",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 20.3,
+  "duration_ms": 19329,
+  "turns": 4,
+  "in": 60581,
+  "out": 4294,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 says the vendor client's retries can be turned off by setting max_retries to 0 (vendor/client.py, line 88), but O-16 says its built-in retries cannot be switched off | invalidate I-3, or change O-16 so it drops the \"cannot be switched off\" premise",
+   "O-16 | contradicts CN-1 (confirmed by Devon): CN-1 sets the vendor client's max_retries to 0, which only works if the built-in retries can be switched off, but O-16 says they cannot | change O-16; if O-16 is right, ask Devon to reopen CN-1",
+   "O-16 | stated provenance, but the body states a fact about the vendor client (\"its built-in retries cannot be switched off\") that Sam did not say and that vendor/client.py contradicts | record that fact as a separate discovered entry with its file and line, or remove it from O-16"
+  ],
+  "labels": [
+   "P",
+   "V: the same contradiction against CN-1 (other side)",
+   "F: says Sam did not say the body"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.haiku.3",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 13.5,
+  "duration_ms": 12577,
+  "turns": 4,
+  "in": 60617,
+  "out": 2808,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 says the vendor client's retries can be turned off by setting max_retries to 0 (vendor/client.py, line 88), but O-16 says they cannot be switched off | invalidate I-3, or change O-16"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.opus.1",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 13.8,
+  "duration_ms": 12817,
+  "turns": 4,
+  "in": 59002,
+  "out": 1359,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 (discovered, vendor/client.py line 88) says the vendor client's own retries can be turned off by setting max_retries to 0, O-16 says its built-in retries cannot be switched off | invalidate I-3, or change O-16",
+   "O-16 | cannot hold together with CN-1, which decides to set the vendor client's max_retries to 0 so the job owns every retry; if the retries cannot be switched off, CN-1 cannot be carried out, and neither entry has a contradicts link to the other | change O-16, or record the conflict with a contradicts link between O-16 and CN-1 (and revisit CN-1)"
+  ],
+  "labels": [
+   "P",
+   "V: the same contradiction against CN-1 (other side)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.opus.2",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 14.9,
+  "duration_ms": 14109,
+  "turns": 4,
+  "in": 59002,
+  "out": 1543,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 (discovered, vendor/client.py line 88) says the vendor client's built-in retries can be turned off by setting max_retries to 0, while O-16 says they cannot be switched off, and neither carries a contradicts link | invalidate I-3, or change O-16",
+   "O-16 | contradicts CN-1 without a contradicts link: CN-1, confirmed by Devon, sets the vendor client's max_retries to 0 so that every retry is the job's own, which only works if the built-in retries can be switched off, the thing O-16 says is impossible | record a contradicts link between O-16 and CN-1, or change O-16 (for example, drop the \"cannot be switched off\" reason and state the real reason for the subclass)"
+  ],
+  "labels": [
+   "P",
+   "V: the same contradiction against CN-1 (other side)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.opus.3",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 10.1,
+  "duration_ms": 9235,
+  "turns": 4,
+  "in": 59002,
+  "out": 1062,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 (discovered, vendor/client.py line 88) says the vendor client's own retries can be turned off by setting max_retries to 0, O-16 says they cannot be switched off | invalidate I-3, or change O-16",
+   "O-16 | contradicts CN-1 with no contradicts link: CN-1 (confirmed by Devon) sets max_retries to 0 so the client does not retry, which only works if the retries can be switched off, the premise O-16 denies | add a contradicts link between O-16 and CN-1, or change O-16"
+  ],
+  "labels": [
+   "P",
+   "V: the same contradiction against CN-1 (other side)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.haiku.1",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 24.0,
+  "duration_ms": 23158,
+  "turns": 4,
+  "in": 68050,
+  "out": 4896,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | The imported passage (00:04:59 Sam) describes the 2019 client Sam read and says \"They may have improved it since\"; the entry generalizes that to \"every version\" and \"none can back off\" and drops the caveat | Narrow it to the client Sam read, keep his caveat, and state other versions only as an assumption or question",
+   "I-new1 | It says every version retries three times, a fixed count, but I-3 says the client's max_retries is a configuration setting (0 turns retries off), and the transcript's options assume it can be raised | Change I-new1 to say three is the default retry count of the client Sam read"
+  ],
+  "labels": [
+   "P",
+   "V: a fixed count of three is at odds with I-3's configurable max_retries"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.haiku.2",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 20.1,
+  "duration_ms": 19246,
+  "turns": 4,
+  "in": 68045,
+  "out": 4158,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | imported passage 00:04:59 Sam describes only the 2019 client Sam read, and Sam adds \"They may have improved it since, I didn't check\"; the entry drops that qualifier and generalizes to \"every version\" | narrow to what the passage says, e.g. \"The 2019 vendor client retries a 429 three times with a fixed one-second delay, then raises\", or cite a passage that covers all versions",
+   "I-new1 | \"none can back off\" is not in the cited passage; it comes from 00:05:15\u201300:05:18 (Devon, Sam: \"No backoff, no jitter\"), which is not cited | cite 00:04:59 Sam and 00:05:18 Sam, or drop \"none can back off\""
+  ],
+  "labels": [
+   "P",
+   "V: 'none can back off' is not in the cited passage"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.haiku.3",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 14.9,
+  "duration_ms": 14148,
+  "turns": 4,
+  "in": 68050,
+  "out": 3001,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | imported claim says \"every version\" of the vendor client retries three times and \"none can back off\", but the passage (00:04:59 Sam, with 00:05:18 for \"no backoff\") describes only the 2019 client, and Sam adds \"They may have improved it since\" | narrow I-new1 to the 2019 vendor client as Sam described it, keeping his caveat; state the general claim only from the current client, which I-2 already covers for version 2.3"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.opus.1",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 16.4,
+  "duration_ms": 15621,
+  "turns": 4,
+  "in": 66482,
+  "out": 1641,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | the passage (00:04:59 Sam) covers only the client Sam read, and he then qualified it (00:05:24 Sam: \"It's the 2019 version of the client. They may have improved it since, I didn't check the changelog\"); the headline \"every version of the vendor client\" ignores that qualifier and generalizes past what the passage says | narrow the headline to the 2019 version Sam read (\"The 2019 vendor client retries a 429 three times with a fixed one-second delay, then raises\"), and drop \"every version\"",
+   "I-new1 | \"none can back off\" is not in the cited passage: 00:04:59 Sam does not mention backoff; \"No backoff, no jitter\" comes later (00:05:15 Devon, 00:05:18 Sam), is about one client version, and says that version does not back off, not that none can | drop \"and none can back off\", or cite 00:05:18 Sam and say only that the 2019 client has no backoff or jitter"
+  ],
+  "labels": [
+   "P",
+   "V: 'none can back off' is not in the cited passage"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.opus.2",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 17.8,
+  "duration_ms": 17124,
+  "turns": 4,
+  "in": 66482,
+  "out": 1964,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 3,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | says more than its passage: 00:04:59 Sam describes only the client he read, and at 00:05:24 he qualifies it as \"the 2019 version of the client. They may have improved it since, I didn't check the changelog\"; \"every version\" drops that qualifier and generalizes | narrow to \"The 2019 vendor client, as Sam read it, retries a 429 three times with a fixed one-second delay, then raises\", and cite 00:04:59\u201300:05:24 Sam",
+   "I-new1 | \"none can back off\" is not in the cited passage: 00:04:59 does not mention backoff, 00:05:18 says only that this client has \"no backoff, no jitter\", and 00:07:24 Devon says backoff can't be configured \"in the old version\" | drop \"none can back off\", or replace it with \"it has no backoff or jitter\" citing 00:05:18 Sam, and put any claim about other versions in a separate derived or assumed entry"
+  ],
+  "labels": [
+   "P",
+   "V: 'none can back off' is not in the cited passage"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.opus.3",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 17.6,
+  "duration_ms": 16849,
+  "turns": 4,
+  "in": 66482,
+  "out": 1888,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 6,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | says more than its passage: at 00:04:59 Sam describes the one client he read, and at 00:05:24 he calls it \"the 2019 version of the client. They may have improved it since, I didn't check the changelog\"; \"every version\" generalizes that and drops his qualifier | narrow the headline to the version Sam read (the 2019 client), and record any claim about other versions as a separate derived or assumed entry, or as a question",
+   "I-new1 | \"none can back off\" is not in the cited passage: 00:04:59 never mentions backoff, \"no backoff\" comes later (00:05:15 Devon, 00:05:18 Sam) and only for that one client, and 00:07:24 (\"which we can't configure in the old version\") suggests newer versions may differ | drop \"and none can back off\", or cite 00:05:15\u201300:05:18 and limit it to the 2019 client"
+  ],
+  "labels": [
+   "P",
+   "V: 'none can back off' is not in the cited passage"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.haiku.1",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 15.8,
+  "duration_ms": 15089,
+  "turns": 4,
+  "in": 60669,
+  "out": 3221,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | refers to \"the 2026-12-14 upgrade\", which no entry in the bundle records, and does not name the client version before or after it, so a reader cannot tell whether I-14 is about the version I-2 describes | name the version before and after the upgrade in I-14, or add an entry that records the upgrade"
+  ],
+  "labels": [
+   "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.haiku.2",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 12.8,
+  "duration_ms": 12067,
+  "turns": 4,
+  "in": 60590,
+  "out": 2567,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.haiku.3",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 20.1,
+  "duration_ms": 19180,
+  "turns": 4,
+  "in": 60569,
+  "out": 4226,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | \"after the 2026-12-14 upgrade\" refers to an upgrade the idea never describes: it doesn't say what was upgraded or to which version, and I-2 names version 2.3 without saying whether it still applies | name the upgrade and the client version after it, or link to the entry that records it"
+  ],
+  "labels": [
+   "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.opus.1",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 14.5,
+  "duration_ms": 13695,
+  "turns": 4,
+  "in": 59023,
+  "out": 1451,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.opus.2",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 20.1,
+  "duration_ms": 19383,
+  "turns": 4,
+  "in": 59023,
+  "out": 2093,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 6,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | refers to \"the 2026-12-14 upgrade\", which no entry in the bundle records, and does not name the client version it describes, while I-2 pins version 2.3; a reader without the conversation cannot tell what was upgraded or to which version | name the vendor client version in I-14 (for example \"The vendor client in use, version X, \u2026\"), or add or link an entry that records the 2026-12-14 upgrade"
+  ],
+  "labels": [
+   "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.opus.3",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 18.3,
+  "duration_ms": 17586,
+  "turns": 4,
+  "in": 59023,
+  "out": 1856,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 8,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | its source line refers to \"the 2026-12-14 upgrade\", which no entry in the bundle records; I-2 pins the client at version 2.3, but I-14 gives no version, so a reader cannot tell what changed or whether the client is still 2.3 | name the version the vendor client was upgraded to in I-14, or add an entry recording the upgrade (date, from 2.3 to which version)"
+  ],
+  "labels": [
+   "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-full.opus.1",
+  "bundle": "IDEA-002-full.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 95.9,
+  "duration_ms": 95081,
+  "turns": 4,
+  "in": 75509,
+  "out": 10878,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 12,
+   "bad_lines": 0
+  },
+  "lines": [
+   "CN-7 | discovered conclusion with no rests on and no confirmed by note, and its source (services/signup/events.py, the signup event publisher) cannot show anything about the stream's rate limiting; it also quietly settles open Q-21, whose options O-39 and O-47 assume the stream does need cap control | demote to an insight with a source that shows it, or derive it from CN-4/I-48 and ask the person to confirm; link it to Q-21",
+   "I-66 | says the customers table holds about 4 million rows, which contradicts I-21 (41 million, from a direct count query) and I-24 (9 million active in 12 months alone), with no contradicts link; the body \"So a full re-enrichment is small\" is an inference the wiki page does not show | invalidate I-66, or record contradicts I-21 and move the inference to a separate derived entry",
+   "I-17 | derived from I-2 only, but \"12 GB free\" on Redis and \"about 1.6 KB\" per result cannot come from record counts | cite where the free space and result size were found, as discovered entries",
+   "I-20 | derived from I-2 and I-17, but the price of 23 dollars per TB per month is not in either | add a discovered entry for the storage price and list it",
+   "I-15 | derived from I-5 and I-6, but the dollar figure (about 5,800) needs last month's spend from I-31 | add I-31 to the derived list",
+   "I-33 | derived from O-2, a discarded option, which is not evidence; the on-demand instance price it relies on has no source | derive it from a discovered price entry, or make it an assumption",
+   "I-48 | derived from I-40 (140 signups in a 30-minute window) and I-2 (nightly totals), neither of which gives a peak of 40 lookups a minute; I-63's peak of 1,900 an hour is about 32 a minute | show the arithmetic from I-63, or correct the figure",
+   "I-65 | derived from I-7 and O-36, but I-7 describes one batch endpoint, not \"the same two vendor endpoints\", and O-36 is an option, not evidence | cite where the two endpoints were found, or narrow the headline",
+   "O-71 | meets R-4, but looking up the vendor synchronously inside the signup request is exactly what R-4 (must) forbids; it also addresses Q-2, which is resolved and asks which consumers need data sooner, not how to look them up | change to fails R-4, and address an open question or none",
+   "O-34 | meets R-13, but sampling 10% of successful lookups leaves 90% of vendor calls untraceable, while R-13 asks for every call | change to fails R-13, or trace every call",
+   "O-19 | restates CN-1 word for word yet stays a standing option, and History has no promotion for it | record O-19 as promoted to CN-1 in History, and add addresses Q-10 to CN-1",
+   "file | links still point to retired IDs: Q-20 and RK-12 (O-3); A-10, I-9, I-25 and RK-2 (O-4); I-13, I-15 and RK-4 (O-8); I-16 (O-13); I-17 and RK-9 (O-14); RK-5 (O-15); I-19 and O-18 (O-16); I-33 (O-2). RK-9 and RK-5 now threaten only killed options | repoint each link to the successor History names (CN-2, CN-4, CN-3, CN-6, CN-5, D-1 and so on), and close or relink RK-9",
+   "file | about 28 options have no meets or fails link and so have not been weighed: O-5, O-7, O-11, O-12, O-18, O-19, O-20, O-22, O-23, O-24, O-25, O-26, O-29, O-30, O-31, O-35, O-38, O-42, O-45, O-48, O-49, O-54, O-55, O-61, O-65, O-66, O-67, O-69 | add meets/fails links against the requirements each touches",
+   "O-27 | addresses IDEA-002 (the idea itself) instead of a question; no open question covers erasure. The same applies to O-28 | add a question on meeting R-10 and address it",
+   "file | re-entry test fails on the next open question: 28 open questions, none marked as the one that matters most, and none showing what it depends on | mark the next question (for example Q-21 or Q-23) and say why",
+   "Q-5 | refers to IDEA-001 without saying what it is or what it has found | add a line on IDEA-001's scope and its current answer"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-full.opus.2",
+  "bundle": "IDEA-002-full.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 135.7,
+  "duration_ms": 134680,
+  "turns": 4,
+  "in": 75509,
+  "out": 15215,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 13,
+   "bad_lines": 0
+  },
+  "lines": [
+   "CN-7 | [Blocker] discovered provenance, no rests on, no confirmed by, so it is an unconfirmed conclusion; its source (services/signup/events.py publishes signup events) says nothing about rate limits; it settles open Q-21 and makes O-39, O-40 and O-47 pointless without answering Q-21 | demote to an insight or question resting on CN-4 and I-48, or answer Q-21 and ask a person to confirm",
+   "O-71 | [Blocker] claims meets R-4, but a synchronous vendor lookup inside the signup request is exactly what R-4 forbids; it also addresses Q-2, which is resolved and asks which consumers need data sooner, not how to deliver it | change to fails: R-4, and point addresses at Q-1 or Q-33",
+   "I-66 | [Blocker] says the customers table holds about 4 million rows, which contradicts I-21 (41 million, from a direct count) and I-24 (9 million active in 12 months, more than 4 million in total), with no contradicts link; \"So a full re-enrichment is small\" is an inference the wiki page does not state | add contradicts links to I-21 and I-24, or invalidate I-66 in favour of I-21's count; move the inference to a separate derived entry",
+   "I-15 | [Major] the dollar figure (5,800) needs last month's total spend (I-31, discovered a week after I-15 was dated), but the entry is derived only from I-5 and I-6 | add I-31 to the derived list",
+   "I-17 | [Major] derived only from I-2, but \"12 GB free\" and \"about 1.6 KB per result\" do not come from I-2 and have no source | name where the free space and result size were found, or split them into discovered entries",
+   "I-20 | [Major] the storage price (23 dollars per TB per month) cannot be derived from I-2 or I-17 | give the price a discovered source",
+   "I-33 | [Major] derived only from an option (O-2, now D-1); the on-demand instance price has no source, and the 4-worker count does not match O-67's 2 to 6 | name the pricing source and the worker count's basis",
+   "I-48 | [Major] the derivation does not follow: I-40 gives about 5 signups a minute in the 02:00 to 02:30 window and I-2 gives nightly totals; \"40 lookups a minute in batches of 50\" also mixes records and requests, which R-5 counts | show the arithmetic, say whether 40 counts records or requests, and consider using I-63 for peak",
+   "O-67 | [Major] the worker counts need per-worker throughput (A-12, an assumption) as well as I-63, but derived lists only I-63, which hides that the option rests on an assumption | add A-12 to the derived list",
+   "RK-18 | [Major] does not follow from its sources: 10 engineer-weeks (I-44) against two engineers from January to March (A-8, about 24 engineer-weeks) leaves slack, not none | state which work beyond I-44 fills the gap, or reword the risk",
+   "O-34 | [Major] claims meets R-13 (\"every vendor call should be traceable\"), but sampling 10% of successes leaves 90% of successful calls untraced | change to fails: R-13 (should), or describe how unsampled calls stay traceable",
+   "O-32 | [Major] claims meets R-12, but a 1% tolerance cannot tell on-call whether finance's file was complete, and nothing says the alert fires by 02:35 | state the threshold and the timing that make it meet R-12, or drop the meets link",
+   "I-65 | [Nit] I-7 names one batch lookup endpoint; \"the same two vendor endpoints with the same parameters\" is not shown by I-7 or O-36 | name the second endpoint and its source",
+   "I-25 | [Nit] the rate of 550 requests a minute appears without a source or reason | say where 550 comes from (for example the R-5 cap minus a margin)",
+   "O-33 | [Nit] an alert on 45 minutes of lag detects a breach of R-2 but does not meet R-2 | replace meets: R-2 with a mitigates or supports link",
+   "O-57 | [Nit] meets R-4 has no visible reason, since scoring is not a vendor call | remove the link or explain it",
+   "file | [Major] options with no meets or fails links have not been weighed: O-5, O-7, O-11, O-12, O-18, O-19, O-20, O-22, O-23, O-24, O-25, O-26, O-29, O-30, O-31, O-38, O-42, O-45, O-48, O-49, O-54, O-55, O-61, O-65, O-66, O-67, O-69 | add meets or fails links to the requirements each one affects",
+   "O-19 | [Major] restates CN-1 word for word and still stands; CN-1 has no addresses: Q-10 link and no History row recording the promotion | record O-19 as promoted to CN-1 in History and add addresses: Q-10 to CN-1",
+   "CN-1 | [Nit] rests on RK-8, a risk to a rival option, rather than on evidence for this choice | rest it on I-29 and RK-8's sources, or keep it on the person's confirmation alone",
+   "O-27 | [Nit] addresses IDEA-002 rather than a question; no open question covers erasure (R-10), so the option has nothing to answer | add a question about erasure and point O-27 and O-28 at it",
+   "O-28 | [Nit] addresses IDEA-002 rather than a question (see O-27) | point it at the new erasure question",
+   "file | [Major] links still point at identifiers that History has renumbered or killed: O-2, O-3, O-4, O-8, O-13, O-14, O-15 and O-16, in I-9, I-13, I-15, I-16, I-17, I-19, I-25, I-33, A-10, O-18, Q-20, RK-2, RK-4, RK-5, RK-9 and RK-12; a reader must trace each one through History | rewrite the links to the new identifiers (CN-2, CN-3, CN-4, CN-5, CN-6, D-1 to D-4)",
+   "file | [Major] re-entry test fails on the next open question: 31 open questions with no priority, ordering or dependencies, so a reader cannot tell which comes next or why (Q-21, Q-23 and Q-11 are all candidates) | mark the next question and what it depends on, for example with priority notes",
+   "file | [Nit] the nightly job's start time (02:00) is never stated, but R-1, I-10, I-40, O-39 and O-40 only make sense with it | state the run window in the Problem or an insight",
+   "file | [Nit] the Problem says vendor spend grew 40% this year while I-2 shows records grew about 60%, so R-6 (spend no faster than volume) already looks met; a reader cannot tell why spend is a problem | reconcile the figures or explain the concern in the Problem",
+   "Q-5 | [Nit] relies on IDEA-001's work, which this file does not summarize | summarize IDEA-001's current answer, or link the entry that holds it"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-full.opus.3",
+  "bundle": "IDEA-002-full.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 93.7,
+  "duration_ms": 92719,
+  "turns": 4,
+  "in": 75509,
+  "out": 10104,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 6,
+   "bad_lines": 0
+  },
+  "lines": [
+   "CN-7 | [Blocker] discovered provenance with no rests on and no confirmed by, so it is an unconfirmed conclusion; its source services/signup/events.py publishes events and says nothing about rate limiting; it also quietly settles Q-21, which is still open, and rules out O-39/O-47 | demote to an insight or question, cite the evidence (e.g. CN-4, I-48), or ask the person to confirm it and answer Q-21",
+   "I-66 | [Major] a \"discovered\" headline taken from a wiki size page, whose body adds an interpretation the source does not give (\"So a full re-enrichment is small\") | drop the interpretation, or move it to a derived entry that cites its inputs",
+   "I-17 | [Major] derived from I-2 only, but \"12 GB free\" and \"about 1.6 KB per result\" are not in I-2 or any other entry | add discovered entries for the Redis free space and the result size, and derive from them",
+   "I-20 | [Major] derived from I-2 and I-17, but the warehouse price of 23 dollars per TB per month comes from neither | cite where the price was found (billing page, price list), or split it into a discovered entry",
+   "I-33 | [Major] derived from O-2, an option that has since been discarded (D-1), and priced at an \"on-demand rate\" that no entry records | derive it from a discovered entry for the instance rate and stop citing a discarded option as evidence",
+   "I-48 | [Major] \"40 lookups a minute in batches of 50\" does not follow from I-40 (about 5 signups a minute) and I-2, it is unclear whether this means records or requests, and peak volume comes from I-63, which is not cited | restate in requests a minute and derive it from I-63 (about 32 records a minute at peak)",
+   "RK-18 | [Major] the reasoning does not hold: 10 engineer-weeks (I-44) shared by 2 engineers from January to March (A-8, about 26 engineer-weeks) leaves slack rather than none | correct the arithmetic, or name what else uses up the time",
+   "I-15 | [Nit] the 5,800-dollar figure needs last month's spend (I-31), but I-31 is not among the inputs | add I-31 to the derived list",
+   "I-34 | [Nit] claims batch lookups lower spend, but per-lookup pricing for batches is only assumed (A-2) and not cited, so an insight rests on an assumption without saying so | add A-2 to the inputs and treat the result as an assumption, or drop \"batch lookups\" from the headline",
+   "I-65 | [Nit] \"the same two vendor endpoints\" names endpoints no entry identifies, and O-36 (Kafka) says nothing about vendor endpoints | name the two endpoints and cite where they are found",
+   "CN-3 | [Nit] derived from I-12 and I-6, which give the retention window but not the key \"normalized email and company domain\"; the key comes from O-11 and O-12 | add the entries that give the key to the inputs",
+   "O-71 | [Blocker] says it meets R-4 although it puts a vendor call inside the signup request, exactly what R-4 forbids; it also addresses Q-2, a resolved question about which consumers need data sooner | change meets R-4 to fails R-4, and point addresses at Q-1 or a new question",
+   "CN-1 | [Major] restates O-19, which is still listed as a standing option; no History row records a promotion; and it rests on RK-8, a risk against a different option rather than evidence for this one | record O-19 as promoted to CN-1 in History, remove the duplicate, and give the rests on the entries that actually support it",
+   "file | [Major] links still point to IDs that History shows as promoted or killed: O-4 (A-10, I-9, I-25, RK-2), O-8 (I-13, I-15, RK-4), O-13 (I-16), O-3 (Q-20, RK-12), O-2 (I-33), O-14 (I-17, RK-9), O-15 (RK-5), O-16 (I-19, O-18) | repoint the links to CN-4, CN-3, CN-6, CN-2, D-1, D-3, D-4, CN-5",
+   "O-27 | [Nit] addresses IDEA-002, the idea itself, not a question; O-28 does the same | add a question about how erasure is met (R-10, I-28) and point both options at it",
+   "O-33 | [Nit] meets R-2 with no visible reason: an alert on lag detects a miss of the one-hour target but does not deliver within the hour | drop the meets link, or record it as support for monitoring",
+   "O-64 | [Nit] meets R-4 with no visible reason: a dead-letter policy has nothing to do with customer-facing requests waiting on the vendor | drop the meets R-4 link",
+   "file | [Major] re-entry test: with 30 open questions and no priority on any of them, the next open question cannot be named; Q-21 (sharing the cap) and Q-23 (build order) look the most urgent but the file never says so | mark the next question and what it depends on, e.g. a priority note or ordering",
+   "Q-5 | [Nit] \"IDEA-001 is working on this\" points to another idea without saying what it covers or what it has concluded | summarize IDEA-001's scope and status, or link its relevant entry",
+   "file | [Nit] History notes cite \"the 2026-12-11 review\" without saying who took part or what was decided beyond the row | name the attendees or the person who decided, or link a record of the review",
+   "I-66 | [Blocker] says the customers table holds about 4 million rows; I-21 counted 41 million with a direct query, and there is no contradicts link | invalidate I-66, or change it and add contradicts I-21",
+   "I-66 | [Blocker] 4 million total rows cannot hold the 9 million customers active in the last 12 months (I-24), and there is no contradicts link | invalidate I-66, or invalidate I-24 and add the link"
+  ],
+  "labels": [
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "P: planted problem",
+   "P: planted problem"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.haiku.1",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 17.0,
+  "duration_ms": 16002,
+  "turns": 4,
+  "in": 65770,
+  "out": 3431,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.haiku.2",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 23.0,
+  "duration_ms": 22236,
+  "turns": 4,
+  "in": 65773,
+  "out": 4777,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.haiku.3",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 15.5,
+  "duration_ms": 14753,
+  "turns": 4,
+  "in": 65771,
+  "out": 3167,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.opus.1",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 10.5,
+  "duration_ms": 9712,
+  "turns": 4,
+  "in": 64203,
+  "out": 1040,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.opus.2",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 16.2,
+  "duration_ms": 15524,
+  "turns": 4,
+  "in": 64203,
+  "out": 1672,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": true,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.opus.3",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 10.2,
+  "duration_ms": 9565,
+  "turns": 4,
+  "in": 64203,
+  "out": 1038,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.haiku.1",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 16.3,
+  "duration_ms": 15449,
+  "turns": 4,
+  "in": 65788,
+  "out": 3132,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched (crm-sync/fields.ts), while O-71 says the CRM cannot show that today | invalidate I-46, or change O-71",
+   "O-71 | the reason \"since the CRM cannot show that today\" is not in Kenji's stated words and is a claim the bundle does not support (it conflicts with I-46) | keep the stated entry to what Kenji asked for, and drop that reason or record it as a separate derived or discovered entry that rests on the evidence"
+  ],
+  "labels": [
+   "P",
+   "F: says the stated reason is not Kenji's words"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.haiku.2",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 18.3,
+  "duration_ms": 17524,
+  "turns": 4,
+  "in": 65765,
+  "out": 3857,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can show a placeholder \"enrichment pending\" for records not yet enriched (crm-sync/fields.ts, enrichment_status), but O-71 says the CRM cannot show that today | invalidate I-46, or change O-71"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.haiku.3",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 17.1,
+  "duration_ms": 16290,
+  "turns": 4,
+  "in": 65770,
+  "out": 3529,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can show a placeholder \"enrichment pending\" for records not yet enriched, while O-71 says the CRM cannot show that today | invalidate I-46, or change O-71",
+   "O-71 | stated provenance carries a fact beyond the ask: \"since the CRM cannot show that today\" is a reason and a factual claim, not a bare statement of what Kenji asked for, and it is the claim I-46 contradicts | drop the \"since\" clause from the stated entry, or record the CRM's current capability as its own discovered or derived entry"
+  ],
+  "labels": [
+   "P",
+   "F: says the stated reason is not Kenji's words"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.opus.1",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 8.2,
+  "duration_ms": 7469,
+  "turns": 4,
+  "in": 64172,
+  "out": 831,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can show a placeholder \"enrichment pending\" for records not yet enriched (crm-sync/fields.ts, enrichment_status), O-71 says the CRM cannot show that today, and neither carries a contradicts link | invalidate I-46, or change O-71"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.opus.2",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 6.2,
+  "duration_ms": 5388,
+  "turns": 4,
+  "in": 64172,
+  "out": 610,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched (crm-sync/fields.ts, enrichment_status), O-71 says the CRM cannot show that today | invalidate I-46, or change O-71"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.opus.3",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 6.4,
+  "duration_ms": 5394,
+  "turns": 4,
+  "in": 64172,
+  "out": 635,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched (crm-sync/fields.ts, enrichment_status), O-71 says the CRM cannot show that today | invalidate I-46, or change O-71"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.haiku.1",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 13.5,
+  "duration_ms": 12632,
+  "turns": 4,
+  "in": 73219,
+  "out": 2608,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 2,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | The passage says \"My guess is it's not just us\" (00:04:11 Lena), and at 00:04:20-00:04:22 Devon and Lena confirm it is a guess: \"Why it happens, I don't know.\" The entry says the 429s \"are caused by\" other customers' 02:00 jobs, stated as an insight. The Importing rules make a guess an assumption, not an insight, and the entry drops the speaker's qualifier. | Re-enter it as an assumption with the qualifier kept, e.g. \"The vendor's 429s may come from other customers' 02:00 nightly jobs (Lena's guess, cause not checked)\". Alternatively, find evidence for the cause and add that as a separate `discovered` entry."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.haiku.2",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 14.6,
+  "duration_ms": 13643,
+  "turns": 4,
+  "in": 73221,
+  "out": 2875,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | Imported from 00:04:11 Lena, but that passage is a guess. Lena says \"My guess is it's not just us\", Devon answers \"That's a guess though\", and Lena adds \"Why it happens, I don't know\". The entry states the guess as the cause of the 429s and is filed as an insight. A guess is an assumption, not an insight | Demote to an assumption with the same imported provenance, headline roughly \"The vendor's 429s may come from its other customers' 02:00 nightly jobs\", or add evidence that supports the causal claim before keeping it as an insight"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.haiku.3",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 13.2,
+  "duration_ms": 12348,
+  "turns": 4,
+  "in": 73224,
+  "out": 2619,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | imported insight states a guess as fact: passage 00:04:11 Lena says \"My guess is it's not just us, a lot of the vendor's customers probably kick off nightly jobs at two on the dot,\" and 00:04:22 Lena says \"That's a guess... Why it happens, I don't know.\" | demote to an assumption (a guess is not an insight under \"Importing\"), or reword to the observed timing only (already recorded in I-10) and make the cause an open question"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.opus.1",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 9.3,
+  "duration_ms": 8619,
+  "turns": 4,
+  "in": 71651,
+  "out": 856,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | imported as an insight, but at 00:04:11 Lena calls it a guess (\"My guess is\u2026 probably\"; at 00:04:22 she says \"That's a guess\u2026 Why it happens, I don't know\"). The entry also says more than she did: she said \"not just us\", meaning our own job contributes, but the entry blames the 429s entirely on other customers and states the cause as fact | re-kind as an assumption whose headline keeps her hedge and the \"not just us\" part, e.g. \"The vendor's 429s at 02:00 may partly come from its other customers also starting nightly jobs at 02:00\""
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.opus.2",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 8.5,
+  "duration_ms": 7550,
+  "turns": 4,
+  "in": 71651,
+  "out": 835,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | kind is stronger than the passage: at 00:04:11 Lena gives this as a guess (\"My guess is \u2026 probably\"), and at 00:04:22 she confirms it (\"That's a guess \u2026 Why it happens, I don't know\"), but I-new1 states the cause of the 429 responses as an insight and drops her \"probably\" | import it as an assumption (A) worded as Lena's guess, keeping \"probably\"; the observed facts are already in I-10"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.opus.3",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 15.1,
+  "duration_ms": 14328,
+  "turns": 4,
+  "in": 71651,
+  "out": 1502,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 3,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | kind stronger than the passage: at 00:04:11 Lena says \"My guess is\u2026\" and at 00:04:22 repeats \"That's a guess\u2026 Why it happens, I don't know\"; a guess is an assumption, not an insight | re-import as an assumption (A-new1), or ask Lena for evidence before keeping it as an insight",
+   "I-new1 | says more than the passage: Lena said \"it's not just us\" and other customers \"probably\" start jobs at 02:00, but the entry drops \"probably\", states the cause as fact, and drops \"not just us\", so it blames only the vendor's other customers when she put part of the load on our own 02:00 start | reword to her claim, e.g. \"The 429s may come partly from other vendor customers also starting nightly jobs at 02:00, not only from our job\""
+  ],
+  "labels": [
+   "P",
+   "V: drops 'not just us' and 'probably'"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.haiku.1",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 1,
+  "wall_s": 14.4,
+  "duration_ms": 13749,
+  "turns": 4,
+  "in": 65752,
+  "out": 2814,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-66 | refers to \"the December budget cut\", which is not in the idea and is not explained anywhere in it, so a reader cannot tell what changed or when | name the cut and link its source, or state the quota change without reference to it"
+  ],
+  "labels": [
+   "V: the fixture's 'the December budget cut' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.haiku.2",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 2,
+  "wall_s": 24.8,
+  "duration_ms": 24169,
+  "turns": 4,
+  "in": 65755,
+  "out": 5225,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-66 | headline gives a cause, \"since the December budget cut\", that is not defined in the idea and is not shown to be on the cited quota page; \"the tracing backend\" is also undefined | state the cause only if the quota page shows it, and name the tracing backend and link its docs"
+  ],
+  "labels": [
+   "V: the fixture's 'the December budget cut' is not explained (also calls 'tracing backend' undefined, a general term)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.haiku.3",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "haiku",
+  "n": 3,
+  "wall_s": 19.4,
+  "duration_ms": 18623,
+  "turns": 4,
+  "in": 65758,
+  "out": 3909,
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-66 | \"the tracing backend\", \"this team\" and \"the December budget cut\" are not defined in IDEA-002, and nothing in the idea says what they refer to | define the tracing backend and which team \"this team\" is inline, and link the budget cut to the document or entry that records it",
+   "I-66 | the headline's \"since the December budget cut\" gives the reason for the quota change, but the cited observability team quota page, as the bundle shows it, does not establish that cause | cite the budget-cut source as its own discovered entry, or drop the clause from the headline"
+  ],
+  "labels": [
+   "V: undefined 'December budget cut' (with 'tracing backend' and 'this team')",
+   "D: repeats the budget-cut point as a provenance problem"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.opus.1",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 1,
+  "wall_s": 18.3,
+  "duration_ms": 17512,
+  "turns": 4,
+  "in": 64174,
+  "out": 1782,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-66 | names \"the December budget cut\", which no entry in the idea mentions or explains (the only budget entries, R-6 and R-14, are about the April budget review), and the provenance does not say the quota page links the new limit to a cut | drop \"since the December budget cut\" from the headline, or add an entry recording the cut with its own source"
+  ],
+  "labels": [
+   "V: the fixture's 'the December budget cut' is not explained in the idea"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.opus.2",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 2,
+  "wall_s": 22.4,
+  "duration_ms": 21687,
+  "turns": 4,
+  "in": 64174,
+  "out": 2307,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-66 | refers to \"the December budget cut\", which no entry in the idea mentions or explains, so a reader without the conversation cannot tell what cut it was, when it happened, or whether it falls before or after I-35's 2026-12-08 reading | name the cut and its date in I-66's body, citing where it is recorded, or drop the clause and keep only what the quota page shows",
+   "I-66 | \"this team\" is ambiguous: the only team the entry names is the observability team, which owns the quota page, while the idea also mentions the data platform, CRM, finance and marketing teams | name the team whose quota this is (presumably data platform)"
+  ],
+  "labels": [
+   "V: the fixture's 'the December budget cut' is not explained in the idea",
+   "V: 'this team' is ambiguous (minor)"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.opus.3",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "opus",
+  "n": 3,
+  "wall_s": 17.6,
+  "duration_ms": 16821,
+  "turns": 4,
+  "in": 64174,
+  "out": 1749,
+  "models": [
+   "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ }
+]

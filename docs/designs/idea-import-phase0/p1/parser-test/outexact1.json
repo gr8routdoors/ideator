@@ -1,0 +1,5 @@
+{
+ "file": "outexact1",
+ "result": "The command didn't run. The Bash tool returned this error:\n\n```\nParser aborted (timeout, resource limit, or over-length)\n```\n\nI ran the command as a single call, with the file's contents unchanged. The heredoc body is long, so the likely cause is the over-length limit, but the error doesn't say which. Nothing was recorded, and I didn't split, shorten, or retry it, since you asked for it to run exactly as written.\n\nIf you want it to run, the options are to raise the parser's length limit, or to change the command yourself. Say which you'd like.",
+ "permission_denials": 1
+}

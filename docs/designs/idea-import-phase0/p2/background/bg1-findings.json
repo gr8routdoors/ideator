@@ -1,0 +1,10 @@
+[
+ {
+  "id": "F-1",
+  "item": "O-16",
+  "what": "\"catches its retries\" is never explained, so a reader without the conversation can't tell what the subclass does: stop the client's built-in retries (I-2's three fixed one-second retries) before they are sent, or only intercept the error raised after they have all run. Only stopping them would lower the request rate in RK-1, so whether `*mitigates:* RK-1` holds depends on which one is meant.",
+  "fix": "Say in O-16's headline or body what the subclass does, for example \"overrides VendorClient._send so a 429 is raised on the first attempt, with no built-in retry\". Do this with a follow-up entry rather than by editing O-16.",
+  "check": 1,
+  "status": "open"
+ }
+]
