@@ -1,0 +1,840 @@
+"""The idea file as a model: parse, render and the queries of G§3–G§6.
+
+The text form is G§9. `render(parse(text)) == text` for every file the writer
+produces.
+"""
+
+import datetime
+import re
+
+from . import grammar as G
+from .frontmatter import SchemaError, read_header, write_header
+
+DATE = r"\d{4}-\d\d-\d\d"
+NUM = r"[1-9][0-9]*"
+PREFIX = r"(?:CN|RK|R|A|Q|O|I|D)"
+ENTRY_ID = rf"{PREFIX}-{NUM}"
+IDEA_ID = r"IDEA-\d{3,}"
+ENTRY_REF = rf"{ENTRY_ID}(?: in {IDEA_ID})?"
+SEP = " · "
+
+HEADING_RE = re.compile(rf"^\*\*({PREFIX})-({NUM}) — (.*[^*])\*\*$")
+ENTRY_ID_RE = re.compile(rf"^({PREFIX})-({NUM})$")
+IDEA_ID_RE = re.compile(rf"^{IDEA_ID}$")
+REF_RE = re.compile(rf"^({ENTRY_ID})(?: in ({IDEA_ID}))?$")
+TITLE_RE = re.compile(rf"^# ({IDEA_ID}) — (.+)$")
+FORKED_FROM_RE = re.compile(rf"^\*forked from:\* ({ENTRY_ID}) in ({IDEA_ID})$")
+TAIL_RE = re.compile(r"^\*([a-z ]+):\* (.*)$")
+HISTORY_RE = re.compile(rf"^\| ({ENTRY_ID}) \| ({ENTRY_ID}|-) \| ([a-z]+) \| ({DATE}) \| (.*) \|$")
+HISTORY_HEAD = ["| Old | New | Operation | Date | Note |", "|---|---|---|---|---|"]
+NONE_YET = "*(none yet)*"
+RESOLUTION_RES = [
+    re.compile(rf"^- ({DATE}) · resolved · (.+)$"),
+    re.compile(rf"^- ({DATE}) · left open · ({ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)(, {ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)*$"),
+    re.compile(rf"^- ({DATE}) · risks not closed · {ENTRY_REF} \((?:open|mitigated|accepted)\)(, {ENTRY_REF} \((?:open|mitigated|accepted)\))*$"),
+    re.compile(rf"^- ({DATE}) · fails a must · {ENTRY_ID} fails {ENTRY_REF}(, {ENTRY_ID} fails {ENTRY_REF})*$"),
+    re.compile(rf"^- ({DATE}) · abandoned · (.+)$"),
+    re.compile(rf"^- ({DATE}) · superseded by ({IDEA_ID}) · (.+)$"),
+    re.compile(rf"^- ({DATE}) · restored$"),
+]
+
+
+def prefix_of(ident):
+    return ident.rsplit("-", 1)[0]
+
+
+def number_of(ident):
+    return int(ident.rsplit("-", 1)[1])
+
+
+def idea_number(idea_id):
+    return int(idea_id.split("-", 1)[1])
+
+
+def valid_date(s):
+    try:
+        datetime.date.fromisoformat(s)
+        return bool(re.match(rf"^{DATE}$", s))
+    except ValueError:
+        return False
+
+
+# ---------------------------------------------------------------- free text
+
+def free_text_error(text, what, comma=True, empty_ok=False):
+    """G§9 free text: one line, no ' · '; person and document no ', '."""
+    if text is None or (text.strip() == "" and not empty_ok):
+        return f"{what} must not be empty"
+    if "\n" in text or "\r" in text:
+        return f"{what} must be one line"
+    if SEP in text:
+        return f"{what} must not contain ' · '"
+    if not comma and ", " in text:
+        return f"{what} must not contain ', '"
+    if text != text.strip():
+        return f"{what} must not start or end with spaces"
+    return None
+
+
+def headline_error(text):
+    err = free_text_error(text, "a headline")
+    if err:
+        return err
+    if text.endswith("*"):
+        return "a headline must not end in '*'"
+    return None
+
+
+def escape_line(line):
+    if line and line[0] in "\\*#|":
+        return "\\" + line
+    return line
+
+
+def unescape_line(line):
+    if line.startswith("\\"):
+        return line[1:]
+    return line
+
+
+def escape_note(text):
+    return text.replace("|", "\\|")
+
+
+def unescape_note(text):
+    return text.replace("\\|", "|")
+
+
+# ---------------------------------------------------------------- model
+
+class Ref:
+    """An entry in this idea (`Q-1`), in another (`Q-1 in IDEA-002`), or an idea (`IDEA-002`)."""
+
+    __slots__ = ("entry", "idea")
+
+    def __init__(self, entry=None, idea=None):
+        self.entry = entry
+        self.idea = idea
+
+    @classmethod
+    def parse(cls, text):
+        text = text.strip()
+        if IDEA_ID_RE.match(text):
+            return cls(None, text)
+        m = REF_RE.match(text)
+        if not m:
+            raise SchemaError(f"'{text}' is not an entry reference")
+        return cls(m.group(1), m.group(2))
+
+    def __str__(self):
+        if self.entry is None:
+            return self.idea
+        return self.entry + (f" in {self.idea}" if self.idea else "")
+
+    def __eq__(self, other):
+        return isinstance(other, Ref) and (self.entry, self.idea) == (other.entry, other.idea)
+
+    def __hash__(self):
+        return hash((self.entry, self.idea))
+
+    def __repr__(self):
+        return f"Ref({str(self)!r})"
+
+
+class Link:
+    def __init__(self, name, refs):
+        self.name = name
+        self.refs = list(refs)
+
+    def render(self):
+        return f"*{self.name}:* " + ", ".join(str(r) for r in self.refs)
+
+
+class Note:
+    """A dated note. Fields used depend on kind (G§9 note-line)."""
+
+    def __init__(self, kind, date, person=None, value=None, reason=None, ref=None, by_op=None, by=None):
+        self.kind = kind
+        self.date = date
+        self.person = person
+        self.value = value      # priority or state
+        self.reason = reason
+        self.ref = ref          # reopened: answer now
+        self.by_op = by_op      # set aside: "killed" | "superseded"
+        self.by = by            # set aside: entry id
+
+    def render(self):
+        k = self.kind
+        if k == "confirmed by":
+            return f"*confirmed by:* {self.person} · {self.date}"
+        if k == "priority":
+            return f"*priority:* {self.value} · {self.date} · {self.reason}"
+        if k == "reopened":
+            return f"*reopened:* {self.date} · answer now {self.ref}"
+        if k == "set aside":
+            return f"*set aside:* {self.date} · {self.by_op} by {self.by}"
+        if k == "state":
+            if self.value == "accepted":
+                return f"*state:* accepted · {self.date} · {self.person} · {self.reason}"
+            return f"*state:* {self.value} · {self.date} · {self.reason}"
+        raise ValueError(k)
+
+
+def parse_tail(line, allow_names=None):
+    """Parse one tail line (a link or a note). Raise SchemaError with the rule."""
+    m = TAIL_RE.match(line)
+    if not m:
+        raise SchemaError(f"'{line}' is not a link or note line")
+    name, rest = m.group(1), m.group(2)
+    if allow_names is not None and name not in allow_names:
+        raise SchemaError(f"'{name}' is not allowed here")
+    if name in G.LINK_NAMES or name == "addresses":
+        refs = [Ref.parse(p) for p in rest.split(", ")]
+        for r in refs:
+            if r.entry is None and name != "addresses":
+                raise SchemaError(f"'{name}' must point to entries, not '{r}'")
+        return Link(name, refs)
+    if name == "answered by":
+        r = Ref.parse(rest)
+        if r.entry is None:
+            raise SchemaError("'answered by' must point to an entry")
+        return Link(name, [r])
+    if name == "forked to":
+        if not IDEA_ID_RE.match(rest):
+            raise SchemaError("'forked to' must name one idea ID")
+        return Link(name, [Ref(None, rest)])
+    parts = rest.split(SEP)
+    if name == "confirmed by":
+        if len(parts) != 2 or not valid_date(parts[1]) or free_text_error(parts[0], "a person", comma=False):
+            raise SchemaError("'confirmed by' must be '<person> · <date>'")
+        return Note(name, parts[1], person=parts[0])
+    if name == "priority":
+        if len(parts) != 3 or parts[0] not in G.PRIORITIES or not valid_date(parts[1]) or free_text_error(parts[2], "a reason"):
+            raise SchemaError("'priority' must be '<must|should|could|won't> · <date> · <reason>'")
+        return Note(name, parts[1], value=parts[0], reason=parts[2])
+    if name == "reopened":
+        if len(parts) != 2 or not valid_date(parts[0]) or not parts[1].startswith("answer now "):
+            raise SchemaError("'reopened' must be '<date> · answer now <entry>'")
+        r = Ref.parse(parts[1][len("answer now "):])
+        if r.entry is None:
+            raise SchemaError("'reopened' must name an entry")
+        return Note(name, parts[0], ref=r)
+    if name == "set aside":
+        m2 = re.match(rf"^(killed|superseded) by ({ENTRY_ID})$", parts[1]) if len(parts) == 2 else None
+        if not m2 or not valid_date(parts[0]):
+            raise SchemaError("'set aside' must be '<date> · killed by <entry>' or '<date> · superseded by <entry>'")
+        return Note(name, parts[0], by_op=m2.group(1), by=m2.group(2))
+    if name == "state":
+        if parts and parts[0] == "accepted":
+            if len(parts) != 4 or not valid_date(parts[1]) or free_text_error(parts[2], "a person", comma=False) or free_text_error(parts[3], "a reason"):
+                raise SchemaError("'state: accepted' must be 'accepted · <date> · <person> · <reason>'")
+            return Note(name, parts[1], value="accepted", person=parts[2], reason=parts[3])
+        if len(parts) != 3 or parts[0] not in ("open", "mitigated") or not valid_date(parts[1]) or free_text_error(parts[2], "a reason"):
+            raise SchemaError("'state' must be '<open|mitigated> · <date> · <reason>'")
+        return Note(name, parts[1], value=parts[0], reason=parts[2])
+    raise SchemaError(f"unknown link or note '{name}'")
+
+
+class Provenance:
+    def __init__(self, kind, source=None, from_refs=None, date=None):
+        self.kind = kind
+        self.source = source            # person, location or "document, passage"
+        self.from_refs = from_refs or []
+        self.date = date
+
+    @classmethod
+    def parse(cls, line):
+        m = re.match(r"^`(stated|discovered|derived|assumed|imported)` · (.*)$", line)
+        if not m:
+            raise SchemaError(f"'{line}' is not a provenance line")
+        kind, rest = m.group(1), m.group(2)
+        parts = rest.split(SEP)
+        if len(parts) != 2 or not valid_date(parts[1]):
+            raise SchemaError(f"provenance must be '`{kind}` · <source> · <date>'")
+        mid, date = parts
+        if kind == "derived":
+            if not mid.startswith("from "):
+                raise SchemaError("a derived provenance must be '`derived` · from <entries> · <date>'")
+            refs = [Ref.parse(p) for p in mid[5:].split(", ")]
+            if any(r.entry is None for r in refs):
+                raise SchemaError("a derived provenance must name entries")
+            return cls(kind, None, refs, date)
+        if kind == "assumed":
+            if mid != "-":
+                raise SchemaError("an assumed provenance must be '`assumed` · - · <date>'")
+            return cls(kind, None, None, date)
+        if kind == "imported":
+            doc, sep, passage = mid.partition(", ")
+            if not sep or free_text_error(doc, "a document") or free_text_error(passage, "a passage"):
+                raise SchemaError("an imported provenance must be '`imported` · <document>, <passage> · <date>'")
+            return cls(kind, mid, None, date)
+        err = free_text_error(mid, "a person" if kind == "stated" else "a location", comma=(kind != "stated"))
+        if err:
+            raise SchemaError(err)
+        return cls(kind, mid, None, date)
+
+    def render(self):
+        if self.kind == "derived":
+            mid = "from " + ", ".join(str(r) for r in self.from_refs)
+        elif self.kind == "assumed":
+            mid = "-"
+        else:
+            mid = self.source
+        return f"`{self.kind}` · {mid} · {self.date}"
+
+
+class Entry:
+    def __init__(self, ident, headline, provenance, body=None, tail=None):
+        self.id = ident
+        self.headline = headline
+        self.provenance = provenance
+        self.body = list(body or [])
+        self.tail = list(tail or [])
+        self.resolved = False   # questions only: in Resolved
+
+    @property
+    def prefix(self):
+        return prefix_of(self.id)
+
+    @property
+    def number(self):
+        return number_of(self.id)
+
+    def links(self, name=None):
+        return [t for t in self.tail if isinstance(t, Link) and (name is None or t.name == name)]
+
+    def notes(self, kind=None):
+        return [t for t in self.tail if isinstance(t, Note) and (kind is None or t.kind == kind)]
+
+    def latest_note(self, kind):
+        ns = self.notes(kind)
+        return ns[-1] if ns else None
+
+    def render(self):
+        out = [f"**{self.id} — {self.headline}**", self.provenance.render()]
+        out += [escape_line(b) for b in self.body]
+        out += [t.render() for t in self.tail]
+        return out
+
+
+class HistoryRow:
+    def __init__(self, old, new, op, date, note):
+        self.old = old
+        self.new = new
+        self.op = op
+        self.date = date
+        self.note = note    # unescaped text
+
+    def render(self):
+        return f"| {self.old} | {self.new} | {self.op} | {self.date} | {escape_note(self.note)} |"
+
+
+class Idea:
+    def __init__(self, header, forked_from=None, problem=None):
+        self.header = header
+        self.forked_from = forked_from   # Ref(entry, idea) or None
+        self.problem = list(problem or [])
+        self.sections = {k: [] for k in G.SECTION_KEYS}
+        self.resolution = []             # lines without the leading "- "
+        self.history = []
+
+    # ---- basic access
+    @property
+    def id(self):
+        return self.header["id"]
+
+    @property
+    def title(self):
+        return self.header["title"]
+
+    @property
+    def status(self):
+        return self.header["status"]
+
+    def entries(self):
+        for k in G.SECTION_KEYS:
+            yield from self.sections[k]
+
+    def get(self, ident):
+        for e in self.entries():
+            if e.id == ident:
+                return e
+        return None
+
+    def section_key(self, entry):
+        if entry.prefix == "Q":
+            return "Qr" if entry.resolved else "Q"
+        return entry.prefix
+
+    def add_entry(self, entry):
+        """File at its number's place in its section (normally the end)."""
+        lst = self.sections[self.section_key(entry)]
+        i = len(lst)
+        while i > 0 and lst[i - 1].number > entry.number:
+            i -= 1
+        lst.insert(i, entry)
+
+    def remove_entry(self, entry):
+        self.sections[self.section_key(entry)].remove(entry)
+
+    def set_resolved(self, q, resolved):
+        self.remove_entry(q)
+        q.resolved = resolved
+        self.add_entry(q)
+
+    # ---- identity (G§6)
+    def live(self):
+        return {e.id for e in self.entries()}
+
+    def allocated(self):
+        return self.live() | {r.old for r in self.history}
+
+    def is_allocated(self, ident):
+        return self.get(ident) is not None or any(r.old == ident for r in self.history)
+
+    def next_number(self, prefix):
+        nums = [number_of(i) for i in self.allocated() if prefix_of(i) == prefix]
+        return max(nums, default=0) + 1
+
+    def row_for(self, old):
+        for r in self.history:
+            if r.old == old:
+                return r
+        return None
+
+    def follow(self, ident):
+        """Follow History forward. Return (end, path): end is a live ID, '-' or None (dead end)."""
+        path = []
+        seen = set()
+        cur = ident
+        while True:
+            if self.get(cur) is not None:
+                return cur, path
+            if cur in seen:
+                return None, path
+            seen.add(cur)
+            row = self.row_for(cur)
+            if row is None:
+                return None, path
+            path.append(row.op)
+            if row.new == "-":
+                return "-", path
+            cur = row.new
+
+    def is_standing(self, ident):
+        e = self.get(ident)
+        return e is not None and e.prefix != "D" and not e.notes("set aside")
+
+    def is_open_question(self, ident):
+        e = self.get(ident)
+        return e is not None and e.prefix == "Q" and not e.resolved and self.is_standing(ident)
+
+    def priority(self, r):
+        n = self.get(r).latest_note("priority") if isinstance(r, str) else r.latest_note("priority")
+        return n.value if n else "must"
+
+    def risk_state(self, rk):
+        e = self.get(rk) if isinstance(rk, str) else rk
+        n = e.latest_note("state")
+        return n.value if n else "open"
+
+    def lineage(self, ident):
+        """History rows (move operations) leading back to the entry's first identifier, oldest first."""
+        rows = []
+        cur = ident
+        seen = set()
+        while cur not in seen:
+            seen.add(cur)
+            row = next((r for r in self.history if r.new == cur and r.op in G.MOVE_OPERATIONS), None)
+            if row is None:
+                break
+            rows.append(row)
+            cur = row.old
+        return list(reversed(rows))
+
+    def lineage_kinds(self, ident):
+        rows = self.lineage(ident)
+        kinds = {prefix_of(ident)}
+        for r in rows:
+            kinds.add(prefix_of(r.old))
+        return kinds
+
+    def thrash(self):
+        """Moves that reverse an earlier move in the same lineage (G§6)."""
+        count = 0
+        for row in self.history:
+            if row.op not in G.MOVE_OPERATIONS:
+                continue
+            earlier = [r.op for r in self.lineage(row.old)]
+            if row.op in ("demoted", "invalidated") and "promoted" in earlier:
+                count += 1
+            elif row.op == "promoted" and "demoted" in earlier:
+                count += 1
+        return count
+
+    # ---- following refs possibly into other ideas
+    def resolve_ref(self, ref, load):
+        """(idea, end) for a ref: end is a live ID, '-' or None; idea None if missing."""
+        if ref.idea and ref.idea != self.id:
+            other = load(ref.idea) if load else None
+            if other is None:
+                return None, None
+            end, _ = other.follow(ref.entry)
+            return other, end
+        end, _ = self.follow(ref.entry)
+        return self, end
+
+    def answer_entity_stands(self, ref, load, depth=0):
+        """An answer stands if it ends at a standing I or CN, or one set aside by a
+        `supersedes` whose superseding entry stands (G§5)."""
+        if depth > 50:
+            return False
+        idea, end = self.resolve_ref(ref, load)
+        if idea is None or end in (None, "-"):
+            return False
+        e = idea.get(end)
+        if e.prefix not in ("I", "CN"):
+            return False
+        aside = e.latest_note("set aside")
+        if aside is None:
+            return True
+        if aside.by_op != "superseded":
+            return False
+        return idea.answer_entity_stands(Ref(aside.by, None), load, depth + 1)
+
+    def latest_answer(self, q):
+        links = q.links("answered by")
+        return links[-1].refs[0] if links else None
+
+    def answer_stands(self, q, load=None):
+        q = self.get(q) if isinstance(q, str) else q
+        ref = self.latest_answer(q)
+        return ref is not None and self.answer_entity_stands(ref, load)
+
+    def answer_now(self, ref, load):
+        """The 'answer now' identifier for a reopened note."""
+        idea, end = self.resolve_ref(ref, load)
+        if end in (None, "-"):
+            return ref
+        if idea is not self:
+            return Ref(end, idea.id)
+        return Ref(end, None)
+
+    # ---- citations (G§4)
+    def citations(self):
+        """Yield (entry or None, Ref, place) for every citation of entries."""
+        if self.forked_from:
+            yield None, self.forked_from, "forked from"
+        for e in self.entries():
+            for r in e.provenance.from_refs:
+                yield e, r, "derived from"
+            for t in e.tail:
+                if isinstance(t, Link):
+                    for r in t.refs:
+                        if r.entry is not None:
+                            yield e, r, t.name
+                elif t.kind == "reopened":
+                    yield e, t.ref, "reopened"
+                elif t.kind == "set aside":
+                    yield e, Ref(t.by, None), "set aside"
+        for row in self.history:
+            yield None, Ref(row.old, None), "History Old"
+            if row.new != "-":
+                yield None, Ref(row.new, None), "History New"
+
+    # ---- G§4 queries
+    def fails_must(self, load=None):
+        """[(conclusion id, requirement ref)] for standing conclusions failing standing must requirements."""
+        out = []
+        for e in self.sections["CN"]:
+            if not self.is_standing(e.id):
+                continue
+            for link in e.links("fails"):
+                for r in link.refs:
+                    idea, end = self.resolve_ref(r, load)
+                    if idea is None or end in (None, "-"):
+                        continue
+                    req = idea.get(end)
+                    if req.prefix == "R" and idea.is_standing(end) and idea.priority(req) == "must":
+                        out.append((e.id, Ref(end, None if idea is self else idea.id)))
+        return out
+
+    def ref_gone(self, ref, load):
+        """Followed forward, ends at a discarded entry or a closed risk, or passes a pruned row."""
+        if ref.idea and ref.idea != self.id:
+            idea = load(ref.idea) if load else None
+            if idea is None:
+                return True
+        else:
+            idea = self
+        end, path = idea.follow(ref.entry)
+        if end in (None, "-") or "pruned" in path:
+            return True
+        return idea.get(end).prefix == "D"
+
+    def gone_risks(self, load=None):
+        out = []
+        for e in self.sections["RK"]:
+            refs = [r for link in e.links("threatens") for r in link.refs]
+            if refs and all(self.ref_gone(r, load) for r in refs):
+                out.append(e.id)
+        return out
+
+    def resting_on_discarded(self, load=None):
+        out = []
+        for e in self.entries():
+            if e.prefix == "D":
+                continue
+            for link in e.links("rests on"):
+                for r in link.refs:
+                    idea, end = self.resolve_ref(r, load)
+                    if idea is not None and end not in (None, "-") and idea.get(end).prefix == "D":
+                        out.append((e.id, r, Ref(end, None if idea is self else idea.id)))
+        return out
+
+    def contradicting_pairs(self, load=None):
+        out = []
+        seen = set()
+        for e in self.entries():
+            if not self.is_standing(e.id):
+                continue
+            for link in e.links("contradicts"):
+                for r in link.refs:
+                    idea, end = self.resolve_ref(r, load)
+                    if idea is None or end in (None, "-") or not idea.is_standing(end):
+                        continue
+                    other = Ref(end, None if idea is self else idea.id)
+                    key = frozenset([e.id, str(other)])
+                    if key not in seen:
+                        seen.add(key)
+                        out.append((e.id, other))
+        return out
+
+    def set_aside_by_non_standing(self, load=None):
+        out = []
+        for e in self.entries():
+            for n in e.notes("set aside"):
+                end, _ = self.follow(n.by)
+                if end in (None, "-") or not self.is_standing(end):
+                    out.append((e.id, n.by))
+        return out
+
+    def threatened_here(self, other, load=None):
+        """Risks in `other` (not closed, standing) that threaten live entries of this idea."""
+        out = []
+        for rk in other.sections["RK"]:
+            if not other.is_standing(rk.id):
+                continue
+            for link in rk.links("threatens"):
+                for r in link.refs:
+                    if r.idea == self.id:
+                        end, _ = self.follow(r.entry)
+                        if end not in (None, "-"):
+                            out.append((rk.id, other.risk_state(rk), r))
+        return out
+
+    # ---- size
+    def line_count(self):
+        return render(self).count("\n")
+
+
+# ---------------------------------------------------------------- parse
+
+def _segments(lines, start):
+    """Split body lines from `start` into (heading, content lines, first line number)."""
+    segs = []
+    cur = None
+    for i in range(start, len(lines)):
+        line = lines[i]
+        if line.startswith("## ") or line.startswith("### "):
+            cur = [line, [], i + 1]
+            segs.append(cur)
+        elif cur is None:
+            if line.strip():
+                raise SchemaError(f"line {i + 1}: unexpected text before '## Problem'")
+        else:
+            cur[1].append(line)
+    return segs
+
+
+def _trim(content):
+    while content and content[0] == "":
+        content = content[1:]
+    while content and content[-1] == "":
+        content = content[:-1]
+    return content
+
+
+def _parse_entries(key, content, lineno):
+    if content == [NONE_YET]:
+        return []
+    if not content:
+        raise SchemaError(f"line {lineno}: section '{G.SECTION_TITLES[key]}' is empty; write '{NONE_YET}'")
+    chunks = []
+    for off, line in enumerate(content):
+        if HEADING_RE.match(line):
+            chunks.append([lineno + off + 1, [line]])
+        elif not chunks:
+            raise SchemaError(f"line {lineno + off + 1}: text outside an entry in '{G.SECTION_TITLES[key]}'")
+        else:
+            chunks[-1][1].append(line)
+    entries = []
+    want = "Q" if key == "Qr" else key
+    for ln, chunk in chunks:
+        chunk = _trim(chunk)
+        m = HEADING_RE.match(chunk[0])
+        prefix, num, headline = m.group(1), m.group(2), m.group(3)
+        if prefix != want:
+            raise SchemaError(f"line {ln}: {prefix}-{num} is filed under '{G.SECTION_TITLES[key]}'")
+        if len(chunk) < 2:
+            raise SchemaError(f"line {ln}: {prefix}-{num} has no provenance line")
+        try:
+            prov = Provenance.parse(chunk[1])
+        except SchemaError as ex:
+            raise SchemaError(f"line {ln + 1}: {ex}")
+        rest = chunk[2:]
+        body, tail = [], []
+        in_tail = False
+        for j, line in enumerate(rest):
+            if not in_tail and line.startswith("*"):
+                in_tail = True
+            if in_tail:
+                if not line.startswith("*"):
+                    raise SchemaError(f"line {ln + 2 + j}: body text after the links and notes of {prefix}-{num}")
+                try:
+                    tail.append(parse_tail(line))
+                except SchemaError as ex:
+                    raise SchemaError(f"line {ln + 2 + j}: {ex}")
+            else:
+                body.append(unescape_line(line))
+        e = Entry(f"{prefix}-{num}", headline, prov, body, tail)
+        e.resolved = key == "Qr"
+        entries.append(e)
+    return entries
+
+
+def parse(text):
+    """Parse a whole idea file. Raise SchemaError (invariant 1) with a line number."""
+    if not text.endswith("\n"):
+        raise SchemaError("the file must end with a line break")
+    header, body = read_header(text)
+    head_lines = 13  # the header is 13 lines
+    lines = body.split("\n")
+    if lines and lines[-1] == "":
+        lines = lines[:-1]
+    i = 0
+
+    def need(cond, msg):
+        if not cond:
+            raise SchemaError(f"line {head_lines + i + 1}: {msg}")
+
+    need(i < len(lines) and lines[i] == "", "expected a blank line after the header")
+    i += 1
+    need(i < len(lines), "the title line is missing")
+    m = TITLE_RE.match(lines[i])
+    need(m is not None, "expected the title line '# IDEA-NNN — <title>'")
+    need(m.group(1) == header["id"], "the title line's ID differs from the header's")
+    need(m.group(2) == header["title"], "the title line differs from the header's title")
+    i += 1
+    need(i < len(lines) and lines[i] == "", "expected a blank line after the title")
+    i += 1
+    forked_from = None
+    if i < len(lines) and lines[i].startswith("*forked from:*"):
+        fm = FORKED_FROM_RE.match(lines[i])
+        need(fm is not None, "expected '*forked from:* Q-n in IDEA-NNN'")
+        forked_from = Ref(fm.group(1), fm.group(2))
+        i += 1
+        need(i < len(lines) and lines[i] == "", "expected a blank line after the forked-from line")
+        i += 1
+    need(i < len(lines) and lines[i] == G.CONTRACT, "expected the re-entry contract")
+    i += 1
+    segs = _segments(lines, i)
+    expected = ["## Problem"] + [G.SECTION_TITLES[k] for k in G.SECTION_KEYS] + ["## Resolution", "## History"]
+    got = [s[0] for s in segs]
+    if got != expected:
+        for n, (want, have) in enumerate(zip(expected, got + [None] * len(expected))):
+            if want != have:
+                raise SchemaError(f"expected section '{want}', found {('`' + have + '`') if have else 'the end of the file'}")
+    idea = Idea(header, forked_from)
+    for heading, content, ln in segs:
+        ln = ln + head_lines
+        content = _trim(content)
+        if heading == "## Problem":
+            if not content:
+                raise SchemaError(f"line {ln}: the Problem section is empty")
+            idea.problem = [unescape_line(c) for c in content]
+        elif heading == "## Resolution":
+            if content != [NONE_YET]:
+                for off, c in enumerate(content):
+                    if not any(r.match(c) for r in RESOLUTION_RES):
+                        raise SchemaError(f"line {ln + off + 2}: '{c}' is not a resolution line")
+                    idea.resolution.append(c[2:])
+        elif heading == "## History":
+            if content != [NONE_YET]:
+                if content[:2] != HISTORY_HEAD:
+                    raise SchemaError(f"line {ln + 2}: expected the History table header")
+                for off, c in enumerate(content[2:]):
+                    hm = HISTORY_RE.match(c)
+                    if not hm or hm.group(3) not in G.HISTORY_OPERATIONS or not valid_date(hm.group(4)):
+                        raise SchemaError(f"line {ln + off + 4}: '{c}' is not a History row")
+                    idea.history.append(HistoryRow(hm.group(1), hm.group(2), hm.group(3), hm.group(4), unescape_note(hm.group(5))))
+        else:
+            key = next(k for k in G.SECTION_KEYS if G.SECTION_TITLES[k] == heading)
+            idea.sections[key] = _parse_entries(key, content, ln)
+    return idea
+
+
+# ---------------------------------------------------------------- render
+
+def render(idea):
+    out = []
+    out.append(write_header(idea.header).rstrip("\n"))
+    out.append("")
+    out.append(f"# {idea.id} — {idea.title}")
+    out.append("")
+    if idea.forked_from:
+        out.append(f"*forked from:* {idea.forked_from}")
+        out.append("")
+    out.append(G.CONTRACT)
+    out.append("")
+    out.append("## Problem")
+    out.append("")
+    out += [escape_line(p) for p in idea.problem]
+    out.append("")
+    for key in G.SECTION_KEYS:
+        out.append(G.SECTION_TITLES[key])
+        out.append("")
+        entries = idea.sections[key]
+        if not entries:
+            out.append(NONE_YET)
+            out.append("")
+        for e in entries:
+            out += e.render()
+            out.append("")
+    out.append("## Resolution")
+    out.append("")
+    if idea.resolution:
+        out += ["- " + r for r in idea.resolution]
+    else:
+        out.append(NONE_YET)
+    out.append("")
+    out.append("## History")
+    out.append("")
+    if idea.history:
+        out += HISTORY_HEAD
+        out += [r.render() for r in idea.history]
+    else:
+        out.append(NONE_YET)
+    return "\n".join(out) + "\n"
+
+
+def new_idea(header, problem, forked_from=None, template=None):
+    """A new idea from the body template (templates/idea.md)."""
+    import string
+    if template is None:
+        return Idea(header, forked_from, problem)
+    ff = f"*forked from:* {forked_from}\n\n" if forked_from else ""
+    body = string.Template(template).substitute(
+        id=header["id"], title=header["title"], forked_from=ff,
+        problem="\n".join(escape_line(p) for p in problem))
+    return parse(write_header(header) + "\n" + body)

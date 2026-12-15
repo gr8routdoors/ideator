@@ -1,0 +1,99 @@
+"""The rule tables of the grammar (idea-grammar.md), as data."""
+
+PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
+KIND_NAMES = {
+    "R": "requirement", "A": "assumption", "Q": "question", "O": "option",
+    "I": "insight", "CN": "conclusion", "RK": "risk", "D": "discarded entry",
+}
+# Section keys in file order; "Qr" is the Resolved subsection of Open questions.
+SECTION_KEYS = ["R", "A", "Q", "Qr", "O", "I", "CN", "RK", "D"]
+SECTION_TITLES = {
+    "R": "## Requirements", "A": "## Assumptions", "Q": "## Open questions",
+    "Qr": "### Resolved", "O": "## Options", "I": "## Insights",
+    "CN": "## Conclusions", "RK": "## Risks", "D": "## Discarded",
+}
+NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]   # no D: discarding is a move
+MOVE_TARGETS = ["A", "Q", "O", "I", "CN", "D"]
+
+# G§5 legal moves: operation -> set of (from, to).
+LEGAL_MOVES = {
+    "promoted": {("A", "I"), ("I", "CN"), ("O", "CN")},
+    "demoted": {("CN", "I"), ("CN", "Q"), ("CN", "O"), ("I", "Q"), ("I", "A")},
+    "invalidated": {("R", "D"), ("A", "D"), ("I", "D"), ("CN", "D")},
+    "killed": {("Q", "D"), ("O", "D"), ("I", "D")},
+    "reframed": {("A", "Q"), ("Q", "O")},
+}
+MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
+HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened"}
+DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
+
+ANY = None  # "any kind"
+
+
+class LinkRule:
+    def __init__(self, on, to, cross, sets_aside=False, same_kind=False, idea_ok=False):
+        self.on = on              # kinds it is allowed on, or ANY
+        self.to = to              # kinds it may point to, or ANY
+        self.cross = cross        # may point into another idea
+        self.sets_aside = sets_aside
+        self.same_kind = same_kind
+        self.idea_ok = idea_ok    # may name this idea's own ID
+
+
+# G§4 links.
+LINKS = {
+    "rests on": LinkRule(ANY, ANY, True),
+    "supports": LinkRule(ANY, ANY, True),
+    "narrows": LinkRule(ANY, ANY, True),
+    "kills": LinkRule(ANY, {"Q", "O", "I"}, False, sets_aside=True),
+    "supersedes": LinkRule(ANY, ANY, False, sets_aside=True, same_kind=True),
+    "contradicts": LinkRule(ANY, ANY, True),
+    "addresses": LinkRule({"O"}, {"Q"}, False, idea_ok=True),
+    "meets": LinkRule({"O", "CN"}, {"R"}, True),
+    "fails": LinkRule({"O", "CN"}, {"R"}, True),
+    "threatens": LinkRule({"RK"}, ANY, True),
+    "mitigates": LinkRule(ANY, {"RK"}, True),
+    "answered by": LinkRule({"Q"}, {"I", "CN"}, True),
+    "forked to": LinkRule({"Q"}, ANY, False),
+}
+# Links a report may write (on new entries or by a `link` directive).
+REPORT_LINKS = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
+                "addresses", "meets", "fails", "threatens", "mitigates"]
+LINK_NAMES = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
+              "meets", "fails", "threatens", "mitigates"]
+
+# G§3 notes: note -> the kind it belongs on (None: any kind).
+NOTES = {
+    "confirmed by": "CN",
+    "priority": "R",
+    "reopened": "Q",
+    "state": "RK",
+    "set aside": None,
+}
+PRIORITIES = ["must", "should", "could", "won't"]
+RISK_STATES = ["open", "mitigated", "accepted"]
+
+# G§10 "Who may send what": accepted only in a reconciling report.
+RECONCILING = {
+    "directives": {"move", "merge", "answer", "confirm", "prioritize"},
+    "risk_states": {"closed", "happened", "accepted"},
+    "links": {"kills", "supersedes"},
+    "new_entry_notes": {"confirmed by", "priority"},
+}
+
+# Invariant 7: kind-specific links and notes, and the kinds whose lineage allows them.
+KIND_SPECIFIC = {
+    "addresses": {"O"},
+    "meets": {"O", "CN"},
+    "fails": {"O", "CN"},
+    "threatens": {"RK"},
+    "state": {"RK"},
+    "priority": {"R"},
+    "confirmed by": {"CN"},
+    "answered by": {"Q"},
+    "forked to": {"Q"},
+    "reopened": {"Q"},
+}
+
+CONTRACT = ("Reading this file makes you current. If you cannot answer "
+            "'what is the next open question?' from this file alone, the file has failed.")

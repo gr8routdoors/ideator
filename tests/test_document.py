@@ -1,0 +1,206 @@
+import unittest
+
+from idea import document as D
+from idea.frontmatter import SchemaError
+from tests.helpers import fixture, grammar_blocks, make_idea
+
+# A file using every production of G§9.
+EVERY = make_idea(
+    id="IDEA-002", title="Everything", forked_from="Q-7 in IDEA-001",
+    problem="First line.\n\n\\## not a heading\n\\\\starts with a backslash",
+    R=["R-1 — Must finish.\n`stated` · Devon · 2026-12-13\n*priority:* should · 2026-12-14 · Softer than thought.\n*priority:* must · 2026-12-15 · Hard after all."],
+    A=["A-2 — Something assumed.\n`assumed` · - · 2026-12-13"],
+    Q=["Q-1 — An open question?\n`imported` · docs/x.md, section 2 · 2026-12-13\n*forked to:* IDEA-003",
+       "Q-3 — Reopened?\n*answered by:* I-1\n*reopened:* 2026-12-14 · answer now Q-9 in IDEA-001"],
+    Qr=["Q-2 — Answered?\n*answered by:* CN-1 in IDEA-001"],
+    O=["O-1 — An option.\n`derived` · from Q-1, R-1 in IDEA-001 · 2026-12-13\n*addresses:* Q-1, IDEA-002\n*meets:* R-1\n*fails:* R-2 in IDEA-001"],
+    I=["I-1 — Learned.\n`discovered` · src/x.py · 2026-12-13\nBody line one.\n\n\\*looks like a tail line*\n\\**R-9 — not an entry**\n\\*(none yet)*\n*rests on:* A-2\n*supports:* CN-1\n*narrows:* Q-1\n*contradicts:* A-2 in IDEA-001\n*mitigates:* RK-1",
+       "I-2 — Set aside.\n*set aside:* 2026-12-14 · killed by CN-1",
+       "I-3 — Superseded.\n*set aside:* 2026-12-14 · superseded by I-1"],
+    CN=["CN-1 — Decided.\n*kills:* I-2\n*confirmed by:* Devon · 2026-12-14"],
+    RK=["RK-1 — Could go wrong.\n*threatens:* CN-1, Q-2 in IDEA-001\n*state:* mitigated · 2026-12-14 · Fixed\n*state:* accepted · 2026-12-15 · Devon · We live with it"],
+    D=["D-1 — Gone.\n`assumed` · - · 2026-12-13\nInvalidated: it was wrong."],
+    resolution=["2026-12-14 · resolved · Done", "2026-12-14 · left open · Q-1 (forked to IDEA-003), Q-3",
+                "2026-12-14 · risks not closed · RK-1 (accepted), RK-2 in IDEA-001 (open)",
+                "2026-12-14 · fails a must · CN-1 fails R-1", "2026-12-15 · restored",
+                "2026-12-15 · abandoned · Lost interest", "2026-12-15 · restored",
+                "2026-12-15 · superseded by IDEA-004 · Newer thinking"],
+    history=[("A-1", "D-1", "invalidated", "Wrong."), ("Q-4", "I-1", "pruned", "A pruned question with a \\| pipe?"),
+             ("RK-2", "-", "closed", 'No longer relevant. (was: "Old risk")'),
+             ("RK-3", "I-1", "happened", 'It happened. (was: "Another risk")'),
+             ("I-4", "I-1", "merged", 'Same. (was: "Dup")')],
+)
+
+
+class ParseRenderTest(unittest.TestCase):
+    def test_every_production_round_trips(self):
+        idea = D.parse(EVERY)
+        self.assertEqual(D.render(idea), EVERY)
+        self.assertEqual(str(idea.forked_from), "Q-7 in IDEA-001")
+        self.assertEqual(idea.problem, ["First line.", "", "## not a heading", "\\starts with a backslash"])
+        i1 = idea.get("I-1")
+        self.assertEqual(i1.body, ["Body line one.", "", "*looks like a tail line*", "**R-9 — not an entry**", "*(none yet)*"])
+        self.assertEqual([t.name if isinstance(t, D.Link) else t.kind for t in i1.tail],
+                         ["rests on", "supports", "narrows", "contradicts", "mitigates"])
+        self.assertEqual(idea.history[1].note, "A pruned question with a | pipe?")
+        self.assertEqual(idea.get("Q-2").resolved, True)
+        self.assertEqual(len(idea.resolution), 8)
+
+    def test_example_day3_round_trips(self):
+        text = fixture("example-day3.md")
+        self.assertEqual(D.render(D.parse(text)), text)
+
+    def test_fixtures_equal_grammar_example(self):
+        blocks = grammar_blocks()
+        self.assertEqual(fixture("example-day3.md"), blocks[0])
+        self.assertEqual(fixture("example-day3-report.md"), blocks[1])
+
+    def test_escaping_round_trips(self):
+        idea = D.parse(make_idea())
+        tricky = ["\\x", "*x*", "# h", "## Requirements", "| a |", "*(none yet)*", "**Q-1 — q?**", "*rests on:* A-1", "plain"]
+        idea.problem = list(tricky)
+        e = D.Entry("A-1", "a", D.Provenance("assumed", date="2026-12-13"), body=list(tricky))
+        idea.add_entry(e)
+        again = D.parse(D.render(idea))
+        self.assertEqual(again.problem, tricky)
+        self.assertEqual(again.get("A-1").body, tricky)
+        self.assertEqual(D.render(again), D.render(idea))
+
+    def test_tail_lines_keep_order(self):
+        text = make_idea(CN=["CN-1 — c\n*confirmed by:* A · 2026-12-13\n*rests on:* R-1\n*confirmed by:* B · 2026-12-14"],
+                         R=["R-1 — r"])
+        idea = D.parse(text)
+        self.assertEqual([t.render() for t in idea.get("CN-1").tail],
+                         ["*confirmed by:* A · 2026-12-13", "*rests on:* R-1", "*confirmed by:* B · 2026-12-14"])
+        self.assertEqual(D.render(idea), text)
+
+    def errors(self, text):
+        with self.assertRaises(SchemaError) as cm:
+            D.parse(text)
+        return str(cm.exception)
+
+    def test_structure_errors(self):
+        ok = make_idea(Q=["Q-1 — q?"])
+        self.assertIn("filed under", self.errors(ok.replace("**Q-1 — q?**", "**I-1 — q?**")))
+        self.assertIn("expected section", self.errors(ok.replace("## Insights\n", "## Thoughts\n")))
+        self.assertIn("title line", self.errors(ok.replace("# IDEA-001 — Test idea", "# IDEA-001 — Other")))
+        self.assertIn("provenance", self.errors(ok.replace("`stated` · Devon · 2026-12-13\n", "`said` · Devon · 2026-12-13\n", 1)))
+        self.assertIn("provenance must be", self.errors(ok.replace("`stated` · Devon · 2026-12-13\n", "`stated` · Dev · on · 2026-12-13\n", 1)))
+        self.assertIn("body text after", self.errors(make_idea(Q=["Q-1 — q?\n*narrows:* Q-1\nmore body"])))
+        self.assertIn("unknown link or note", self.errors(make_idea(Q=["Q-1 — q?\n*likes:* Q-1"])))
+        self.assertIn("is empty", self.errors(ok.replace("## Options\n\n*(none yet)*\n", "## Options\n\n")))
+        self.assertIn("re-entry contract", self.errors(ok.replace("Reading this file", "Reading the file")))
+        self.assertIn("not a History row", self.errors(make_idea(history=[("A-1", "D-1", "shuffled", "x")], D=["D-1 — d"])))
+        self.assertIn("not a resolution line", self.errors(make_idea(resolution=["2026-12-14 · finished · x"])))
+        self.assertIn("line break", self.errors(ok.rstrip("\n")))
+
+
+class QueriesTest(unittest.TestCase):
+    def test_example_identity(self):
+        idea = D.parse(fixture("example-day3.md"))
+        self.assertEqual(idea.live(), {"R-1", "R-2", "Q-1", "Q-2", "O-1", "I-1", "RK-1", "D-1"})
+        self.assertEqual(idea.allocated(), idea.live() | {"A-1", "CN-1"})
+        self.assertFalse(idea.is_standing("D-1"))
+        self.assertTrue(idea.is_standing("Q-2"))
+        self.assertFalse(idea.is_standing("A-1"))
+        self.assertEqual(idea.next_number("Q"), 3)
+        self.assertEqual(idea.next_number("A"), 2)
+        self.assertEqual(idea.next_number("CN"), 2)
+        self.assertEqual(idea.follow("CN-1"), ("Q-2", ["demoted"]))
+        self.assertEqual(idea.follow("A-1"), ("D-1", ["invalidated"]))
+        self.assertEqual(idea.follow("CN-9"), (None, []))
+        self.assertFalse(idea.answer_stands("Q-1"))
+        self.assertEqual([(a, str(b), str(c)) for a, b, c in idea.resting_on_discarded()], [("Q-2", "A-1", "D-1")])
+
+    def test_set_aside_not_standing(self):
+        idea = D.parse(EVERY)
+        self.assertFalse(idea.is_standing("I-2"))
+        self.assertFalse(idea.is_open_question("Q-2"))
+        self.assertTrue(idea.is_open_question("Q-1"))
+
+    def test_next_number_after_merge_prune_and_closed_risk(self):
+        idea = D.parse(EVERY)
+        self.assertEqual(idea.next_number("I"), 5)    # I-4 merged
+        self.assertEqual(idea.next_number("Q"), 5)    # Q-4 pruned
+        self.assertEqual(idea.next_number("RK"), 4)   # RK-2 closed, RK-3 happened
+        self.assertEqual(idea.next_number("D"), 2)
+
+    def test_follow_through_merge_prune_closed_happened(self):
+        idea = D.parse(EVERY)
+        self.assertEqual(idea.follow("I-4"), ("I-1", ["merged"]))
+        self.assertEqual(idea.follow("Q-4"), ("I-1", ["pruned"]))
+        self.assertEqual(idea.follow("RK-2"), ("-", ["closed"]))
+        self.assertEqual(idea.follow("RK-3"), ("I-1", ["happened"]))
+        self.assertEqual(idea.follow("A-1"), ("D-1", ["invalidated"]))
+
+    def test_answer_stands_after_demotion(self):
+        to_i = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* CN-1"], I=["I-1 — c"],
+                                 history=[("CN-1", "I-1", "demoted", "less sure")]))
+        self.assertTrue(to_i.answer_stands("Q-1"))
+        to_q = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* CN-1"], Q=["Q-2 — c?"],
+                                 history=[("CN-1", "Q-2", "demoted", "unsure")]))
+        self.assertFalse(to_q.answer_stands("Q-1"))
+        superseded = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* I-1"],
+                                       I=["I-1 — old\n*set aside:* 2026-12-14 · superseded by I-2", "I-2 — new\n*supersedes:* I-1"]))
+        self.assertTrue(superseded.answer_stands("Q-1"))
+        killed = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* I-1"],
+                                   I=["I-1 — old\n*set aside:* 2026-12-14 · killed by CN-1"], CN=["CN-1 — c\n*kills:* I-1"]))
+        self.assertFalse(killed.answer_stands("Q-1"))
+
+    def test_answer_in_other_idea(self):
+        other = D.parse(make_idea(id="IDEA-002", CN=["CN-2 — c"]))
+        idea = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"]))
+        load = {"IDEA-002": other}.get
+        self.assertTrue(idea.answer_stands("Q-1", load))
+        self.assertFalse(idea.answer_stands("Q-1", {}.get))
+
+    def test_priority_and_risk_state(self):
+        idea = D.parse(EVERY)
+        self.assertEqual(idea.priority("R-1"), "must")
+        idea2 = D.parse(make_idea(R=["R-1 — r", "R-2 — r\n*priority:* could · 2026-12-13 · x"]))
+        self.assertEqual(idea2.priority("R-1"), "must")
+        self.assertEqual(idea2.priority("R-2"), "could")
+        self.assertEqual(idea.risk_state("RK-1"), "accepted")
+        idea3 = D.parse(make_idea(RK=["RK-1 — r\n*threatens:* RK-1"]))
+        self.assertEqual(idea3.risk_state("RK-1"), "open")
+
+    def test_lineage_and_thrash_cuj3(self):
+        idea = D.parse(make_idea(Q=["Q-9 — q?\n*rests on:* A-2"], D=["D-3 — a"],
+                                 history=[("A-2", "D-3", "invalidated", "false"), ("CN-4", "Q-9", "demoted", "rested on A-2")]))
+        self.assertEqual([r.op for r in idea.lineage("Q-9")], ["demoted"])
+        self.assertEqual(idea.lineage_kinds("Q-9"), {"Q", "CN"})
+        self.assertEqual(idea.thrash(), 0)
+
+    def test_thrash_promote_demote_promote(self):
+        idea = D.parse(make_idea(I=["I-2 — x"], history=[("A-1", "I-1", "promoted", "evidence"),
+                                                         ("I-1", "A-2", "demoted", "no"),
+                                                         ("A-2", "I-2", "promoted", "yes")]))
+        self.assertEqual([r.old for r in idea.lineage("I-2")], ["A-1", "I-1", "A-2"])
+        self.assertEqual(idea.lineage_kinds("I-2"), {"A", "I"})
+        self.assertEqual(idea.thrash(), 2)
+
+    def test_citations(self):
+        idea = D.parse(EVERY)
+        places = {(e.id if e else None, str(r), p) for e, r, p in idea.citations()}
+        self.assertIn((None, "Q-7 in IDEA-001", "forked from"), places)
+        self.assertIn(("O-1", "R-1 in IDEA-001", "derived from"), places)
+        self.assertIn(("Q-3", "Q-9 in IDEA-001", "reopened"), places)
+        self.assertIn(("I-2", "CN-1", "set aside"), places)
+        self.assertIn((None, "RK-2", "History Old"), places)
+        self.assertNotIn((None, "-", "History New"), places)
+        self.assertNotIn(("O-1", "IDEA-002", "addresses"), places)
+
+    def test_g4_queries(self):
+        idea = D.parse(make_idea(R=["R-1 — r", "R-2 — s\n*priority:* should · 2026-12-13 · x"],
+                                 CN=["CN-1 — c\n*fails:* R-1, R-2\n*contradicts:* I-1"],
+                                 I=["I-1 — i", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-1"],
+                                 RK=["RK-1 — r\n*threatens:* D-1", "RK-2 — r\n*threatens:* I-1"],
+                                 D=["D-1 — d\n*kills:* I-2"]))
+        self.assertEqual([(a, str(b)) for a, b in idea.fails_must()], [("CN-1", "R-1")])
+        self.assertEqual(idea.gone_risks(), ["RK-1"])
+        self.assertEqual([(a, str(b)) for a, b in idea.contradicting_pairs()], [("CN-1", "I-1")])
+        self.assertEqual(idea.set_aside_by_non_standing(), [("I-2", "D-1")])
+
+
+if __name__ == "__main__":
+    unittest.main()

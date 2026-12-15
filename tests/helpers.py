@@ -1,0 +1,174 @@
+"""Shared test helpers."""
+
+import contextlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PLUGIN = ROOT / "plugins" / "idea"
+BIN = PLUGIN / "bin" / "idea"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+GRAMMAR = ROOT / "docs" / "designs" / "idea-grammar.md"
+DEFAULT_PROV = "`stated` · Devon · 2026-12-13"
+
+
+def fixture(name):
+    return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def set_today(date):
+    os.environ["IDEA_TODAY"] = date
+
+
+class Repo:
+    """A temporary git repository with an ideas folder and a state folder."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.ideas = self.root / ".ideas"
+        self.state = self.root.parent / "state"
+
+    def prefix(self, budget=1000):
+        return ["--dir", str(self.ideas), "--state", str(self.state), "--default-budget", str(budget)]
+
+    def run(self, *args, stdin="", env=None):
+        return run_cli(list(self.prefix()) + list(args), stdin=stdin, env=env)
+
+    def path(self, idea_id):
+        p = self.ideas / f"{idea_id}.md"
+        if p.exists():
+            return p
+        return self.ideas / ".archive" / f"{idea_id}.md"
+
+    def read(self, idea_id):
+        return self.path(idea_id).read_text(encoding="utf-8")
+
+    def write_raw(self, idea_id, text, archived=False):
+        """Write a file as if by hand (an outside change)."""
+        d = self.ideas / ".archive" if archived else self.ideas
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{idea_id}.md").write_text(text, encoding="utf-8")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root)] + list(args), check=True,
+                              capture_output=True, text=True).stdout
+
+    def commit(self, msg="commit"):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg, "--allow-empty")
+
+    def adopt_all(self):
+        """Record digests for files placed by hand, through `adopt`."""
+        for p in sorted(self.ideas.glob("IDEA-*.md")) + sorted((self.ideas / ".archive").glob("IDEA-*.md")):
+            code, out, err = self.run("adopt", p.stem)
+            assert code == 0, (p, out, err)
+
+
+@contextlib.contextmanager
+def temp_repo(today="2026-12-15"):
+    old = os.environ.get("IDEA_TODAY")
+    base = tempfile.mkdtemp(prefix="idea-test-")
+    root = Path(base) / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "commit.gpgsign", "false"], check=True)
+    set_today(today)
+    try:
+        yield Repo(root)
+    finally:
+        if old is None:
+            os.environ.pop("IDEA_TODAY", None)
+        else:
+            os.environ["IDEA_TODAY"] = old
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def run_cli(args, stdin="", env=None):
+    """Run bin/idea. Return (exit code, parsed JSON or None, stderr)."""
+    e = dict(os.environ)
+    if env:
+        e.update(env)
+    p = subprocess.run([sys.executable, str(BIN)] + list(args), input=stdin, capture_output=True,
+                       text=True, env=e)
+    try:
+        out = json.loads(p.stdout) if p.stdout.strip() else None
+    except ValueError:
+        out = p.stdout
+    return p.returncode, out, p.stderr
+
+
+def _entry_text(spec):
+    lines = spec.strip("\n").split("\n")
+    head = lines[0]
+    ident, _, headline = head.partition(" — ")
+    out = [f"**{ident} — {headline}**"]
+    rest = lines[1:]
+    if rest and rest[0].startswith("`"):
+        out.append(rest[0])
+        rest = rest[1:]
+    else:
+        out.append(DEFAULT_PROV)
+    return out + rest
+
+
+def make_idea(id="IDEA-001", title="Test idea", status="active", problem="What should we do?",
+              forked_from=None, resolution=(), history=(), opened="2026-12-13", updated="2026-12-13",
+              last_progress="2026-12-13", update_count=1, reports_since_progress=0, movements=None,
+              resolves_into=(), budget_lines=1000, **sections):
+    """Build an idea file text from a compact description.
+
+    Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, D.
+    An entry spec is "ID — headline" then optional provenance and body/tail lines.
+    History rows are (old, new, op, note) tuples, dated `updated`.
+    """
+    from_header_moves = sum(1 for h in history if h[2] in
+                            ("promoted", "demoted", "invalidated", "killed", "reframed"))
+    header = {
+        "id": id, "title": title, "status": status, "opened": opened, "updated": updated,
+        "last_progress": last_progress, "update_count": update_count,
+        "reports_since_progress": reports_since_progress,
+        "movements": from_header_moves if movements is None else movements,
+        "resolves_into": list(resolves_into), "budget_lines": budget_lines,
+    }
+    out = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in header.items()] + ["---", ""]
+    out += [f"# {id} — {title}", ""]
+    if forked_from:
+        out += [f"*forked from:* {forked_from}", ""]
+    out += ["Reading this file makes you current. If you cannot answer 'what is the next open "
+            "question?' from this file alone, the file has failed.", "", "## Problem", "", problem, ""]
+    titles = [("R", "## Requirements"), ("A", "## Assumptions"), ("Q", "## Open questions"),
+              ("Qr", "### Resolved"), ("O", "## Options"), ("I", "## Insights"),
+              ("CN", "## Conclusions"), ("RK", "## Risks"), ("D", "## Discarded")]
+    for key, heading in titles:
+        out += [heading, ""]
+        specs = sections.get(key) or []
+        if not specs:
+            out += ["*(none yet)*", ""]
+        for s in specs:
+            out += _entry_text(s) + [""]
+    out += ["## Resolution", ""]
+    out += ["- " + r for r in resolution] if resolution else ["*(none yet)*"]
+    out += ["", "## History", ""]
+    if history:
+        out += ["| Old | New | Operation | Date | Note |", "|---|---|---|---|---|"]
+        for h in history:
+            old, new, op, note = h
+            out.append(f"| {old} | {new} | {op} | {updated} | {note} |")
+    else:
+        out.append("*(none yet)*")
+    return "\n".join(out) + "\n"
+
+
+def grammar_blocks():
+    """The fenced code blocks of the grammar document's Example section, in order."""
+    text = GRAMMAR.read_text(encoding="utf-8")
+    ex = text.split("\n## Example\n", 1)[1]
+    return re.findall(r"```markdown\n(.*?)```", ex, re.S)
