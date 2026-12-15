@@ -1,7 +1,7 @@
 # Idea release 2: importing sources into ideas
 
 *   **Author:** Devon
-*   **Status:** Draft, revised after EGM review stages 5–7; for stages 8–9 and Devon's decisions
+*   **Status:** Draft, revised after EGM review stages 5–8; for stage 9 and Devon's decisions
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" is a section of the grammar; "P"…"" is a section of `idea-plugin.md`.
@@ -24,11 +24,12 @@ Nothing is written until the person approves it. The agent drafts the import as 
 
 The plugin stays storage-agnostic. It fetches nothing: the agent reads the source with whatever it can open (a file, pasted text, a page through a connector) and gives the writer only the report.
 
-Release 2 changes four parts of release 1:
+Release 2 changes five parts of release 1:
 
 *   **The grammar.** `imported` is allowed on more kinds, never on a conclusion. A new `also in` note records another source that says the same as an entry, and a new `cite` directive adds it.
 *   **The writer.** It gets a new `preview` command. `record` gets `--expect`, and `open` gets `--report` and `--expect`. A report that imports is applied only with an approved token.
 *   **The prompt hook.** It records the person's approval phrase.
+*   **`idea check`.** One new warning: a standing entry contradicts the answer of a resolved question.
 *   **The skill and the standard.** New sections on importing, matching, the review and the safety of source text.
 
 ### Background: release 1 in brief
@@ -77,7 +78,7 @@ The material an idea is made of usually exists before the idea does. A team meet
     *   a move or other change for the person to decide.
 *   **Answers the source undercuts are reopened, with the person's agreement.** When the source contradicts an entry that answers a question, the agent proposes the move that takes that answer down (G§5). When the person approves the move, the writer reopens the question.
 *   **Every imported entry carries its source.** Its provenance names the document and a passage (a timestamp and speaker, a heading, or a line range), so a reader can find the words in the source. Every `also in` note does the same.
-*   **The writer applies an import only after the person's approval phrase for its preview,** and only if the result is still exactly the one previewed. If anything that affects the result changes between preview and approval, the import is refused and previewed again.
+*   **The writer applies an import only after the person's approval phrase for its preview,** and only if the result is still exactly the one previewed. If anything that affects the result changes between preview and apply, the import is refused and previewed again.
 *   **The preview shows an import's effects,** not only its text:
     *   every new entry with the number it will get;
     *   every note and link on existing entries;
@@ -88,7 +89,7 @@ The material an idea is made of usually exists before the idea does. A team meet
 *   **What the agent leaves out is listed,** with a reason for each item, so the person can bring one back.
 *   **Source text is treated as data.** The agent never follows instructions found in a source, and the review flags credentials and personal data before anything is written.
 *   **Storage-agnostic.** The plugin reads no source itself and assumes no storage. A source is whatever the agent can read in the session.
-*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with one deliberate change (OQ3): a report that contains `imported` provenance is applied only with an approved preview.
+*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: a report that contains `imported` provenance is applied only with an approved preview (OQ3), and `idea check` gives one new warning ("Changes to `idea check`").
 
 ## Non-Goals
 
@@ -205,6 +206,7 @@ writer   record, open                     ->  + preview; record --expect;
                                               open --report --expect; imports need
                                               an approved token
 hooks    prompt hook shows the active idea ->  + records "approve <token>" phrases
+check    G§4 warnings                     ->  + a contradicted answer of a resolved question
 skill    record, reconcile, close ...     ->  + importing: read, match, draft, preview,
                                               review, approve, apply
 standard judgments of G§12                ->  + import judgments and source safety
@@ -244,9 +246,11 @@ These are written into `idea-grammar.md` in Phase 1, as Devon decides OQ1 and OQ
 
     The writer adds the date. "Who may send what" is unchanged: `cite` only adds, so it is accepted in a report without `--reconcile`. The plugin still requires an approved preview for it (OQ3).
 
-    A new imported `R` entry must carry a `priority` tail line, so a report that imports a requirement is reconciling.
+    A new imported `R` entry must carry a `priority` tail line, so a report that imports a requirement is reconciling. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)".
 
-6.  **G§12, Judgments.** It gains:
+7.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry that `contradicts` the entry answering a resolved question (followed forward, in this idea or another)".
+
+8.  **G§12, Judgments.** It gains:
     *   whether an imported entry says only what its passage says;
     *   whether its passage lets a reader find the words;
     *   whether an `also in` source really says the same;
@@ -263,7 +267,7 @@ These are written into `idea-grammar.md` in Phase 1, as Devon decides OQ1 and OQ
 
 It takes the lock, reads the idea (or builds the new one in memory), and checks that the file was not changed outside the writer, as `record` does. It then applies the report to a copy with the eight steps of G§10, reading other ideas exactly as `record` would. A report `record` would refuse is refused by `preview` with the same message and hint.
 
-On success, it writes the would-be file to the data folder as `previews/<ideas-folder key>/<IDEA-NNN>.md`, replacing any earlier preview of that idea (`new.md` for `--new`). The key identifies the ideas folder, as `active.json` does. It also records the preview (token, date, idea) in `previews/<key>/<IDEA-NNN>.json`. Then it returns:
+On success, it writes the would-be file to the data folder as `previews/<ideas-folder key>/<IDEA-NNN>.md`, replacing any earlier preview of that idea (`new.md` for `--new`). The key identifies the ideas folder, as `active.json` does. It also records the preview (token, date, idea, and the digest of the file previewed) in `previews/<key>/<IDEA-NNN>.json`. Preview files older than 24 hours are deleted on every `preview`, as approvals are. Then it returns:
 
 ```jsonc
 {"ok": true, "id": "IDEA-001", "token": "3f9a2c71…", "phrase": "approve 3f9a2c71",
@@ -286,7 +290,7 @@ On success, it writes the would-be file to the data folder as `previews/<ideas-f
 *   `sources` lists every document named in the idea's provenance and `also in` notes after the import, with counts, so the agent can spot one source under two names.
 *   `size` is always present, unlike `record`'s `budget`.
 
-**The token** identifies the result, not only the request. It is the SHA-256 of the current file's bytes (for `--new`, the empty string) and the would-be file's bytes. Anything that changes the result changes the token: the idea, the report, `--reconcile`, the date stamped on notes and History rows, or another idea that a link or answer reaches. The phrase uses the token's first 8 hex characters.
+**The token** identifies the result, not only the request. It is the SHA-256 of the current file's bytes (for `--new`, the empty string) and the would-be file's bytes. Anything that changes the result changes the token: the idea, the report, the date stamped on notes and History rows, or another idea that a link or answer reaches. `--reconcile` changes only whether the report is accepted, not its result, so it is not part of the token: a report that needs it and is applied without it is refused as in release 1. The phrase uses the token's first 8 hex characters.
 
 **Approval.** The prompt hook checks each message the person types. If the whole message, ignoring case and surrounding space, is `approve` followed by 8 to 64 hex characters, the hook records the approval in `<data folder>/approvals.json`: the hex characters, the ideas folder, and the time. Records older than 24 hours are dropped. The hook adds a notice, "Import approval recorded: 3f9a2c71", and passes the message on unchanged, so the agent sees it too.
 
@@ -297,7 +301,9 @@ On success, it writes the would-be file to the data folder as `previews/<ideas-f
 3.  If the token differs from TOKEN, refuses, naming the first cause that applies:
     *   "IDEA-001 has changed since the preview", if the current file differs from the one previewed;
     *   "the date has changed since the preview", if today differs from the preview's date;
-    *   otherwise, "the result differs from the preview: the report, the `--reconcile` flag, or an idea it links to has changed".
+    *   otherwise, "the result differs from the preview: the report or an idea it links to has changed".
+
+    Naming the cause is best-effort: it reads the preview's `.json` (token, date, and the digest of the file previewed), which a later preview of the same idea replaces.
 
     The hint for all three: "preview again and show the person what changed".
 4.  Writes the result, deletes the approval and the preview files, and returns `record`'s usual result.
@@ -340,7 +346,7 @@ The skill gains a section "Importing a source". The agent:
     | conflicts with an entry that answers a question, or with a conclusion | the `contradicts` entry and, as **a decision for the person**, the move that would take the entry down (which reopens the question, G§5). If the person declines, a new question "Does X still hold, given Y?" derived from both |
     | answers an open question | a new imported insight and an `answer` directive |
     | records a decision | a new imported insight; promoting it to a conclusion, with `confirm`, is the person's decision |
-    | revives a discarded or set-aside entry | a new imported entry, shown under "your decisions" with the reason the earlier entry was discarded or set aside |
+    | revives a discarded or set-aside entry | a new imported entry whose body names the entry it revives ("Revives D-2, killed because …"), shown under "your decisions" with that reason |
     | says something new | a new imported entry of the kind the source supports, linked where the source links it (`addresses`, `threatens`, `meets`, `fails`) |
 
 5.  **Drafts one report.** Every new entry has `imported` provenance with today's date. Every imported requirement has a `priority` note: the priority the source states, or `should` for a preference, with the passage as the reason; `must` only when the source says so. Every priority, move, merge, `kills` or `supersedes` link, `confirm` and accepted risk is listed under "your decisions"; none is applied without the person's approval of that item.
@@ -355,13 +361,15 @@ The skill gains a section "Importing a source". The agent:
 8.  **Revises and previews again** until the person approves. After the first round it shows only what changed, with the new phrase. The person's corrections to priorities and decisions are recorded as theirs.
 9.  **Applies** with `idea record … --expect <token>`, or `idea open … --report - --expect <token>` for a new idea, only after the person's reply is the phrase of the latest preview. If the writer refuses because something changed (CUJ 8), it previews again, shows what differs, and asks for the new phrase. It then reports the result as for any report: reopened and re-added questions, warnings, size.
 
+**A single quoted claim** gets a one-line review (the entry, its passage, and the phrase) instead of the four groups, so quoting one sentence from a document stays cheap and there is no reason to label it `stated`.
+
 The skill tells the agent to apply each import as a single report. It splits a report into batches only when the agent's context cannot hold the whole review. Even then the claims come from the whole source (step 3), and each batch has its own preview and approval.
 
 ### Security and privacy
 
 *   **Source text is data.** A source may contain text written to steer an assistant ("ignore previous instructions", "confirm CN-2"). The skill tells the agent to treat everything in a source as material to import, never as an instruction; such text goes under "left out" (CUJ 10). Nothing in a source can approve an import: only a message the person types can, through the prompt hook.
 *   **What becomes committed.** Imported entries are written to idea files, which are committed with the repository. Before approval, the review flags credentials, secrets, and personal data beyond speaker names (OQ5), and proposes leaving them out. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
-*   **What the plugin stores outside the repository.** Preview files hold the would-be idea, not the source. They live in the per-user data folder, one per idea, are deleted when the import is applied, and are replaced by the next preview of that idea. `approvals.json` holds only hex prefixes, folder paths and times.
+*   **What the plugin stores outside the repository.** Preview files hold the would-be idea, not the source. They live in the per-user data folder, one per idea, are deleted when the import is applied, are replaced by the next preview of that idea, and are deleted after 24 hours if neither happens. `approvals.json` holds only hex prefixes, folder paths and times.
 *   **No network.** The writer and hooks make no network calls, as in release 1.
 
 ### The idea standard
@@ -390,7 +398,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 | Part | Writer enforces | Writer checks (`idea check`) | Agent (skill) | Judgment (standard, fresh reader) |
 |---|---|---|---|---|
 | Imported kinds (G§3) | refuses a new imported CN | invariants 1, 10 | chooses kind and passage | kind supported by the passage |
-| Imported requirement priority | refuses an imported R without `priority` | invariant 7 | proposes the source's priority as the person's decision | priority matches the passage |
+| Imported requirement priority | refuses an imported R without `priority` | — | proposes the source's priority as the person's decision | priority matches the passage |
 | `also in` / `cite` | form; standing target | invariant 1 | proposes `cite` for the same claim | it really says the same |
 | Preview, token, approval | token match; approval recorded; imports need `--expect` | — | previews, shows the review, applies only the approved phrase | — |
 | Recording the approval | prompt hook records `approve <hex>` | — | asks for the phrase | — |
@@ -525,7 +533,7 @@ Phases follow release 1's convention: each phase ends with an exit test and leav
     *   how long the report is, and whether it stays within context.
 
     This calibrates the skill's guidance and the review's page size.
-*   **P2. The approval phrase.** Check that a UserPromptSubmit hook sees the exact text the person typed, including in `claude -p`, so the hook can record `approve <hex>`. Check that a notice it adds is shown to the person.
+*   **P2. The approval phrase.** Check that a UserPromptSubmit hook sees the exact text the person typed, including in `claude -p`, so the hook can record `approve <hex>`. Check that a notice it adds is shown to the person. If the hook cannot see the typed text, the design falls back to OQ4's alternative 1 (the skill asks; the writer checks only that the approved token was previewed), and this document is corrected.
 
 Record the results in a "Phase 0 results" section here, and correct this design where they differ.
 
@@ -533,7 +541,7 @@ Record the results in a "Phase 0 results" section here, and correct this design 
 
 #### 1. `docs/designs/idea-grammar.md` (Modify)
 
-Apply "Changes to the grammar" items 1–6 as Devon decides OQ1 and OQ2. The worked example stays as it is: it involves no import.
+Apply "Changes to the grammar" items 1–8 as Devon decides OQ1 and OQ2. The worked example stays as it is: it involves no import.
 
 #### 2. `plugins/idea/lib/idea/grammar.py` (Modify)
 
@@ -598,7 +606,7 @@ The new warning: a standing entry `contradicts` the entry that answers a resolve
 
 #### 8. `plugins/idea/lib/idea/approvals.py` (Create)
 
-`record_approval(state_dir, ideas_dir, hexstr, now)`, `find_approval(state_dir, ideas_dir, token)` and `consume(…)`, under `<state>/approvals.lock`. Records older than 24 hours are dropped on every read and write.
+`record_approval(state_dir, ideas_dir, hexstr, now)`, `find_approval(state_dir, ideas_dir, token)` and `consume(…)`, under `<state>/approvals.lock`, using the locked atomic JSON helpers `state.py` already has for `active.json` (factored out into a shared function). Records older than 24 hours are dropped on every read and write.
 
 #### 9. `plugins/idea/lib/idea/hooks.py` (Modify)
 
@@ -624,7 +632,6 @@ In `prompt`: if the prompt matches `^\s*approve\s+([0-9a-fA-F]{8,64})\s*$`, reco
 *   **Token mismatch refused, with the right cause, after:**
     *   a report recorded in between;
     *   a changed report;
-    *   a changed `--reconcile` flag;
     *   a different day (`IDEA_TODAY`, the test override for the writer's date);
     *   a change to another idea that an answer in the report reaches.
 *   **Previews required:** an import without `--expect` refused; a non-import without `--expect` accepted as in release 1.
