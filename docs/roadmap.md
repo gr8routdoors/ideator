@@ -4,7 +4,7 @@ Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each rele
 
 ## Release 2
 
-*   **Keep every idea consistent:** a quick consistency check in the background after every change and every import, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea, and recorded contradictions between standing entries block confirming and resolving until one side is settled; a contradiction with a resolved idea is settled from the active idea by invalidating the old entry ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
+*   **Keep every idea consistent:** a quick consistency check in the background after every change and every import, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea, and recorded contradictions between standing entries block confirming and resolving until one side is settled; a contradiction with a resolved idea is settled from the active idea by taking the old entry down (invalidating, killing or closing it, by its kind) ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
 *   **Import existing documents into an idea** ([`designs/idea-import.md`](designs/idea-import.md)). An import is staged in a file the person reviews item by item and approves before it is merged. Imports may create any kind of entry, conclusions included; an imported conclusion is confirmed by the person who approved the import.
 
 ## Release 3
@@ -38,5 +38,5 @@ Not prioritized.
 
     Release 2 names sources in free text instead (a path, an address or a title, one name per source). It hashes each source copy it is given while an import is staged and returns the SHA-256 in the receipt, but stores no hash in the idea.
 *   **Stay compatible with Team Mind.** Source identity (address, content hash, meaning type) and consistency findings should keep a shape Team Mind can use: its documents' URI, content hash, semantic and media types, and its Curator's mark-for-review model. Ideas are to be published into Team Mind, and Team Mind is to become an import source. See [`team-mind-brief.md`](team-mind-brief.md).
-*   A pointer for the index, such as "overturned in IDEA-012", on a resolved idea whose entry was invalidated from another idea. Release 2 records it in the old idea's Resolution section only ([`designs/idea-import.md`](designs/idea-import.md), OQ9).
+*   A pointer for the index, such as "overturned in IDEA-012", on a resolved idea whose entry was taken down from another idea. Release 2 records it in the old idea's Resolution section only ([`designs/idea-import.md`](designs/idea-import.md), OQ9).
 *   Remembering what the person left out of an import, so a later import of the same source does not propose it again.
