@@ -1,7 +1,7 @@
 # Idea release 2: importing sources into ideas
 
 *   **Author:** Devon
-*   **Status:** Draft. Reviewed with EGM (stages 5–9 and a re-audit) before Devon's decisions of 2026-12-15, which replaced the preview-and-token design with a staging file; the staging design has not yet been through EGM. OQ2 is open.
+*   **Status:** Draft. Reviewed with EGM (stages 5–9 and a re-audit) before Devon's decisions of 2026-12-15, which replaced the preview-and-token design with a staging file; the staging design has not yet been through EGM.
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" is a section of the grammar; "P"…"" is a section of `idea-plugin.md`.
@@ -119,10 +119,10 @@ The material an idea is made of usually exists before the idea does. A team meet
 
 ## Open Questions
 
-Devon decided OQ1, OQ3, OQ4, OQ5 and OQ6 on 2026-12-15, and revised OQ1 and OQ3 the same day. OQ2 is open.
+Devon decided OQ1 to OQ6 on 2026-12-15, and revised OQ1 and OQ3 the same day.
 
 *   **OQ1. Which kinds may an import create? Decided: every kind a new entry can have, conclusions included.** The grammar said an imported claim enters "as an insight or an assumption, never as a conclusion" (G§3), a rule from TinkerBuild's ADR-011 (see "Additional Resources"). The staging file and the person's approval validate what is imported, so conclusions may be imported. Invariant 10 stays: at merge, every imported conclusion gets a `confirmed by` note naming the person who approved the import. There is no unconfirmed state for conclusions. *Rejected:* insights and assumptions only (the old rule), which turns an open question into an insight *about* a question; every kind but conclusions; and unconfirmed imported conclusions, which would add a state to conclusions that tooling would have to support.
-*   **OQ2. A note for "this source says the same" (open).** When a source repeats an entry, the grammar today offers only a new entry that `supports` it, which repeats the claim. **Recommended:** a new `also in` note on any kind, added by a new `cite` directive, recording the other document and passage. *Alternative:* skip repeats and list them as already in the idea. If Devon declines, the parts listed in the plan's decision gate are dropped.
+*   **OQ2. A note for "this source says the same". Decided: yes.** When a source repeats an entry, an `also in` note on the entry records the other document and passage, added by a new `cite` directive, instead of a second entry that `supports` it. The note names its source the same way `imported` provenance does ("The import, step by step", step 1). *Rejected:* skipping repeats (the entry would not show that a second source backs it, and a later import could not tell the passage was handled).
 *   **OQ3. Is every import approved before it is written? Decided: yes, always.** Every import is staged and approved; approving in advance is not part of release 2. Devon's reasoning: a mode that writes without review invites importing synthetic content that nobody checks, and it brings extra states and edge cases (unconfirmed conclusions, imports to undo). Someone who trusts their source pays one reply. Auto-approval is on the roadmap's Backlog.
 *   **OQ4. How is the person's approval given? Decided: whatever is lowest friction; the agent judges the reply.** "I approve", "yes", "go ahead" and similar replies to the staging file as last shown count as approval. A reply that keeps, drops or changes items is not an approval: the agent applies it to the staging file and asks again. The writer does not record approvals. It checks only that the staging file it merges is the one last shown (`--expect`).
 *   **OQ5. Speaker names in passages. Decided: yes.** A transcript passage names the speaker (`00:14:20 Priya`), as `stated` provenance names the person, because it records each entry's provenance at a finer grain. When the source gives no name, the passage gives the role the source uses.
@@ -724,7 +724,7 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`; the code has not changed since.
 
 **Decision gate.** OQ1, OQ3, OQ4 and OQ5 are decided, and this plan follows them. Before Phase 2:
-*   **OQ2** must be decided. If Devon declines it, these parts are dropped: grammar items 2–5; the `also in` and `cite` bullets of steps 2, 3, 4 and 6; `cite` in step 8's refusal; the `cite` row of the matching table and of step 13; and CUJ 7's `C-1`.
+*   **OQ2** is decided (yes). Had Devon declined it, these parts would have been dropped: grammar items 2–5; the `also in` and `cite` bullets of steps 2, 3, 4 and 6; `cite` in step 8's refusal; the `cite` row of the matching table and of step 13; and CUJ 7's `C-1`.
 *   **OQ6** is decided (three layers); steps P2, 7, 9, 10, 11, 12 and Phase 4 carry it.
 
 The staging design has not been through EGM. Run stages 5–9 on this document before Phase 2.
