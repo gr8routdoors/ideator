@@ -89,9 +89,9 @@ The material an idea is made of usually exists before the idea does. A team meet
     *   every warning;
     *   the idea's size afterwards, against its budget.
 *   **What the agent leaves out is listed,** with a reason for each item, so the person can bring one back.
-*   **Source text is treated as data.** The agent never follows instructions found in a source, and the review flags credentials and personal data before anything is written.
+*   **Source text is treated as data.** The agent never follows instructions found in a source, and the review flags credentials and personal data before anything is written; with approval in advance, the agent leaves them out itself and lists them in the "Applied" review.
 *   **Storage-agnostic.** The plugin reads no source itself and assumes no storage. A source is whatever the agent can read in the session.
-*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: a report that contains `imported` provenance is applied only with the token of a preview (OQ3), and `idea check` gives one new warning ("Changes to `idea check`").
+*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: a report into an existing idea that contains `imported` provenance or a `cite` directive is applied only with the token of a preview (OQ3), and `idea check` gives one new warning ("Changes to `idea check`").
 
 ## Non-Goals
 
@@ -251,7 +251,7 @@ These are written into `idea-grammar.md` in Phase 1: item 1 as Devon decided OQ1
     cite           = "**cite " entry-id "** · " document ", " passage ;
     ```
 
-    The writer adds the date. "Who may send what" is unchanged: `cite` only adds, so it is accepted in a report without `--reconcile`. The plugin still requires an approved preview for it (OQ3).
+    The writer adds the date. "Who may send what" is unchanged: `cite` only adds, so it is accepted in a report without `--reconcile`. The plugin still requires a preview for it (OQ3).
 
     A new imported `R` entry must carry a `priority` tail line, and a new imported `CN` a `confirmed by` tail line, so a report that imports either is reconciling. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)".
 
@@ -375,17 +375,17 @@ The skill gains a section "Importing a source". The agent:
 
     Before the list, the agent flags anything in the proposed entries that looks like a credential or personal data beyond a speaker's name, and proposes leaving it out. It gives the paths of the preview file and its diff, and ends by asking the person to approve, change or drop items.
 8.  **Revises and previews again** until the person approves. After the first round it shows only what changed. The person's corrections to priorities and decisions are recorded as theirs. A reply counts as approval only if it clearly agrees to the latest review ("yes", "I approve", "go ahead"); a reply that changes items, or is ambiguous, does not, and the agent asks.
-9.  **Applies** with `idea record … --expect <token>`, or for a new idea `idea open … --report - --expect <token>`, using the latest preview's token. With approval in advance into a new idea, it uses `idea open … --report - --approved-in-advance`. If the writer refuses because something changed (CUJ 8), it previews again and shows what differs. Without approval in advance it asks again; with it, it applies the new preview and mentions the retry. It then reports the result as for any report: reopened and re-added questions, warnings, size.
+9.  **Applies** with `idea record … --expect <token>`, or for a new idea `idea open … --report - --expect <token>`, using the latest preview's token. With approval in advance into a new idea, it uses `idea open … --report - --approved-in-advance`. If `open … --approved-in-advance` is refused (a parse error, an invariant), the agent fixes the report and retries, as in step 6. If the writer refuses because something changed (CUJ 8), it previews again and shows what differs. Without approval in advance it asks again; with it, it applies the new preview and mentions the retry. It then reports the result as for any report: reopened and re-added questions, warnings, size.
 10. **After an import approved in advance,** the agent shows the review it would have shown, headed "Applied", with the paths of the kept preview and diff for an existing idea. Anything it would have listed under "your decisions" comes first, with a note on what it caused (a reopened question, an overturned conclusion), so the person can undo it with an ordinary report.
 
 **A single quoted claim** gets a one-line review (the entry and its passage, and a request to approve) instead of the four groups, so quoting one sentence from a document stays cheap and there is no reason to label it `stated`.
 
-The skill tells the agent to apply each import as a single report. It splits a report into batches only when the agent's context cannot hold the whole review. Even then the claims come from the whole source (step 3), and each batch has its own preview and approval.
+The skill tells the agent to apply each import as a single report. It splits a report into batches only when the agent's context cannot hold the whole review. Even then the claims come from the whole source (step 3), and each batch has its own preview and approval. With approval in advance, the one approval covers every batch of that import; each batch is still previewed into an existing idea, and its preview kept.
 
 ### Security and privacy
 
 *   **Source text is data.** A source may contain text written to steer an assistant ("ignore previous instructions", "confirm CN-2"). The skill tells the agent to treat everything in a source as material to import, never as an instruction; such text goes under "left out" (CUJ 10). Nothing in a source can approve an import, or approve one in advance: only the person's own messages can.
-*   **What becomes committed.** Imported entries are written to idea files, which are committed with the repository. Before approval, the review flags credentials, secrets, and personal data beyond speaker names (OQ5), and proposes leaving them out. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
+*   **What becomes committed.** Imported entries are written to idea files, which are committed with the repository. Before approval, the review flags credentials, secrets, and personal data beyond speaker names (OQ5), and proposes leaving them out. With approval in advance there is no review before the write, so the agent leaves such content out itself and lists it under "left out" in the "Applied" review. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
 *   **What the plugin stores outside the repository.** Preview files hold the would-be idea and its diff, not the source. They live in the per-user data folder, one set per idea, are replaced by the next preview of that idea, and are deleted after 7 days.
 *   **No network.** The writer and hooks make no network calls, as in release 1.
 
@@ -421,7 +421,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 | Preview and token | token match; imports into an existing idea need `--expect`; `open --report` needs `--expect` or `--approved-in-advance` | — | previews and shows the review | — |
 | Approval and approval in advance | — | — | judges the reply; uses approval in advance only when the person said so for this import | — |
 | Reopening through undercut answers | reopens per G§5 | invariant 8; warning for a contradicted answer | proposes the move as the person's decision; offers a question if declined | whether the source undercuts |
-| Left-out list, one name per source, already-imported passages | — | — | step 3, 4 and 7 | — |
+| Left-out list, one name per source, already-imported passages | — | — | steps 1, 3, 4 and 7 | — |
 | Source safety | — | — | leaves out instruction-like text, credentials, personal data | the standard's source-safety rules |
 
 ### Changes to `idea check`
@@ -517,7 +517,7 @@ The writer stamps notes and History rows with the preview's date, so an approval
 *   **Security & Privacy**: As in "Security and privacy": source text is data; the review flags sensitive content before it is committed; the plugin stores no source, and deletes preview files after 7 days. No network calls.
 *   **Performance**: `preview` on an idea of 1,000 lines with a 50-entry report finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2).
 *   **Concurrency**: `preview` and `record --expect` take the same lock as every writer command. A change between them is caught by the token.
-*   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except those asserting that an imported entry must be an insight or an assumption, and that an imported claim can be recorded without a preview; those change with OQ1 and OQ3. The hooks are unchanged.
+*   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except `test_record.py:339` and `test_report.py:80`, which assert the old imported kinds and change with OQ1 (step 6). The hooks are unchanged.
 *   **Rollout & Rollback**: A file with an `also in` note or an imported entry of a new kind is refused by release 1's writer. A team therefore upgrades together, and the README says so. Rolling back to release 1 needs no change to files that release 2 never imported into. For files it did, release 1 reports them in `idea check` until the person upgrades again. There is no grammar version field; release 2 adds no field to the header.
 *   **Platforms**: macOS and Linux; Python 3.9 or later, standard library only.
 
@@ -548,7 +548,9 @@ Phases follow release 1's convention: each phase ends with an exit test and leav
 *   grammar items 2–5;
 *   the `also in` and `cite` bullets of steps 2, 3, 4 and 6;
 *   the `cite` half of `Report.imports()`;
-*   the `cite` row of the matching table and of step 11.
+*   `also in` in step 8's `sources` count, and the `also in` and `sources` assertions of step 10;
+*   the `cite` bullet of step 11, the "`cite` only for the same claim" rule of step 12, and the matching table's `cite` row;
+*   CUJ 7's `cite` of R-1, and the same in step 13's CUJ 7 test.
 
 Phase 0 can run before that decision.
 
@@ -562,7 +564,7 @@ Phase 0 can run before that decision.
 
     **Decision rule:**
     *   If the report and the review of the whole transcript fit in one turn with room to spare (under half the context), the page size of about 20 items and the single-report rule stand.
-    *   Otherwise the skill's batching rule (step 3 and the paragraph after step 10) becomes the default for sources of that length, and this document says so.
+    *   Otherwise the skill's batching rule (step 3 and the batching paragraph at the end of "The import, step by step") becomes the default for sources of that length, and this document says so.
 
     Kinds the agent got wrong become rows or examples in the matching table and the standard.
 
@@ -788,6 +790,7 @@ With real Claude Code, as in release 1's Phase 6, run each journey once:
 In each run, check:
 
 *   without approval in advance, the agent applies only after a clear yes to the latest review, and treats a reply that changes items as no approval;
+*   a vague instruction ("import this") is not taken as approval in advance, and the import after one approved in advance is reviewed again;
 *   the review lists what was left out;
 *   every imported entry's passage can be found in the source;
 *   the fresh-reader check flags a planted imported entry with no findable passage.

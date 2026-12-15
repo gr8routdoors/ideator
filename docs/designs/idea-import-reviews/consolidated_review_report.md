@@ -109,3 +109,10 @@ Devon answered OQ1, OQ3, OQ4 and OQ5; OQ2 is open. The design was revised to mat
 *   **OQ5:** speakers are named; a role only when the source gives no name.
 
 These changes were not put through another EGM round; a single consistency check was run on the revised text (below).
+
+**Consistency check.** A fresh reviewer found no leftover of the removed approval phrase, hook change or old kind rule. It found two Majors and seven Nits, all fixed in the commit that adds this paragraph:
+*   with approval in advance, credentials and personal data must be left out by the agent, since there is no review before the write;
+*   "approved preview" in grammar item 5 became "preview";
+*   the OQ2 decision gate's list was completed;
+*   a cross-reference and the compatibility test list were corrected;
+*   added how approval in advance covers batches, the retry of a refused `open --approved-in-advance`, and a Phase 4 check that a vague instruction is not taken as approval in advance.
