@@ -91,4 +91,10 @@ The remaining Nits are in the stage reports. Most wording Nits from stages 7 and
 
 ## Re-audit
 
-See `re_audit_report.md`.
+One re-audit of the rewritten plan, by egm-codebase-details (`re_audit_report.md`). Every earlier Blocker and Major is resolved, and every file and line reference matches the code. It found three new Majors, all fixed in the commit that adds this section:
+
+*   **The active-idea lookup.** Moving it onto a locked helper would have changed release 1's lock-free read and hidden the approval notice when the data folder is unwritable. The lookup stays lock-free (`state.read_json`), and `prompt` catches lookup errors; the test's unwritable folder is a path under a regular file, since the tests run as root.
+*   **`reading()` and `.lock`.** `reading()` may create only `.lock`, which git ignores, and the side-effect test allows for it, with a case for a folder that has no `.lock`.
+*   **The refusal-parity test.** It named fixtures that do not exist; it now uses a shared table `REFUSAL_CASES` in `tests/helpers.py`, with six named cases.
+
+The review is complete. The design waits on Devon's answers to OQ1–OQ5 (the plan's decision gate).

@@ -635,11 +635,11 @@ Apply "Changes to the grammar" items 1–7. The worked example stays as it is: i
 #### 7. `plugins/idea/lib/idea/state.py`, `index.py` (Modify)
 
 *   Add `state.folder_key(ideas_dir)`: the first 16 hex characters of the SHA-256 of `_key(ideas_dir)`. Preview paths use it; `active.json` keeps its existing keys.
-*   Add `state.locked_json(state_dir, name)`: a context manager that takes `<state>/<name>.lock`, yields the parsed `<state>/<name>.json` (or `{}`), and writes it back with `index.atomic_write` if it was changed. `set_active` and `get_active` are rewritten on it, with no change in behaviour.
+*   Add `state.locked_json(state_dir, name)`: a context manager that takes `<state>/<name>.lock`, yields the parsed `<state>/<name>.json` (or `{}`), and writes it back with `index.atomic_write` if it was changed. Add `state.read_json(state_dir, name)`, which reads without a lock and creates nothing. `set_active`, and the branch of `get_active` that clears a closed selection, use `locked_json`. `get_active`'s lookup keeps reading without a lock through `read_json`, as release 1 does (`state.py:33-52`), so its behaviour is unchanged.
 
 #### 8. `plugins/idea/lib/idea/store.py` (Modify)
 
-*   `reading(store)`: a context manager that takes the same `flock` on `<ideas folder>/.lock` as `writing()`. Unlike `writing()` it creates nothing, writes no index or digests, and yields a `Session` whose `save` raises. If the ideas folder does not exist, it yields without a lock (there is nothing to lock), and `preview --new` works against an empty folder: the next number is `IDEA-001`.
+*   `reading(store)`: a context manager that takes the same `flock` on `<ideas folder>/.lock` as `writing()`. Unlike `writing()` it creates nothing except `.lock` itself, which git ignores and a fresh clone lacks. It writes no index or digests, and yields a `Session` whose `save` raises. If the ideas folder does not exist, it yields without a lock (there is nothing to lock), and `preview --new` works against an empty folder: the next number is `IDEA-001`.
 *   `_compute(session, idea_id, report_text, reconcile)` → `(current_bytes, new_idea, result)`, and `_compute_new(session, store, title, problem, resolves_into, budget, report_text)` → the same, with `current_bytes = b""`. `record` calls `_compute` inside `writing()` and saves. `preview` calls either inside `reading()` and writes only preview files. `open_idea` with a report calls `_compute_new` inside `writing()` and saves once.
 *   `token(current, new)`: `digests.sha256(b"idea-preview-1\n" + str(len(current)).encode() + b"\n" + current + new)`, as hex.
 *   Preview files go under `<state>/previews/<folder_key>/`:
@@ -679,7 +679,7 @@ The ideas folder is resolved with `Path.resolve()` in both the hook and the writ
 
 1.  First, read `hook_input.get("prompt", "")` and match it against `re.compile(r"^\s*approve\s+([0-9a-f]{8,64})\s*$", re.I)`.
 2.  On a match, call `record_approval`. Its notice is "Import approval recorded: <hex>", or "Import approval could not be recorded: <error>" if the write fails.
-3.  Then look up the active idea as today. The returned `systemMessage` joins the two notices with " · " when both exist, or is either alone.
+3.  Then look up the active idea as today, catching any error from the lookup so the approval notice is still returned. The returned `systemMessage` joins the two notices with " · " when both exist, or is either alone.
 
 The person sees the message; the agent sees the person's own typed message.
 
@@ -695,13 +695,19 @@ The person sees the message; the agent sees the person's own typed message.
 `tests/helpers.py` gains `approve(repo, token)`, which runs the prompt hook with `approve <token[:8]>`.
 
 *   **Preview leaves the ideas folder alone:**
-    *   `preview` leaves the ideas folder unchanged (directory listing, file bytes, `index.yml`, `digests.json`);
+    *   `preview` leaves the ideas folder unchanged (directory listing apart from `.lock`, file bytes, `index.yml`, `digests.json`), including a folder with no `.lock` yet;
     *   `preview --new` with no ideas folder creates none.
 *   **Preview matches the result:**
     *   the summary matches what `record --expect` then writes: the same numbers, moves, notes, links, answers, set-aside entries, reopened and re-added questions;
     *   the preview file equals the written file;
     *   `sources` and `size` are as expected for a fixture;
-    *   `preview` refuses everything `record` refuses, with the same message (run over release 1's refusal fixtures).
+    *   `preview` refuses what `record` refuses, with the same message, for each case in a shared table `REFUSAL_CASES` added to `tests/helpers.py`:
+        *   a parse error;
+        *   a reconcile-only item without `--reconcile`;
+        *   an idea that is not active;
+        *   an outside change;
+        *   an invariant failure;
+        *   a new imported CN.
 *   **Approvals:**
     *   none, another folder's, or one older than 24 hours: refused, with the approval hint;
     *   a 64-character approval and an upper-case one both match;
@@ -730,7 +736,7 @@ The person sees the message; the agent sees the person's own typed message.
 *   **The prompt hook:**
     *   `approve 3f9a2c71` records an approval and returns the notice, with and without a selected idea;
     *   `please approve 3f9a2c71` and `approve xyz` record nothing;
-    *   an unwritable data folder gives the failure notice and exits 0.
+    *   an unwritable data folder (tests run as root, so `CLAUDE_PLUGIN_DATA` points at a path under a regular file rather than relying on `chmod`) gives the failure notice and exits 0.
 *   **CUJ 8:** `test_preview.py::test_cuj8_changed_after_preview`.
 *   **Performance** (`IDEA_PERF=1`, in `tests/test_preview.py` and `tests/test_hooks.py`):
     *   a preview of a 50-entry report on a 1,000-line idea runs in under 1 second;
