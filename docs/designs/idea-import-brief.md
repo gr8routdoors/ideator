@@ -26,7 +26,10 @@ Importing makes the plugin useful beyond one person typing into it: the reasonin
 *   **EGM stays a required dependency** (decided 2026-12-15, carried from release 0.1).
 *   **`bin/` stays;** a claude.ai build is in the roadmap's Backlog.
 *   **The release 2 spec goes through an EGM review,** as release 0.1's did, and its specs and reviews are kept in `docs/spec-history/` when the release is tagged.
-*   **Carried from ADR-011 and the release 0.1 brief:** an imported claim never enters as a conclusion. A person has to agree to a conclusion.
+*   **Imports may create conclusions** (decided 2026-12-15, replacing the rule carried from ADR-011 that an imported claim never enters as a conclusion). The preview and the person's approval are the validation; an imported conclusion names who approved it.
+*   **Approval by default, approval in advance on request** (decided 2026-12-15). An import is previewed and approved before it is written, unless the person explicitly approves it in advance and asks the agent to create the idea or merge without asking. An import into an existing idea is still previewed, and the preview kept, so what changed can be seen afterwards; a new idea needs no preview.
+*   **Approval is whatever is lowest friction** (decided 2026-12-15): the agent judges a clear yes.
+*   **Speaker names in passages** (decided 2026-12-15): yes, for finer-grained provenance.
 
 ## Out of scope
 

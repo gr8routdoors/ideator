@@ -98,3 +98,14 @@ One re-audit of the rewritten plan, by egm-codebase-details (`re_audit_report.md
 *   **The refusal-parity test.** It named fixtures that do not exist; it now uses a shared table `REFUSAL_CASES` in `tests/helpers.py`, with six named cases.
 
 The review is complete. The design waits on Devon's answers to OQ1–OQ5 (the plan's decision gate).
+
+## Devon's decisions after the review (2026-12-15)
+
+Devon answered OQ1, OQ3, OQ4 and OQ5; OQ2 is open. The design was revised to match, after the review:
+
+*   **OQ1:** imports may create conclusions. Invariant 10 stays: an imported conclusion carries `confirmed by` naming the person who approved the import, with "(approved in advance)" when they did.
+*   **OQ3:** approval by default; **approval in advance** on the person's explicit instruction for one import (CUJ 11). An import into an existing idea is still previewed, and preview files (now with a diff) are kept for 7 days so the change can be seen afterwards; a new idea opened in advance (`open --report --approved-in-advance`) needs no preview.
+*   **OQ4:** lowest friction: the agent judges a clear yes. The approval phrase, the prompt-hook change and `approvals.py` were removed; the hooks are unchanged. The writer checks only that the token names a matching preview.
+*   **OQ5:** speakers are named; a role only when the source gives no name.
+
+These changes were not put through another EGM round; a single consistency check was run on the revised text (below).
