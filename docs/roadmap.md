@@ -29,5 +29,11 @@ Not prioritized.
 *   Auto-approval of imports: an import the person approves before it is staged, merged without showing it. Possibly release 3, once staged imports work well.
 *   Review context tailored to each kind of entry for the quick consistency check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Revisit once use shows where the general check misses contradictions or wastes tokens.
 *   Choosing whether a change waits for its consistency check or is checked in the background, by kind of entry or change, and a setting for it. Goes with tailored review context above. Release 2 checks every change in the background.
-*   A Sources section with source identifiers, if one source ends up under several names.
+*   **Sources with their own identifiers.** A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:
+    *   a URL or other address that identifies the source;
+    *   the kind of source (meeting transcript, wiki page, local file, pasted text) and the type of information it holds;
+    *   binding a citation to a specific version of the source, since pages and files change after they are read;
+    *   borrowing from Devon's existing work in this area.
+
+    Release 2 names sources in free text instead (a path, an address or a title, one name per source).
 *   Remembering what the person left out of an import, so a later import of the same source does not propose it again.

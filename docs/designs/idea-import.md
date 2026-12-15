@@ -687,7 +687,7 @@ Sources get identifiers (`S-1`) in a new section, and provenance cites `S-1, 00:
 
 *   **Pros**: The document name is written once; sources can carry a date and an address.
 *   **Cons**: A new kind of identifier with its own numbering, History and invariants.
-*   **Reason for Rejection**: Not needed for release 2: the skill keeps one name per source, and the staging header lists the names. Revisit if a review finds one source under two names despite that.
+*   **Reason for Rejection**: Deferred by Devon (2026-12-15) to keep release 2's change small: the skill keeps one name per source, and the staging header lists the names. On the roadmap's Backlog, with the ideas to explore: an address for each source, its kind and information type, binding a citation to a version of the source, and borrowing from Devon's existing work in this area.
 
 ## Non-Functional Requirements
 
@@ -714,7 +714,7 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 *   **Auto-approval** of imports (Alternative E): Backlog, possibly release 3.
 *   **Revising a merged import as one unit** (or undoing it): release 3. The staging file's format is a step toward editing ideas in the same way.
 *   **Review context tailored to each kind of entry** for the quick check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Backlog, to revisit once use shows where the general bundle misses contradictions or wastes tokens. With it: choosing whether a change waits for its check or is checked in the background, by kind of entry or change, and a setting for it.
-*   A Sources section with source identifiers (Alternative F), if names drift.
+*   Sources with their own identifiers (Alternative F): address, kind and information type, and version binding. Backlog.
 *   Remembering what the person left out of an import.
 
 --------------------------------------------------------------------------------
