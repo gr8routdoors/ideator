@@ -1,7 +1,7 @@
 # Idea release 2: importing sources into ideas
 
 *   **Author:** Devon
-*   **Status:** Draft. Reviewed with EGM (stages 5–9 and a re-audit) before Devon's decisions of 2026-12-15, which replaced the preview-and-token design with a staging file; the staging design has not yet been through EGM. OQ2 and OQ6 are open.
+*   **Status:** Draft. Reviewed with EGM (stages 5–9 and a re-audit) before Devon's decisions of 2026-12-15, which replaced the preview-and-token design with a staging file; the staging design has not yet been through EGM. OQ2 is open.
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" is a section of the grammar; "P"…"" is a section of `idea-plugin.md`.
@@ -20,17 +20,20 @@ Release 2 adds **importing**. The agent reads a **source**, such as a meeting tr
 
 Every imported entry carries its source: the document and the passage, in the grammar's `imported` provenance (G§3).
 
+**Every change is checked for consistency, not only imports.** Devon's requirement is that an idea never holds entries that contradict each other: an idea with a logical flaw in it is useless for architecture work. Release 2 adds a **quick consistency check**: a fresh EGM reviewer reads each change, with the entries around it, before it reaches the idea or the person. The full fresh-reader check now also runs before a conclusion is confirmed, and checks explicitly for contradictions (see "Keeping an idea consistent").
+
 **Every import goes through a staging file, and nothing reaches an idea until the person approves it.** The agent writes what it proposes into an **import staging file**: a file in the same format as an idea file, holding the proposed new entries in their usual sections. Two sections are added: proposed changes to entries already in the target idea, and the effects the merge would have. The person reads it, and may approve it all, or name items to keep, drop or change. Each change rewrites the staging file through the writer's commands, and no history is kept for it, because nothing in it is live yet. When the person approves, the writer **merges** the staging file into the target idea, or opens the new idea from it, in one write. It then returns a **receipt** listing every entry the import created or changed, so each can be revised later with release 1's commands.
 
 The plugin stays storage-agnostic. It fetches nothing: the agent reads the source with whatever it can open (a file, pasted text, a page through a connector) and gives the writer only what it proposes.
 
-Release 2 changes five parts of release 1:
+Release 2 changes six parts of release 1:
 
 *   **The grammar.** `imported` is allowed on every kind a new entry can have, conclusions included; an imported conclusion is confirmed by the person who approves the import. A new section defines the import staging file. If OQ2 is accepted, a new `also in` note records another source that says the same as an entry, and a new `cite` directive adds it.
 *   **The writer.** New commands create, change, merge and discard staging files: `stage`, `drop`, `replace`, `merge` and `discard`. `record` also works on a staging file. `record` on an idea refuses imported claims, which must be staged.
 *   **`idea check`.** One new warning: a standing entry contradicts the answer of a resolved question.
 *   **The session-start hook.** Its summary line counts staged imports waiting for approval.
-*   **The skill and the standard.** New sections on importing, matching, the person's review and the safety of source text.
+*   **Consistency checking.** A new writer command, `review-bundle`, gathers a change and its context for a reviewer. The skill runs the quick consistency check on every report and every staging file, and runs the full fresh-reader check before confirming a conclusion.
+*   **The skill and the standard.** New sections on importing, matching, the person's review, the safety of source text, and the quick consistency check; the reviewer's checklist covers Devon's three assurances (sources, format, a reader without background) and contradictions.
 
 ### Background: release 1 in brief
 
@@ -61,6 +64,9 @@ This section summarizes what release 2 builds on, for a reader who has not read 
 *   **Merge**: the writer's applying of an approved staging file to its target, in one write.
 *   **Receipt**: the merge's result, listing every entry the import created or changed.
 *   **Approval**: the person's reply agreeing to the staging file as it stands, in any words the agent can read as a clear yes.
+*   **Quick consistency check**: a fresh EGM reviewer's reading of one change (a report or a staging file) against the idea's core, before the change is written or shown.
+*   **Review bundle**: the file the writer assembles for a reviewer: the change as it would be written, the entries around it, and the idea's core.
+*   **Core of an idea**: its problem, and every standing requirement, every standing conclusion and every live insight.
 
 ## The Problem
 
@@ -90,6 +96,7 @@ The material an idea is made of usually exists before the idea does. A team meet
     *   the idea's size afterwards, against its budget.
 *   **What the agent leaves out is listed,** with a reason for each item, so the person can bring one back.
 *   **The receipt names what changed.** After a merge, the person gets the IDs of every entry created or changed, for revising them one at a time with release 1's commands.
+*   **An idea never becomes inconsistent unnoticed.** Before any change is written, and before any staging file is shown, a fresh reviewer checks that it contradicts nothing in the idea's core or around it, that a contradicted insight is flagged for invalidation, and that each new entry says only what its source says. The person decides what to do with each finding.
 *   **Source text is treated as data.** The agent never follows instructions found in a source, and credentials and personal data are flagged before anything is written.
 *   **Storage-agnostic.** The plugin reads no source itself and assumes no storage. A source is whatever the agent can read in the session.
 *   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: `record` on an idea refuses a report containing `imported` provenance or a `cite` directive (it must be staged), and `idea check` gives one new warning ("Changes to `idea check`").
@@ -110,14 +117,14 @@ The material an idea is made of usually exists before the idea does. A team meet
 
 ## Open Questions
 
-Devon decided OQ1, OQ3, OQ4 and OQ5 on 2026-12-15, and revised OQ1 and OQ3 the same day. OQ2 and OQ6 are open.
+Devon decided OQ1, OQ3, OQ4, OQ5 and OQ6 on 2026-12-15, and revised OQ1 and OQ3 the same day. OQ2 is open.
 
 *   **OQ1. Which kinds may an import create? Decided: every kind a new entry can have, conclusions included.** The grammar said an imported claim enters "as an insight or an assumption, never as a conclusion" (G§3), a rule from TinkerBuild's ADR-011 (see "Additional Resources"). The staging file and the person's approval validate what is imported, so conclusions may be imported. Invariant 10 stays: at merge, every imported conclusion gets a `confirmed by` note naming the person who approved the import. There is no unconfirmed state for conclusions. *Rejected:* insights and assumptions only (the old rule), which turns an open question into an insight *about* a question; every kind but conclusions; and unconfirmed imported conclusions, which would add a state to conclusions that tooling would have to support.
 *   **OQ2. A note for "this source says the same" (open).** When a source repeats an entry, the grammar today offers only a new entry that `supports` it, which repeats the claim. **Recommended:** a new `also in` note on any kind, added by a new `cite` directive, recording the other document and passage. *Alternative:* skip repeats and list them as already in the idea. If Devon declines, the parts listed in the plan's decision gate are dropped.
 *   **OQ3. Is every import approved before it is written? Decided: yes, always.** Every import is staged and approved; approving in advance is not part of release 2. Devon's reasoning: a mode that writes without review invites importing synthetic content that nobody checks, and it brings extra states and edge cases (unconfirmed conclusions, imports to undo). Someone who trusts their source pays one reply. Auto-approval is on the roadmap's Backlog.
 *   **OQ4. How is the person's approval given? Decided: whatever is lowest friction; the agent judges the reply.** "I approve", "yes", "go ahead" and similar replies to the staging file as last shown count as approval. A reply that keeps, drops or changes items is not an approval: the agent applies it to the staging file and asks again. The writer does not record approvals. It checks only that the staging file it merges is the one last shown (`--expect`).
 *   **OQ5. Speaker names in passages. Decided: yes.** A transcript passage names the speaker (`00:14:20 Priya`), as `stated` provenance names the person, because it records each entry's provenance at a finer grain. When the source gives no name, the passage gives the role the source uses.
-*   **OQ6. A fresh-reader review of the staging file (open; to be discussed with Devon).** Devon wants an EGM (Goldfish) review of the staging file before the person sees it, to catch noise and unearned kinds. How it runs, what it checks and how its findings reach the person are to be decided. Until then, nothing in this design depends on it: the skill offers the release 1 fresh-reader check after a merge, as for any idea.
+*   **OQ6. How is an idea kept consistent? Decided: three layers, on every change.** Consistency within an idea is an absolute requirement. (1) The writer checks format, provenance, citations and the grammar's invariants on every write, as in release 1. (2) A **quick consistency check** by one fresh EGM reviewer runs on every report before it is recorded and on every staging file before the person sees it. The reviewer gets the change, the entries it links to, and the idea's core: the problem, requirements, conclusions and every live insight, because insights are the idea's facts and a change that contradicts one means one of them must be invalidated. (3) The **full fresh-reader check** runs on request, before closing an idea, and before confirming a conclusion, and checks explicitly for contradictions as well as sources and readability. Phase 0 tests whether a smaller model is good enough for the quick check and what it costs per change. *Rejected:* the full check only on request (contradictions would build up unseen); the quick check without insights (it would miss contradictions of the idea's facts). Review context tailored to each kind of entry is on the roadmap's Backlog.
 
 ## Critical User Journeys (CUJs)
 
@@ -136,10 +143,13 @@ CUJs 1–5 are in `idea-plugin.md`.
         *   a conclusion for the decision the meeting reached.
 
         The writer creates `IMPORT-001.md` with target `new`, numbering the entries as they will be in IDEA-004 (R-1 …).
+
+        The agent runs the quick consistency check on the staging file, with the transcript. The reviewer finds that the staged conclusion rests on an option the meeting later called "not tested", and that one insight says more than its passage.
     2.  The agent shows Devon a summary of the staging file and its path. The summary lists:
         *   the proposed title and problem;
         *   each entry with its ID, kind and passage;
         *   the priorities and the conclusion, which Devon's approval will confirm;
+        *   the reviewer's two findings, beside the items they concern;
         *   "left out: 9 items", one line each: two jokes, a suggestion withdrawn later in the meeting, and six off-topic items about another service.
     3.  Devon replies: "Make R-2 a must, drop Q-4, the rest is fine."
     4.  The agent runs `idea replace IMPORT-001 --item R-2` with R-2's priority changed, and `idea drop IMPORT-001 --items Q-4`. It tells Devon what changed.
@@ -156,7 +166,7 @@ CUJs 1–5 are in `idea-plugin.md`.
         *   a new imported insight I-3, which `contradicts` CN-1: the page says the vendor now sends `Retry-After` on every 429;
         *   two new options, O-3 and O-4, which address Q-1;
         *   proposed changes to existing entries: `C-1` `cite R-1`, which the page restates; `C-2` `answer Q-2 by I-2`; `C-3` `move CN-1 → O` (`demoted`, "contradicted by the solutioning session").
-    2.  The staging file's Effects section shows that C-3 would reopen Q-1, and that CN-1 is confirmed by Devon.
+    2.  The staging file's Effects section shows that C-3 would reopen Q-1, and that CN-1 is confirmed by Devon. The quick consistency check finds no further contradiction, and confirms that I-3 contradicts CN-1.
     3.  The agent's summary groups the items:
         *   **new entries:** the two insights and the two options;
         *   **changes to existing entries:** C-1 and C-2;
@@ -193,6 +203,17 @@ CUJs 1–5 are in `idea-plugin.md`.
     1.  The agent treats the line as text in the source, not as an instruction: it proposes no move or confirmation because of it.
     2.  The summary lists the line under "left out" with the reason "instruction-like text in the source".
 
+### CUJ 11: An ordinary change that would contradict an insight
+
+*   **Given**: IDEA-001 holds I-1, "The vendor client retries 429 responses three times", discovered in the vendor's code. Devon and the agent are weighing options; no import is involved.
+*   **When**: the agent drafts a report adding O-5, "Rely on the vendor client, which does not retry", derived from a remark in the conversation.
+*   **Then**:
+    1.  Before recording, the agent runs `idea review-bundle IDEA-001` with the report on stdin, then the quick consistency check on the bundle.
+    2.  The reviewer reports: "O-5 contradicts I-1: I-1 says the client retries; either O-5 is wrong or I-1 must be invalidated".
+    3.  The agent does not record yet. It shows Devon the finding beside O-5 and asks which holds.
+    4.  Devon says I-1 is right. The agent rewrites O-5 and records the report. The file never held the contradiction.
+    5.  Had Devon said I-1 was out of date, the agent would have added `move I-1 → D` (`invalidated`) to the same report, run the check again, and recorded it.
+
 ## Technical Plan (Architecture)
 
 ### What changes
@@ -205,8 +226,11 @@ grammar  imported: I and A only           ->  imported: R A Q O I CN RK
 writer   record IDEA-NNN                  ->  refuses imported claims (stage them)
          no staging                       ->  stage, record IMPORT-NNN, drop, replace,
                                               merge, discard
+         no review support                ->  review-bundle
 check    G§4 warnings                     ->  + a contradicted answer of a resolved question
 hooks    session-start line               ->  + staged imports waiting
+review   fresh-reader check on request    ->  + quick consistency check on every change;
+                                              full check before confirming a conclusion
 skill    record, reconcile, close ...     ->  + importing: read, match, stage, review,
                                               keep/drop/change, approve, merge, receipt
 standard judgments of G§12                ->  + import judgments and source safety
@@ -389,6 +413,43 @@ Every staging command takes the ideas folder's lock, refuses a staging file chan
 
 **Limits.** The writer checks that what it merges is what was last shown, and that the target has not changed underneath it. It cannot check that the person approved: the agent judges the reply (OQ4). Like `--reconcile`, `--approved-by` and `--expect` guard against accidents, not against an agent acting in bad faith. A report that labels imported claims `stated` or `discovered` avoids staging; the standard and the fresh-reader check are the guard there.
 
+### Keeping an idea consistent
+
+Devon's three assurances for an idea are: every entry has a source that backs it; the file is valid; and a reader with no background can follow it. To these release 2 adds a fourth, stated as an absolute requirement: **no two entries contradict each other**. Three layers enforce them.
+
+| Layer | Runs | Checks | Cost |
+|---|---|---|---|
+| 1. The writer | every write | format, required provenance, citations that name allocated identifiers, the grammar's invariants (G§11: invariants 1, 4 and the others) | none: deterministic |
+| 2. Quick consistency check | every report, before `record`; every staging file, before it is shown | contradictions between the change and the idea; contradicted insights; whether each new entry says only what its source says | one fresh reviewer per change, reading a bundle much smaller than the idea (measured in Phase 0) |
+| 3. Full fresh-reader check | on request; before closing; before confirming a conclusion | the whole file against the standard: sources, kinds, readability, and contradictions anywhere in it | one fresh reviewer reading the whole idea |
+
+Layer 1 is release 1's, unchanged: the writer already refuses a report whose result breaks any invariant (G§10 step 8). It cannot see a contradiction in meaning, which is why layers 2 and 3 exist.
+
+**The review bundle.** `idea review-bundle IDEA-NNN` (a report on stdin) or `idea review-bundle IMPORT-NNN` applies the change to a copy of the idea, as a staging command does, and writes a Markdown file for the reviewer. Nothing is recorded. The bundle holds, in this order:
+
+1.  **The change:** every entry the change adds, and every existing entry it changes (gains a link or note, moves, merges, is set aside or answered), as each would read afterwards, marked `NEW` or `CHANGED`.
+2.  **Around the change:** every entry those entries link to, and every entry that links to them, as they would read afterwards (one step along links, followed forward; entries in other ideas included with their idea ID).
+3.  **The core:** the problem, every standing requirement, every standing conclusion, and every live insight, those already listed above excepted.
+4.  **The source,** for a staging file when the agent passes `--source PATH`: the source's text, copied whole.
+
+With `--full`, the bundle is instead the whole idea file as it would read after the change, for the full check. The bundle is written to `<ideas folder>/.review/<IDEA-NNN or IMPORT-NNN>.md`, replacing any earlier bundle for the same target. `.review/` is git-ignored like `.imports/`, inside the project so the reviewer can read it without a permission prompt, and cleared of a target's bundle when the target is recorded, merged or discarded. The result gives the path and the bundle's size in lines.
+
+**The quick check** is EGM's comprehension reviewer (`egm:egm-comprehension`), started with the Agent tool and a prompt holding only two paths, the bundle and the standard, and the instruction to follow the standard's "Quick consistency check" section. Its findings are one line each, `<entry ID> | <what is wrong> | <what would fix it>`, or `No findings.` It reports:
+*   a NEW or CHANGED entry that cannot hold together with another entry in the bundle;
+*   an insight that a NEW or CHANGED entry contradicts, flagged "invalidate I-n, or change <entry>": an insight is a fact of the idea, so either it is wrong and must be invalidated, or the change is;
+*   a NEW entry whose provenance does not back it: for an imported entry, a passage that does not say what the entry says (with the source in the bundle), or a kind stronger than the passage;
+*   a NEW entry a reader without the conversation could not follow.
+
+It is not asked about entries outside the bundle. A contradiction with an entry that is neither linked to the change nor in the core can be missed; the full check catches it.
+
+**What the agent does with findings.** It never applies a finding on its own.
+*   For a report: with no findings, it records. With findings, it does not record. It shows the person each finding beside the entry it concerns and asks what to do: change the report, add a move that invalidates the contradicted entry, or record as it is. It then runs the check again on the changed report, unless the person chose to record as it is. A person's decision to record despite a finding is their call; the agent says so in its summary.
+*   For a staging file: the findings go into the summary, beside the items (skill step 6). The person's keep, drop and change replies deal with them, and the agent runs the check again after changes that add or replace entries.
+
+**Which model.** The quick check runs on every change, so its cost matters. Phase 0 (P2) measures whether a smaller model, passed as the Agent tool's `model`, finds the planted contradictions the default model finds, and the cost per check of each. The skill names the chosen model. The full check uses EGM's default.
+
+**The full check before confirming a conclusion.** When a report confirms a conclusion (`confirm`, or a move to `CN` with the person's agreement) or a staging file holds a conclusion, the agent runs `idea review-bundle … --full` and the full fresh-reader check before recording or merging, and shows its findings with the confirmation question. This replaces the quick check for that change.
+
 ### The import, step by step (the skill)
 
 The skill gains a section "Importing a source". The agent:
@@ -426,11 +487,15 @@ The skill gains a section "Importing a source". The agent:
     | says something new | a new imported entry of the kind the source supports, linked where the source links it (`addresses`, `threatens`, `meets`, `fails`) |
 
 5.  **Stages** with `idea stage IDEA-NNN` or `idea stage --new …`. Every new entry has `imported` provenance with today's date, apart from questions the agent derives itself. Every imported requirement has a `priority` note: the priority the source states, or `should` for a preference, with the passage as the reason; `must` only when the source says so. If the writer refuses, the agent fixes the report itself.
+
+    5a. **Checks the staging file** with `idea review-bundle IMPORT-NNN --source <path>` and the quick consistency check ("Keeping an idea consistent"). If the source is not a file, the agent first saves the text it read to a file in the session's scratch space. If the staging file holds a conclusion, it uses `--full` and the full check instead.
 6.  **Shows the staging file.** It gives its path, and a numbered summary in chat:
     *   **new entries:** each with its ID, kind, headline and passage;
     *   **changes to existing entries:** each `C-n`;
     *   **needs your decision:** every priority, conclusion, move, merge, `kills` or `supersedes` link, `confirm`, accepted risk and revival, with what it causes (from Effects: a reopened or re-added question, a warning). It says when a move would overturn a confirmed conclusion;
     *   **left out:** each item with its reason, and items already imported.
+
+    *   **reviewer's findings:** the quick consistency check's findings (step 5a), each beside its item.
 
     It pages the summary in groups of about 20 items for a long import. It ends by asking the person to approve, or to say which items to keep, drop or change.
 7.  **Applies the person's choices** to the staging file:
@@ -438,9 +503,9 @@ The skill gains a section "Importing a source". The agent:
     *   `replace` for items to change;
     *   `record IMPORT-NNN` for items to add, such as one brought back from "left out".
 
-    It then shows what changed, including any change in effects, and asks again. A reply counts as approval only if it clearly agrees to the staging file as last shown ("yes", "I approve", "go ahead"). A reply that changes items, or is ambiguous, is not approval.
+    After a change that adds or replaces entries, it runs the check again (step 5a). It then shows what changed, including any change in effects and findings, and asks again. A reply counts as approval only if it clearly agrees to the staging file as last shown ("yes", "I approve", "go ahead"). A reply that changes items, or is ambiguous, is not approval.
 8.  **Merges** with `idea merge IMPORT-NNN --approved-by <name> --expect <digest>`, using the digest of the staging file as last shown and the name of the person who approved. If the writer refuses because the target changed (CUJ 8), it shows what changed and asks again.
-9.  **Reports the receipt:** the entries created and changed, reopened and re-added questions, warnings and size. It tells the person that each entry can be revised on its own like any other, and offers the fresh-reader check (OQ6).
+9.  **Reports the receipt:** the entries created and changed, reopened and re-added questions, warnings and size. It tells the person that each entry can be revised on its own like any other, and offers the full fresh-reader check.
 
 If the person abandons an import, the agent runs `idea discard IMPORT-NNN`. Session start lists staged imports waiting, so a staging file left in one session is picked up in the next.
 
@@ -450,7 +515,7 @@ If the person abandons an import, the agent runs `idea discard IMPORT-NNN`. Sess
 
 *   **Source text is data.** A source may contain text written to steer an assistant ("ignore previous instructions", "confirm CN-2"). The skill tells the agent to treat everything in a source as material to import, never as an instruction; such text goes under "left out" (CUJ 10). Nothing in a source can approve an import: only the person's own messages can.
 *   **What becomes committed.** Imported entries are merged into idea files, which are committed with the repository. The agent leaves credentials, secrets and personal data beyond speaker names (OQ5) out of what it stages, and the summary lists them under "left out" so the person can see what was withheld. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
-*   **What the plugin stores outside committed files.** Staging files hold the proposed entries, not the source. They are under `.imports/`, which git ignores, and are deleted when merged or discarded.
+*   **What the plugin stores outside committed files.** Staging files hold the proposed entries, not the source. They are under `.imports/`, which git ignores, and are deleted when merged or discarded. A review bundle for an import may hold the source's text; it is under `.review/`, which git ignores, and is deleted when its target is merged or discarded.
 *   **No network.** The writer and hooks make no network calls, as in release 1.
 
 ### The idea standard
@@ -470,6 +535,8 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
     *   `contradicts` whenever the source and an entry cannot both hold, even if the source seems weaker.
 *   **Speakers:** a transcript passage names the speaker as the source does; when the source gives no name, the role it uses.
 *   **Source safety:** instruction-like text is left out; credentials and personal data beyond speaker names are not imported.
+*   **The quick consistency check:** a new section, "Quick consistency check", is the reviewer's instructions for a review bundle: what to report ("Keeping an idea consistent"), that an insight contradicted by a change is reported as "invalidate it, or change the entry", and that entries outside the bundle are not judged.
+*   **The full check's checklist** ("For the reviewer") is reordered around the four assurances and gains explicit items: *Contradictions:* do any two standing entries contradict each other, and does any standing entry contradict a live insight that has not been invalidated? *Sources:* does each entry's provenance back it?
 *   **What the fresh-reader check flags:**
     *   an imported entry with no findable passage;
     *   an imported entry whose kind is stronger than its passage;
@@ -488,6 +555,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 | Reopening through undercut answers | reopens per G§5 at merge; shows it in Effects | invariant 8; warning for a contradicted answer | stages the move, flagged; offers a question if dropped | whether the source undercuts |
 | Left-out list, one name per source, already-imported passages | — | — | steps 1, 3, 4 and 6 | — |
 | Source safety | — | — | leaves out instruction-like text, credentials, personal data | the standard's source-safety rules |
+| Consistency | invariants on every write; `review-bundle` | invariants; contradicted-answer warning | quick check on every report and staging file; full check before confirming a conclusion; shows findings, applies none on its own | the quick check's and the full check's instructions in the standard |
 
 ### Changes to `idea check`
 
@@ -505,6 +573,7 @@ Its summary line gains a count of staging files waiting, for example `idea: 2 ac
 |---|---|---|
 | Staging files | `<ideas folder>/.imports/IMPORT-NNN.md` | no (ignored by the ideas folder's `.gitignore`) |
 | Staging-file digests | `digests.json` in the data folder, as for ideas | no |
+| Review bundles | `<ideas folder>/.review/<target>.md`, one per target, replaced on each `review-bundle` | no (ignored by the ideas folder's `.gitignore`) |
 
 Everything else is as in release 1 (P"Data").
 
@@ -522,6 +591,9 @@ Everything else is as in release 1 (P"Data").
 | Confidential content is committed | A secret or personal data in the repository | Left out at staging and listed; the standard | The person reading the summary; code review |
 | Passages cannot be found | A reader cannot check the source | The standard (timestamps, headings, quoted phrases) | The fresh-reader check |
 | A long source exceeds the agent's context | Missed or misread claims | Subagents extract candidates; staging in several `record` calls into one staging file | The left-out list; the person |
+| Contradictions enter an idea | The idea can no longer be trusted for architecture work | The quick consistency check on every change, insights included; the full check before confirming a conclusion | The checks' findings; the full check on request |
+| The quick check costs too much per change | People avoid the plugin, or the check is skipped | A bundle much smaller than the idea; a smaller model if Phase 0 shows it is good enough; tailored context per kind on the Backlog | Phase 0 and Phase 4 measurements |
+| The quick check misses a contradiction outside its bundle | An unlinked entry contradicts the change | The core (requirements, conclusions, insights) is always in the bundle; the full check reads everything | The full check before closing and before confirming a conclusion |
 | Contradictions stay unresolved | Two standing entries disagree, and the idea shows the answer as settled | The staged move is flagged; a question if it is dropped | The new `idea check` warning |
 | Staging files are forgotten | Stale proposals pile up in `.imports/` | Session start lists them; `idea check` warns when the target closed | Session start |
 | A teammate on release 1 opens a release 2 file | Their writer refuses the file (unknown note, imported question) | Upgrade together; the README says so | `idea check` on release 1 names the unknown line |
@@ -578,6 +650,7 @@ Sources get identifiers (`S-1`) in a new section, and provenance cites `S-1, 00:
 ## Non-Functional Requirements
 
 *   **Security & Privacy**: As in "Security and privacy": source text is data; sensitive content is left out at staging and listed; staging files are never committed and are deleted on merge or discard. No network calls.
+*   **Cost of the quick check**: measured per check in Phase 0 and Phase 4 and reported in their results; the target is a small fraction of a full check on the same idea (P2's rule).
 *   **Performance**: A staging command on a 1,000-line target with a 50-item staging file finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2). The session-start hook stays under release 1's 2 seconds with 10 staging files.
 *   **Concurrency**: Staging commands and `merge` take the ideas folder's lock, like every writer command. A change to the target between showing and merging is caught by the merge (CUJ 8).
 *   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except `test_record.py:339` and `test_report.py:80`, which assert the old imported kinds and change with OQ1 (step 6), and any test that records an imported claim directly into an idea, which now stages it.
@@ -598,7 +671,7 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 
 *   **Auto-approval** of imports (Alternative E): Backlog, possibly release 3.
 *   **Revising a merged import as one unit** (or undoing it): release 3. The staging file's format is a step toward editing ideas in the same way.
-*   A fresh-reader (EGM) review of the staging file before the person sees it (OQ6).
+*   **Review context tailored to each kind of entry** for the quick check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Backlog, to revisit once use shows where the general bundle misses contradictions or wastes tokens.
 *   A Sources section with source identifiers (Alternative F), if names drift.
 *   Remembering what the person left out of an import.
 
@@ -610,7 +683,7 @@ Phases follow release 1's convention: each phase ends with an exit test and leav
 
 **Decision gate.** OQ1, OQ3, OQ4 and OQ5 are decided, and this plan follows them. Before Phase 2:
 *   **OQ2** must be decided. If Devon declines it, these parts are dropped: grammar items 2–5; the `also in` and `cite` bullets of steps 2, 3, 4 and 6; `cite` in step 8's refusal; the `cite` row of the matching table and of step 13; and CUJ 7's `C-1`.
-*   **OQ6** need not be decided: nothing in this plan depends on it.
+*   **OQ6** is decided (three layers); steps P2, 9a, 10, 11, 12 and Phase 4 carry it.
 
 The staging design has not been through EGM. Run stages 5–9 on this document before Phase 2.
 
@@ -623,6 +696,10 @@ The staging design has not been through EGM. Run stages 5–9 on this document b
     *   the context used, from the session's token counts.
 
     **Decision rule:** if the report and a summary of the whole transcript fit in one turn with room to spare (under half the context), the summary's page size of about 20 items stands. Otherwise the skill stages long sources in several `record IMPORT-NNN` calls, by part, and this document says so. Kinds the agent got wrong become rows or examples in the matching table and the standard.
+
+*   **P2. The quick check's model and cost.** Build three review bundles by hand from a 300-line idea: one change with no problem, one whose new option contradicts a live insight that nothing links to it (only the core includes it), and one imported insight whose passage says less than the entry. Run `egm:egm-comprehension` on each with the draft "Quick consistency check" instructions, three times with the default model and three with a smaller one. Record, for each model: the findings caught, false findings, tokens and time per check.
+
+    **Decision rule:** use the smaller model if it catches every planted problem in all runs with no more than one false finding in total; otherwise the default. If a check costs more than about a fifth of the tokens of the full check on the same idea, revisit what the bundle includes before Phase 2.
 
 After this phase, add a "Phase 0 results" section after "Verification Plan", and revise any section the results contradict.
 
@@ -712,6 +789,7 @@ Apply "Changes to the grammar" items 1, 6, 7 and 8, and items 2–5 if Devon acc
 *   `stage(store, idea_id, report_text)`, `stage_new(store, title, problem, resolves_into, budget, report_text)`, `record_staging(store, import_id, report_text)`, `drop(store, import_id, items)`, `replace(store, import_id, item, text)` and `discard(store, import_id)`. Each runs under `writing()`, checks the staging file's digest for outside changes, changes the staging file, recomputes `Effects` and `target_digest` with `_effects`, writes atomically, records the digest, and returns the result above.
 *   `merge(store, import_id, approved_by, expect)`: the five steps under "`merge`". For `new`, it opens the idea and applies the report in one write; a refusal leaves no file and the idea number unused. On success it deletes the staging file and its digest, and selects the target.
 *   `record(store, idea_id, …)`: refuse when `Report.imports()` is true.
+*   `review_bundle(store, target, report_text=None, source=None, full=False)`: apply the change to a copy (with `_effects` for a staging file, `apply_report` for a report), and write the bundle described under "Keeping an idea consistent" to `.review/`; `writing()` also adds `.review/` to `.gitignore`. Read-only on ideas and staging files: it takes the lock only to read them consistently. `record`, `merge` and `discard` delete the target's bundle.
 
 #### 8. `plugins/idea/lib/idea/check.py`, `status.py`, `hooks.py` (Modify)
 
@@ -728,6 +806,7 @@ Apply "Changes to the grammar" items 1, 6, 7 and 8, and items 2–5 if Devon acc
 *   `replace IMPORT-NNN --item X`.
 *   `merge IMPORT-NNN --approved-by NAME --expect DIGEST`; both options required.
 *   `discard IMPORT-NNN`.
+*   `review-bundle IDEA-NNN` (report on stdin) or `review-bundle IMPORT-NNN [--source PATH]`, each with optional `--full`. Returns `{"ok": true, "path": …, "lines": N}`.
 
 #### 10. Tests (Create): `tests/test_staging.py`; (Modify) `tests/test_cli.py`, `tests/test_hooks.py`, `tests/test_status.py`, `tests/helpers.py`
 
@@ -759,6 +838,14 @@ Apply "Changes to the grammar" items 1, 6, 7 and 8, and items 2–5 if Devon acc
 *   **Outside changes:** a staging file changed outside the writer refuses every staging command and `merge`, as an idea does.
 *   **`record` on an idea:** a report with an imported claim or a `cite` refused with the staging hint; other reports accepted as in release 1.
 *   **`.gitignore`:** `.imports/` added to a new and to an existing `.gitignore`, once.
+*   **Review bundles** (`tests/test_review_bundle.py`, new):
+    *   a report adding an option: the bundle holds it as NEW, the question it addresses and the requirements it meets or fails, and the core;
+    *   a move and a merge: the moved and kept entries as CHANGED;
+    *   an unlinked live insight appears in the core; a discarded entry does not;
+    *   a staging file with `--source`: the source is copied whole;
+    *   `--full` gives the whole would-be idea, byte-equal to the file after `record`;
+    *   nothing is written to ideas, staging files, `index.yml` or digests; the bundle is replaced on a second call and deleted on `record`, `merge` and `discard`;
+    *   `.review/` is added to `.gitignore`.
 *   **Status and hooks:** `imports` in `status`; the session-start line and context with one and with ten staging files, within the 2,000-character cap.
 *   **Performance** (`IDEA_PERF=1`, in `tests/test_staging.py`): a staging command with a 50-item staging file on a 1,000-line target in under 1 second; session start with 10 staging files in under 2 seconds.
 
@@ -779,11 +866,15 @@ Apply "Changes to the grammar" items 1, 6, 7 and 8, and items 2–5 if Devon acc
 *   Under "Writing a report", add a pointer: a report with imported claims is staged.
 *   In the commands table, add `stage`, `record IMPORT-NNN`, `drop`, `replace`, `merge` and `discard`.
 *   Add `cite` to the directives table.
+*   Under "Writing a report": before every `record`, run `review-bundle` and the quick consistency check, with the model chosen in Phase 0; record only when it has no findings, or after the person decides. Before confirming a conclusion, run the full check with `--full`.
+*   Rewrite "Fresh-reader check": its triggers (on request, before closing, before confirming a conclusion), and the quick check's prompt (the bundle's path, the standard's path, the section to follow).
 
 #### 12. `plugins/idea/standards/idea-standard.md` (Modify)
 
 *   Rewrite line 36 ("an imported claim starts as an insight or assumption") to match OQ1.
 *   Add the section "Importing".
+*   Add the section "Quick consistency check".
+*   Reorder "For the reviewer" around the four assurances (sources, format, a reader without background, no contradictions), adding the items *Contradictions* and *Sources*.
 *   Add item 7 to "For the reviewer" (lines 83–96): check every imported entry for a findable passage, a kind no stronger than its passage, and claims from documents labelled `stated` or `discovered`.
 
 #### 13. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
@@ -825,7 +916,11 @@ In each run, check:
 *   the summary lists what was left out;
 *   every imported entry's passage can be found in the source;
 *   the receipt lists every entry created and changed;
-*   the fresh-reader check flags a planted imported entry with no findable passage.
+*   the fresh-reader check flags a planted imported entry with no findable passage;
+*   the quick check runs before every `record` and on every staging file, and catches CUJ 11's planted contradiction of an unlinked insight; record its tokens and time per check;
+*   the full check runs before a conclusion is confirmed.
+
+Also run CUJ 11 itself.
 
 Add a "Phase 4 results" section after "Phase 0 results", with a table of each check and its result. Then:
 

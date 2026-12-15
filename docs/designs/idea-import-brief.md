@@ -30,6 +30,7 @@ Importing makes the plugin useful beyond one person typing into it: the reasonin
 *   **Every import is staged and approved before it is written** (decided 2026-12-15, replacing an earlier same-day decision that allowed approval in advance). The proposed import is a staging file in idea-file format, with a section for changes to entries already in the target. The person approves it all, or keeps, drops or changes items by ID; each change rewrites the staging file through the writer, with no history. Approval merges it. Auto-approval is on the roadmap's Backlog.
 *   **The merge returns a receipt** listing the IDs of every entry created or changed, for revising them one at a time with release 1's commands. Revising a merged import as one unit is for release 3.
 *   **Approval is whatever is lowest friction** (decided 2026-12-15): the agent judges a clear yes.
+*   **Consistency within an idea is an absolute requirement** (decided 2026-12-15, OQ6). Three layers: the writer on every write; a quick fresh-reader consistency check on every change and every import staging file, reading the change, its linked entries, and the idea's problem, requirements, conclusions and live insights; and the full fresh-reader check on request, before closing and before confirming a conclusion, checking for contradictions too. This applies to ordinary changes as well as imports.
 *   **Speaker names in passages** (decided 2026-12-15): yes, for finer-grained provenance.
 
 ## Out of scope

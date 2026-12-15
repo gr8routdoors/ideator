@@ -4,6 +4,7 @@ Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each rele
 
 ## Release 2
 
+*   **Keep every idea consistent:** a quick fresh-reader consistency check on every change and every import, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion.
 *   **Import existing documents into an idea** ([`designs/idea-import.md`](designs/idea-import.md)). An import is staged in a file the person reviews item by item and approves before it is merged. Imports may create any kind of entry, conclusions included; an imported conclusion is confirmed by the person who approved the import.
 
 ## Release 3
@@ -26,6 +27,6 @@ Not prioritized.
 *   Windows support.
 *   A claude.ai build. claude.ai refuses plugins with a `bin/` folder (Claude Code is fine), so the writer would have to move out of `bin/`. Not a blocker while the plugin is installed into Claude Code from a trusted repository.
 *   Auto-approval of imports: an import the person approves before it is staged, merged without showing it. Possibly release 3, once staged imports work well.
-*   A fresh-reader (EGM) review of an import's staging file before the person sees it; how it should work is still to be discussed.
+*   Review context tailored to each kind of entry for the quick consistency check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Revisit once use shows where the general check misses contradictions or wastes tokens.
 *   A Sources section with source identifiers, if one source ends up under several names.
 *   Remembering what the person left out of an import, so a later import of the same source does not propose it again.
