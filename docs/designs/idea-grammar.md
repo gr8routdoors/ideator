@@ -174,7 +174,7 @@ Every change to an idea is one of these, applied by the writer, which also updat
 | **move** | The entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
 | **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
 | **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link | none | no |
-| **prune** | An answered question is removed to save space | removed → answering entry, `pruned`, note keeps its headline | no |
+| **prune** | An answered question is removed to save space | removed → answering entry, `pruned`, note is exactly its headline | no |
 | **fork** | An open question becomes a new idea; both sides gain a fork link | none | no |
 | **confirm** | A conclusion gains a `confirmed by` note | none | no |
 | **prioritize** | A requirement gains a `priority` note | none | no |
@@ -187,18 +187,18 @@ Every change to an idea is one of these, applied by the writer, which also updat
 
 | Operation | From → To | Meaning |
 |---|---|---|
-| `promoted` | `A`→`I`, `Q`→`I`, `I`→`CN`, `Q`→`CN`, `O`→`CN` | The entry earned the next rung. `O`→`CN` is choosing an option |
+| `promoted` | `A`→`I`, `I`→`CN`, `O`→`CN` | The entry earned a higher rung. `O`→`CN` is choosing an option |
 | `demoted` | `CN`→`I`, `CN`→`Q`, `CN`→`O`, `I`→`Q`, `I`→`A` | The entry claimed more than it had earned. `CN`→`O` puts a choice back up for weighing |
 | `invalidated` | `R`, `A`, `I`, `CN` → `D` | Evidence shows it is false, or, for a requirement, that it does not apply |
 | `killed` | `Q`, `O`, `I` → `D` | Ruled out: not false, but not pursued. `O`→`D` is rejecting an option |
 
-A requirement can only be invalidated; to drop one from scope, set its priority to `won't`, which keeps it visible. A resolved question cannot be moved or forked. Risks and discarded entries cannot be moved. A move to `Q` should give the entry a question headline.
+A question is never promoted: it is settled only by *answer*, with an insight or conclusion recorded as its own entry, so every settled question shows what settled it. A requirement can only be invalidated; to drop one from scope, set its priority to `won't`, which keeps it visible. A resolved question cannot be moved or forked. Risks and discarded entries cannot be moved. A move to `Q` should give the entry a question headline.
 
 **Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk. Anything else is refused.
 
-**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to the end of `Open questions` with its number, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. If the question is answered again, it gains a second `answered by` line, and the latest one counts.
+**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. If the question is answered again, it gains a second `answered by` line, and the latest one counts.
 
-**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands. If a later report makes that answer stop standing, the writer re-adds the question in the same write: a new question at the end of `Open questions`, with the pruned question's headline (kept in its History note), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it.
+**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it.
 
 **Forking.** Only a standing open question that has not been forked already can be forked. The new idea's `Problem` is the question's headline unless the person words it differently.
 
@@ -354,6 +354,8 @@ date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* 
 
 **Free text.** `person`, `location`, `document`, `passage`, `reason`, `summary`, `note` and `title` are single lines of text. None may contain ` · `; `person` and `document` may not contain `, `. The writer refuses text that breaks this rather than escaping it.
 
+**Order.** Within each section, and within `Resolved`, entries are in number order. A new or moved entry has the highest number of its prefix, so it goes last; a reopened question goes back to its number's place.
+
 **Where an entry ends.** An entry runs from its heading to the next line that is an entry heading, a `##` or `###` heading, or the end of its section. Its body is the lines after the provenance, up to the first tail line; blank lines inside the body are kept, and blank lines after the last body or tail line are separators.
 
 **Escaping.** In body text and problem text, a line that begins with `\`, `*`, `#` or `|` is written with one extra leading backslash: `\**R-9 — not an entry**`, `\\path`. When the file is read, one leading backslash is removed. This keeps any text, including lines that look like headings, tail lines or `*(none yet)*`, from being read as structure, and round-trips exactly. In a History note, `|` is written `\|`.
@@ -399,9 +401,9 @@ Anywhere in a report, an `entry-id` may be a placeholder. The writer adds today'
 3.  **File new entries** at the end of their sections, in report order.
 4.  **Apply directives** in report order. Every identifier in the report means the entry as it stood when the report began, or a new entry; the writer follows it through moves made earlier in the same report. A move takes the next allocated number of its target prefix when it is applied.
 5.  **Rewrite this report's links.** Links written by this report (on new entries or by `link` directives) that name an entry this report moved are stored under the entry's new identifier. Links written by earlier reports are never rewritten; they resolve through History.
-6.  **Reopen and re-add** questions whose answer no longer stands (§5), in file order.
-7.  **Check** that the result satisfies every invariant in §11 for this idea. If not, refuse the whole report and name the broken invariant.
-8.  **Update the header** (§7).
+6.  **Reopen and re-add** questions whose answer stood before this report and does not after it (§5), in number order.
+7.  **Update the header** (§7).
+8.  **Check** that the result satisfies every invariant in §11 for this idea. If not, refuse the whole report and name the broken invariant.
 
 **Who may send what.** `move`, `merge`, `answer` and `risk … → closed` change or remove what is already in the file. They are accepted only in a *reconciling* report, sent by the agent that has read the whole file. Every other directive and every new entry only adds, and is always accepted. (The plugin marks a reconciling report with a flag; see `idea-plugin.md`.)
 

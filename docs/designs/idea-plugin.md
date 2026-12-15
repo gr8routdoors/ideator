@@ -146,8 +146,9 @@ The split: anything mechanical is done by the writer, and anything that needs ju
 
 | Grammar part | Writer | `idea check` | Skill | Idea standard and fresh-reader check | Hooks |
 |---|---|---|---|---|---|
+| Statuses and lifecycle (G§2) | `open`, `fork`, `resolve`, `archive`, `restore`; moves files between folders | invariant 2 | asks the person before closing | — | lists active ideas |
 | File format, escaping (G§9) | parses and renders; escapes body text | invariant 1 | never edits files | — | edit guard |
-| Kinds and provenance (G§3) | files entries in their sections | invariants 1, 10 | chooses the kind and provenance | whether the kind is earned; `stated` says only what was said | — |
+| Kinds and provenance (G§3) | files entries in their sections; an `imported` new entry must be an insight or an assumption | invariants 1, 10 | chooses the kind and provenance | whether the kind is earned; `stated` says only what was said | — |
 | Requirements and priority | `prioritize`; default `must` | — | asks the person before setting or changing a priority | whether the priority is right | — |
 | Options | `addresses`; choose (`O`→`CN`), reject (`O`→`D`) | invariant 7 | records alternatives as options; sends `answer` with a choice | whether an option is a real candidate | — |
 | Risks | `threatens`, `mitigates`, `risk` directives | invariant 7; reports risks whose targets are gone | asks the person before `accepted` | whether a risk is mitigated enough | count of open risks at session start |
@@ -188,11 +189,11 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
 
 1.  takes an exclusive `fcntl.flock` on `<ideas folder>/.lock` (writing commands only);
 2.  reads the files it needs, and for each file it will write, checks that the file has not been changed outside the writer (below);
-3.  checks the request against the grammar and the rules below;
+3.  checks the request against the grammar and the rules below, and checks every file it is about to write against the invariants of G§11;
 4.  writes each changed file to a temporary name and renames it into place, rebuilds the index the same way, and records the new digests;
 5.  prints one JSON object on stdout (shapes below) and exits 0. A refusal prints `{"ok": false, "error": "...", "hint": "..."}` and exits 1, and nothing is written. A usage error (unknown subcommand, bad or missing arguments) exits 2 with argparse's message on stderr.
 
-**Global options.** Three options come before the subcommand and are required by every subcommand except `hook`: `--dir <ideas folder>` and `--state <plugin data folder>`, both absolute paths, and `--default-budget N`. There are no defaults: a missing or relative path exits 2 with the hint "use the command prefix from the session-start context". The session-start hook gives the agent that prefix with all three filled in (see Hooks), so the writer and the hooks always use the same folders. The repository root is the git top level of the ideas folder (`git -C <dir> rev-parse --show-toplevel`). Outside a git repository the `HEAD` comparison and the "nothing landed" signal are skipped.
+**Global options.** Options before the subcommand: `--dir <ideas folder>` and `--state <plugin data folder>`, absolute paths required by every subcommand except `hook`, and `--default-budget N`, required by `open` and `fork` unless they are given `--budget`. There are no defaults: a missing or relative path exits 2 with the hint "use the command prefix from the session-start context". The session-start hook gives the agent that prefix with all three filled in (see Hooks), so the writer and the hooks always use the same folders. The repository root is the git top level of the ideas folder, or of its nearest existing parent before the first idea is opened. Outside a git repository the `HEAD` comparison and the "nothing landed" signal are skipped.
 
 | Subcommand | Arguments | Result |
 |---|---|---|
@@ -207,7 +208,7 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
 | `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`. |
 | `archive` | `IDEA-NNN --status abandoned --reason TEXT`, or `IDEA-NNN --status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving. |
 | `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/` if it is there. |
-| `adopt` | `IDEA-NNN` | Accepts a file changed outside the writer, if it passes `idea check`. |
+| `adopt` | `IDEA-NNN` | Accepts a file changed outside the writer, if it satisfies the invariants of G§11. |
 | `select` | `IDEA-NNN` or `--none` | Sets the active idea for this repository. |
 | `status` | (none) | Active ideas, stalled ranking, outside changes. Writes nothing. |
 | `check` | `[IDEA-NNN]` | Failures, warnings and information. Writes nothing. |
@@ -239,7 +240,7 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
 
 **Recording a report.** `record` applies a report exactly as G§10 describes, in its eight steps, and refuses the whole report on any error, naming the report line and the rule. `move`, `merge`, `answer` and `risk … → closed` are refused unless `--reconcile` is given (G§10). To check a link that points into another idea, `record` reads that idea's file (active or archived) under the same lock; a missing idea is a refusal. The result names every reopened and re-added question, so the agent can tell the person, and `progress` says whether the report counted as progress (G§7).
 
-**`--reconcile`** is a guard against accidents, not a security boundary. The skill lets subagents (for example an exploration agent the main agent starts) send what they found as reports, so findings are not lost when their context ends; those reports can only add. Only the agent that has read the whole idea file passes `--reconcile`, because only it can judge what should move.
+**`--reconcile`** is a guard against accidents, not a security boundary. Only the agent that has read the whole idea file passes it, because only it can judge what should move; a report assembled from elsewhere (for example pasted from a subagent's findings without reading the file) is sent without it and can only add. Subagents do not call the writer: they return their findings to the main agent, which sends one report per turn.
 
 **Forking.** `fork` follows G§5. The new file is written first and the source second; if the second write fails, the new idea exists without the back link, `idea check` reports it (invariant 9), and `fork --repair IDEA-MMM` adds the missing line.
 
@@ -257,7 +258,7 @@ IDEA-001: {"title": "Retry policy for batch jobs", "status": "resolved", "opened
 IDEA-002: {"title": "Idempotency keys for batch jobs", "status": "active", "opened": "2026-12-20", "resolves_into": []}
 ```
 
-It holds only fields that change when the idea's identity or status changes, not on every report, so two branches that each work a different idea do not conflict on it. Where an idea lives follows from its status. The writer never reads the index: it finds files by trying both folders, and the next idea number is one more than the highest number among idea files in both. So a merge conflict in `index.yml`, conflict markers and all, never stops the writer; the next writing command, or `idea reindex`, replaces it, and until then `idea check` and the session-start line report that it differs from a rebuild. Deleting an idea file by hand is reported by `idea check` when the committed index still lists it.
+It holds only fields that change when the idea's identity or status changes, not on every report, so two branches that each work a different idea do not conflict on it. Where an idea lives follows from its status. Writing commands never read the index: it finds files by trying both folders, and the next idea number is one more than the highest number among idea files in both. So a merge conflict in `index.yml`, conflict markers and all, never stops the writer; the next writing command, or `idea reindex`, replaces it, and until then `idea check` and the session-start line report that it differs from a rebuild. Deleting an idea file by hand is reported by `idea check` when the committed index still lists it.
 
 ### Changes made outside the writer
 
@@ -266,7 +267,7 @@ After each write, the writer stores the file's SHA-256 hash in `digests.json` in
 *   the stored hash (the user's own last write or adoption), nor
 *   the version committed at `HEAD` (`git rev-parse HEAD:<path>` against `git hash-object <path>`), which covers teammates' changes arriving by `git pull` or merge.
 
-`idea check` and the session-start hook report such files. Before writing a file, every writing command checks it the same way and refuses if it was changed outside the writer, with the hint "run `idea check IDEA-NNN`; if the change is wanted, run `idea adopt IDEA-NNN`, otherwise undo it". `adopt` runs `idea check` on the file and, if there are no failures, records its digest; the person decides, and the skill asks before adopting. A hand edit that is committed before anyone runs the writer matches `HEAD` and is not reported; `idea check` still validates every file's structure, so a malformed change is caught either way.
+`idea check` and the session-start hook report such files. Before writing a file, every writing command checks it the same way and refuses if it was changed outside the writer, with the hint "run `idea check IDEA-NNN`; if the change is wanted, run `idea adopt IDEA-NNN`, otherwise undo it". `adopt` checks the file against every invariant of G§11 (the per-idea checks, not the outside-change check, which the file fails by definition) and, if none fails, records its digest and rebuilds the index; the person decides, and the skill asks before adopting. A hand edit that is committed before anyone runs the writer matches `HEAD` and is not reported; `idea check` still validates every file's structure, so a malformed change is caught either way.
 
 ### Branches
 
@@ -337,7 +338,7 @@ Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values 
 *   when to propose or open an idea, by the `creation` setting;
 *   to offer the active ideas with the `AskUserQuestion` tool when none is selected;
 *   to read only the selected idea's file, and other ideas only by following a citation;
-*   how to write a report: the form of G§10, placeholders, provenance, links, notes, every directive, and escaping; to send one report per turn; to pass `--reconcile` only for its own reports after reading the whole file; and that subagents send their findings without it;
+*   how to write a report: the form of G§10, placeholders, provenance, links, notes, every directive, and escaping; to send one report per turn; to pass `--reconcile` only after reading the whole file; and that subagents return findings to it rather than calling the writer;
 *   how to use each kind: requirements with a priority (`won't` to drop scope, invalidation only when a requirement does not apply); alternatives as options that `address` a question; choosing an option as a promotion to a conclusion sent with an `answer` directive; rejecting one as a kill; risks that `threaten` entries and change state; `meets`, `fails` and `contradicts`;
 *   that `confirm`, a risk state of `accepted`, and any priority are the person's decisions: it asks the person first and records the name they give;
 *   to tell the person about every question the writer's result names as reopened or re-added, and every warning;
@@ -563,11 +564,15 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 9. `plugins/idea/lib/idea/report.py` (Create)
 
-*   `parse_report(text) -> Report` per G§10: new entries with placeholders and their new tail lines, and the eight directive forms; accepts `->` for `→`. Errors carry the report line number and name the rule: unknown prefix, provenance kind, operation, link or note; a heading with a real number; a `D` new entry; a new tail line not allowed on the new entry's kind; an undefined placeholder; free text that breaks G§9.
+*   `parse_report(text) -> Report` per G§10: new entries with placeholders and their new tail lines, and the eight directive forms; accepts `->` for `→`. Errors carry the report line number and name the rule: unknown prefix, provenance kind, operation, link or note; a heading with a real number; a `D` new entry; a new tail line not allowed on the new entry's kind; a new entry with `imported` provenance that is not an insight or an assumption; an undefined placeholder; free text that breaks G§9.
 
 #### 10. `plugins/idea/lib/idea/apply.py` (Create)
 
-*   `apply_report(idea, report, reconcile, load) -> Result`, the eight steps of G§10 in order, raising `Refused(message, hint)` on the first failure. Implements each change of G§5 and its preconditions: move (with `as` headline, `Invalidated:`/`Killed:` body line, History note with `(was: …)`), merge, answer, link (checking "Allowed on" and "Points to" against the kind of the target as it is now, after following it forward; a cross-idea target is loaded with `load`), confirm, prioritize, risk state, close a risk; then reopen and re-add per G§5; then the invariants of G§11 for this idea (by calling `check.check_idea`, step 15); then the counters per G§7. `Result` holds `assigned`, `moved`, `reopened`, `readded`, `progress` and `warnings`.
+*   `apply_report(idea, report, reconcile, load) -> Result`, the eight steps of G§10 in order, raising `Refused(message, hint)` on the first failure. Implements each change of G§5 and its preconditions: move (with `as` headline, `Invalidated:`/`Killed:` body line, History note with `(was: …)`), merge, answer, link (checking "Allowed on" and "Points to" against the kind of the target as it is now, after following it forward; a cross-idea target is loaded with `load`), confirm, prioritize, risk state, close a risk; then reopen and re-add per G§5; then the counters per G§7; then the invariants of G§11 for this idea (by calling `check.check_idea`, step 10a). `Result` holds `assigned`, `moved`, `reopened`, `readded`, `progress` and `warnings`.
+
+#### 10a. `plugins/idea/lib/idea/check.py` (Create)
+
+*   `check_idea(idea, load) -> list[Problem]`: every invariant of G§11 for one idea (severity `failure`) and the items of G§4 (severity `warning` or `info`), following citations into other ideas with `load`. `Problem` has `idea`, `entry`, `severity`, `code` and `message`. Used by `apply.py`, `adopt` and, from Phase 3, `idea check`.
 
 #### 11. `plugins/idea/lib/idea/store.py` (Create)
 
@@ -589,18 +594,19 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 *   Record, the worked example: `record` of `example-day3-report.md` on `example-day2.md` produces `example-day3.md` byte for byte, with `IDEA_TODAY=2026-12-15`.
 *   Record, by grammar part (each listed rule and refusal of G§5 and G§10):
     *   numbering: placeholders in order of first appearance; never reusing an allocated number, after a merge, a prune and a closed risk; a placeholder replaced in prose; a move and a new entry of the same prefix in one report;
-    *   moves: each legal pair; an illegal pair refused; a requirement moved anywhere but `D` refused; a risk or discarded entry moved refused; a resolved question moved refused; `as` headline and the History note; discard body lines; a directive on an identifier that is no longer live refused with where its content went;
+    *   moves: each legal pair; an illegal pair refused, including promoting a question; a requirement moved anywhere but `D` refused; a risk or discarded entry moved refused; a resolved question moved refused; `as` headline and the History note; discard body lines; a directive on an identifier that is no longer live refused with where its content went;
     *   merge: same kind only; resolved question refused; the removed tail dropped; not counted in `movements`;
     *   questions and answers: `answer` with a standing insight or conclusion, refused otherwise; answer, reopen, answer again, reopen again; no reopen when a conclusion answer is demoted to an insight; a pruned question re-added; `reopened` and `readded` in the result;
     *   options: `addresses` a question or the idea's own ID, refused otherwise; choose (`O`→`CN`) with `answer` in one report; reject (`O`→`D`); put back (`CN`→`O`);
     *   requirements: `prioritize`, the `must` default, the same priority refused; `meets`/`fails` from an option or conclusion to a requirement, refused from other kinds and to other kinds;
     *   notes: `confirm` on a standing conclusion; `confirmed by` on a new conclusion; an imported conclusion without `confirmed by` refused; notes kept on a moved entry;
     *   risks: `threatens` any entry; each state change and the same state refused; `accepted` names a person; close a risk refused without `--reconcile`, its History row with `-`, citations to it follow to `-`; a risk moved refused;
-    *   links: `contradicts`; a cross-idea link to an existing entry, to an unallocated one (refused) and to a missing idea (refused);
+    *   links, one line per link of G§4: each allowed on its kinds and refused on others, each pointing to its kinds and refused otherwise (`supersedes` only to the same kind in the same idea; `kills` only to questions, options or insights; `mitigates` only to risks); a target followed forward to `-` (a closed risk) refused; `contradicts`; a cross-idea link to an existing entry, to an unallocated one (refused) and to a missing idea (refused);
+    *   provenance: an `imported` new entry that is not an insight or an assumption refused;
     *   `--reconcile`: each reconciling directive refused without it; adding entries and other directives accepted without it;
     *   counters: `update_count`, `reports_since_progress` reset and increment, `last_progress` on a new conclusion, a promotion to `CN` and an answer; `movements`;
     *   budget: the warning with and without prunable questions.
-*   Store: an outside change refused with the hint, then `adopt`, then the write accepted; `adopt` of a malformed file refused; `fork` writes both files, the back link, and selects; forking a question twice or a resolved question refused; `fork --repair`; `resolves-into` add, drop and drop-absent; `open` writes `--problem` and selects; `retitle` changes the `#` line and the `Problem`; `fork` and `retitle` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once.
+*   Store: an outside change refused with the hint, then `adopt` (which rebuilds the index after a header edit), then the write accepted; `adopt` of a file that breaks an invariant refused; `fork` writes both files, the back link, and selects; forking a question twice or a resolved question refused; `fork --repair`; `resolves-into` add, drop and drop-absent; `open` writes `--problem` and selects; `retitle` changes the `#` line and the `Problem`; `fork` and `retitle` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once.
 *   Index: rebuild equals stored; an index with conflict markers is replaced by the next write; next number after an archived idea.
 *   CLI: the JSON shape of each result above; exit codes 0, 1 and 2; a missing or relative `--dir` exits 2 with the hint.
 
@@ -608,9 +614,9 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 ### Phase 3: Lifecycle and checks
 
-#### 15. `plugins/idea/lib/idea/check.py` (Create)
+#### 15. `plugins/idea/lib/idea/check.py` (Modify)
 
-*   `check_idea(idea, load) -> list[Problem]`: every invariant of G§11 (severity `failure`) and the items of G§4 (severity `warning` or `info`). `check(ideas_dir, repo_root, state_dir, idea_id=None) -> list[Problem]` adds the cross-idea checks (duplicate IDs, fork links both ways), outside changes, the index against a rebuild, and index entries with no file. `Problem` has `idea`, `entry`, `severity`, `code` and `message`.
+*   Add `check(ideas_dir, repo_root, state_dir, idea_id=None) -> list[Problem]`, which runs `check_idea` on one or every idea and adds the cross-idea checks (duplicate IDs, fork links both ways), outside changes, the index against a rebuild, and index entries with no file.
 
 #### 16. `plugins/idea/lib/idea/store.py` (Modify)
 
@@ -624,7 +630,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
     *   archive: both statuses; `--by` must name another existing idea; moves the file to `.archive/`; a resolved idea can be archived as superseded but not as abandoned;
     *   restore: from each closed status; moves an archived file back;
     *   every writing command refused on a closed idea except those allowed; `Resolution` lines exactly as G§9.
-*   Check: one fixture per invariant of G§11 that breaks only that invariant; each warning and information item of G§4, including a risk whose only target was pruned; a merged branch with duplicate numbers; a shell edit (reported); a teammate's pulled change (matches `HEAD`, not reported); an index with conflict markers; an indexed idea with no file; exit codes.
+*   Check: one fixture per invariant of G§11 that breaks only that invariant; each warning and information item of G§4, including a risk whose only target was pruned; a merged branch with duplicate numbers; a shell edit (reported); a teammate's pulled change (matches `HEAD`, not reported); an index with conflict markers; an indexed idea with no file; a citation into another idea that holds, one into an idea whose entry is unallocated, and one into a missing idea; exit codes.
 *   CUJs 1, 3, 4 and 5 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
@@ -709,7 +715,7 @@ In a scratch git repository, with `claude --plugin-dir ./plugins/idea --plugin-d
 
 *   **Build**: `python3 -m compileall -q plugins/idea/lib` and `python3 -m py_compile plugins/idea/bin/idea`; `claude plugin validate` on both manifests.
 *   **Unit and integration tests**: `python3 -m unittest discover -s tests -t .`, under Python 3.9 and the newest Python 3.
-*   **Coverage requirement**: every refusal and check named in this document or in G§5, G§10 and G§11 has a test that triggers it.
+*   **Coverage requirement**: every refusal and check named in this document or in G§3, G§4, G§5, G§10 and G§11 has a test that triggers it.
 *   **End to end**: Phase 6.
 
 ## Phase 0 results
