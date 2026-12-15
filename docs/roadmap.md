@@ -4,13 +4,13 @@ Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each rele
 
 ## Release 2
 
-*   **Keep every idea consistent:** a quick fresh-reader consistency check in the background after every change and every import, with open findings blocking merges, confirmations and closing, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion.
+*   **Keep every idea consistent:** a quick consistency check in the background after every change and every import, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea, and recorded contradictions between standing entries block confirming and resolving until one side is settled ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
 *   **Import existing documents into an idea** ([`designs/idea-import.md`](designs/idea-import.md)). An import is staged in a file the person reviews item by item and approves before it is merged. Imports may create any kind of entry, conclusions included; an imported conclusion is confirmed by the person who approved the import.
 
 ## Release 3
 
 *   **Revise or undo a merged import as one unit.** Release 2's receipt lists the entries an import created or changed, for revising them one at a time.
-*   **An EGM reviewer or standard made for idea files**, run through EGM's review loop (moved from release 2, which is about importing only).
+*   **An EGM reviewer or standard made for idea files**, run through EGM's review loop (moved from release 2, which covers importing and consistency checking).
 *   **A reviewer of the plugin's own**, only if EGM no longer fits.
 
 ## Backlog
