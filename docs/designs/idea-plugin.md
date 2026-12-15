@@ -330,7 +330,7 @@ Declared under `userConfig` in `plugin.json`. Installing reports the options not
 
 ### Active idea
 
-`select` records the active idea for a repository in `active.json` in the plugin data folder, keyed by repository root, under its own lock file in the same folder. It is per user and shared by all of that user's sessions in the same repository. `open` and `fork` select the new idea. A selection pointing at an idea that has since closed is cleared when read.
+`select` records the active idea for a repository in `active.json` in the plugin data folder, keyed by the ideas folder's absolute path (so two `ideas_dir` settings in one repository do not share a selection), under its own lock file in the same folder. It is per user and shared by all of that user's sessions in the same repository. `open` and `fork` select the new idea. A selection pointing at an idea that has since closed is cleared when read.
 
 ### The skill
 
@@ -740,3 +740,31 @@ Run on 2026-12-15 with Claude Code 2.1.347 on Linux, in a scratch git repository
 --------------------------------------------------------------------------------
 
 *Drafted with EGM*
+
+## Phase 6 results
+
+Run on 2026-12-15 with Claude Code 2.1.347, `claude -p` in a scratch git repository, with the plugin and EGM loaded through `--plugin-dir`, `--permission-mode acceptEdits` and `--allowedTools "Bash(python3:*)" Read Glob Grep Agent`.
+
+| Check | Result |
+|---|---|
+| Session start lists active, stalled and changed ideas | Pass: `idea: 1 active, 0 stalled, 0 changed outside the writer`; the context carries the command prefix and the selected idea |
+| Agent offers an idea when the person frames a decision (creation `suggest`) | Pass: it answered, then asked whether to record an idea |
+| `open` and `record` from a first report | Pass: R, Q, A, two O with `meets`/`fails`, RK; `idea check` clean |
+| Active-idea notice on each prompt | Pass: shown as `UserPromptSubmit says: Active idea: IDEA-001 — …` |
+| Direct Edit of an idea file | Pass: refused with the writer hint; the agent did not retry |
+| Edit with `sed` outside the session | Pass: the next session start reports 1 changed; `record` refuses with the adopt hint; the agent asked before adopting |
+| Person confirms an option as the conclusion | Pass: `move O-2 → CN` with `confirmed by: Devon`, Q-1 resolved, a History row; the agent left Q-2, RK-1 and O-1 for the person |
+| Fresh-reader check (`egm:egm-comprehension`) | Pass: flagged an unconfirmed `discovered` conclusion and its unlinked question; the reviewer read EGM's persona and the standard, allowed by `Read` |
+
+Found in Phase 6:
+
+*   A command that sets a shell variable to the prefix (`P="python3 …"; $P check`) is refused by the permission check ("A variable in this command can't be checked before it runs"); the agent then used the full prefix. The skill tells the agent to use the prefix as given.
+*   After `adopt`, the agent cannot see what the outside change was when `.ideas/` was never committed. The writer keeps only digests; storing a copy of the last written text for a diff is a possible later addition (not in release 1).
+*   `check` run with a different `--state` folder reports every idea as changed outside the writer, because the digests are per data folder. This is expected; the prefix from session start always names the right folder.
+*   `claude plugin validate` warns that claude.ai refuses plugins with files in `bin/`. Release 1 targets Claude Code, where the plugin loads; a claude.ai build would need the writer moved out of `bin/`.
+
+Implementation choices not spelled out above:
+
+*   A headline containing ` · ` is refused, because that sequence separates the fields of a provenance line and of History notes.
+*   A resolution that "fails a must" may name a requirement in another idea (`IDEA-NNN/R-n`).
+*   History notes for `merged`, `closed` and `happened` rows take the form `reason (was: "headline")`, so a reader sees what the entry said after it is gone.

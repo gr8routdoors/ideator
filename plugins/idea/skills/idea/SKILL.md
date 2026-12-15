@@ -9,7 +9,7 @@ An **idea** is one Markdown file per problem, written only by the idea writer. Y
 
 ## Ground rules
 
-*   Run every writer command with the **command prefix from the session-start context** (`python3 …/bin/idea --dir … --state … --default-budget …`). Below, `idea <command>` means that prefix followed by the command. Without the prefix the writer exits 2.
+*   Run every writer command with the **command prefix from the session-start context** (`python3 …/bin/idea --dir … --state … --default-budget …`). Below, `idea <command>` means that prefix followed by the command. Without the prefix the writer exits 2. Write the prefix out in full in each command; do not put it in a shell variable, because the permission check refuses a command it cannot read.
 *   **Never edit an idea file or `index.yml` directly**, not with Edit/Write and not with shell commands. Edits to the ideas folder are refused; shell edits are detected and block the next write.
 *   The writer prints one JSON object. `"ok": false` means nothing was written: read `error` and `hint`, fix the report, and send it again.
 *   Read **only the selected idea's file**. Read another idea only to follow a citation (`CN-3 in IDEA-004`).
