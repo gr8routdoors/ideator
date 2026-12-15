@@ -78,7 +78,7 @@ The proposed solution keeps the file and moves every mechanical part of it into 
 
 ## Open Questions
 
-*   **Platform behaviour to confirm in Phase 0** (see the Detailed Implementation Plan): whether this plugin's skill can start EGM's reviewer and pass it a file from this plugin's folder; how Claude Code shows a hook's `systemMessage`; whether installing this plugin also installs EGM from its own marketplace; the exact names of the settings variables and the `userConfig` schema. Claude Code's plugin documentation says a plugin may declare dependencies on other plugins, including from another marketplace when the marketplace allows it, and that they are installed automatically; Phase 0 confirms this in practice.
+*   **EGM as a hard dependency (for Devon).** Phase 0 showed that while EGM is not installed, Claude Code does not load this plugin at all: no hooks (so no edit guard and no session-start line), no skill. The design treats EGM as needed only for the fresh-reader check. Release 1 keeps the dependency as designed and the README adds EGM's marketplace first; the alternative is to drop the declared dependency and have the skill say the fresh-reader check is unavailable when `egm:egm-comprehension` is missing. See "Phase 0 results".
 *   **Idea-specific reviewers on EGM (direction, not release 1 scope).** Devon would rather build on EGM, for example a reviewer persona or standard made for idea files, than build reviewers of our own. Release 1 passes this plugin's idea standard to EGM's comprehension reviewer, which is the smallest form of this. A dedicated idea reviewer for EGM is in [`docs/roadmap.md`](../roadmap.md) for release 2.
 
 ## Critical User Journeys (CUJs)
@@ -173,7 +173,7 @@ The split: anything mechanical is done by the writer, and anything that needs ju
 | Active idea | plugin data folder, `active.json` | no (per user) |
 | Settings | Claude Code plugin settings | no (per user) |
 
-Nothing in a committed file depends on one checkout or one user. The plugin data folder is `${CLAUDE_PLUGIN_DATA}`, which Claude Code keeps per user across plugin updates and deletes when the plugin is uninstalled.
+Nothing in a committed file depends on one checkout or one user. The plugin data folder is `${CLAUDE_PLUGIN_DATA}`, which Claude Code keeps per user across plugin updates and deletes when the plugin is uninstalled. It is `~/.claude/plugins/data/idea-<marketplace>` for an installed plugin and `~/.claude/plugins/data/idea-inline` for one loaded with `--plugin-dir` (Phase 0), so a `--plugin-dir` session does not share digests or the active idea with an installed copy.
 
 ### The idea file
 
@@ -281,7 +281,7 @@ Numbers are allocated within one checkout. An idea is worked through one agent s
 
 `hooks/hooks.json` registers three hooks; each runs `"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" <name>`. `run.sh` checks `command -v python3` and `python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'`. If either fails, the `session-start` hook prints `{"systemMessage": "idea plugin inactive: python3 3.9 or later not found"}` and every hook exits 0 with no other output. Otherwise it runs `python3 "${CLAUDE_PLUGIN_ROOT}/bin/idea" hook <name>` with stdin passed through.
 
-Hooks find the repository root from the git top level of the hook input's `cwd` (or `cwd` itself outside git), the ideas folder from `CLAUDE_PLUGIN_OPTION_IDEAS_DIR` relative to that root, other settings from `CLAUDE_PLUGIN_OPTION_CREATION`, `CLAUDE_PLUGIN_OPTION_SUMMARIES` and `CLAUDE_PLUGIN_OPTION_BUDGET_LINES`, and the data folder from `CLAUDE_PLUGIN_DATA`. Paths are compared after resolving symbolic links and `..`.
+Hooks find the repository root from the git top level of the hook input's `cwd` (or `cwd` itself outside git), the ideas folder from `CLAUDE_PLUGIN_OPTION_IDEAS_DIR` relative to that root, other settings from `CLAUDE_PLUGIN_OPTION_CREATION`, `CLAUDE_PLUGIN_OPTION_SUMMARIES` and `CLAUDE_PLUGIN_OPTION_BUDGET_LINES` (each falling back to its default under "Settings" when absent), and the data folder from `CLAUDE_PLUGIN_DATA`. Paths are compared after resolving symbolic links and `..`.
 
 *   **SessionStart** (matcher `startup|resume|clear|compact`). Output:
 
@@ -290,8 +290,8 @@ Hooks find the repository root from the git top level of the hook input's `cwd` 
      "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "<context>"}}
     ```
 
-    The context gives: the command prefix to use (`python3 <plugin root>/bin/idea --dir <ideas folder> --state <data folder> --default-budget <budget_lines>`, with absolute paths); the `creation` and `summaries` settings; the selected idea, if any, with its path; up to 10 active ideas with title, last progress and the numbers of open questions, open risks and warnings; up to 5 stalled ideas with the signals they tripped, `movements` and thrash; any files changed outside the writer; and whether the index differs from a rebuild. On `compact` this re-tells the agent which idea it is working in after Claude Code compacts the conversation. When the ideas folder does not exist, the context holds only the prefix, the settings and "no ideas yet", and there is no `systemMessage`.
-*   **UserPromptSubmit.** If an idea is selected for this repository: `{"systemMessage": "Active idea: IDEA-003 — Retry policy for batch jobs"}`. Otherwise no output. It adds nothing to the model's context. If Phase 0 shows Claude Code does not display this notice, or displays it as an error, the fallback is `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "Begin your reply with: Active idea: IDEA-003 — Retry policy for batch jobs"}}`, which costs about 20 tokens per message.
+    The context gives: the command prefix to use (`python3 <plugin root>/bin/idea --dir <ideas folder> --state <data folder> --default-budget <budget_lines>`, with absolute paths); the `creation` and `summaries` settings; the selected idea, if any, with its path; up to 10 active ideas with title, last progress and the numbers of open questions, open risks and warnings; up to 5 stalled ideas with the signals they tripped, `movements` and thrash; any files changed outside the writer; and whether the index differs from a rebuild. On `compact` this re-tells the agent which idea it is working in after Claude Code compacts the conversation. Claude Code shows the `systemMessage` in grey under the session banner, prefixed with the hook's name: `SessionStart:startup says: idea: 2 active, …` (Phase 0). When the ideas folder does not exist, the context holds only the prefix, the settings and "no ideas yet", and there is no `systemMessage`.
+*   **UserPromptSubmit.** If an idea is selected for this repository: `{"systemMessage": "Active idea: IDEA-003 — Retry policy for batch jobs"}`. Otherwise no output. It adds nothing to the model's context. Claude Code shows it in grey under the person's message, not styled as an error, as `UserPromptSubmit says: Active idea: IDEA-003 — Retry policy for batch jobs`; Phase 0 confirmed this, and that the model does not see it. The `additionalContext` fallback the design held in reserve is not needed.
 *   **PreToolUse** (matcher `Edit|Write|MultiEdit|NotebookEdit`). If `tool_input.file_path` (or `notebook_path`) resolves inside the ideas folder:
 
     ```json
@@ -299,7 +299,7 @@ Hooks find the repository root from the git top level of the hook input's `cwd` 
      "permissionDecisionReason": "Idea files are written only by the idea writer. Use `idea record` (or another idea subcommand) instead."}}
     ```
 
-    Otherwise no output.
+    Otherwise no output. The agent receives the refused call as a tool error reading `PreToolUse:Edit hook error: <reason>` (Phase 0), so the reason must say what to do instead.
 
 If a hook hits an unexpected error, it exits 0 so the user's session continues. The `pre-tool` hook then also prints `{"systemMessage": "idea: edit guard failed; this edit was not checked"}`, so a failed guard is visible rather than silent.
 
@@ -313,7 +313,9 @@ Ideas are ranked by the number of signals tripped, then by `reports_since_progre
 
 ### Settings
 
-Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values when the plugin is enabled; they can be changed with `/config` or `/plugin configure`. They are per user.
+Declared under `userConfig` in `plugin.json`. Installing reports the options not yet set; they are set with `/plugin configure`, `claude plugin configure idea@ideator --values-stdin`, or `claude plugin install … --config KEY=VALUE`. They are per user. Claude Code enforces `options` and `min` when a value is saved.
+
+**Unset settings have no variable.** Claude Code exports `CLAUDE_PLUGIN_OPTION_<KEY>` (the key upper-cased) to hooks only for an option the user has set; a declared `default` is shown in `/plugin configure` but never exported (Phase 0). So the hooks apply the defaults in the table below when a variable is absent, and treat a value they cannot use (for example a `budget_lines` below 100) the same way. Booleans arrive as `true` or `false` and numbers as decimal text.
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
@@ -352,7 +354,7 @@ The judgments live in `standards/idea-standard.md`, which the skill and the revi
 
 The skill starts a reviewer in a fresh context and gives it two absolute paths: the idea file and `${CLAUDE_PLUGIN_ROOT}/standards/idea-standard.md`. The reviewer writes nothing and returns findings, one per line, naming the entry, what is wrong and what would fix it. It checks the judgments of G§12: whether a newcomer can state the problem, the current conclusions and the next open question from the file alone; whether each entry has earned its kind; whether a `stated` entry says only what the person said; whether options really meet or fail the requirements they are linked to, and whether priorities look right; whether risks marked mitigated are; and whether links make sense. The agent passes the findings to the person; it does not apply them on its own.
 
-**Reviewer.** The reviewer is EGM's comprehension reviewer, `egm:egm-comprehension`, a "naive reader" persona instructed to read with no prior context and to change nothing. The plugin declares EGM as a dependency, and the repository's marketplace allows EGM's marketplace, which Claude Code requires before installing a dependency from another marketplace. Phase 0 confirms that this plugin's skill can start EGM's reviewer and that the reviewer can read the standard from this plugin's folder. If either fails, work stops and the choice goes to Devon.
+**Reviewer.** The reviewer is EGM's comprehension reviewer, `egm:egm-comprehension`, a "naive reader" persona instructed to read with no prior context and to change nothing. The plugin declares EGM as a dependency, and the repository's marketplace allows EGM's marketplace, which Claude Code requires before installing a dependency from another marketplace. Phase 0 confirmed that this plugin's skill starts EGM's reviewer through the Agent tool and that the reviewer reads the standard from this plugin's folder. Both the standard and EGM's own persona file (which the reviewer reads first, from EGM's plugin folder) are outside the person's project, so Claude Code asks permission for each read unless the person has allowed it; the skill tells the person to expect up to two read prompts. Where no prompt can be answered (print mode), the reads are refused and the reviewer reports an incomplete review instead of findings; the agent passes that on rather than reviewing the file itself.
 
 ## Risks & Mitigations
 
@@ -365,9 +367,8 @@ The skill starts a reviewer in a fresh context and gives it two absolute paths: 
 | Python missing | Plugin inactive, edit guard off | One message at session start | That message |
 | The agent drops the command prefix | Writes to the wrong folder | No defaults: commands without `--dir` and `--state` exit 2 | The exit 2 hint |
 | Teammates set different ideas folders | Two indexes and number sequences | Accepted for release 1 (per-user settings, decided by Devon); teams agree a folder and code review catches strays | None in release 1 |
-| Claude Code does not show the per-message notice | No active-idea banner | Fallback asks the agent to print it | Phase 0 |
-| This plugin cannot start EGM's reviewer | No fresh-reader check | Stop and decide with Devon before Phase 1 | Phase 0 |
-| Cross-marketplace dependency blocks install | Plugin cannot be installed | README gives the EGM marketplace step | Phase 0 |
+| EGM's marketplace not added | EGM is not installed automatically, and Claude Code does not load this plugin at all (no hooks, no skill) until it is (Phase 0) | README adds EGM's marketplace before installing; adding it afterwards also installs EGM | `claude plugin list` shows the plugin as failed to load, naming the dependency |
+| The reviewer's reads are refused | Fresh-reader check returns no findings | The skill warns of the read prompts; the reviewer reports an incomplete review rather than guessing | The reviewer's report |
 | Reports are refused often, now the grammar is larger | Tokens spent resending | The refusal names the line and the rule; the skill keeps reports small, one per turn | Refusal messages |
 | One move reopens several questions | The agent loses track of what changed | The result lists `reopened` and `readded`; the skill tells the person | The result |
 | A person's decision (confirm, accept, priority) is recorded without asking | The file claims agreement that was never given | The skill asks first; the fresh-reader check looks at confirmations and priorities | Fresh-reader check |
@@ -444,7 +445,7 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
 
 *   **Pros**: An agent-written banner sits inside the reply; a mod's band or a status line is always visible.
 *   **Cons**: The agent can forget and spends tokens; mods are not available on every Claude Code surface; a plugin cannot install the main status line.
-*   **Reason for Rejection**: A notice produced by the writer is deterministic and costs no tokens; the agent banner is kept as the fallback.
+*   **Reason for Rejection**: A notice produced by the writer is deterministic and costs no tokens; Phase 0 showed the notice is displayed, so the agent banner is not used.
 
 ### Alternative K: An active idea per session
 
@@ -644,7 +645,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 19. `plugins/idea/lib/idea/hooks.py` (Create)
 
-*   `session_start()`, `prompt()`, `pre_tool()` producing exactly the JSON under "Hooks"; caps of 10 active and 5 stalled ideas and 2,000 characters of context; the edit-guard failure message. `prompt()` returns the `additionalContext` form instead if Phase 0 step 2 failed.
+*   `session_start()`, `prompt()`, `pre_tool()` producing exactly the JSON under "Hooks"; caps of 10 active and 5 stalled ideas and 2,000 characters of context; the edit-guard failure message; the setting defaults when a `CLAUDE_PLUGIN_OPTION_*` variable is absent.
 
 #### 20. `plugins/idea/hooks/hooks.json` and `plugins/idea/hooks/run.sh` (Create; `run.sh` mode 755)
 
@@ -663,7 +664,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 #### 21. Tests (Create): `tests/test_status.py`, `tests/test_hooks.py`, `tests/perf.py`
 
 *   Status: each signal, including that a new idea trips none until its thresholds; ranking; age never counts; resolved ideas not ranked; `select` and its refusal through the CLI.
-*   Hooks: each hook's JSON for sample inputs; deny inside the ideas folder and allow outside, including a symlinked path; context caps; the guard-failure message; `run.sh` with `PATH` lacking `python3` prints only the session-start message.
+*   Hooks: each hook's JSON for sample inputs; each setting's default when its variable is absent and when its value is unusable; deny inside the ideas folder and allow outside, including a symlinked path; context caps; the guard-failure message; `run.sh` with `PATH` lacking `python3` prints only the session-start message.
 *   `tests/perf.py` (run by the timing tests): generates 100 ideas and a repository of 100,000 tracked files in a temporary folder; the prompt hook under 200 ms and the session-start hook under 2 s.
 
 **Exit test:** all tests pass.
@@ -680,7 +681,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 24. `plugins/idea/.claude-plugin/plugin.json` (Create)
 
-*   `name: "idea"`, `version: "0.1.0"`, `description`, `dependencies: [{"name": "egm", "marketplace": "egm"}]`, and `userConfig` with the four settings: `ideas_dir` (`type: "string"`, `default: ".ideas"`), `creation` (`type: "string"`, `options: ["off", "suggest", "auto"]`, `default: "suggest"`), `summaries` (`type: "boolean"`, `default: true`), `budget_lines` (`type: "number"`, `min: 100`, `default: 1000`), each with `title` and `description`, as confirmed in Phase 0 step 4.
+*   `name: "idea"`, `version: "0.1.0"`, `description`, `author: {"name": "Devon"}`, `license: "Apache-2.0"` (the repository's licence; the validator asks for author and licence), `dependencies: [{"name": "egm", "marketplace": "egm"}]`, and `userConfig` with the four settings: `ideas_dir` (`type: "string"`, `default: ".ideas"`), `creation` (`type: "string"`, `options: ["off", "suggest", "auto"]`, `default: "suggest"`), `summaries` (`type: "boolean"`, `default: true`), `budget_lines` (`type: "number"`, `min: 100`, `default: 1000`), each with `title` and `description`, as confirmed in Phase 0 step 4.
 
 #### 25. `.claude-plugin/marketplace.json` (Create)
 
@@ -695,7 +696,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 26. `README.md` (Modify) and `.gitignore` (Create)
 
-*   README: what the plugin does; install (`claude plugin marketplace add gr8routdoors/ideator`, then, if Phase 0 step 3 requires it, `claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install idea@ideator`); the Python requirement; the four settings; a short example idea file.
+*   README: what the plugin does; install (`claude plugin marketplace add google/elephant-goldfish-model`, `claude plugin marketplace add gr8routdoors/ideator`, then `claude plugin install idea@ideator`, which installs EGM as a dependency; without EGM's marketplace the plugin does not load); the Python requirement; the four settings; a short example idea file.
 *   `.gitignore`: `__pycache__/`, `*.pyc`.
 
 **Exit test:** `claude plugin validate plugins/idea/.claude-plugin/plugin.json` and `claude plugin validate .claude-plugin/marketplace.json` pass.
@@ -710,6 +711,7 @@ In a scratch git repository, with `claude --plugin-dir ./plugins/idea --plugin-d
 *   a `sed` edit of an idea file is reported at the next session start, and the next `idea record` is refused until `idea adopt`;
 *   the agent asks before confirming a conclusion or accepting a risk;
 *   `idea check` passes after each step;
+*   the fresh-reader check asks for at most two read permissions, and with them refused reports an incomplete review;
 *   the fresh-reader check, on an idea file with a conclusion that has `discovered` provenance, no `*rests on:*` line and no `confirmed by` note, returns a finding naming that conclusion; on the CUJ 4 file it returns no finding that names an entry.
 
 ### Verification Plan
@@ -721,7 +723,19 @@ In a scratch git repository, with `claude --plugin-dir ./plugins/idea --plugin-d
 
 ## Phase 0 results
 
-*(to be filled in after Phase 0)*
+Run on 2026-12-15 with Claude Code 2.1.347 on Linux, in a scratch git repository outside this one. The prototype was a plugin `idea` in a local marketplace `ideator-proto` (`allowCrossMarketplaceDependenciesOn: ["egm"]`), declaring `dependencies: [{"name": "egm", "marketplace": "egm"}]` and the four settings, with three hooks that logged their input and environment and returned the JSON of "Hooks", and a skill that starts EGM's comprehension reviewer. Installs used a separate `CLAUDE_CONFIG_DIR`; the interactive checks were driven through `tmux`, the rest through `claude -p --output-format stream-json --include-hook-events`.
+
+1.  **EGM reviewer from this plugin: pass, with permission prompts.** The skill started `egm:egm-comprehension` through the Agent tool and passed it the two absolute paths. The reviewer read EGM's persona file from EGM's plugin cache, the idea file, and the standard from this plugin's folder. It returned a marker word that only the standard contained, and a finding naming the conclusion that broke the standard's rule. Both the persona file and the standard are outside the project, so each read needs permission. In print mode, with no one to answer, both reads were refused and the reviewer reported an incomplete review rather than a verdict; with `Read` allowed, the review completed. *Spec changed:* "Fresh-reader check" now says the person should expect up to two read prompts; risk row and Phase 6 check added.
+2.  **Per-message notice: pass.** The `UserPromptSubmit` `systemMessage` is shown under the person's message in grey (ANSI colour 246), not styled as an error, as `UserPromptSubmit says: Active idea: IDEA-003 — …`. Claude Code adds the `UserPromptSubmit says:` prefix. Asked to quote any text about IDEA-003 from its context, the model found none, so the notice costs no tokens. *Spec changed:* the `additionalContext` fallback is dropped from step 19 and the risks table; "Hooks" gives the displayed form.
+3.  **Cross-marketplace dependency: EGM is not installed automatically.** With only this plugin's marketplace added, `claude plugin install idea@ideator-proto` succeeded with the warning `dependency "egm@egm" was not installed (no marketplace you have added lists it)`, and `claude plugin list` then showed `idea` as **failed to load**: no hooks and no skill, not only no reviewer. Adding EGM's marketplace afterwards (`claude plugin marketplace add google/elephant-goldfish-model`) installed EGM as a dependency on the spot, and `idea` loaded. Installing with EGM's marketplace already added installs both. Uninstalling `idea` leaves EGM installed and suggests `claude plugin prune`. Under `--plugin-dir`, the dependency is enforced the same way: `idea` alone fails with `dependency-unsatisfied`, and loading the vendored `.claude/skills/egm` beside it satisfies the dependency. *Spec changed:* README step 26 always adds EGM's marketplace first; risk row rewritten; a new open question for Devon about whether a missing reviewer should disable the whole plugin.
+4.  **Platform names.**
+    *   **Settings variables: `CLAUDE_PLUGIN_OPTION_<KEY>`, but only for options that are set.** With nothing configured, hooks received no `CLAUDE_PLUGIN_OPTION_*` variable at all, even though every option declares a `default`. Once saved, they received `CLAUDE_PLUGIN_OPTION_IDEAS_DIR=notes/ideas`, `…_CREATION=auto`, `…_SUMMARIES=false` and `…_BUDGET_LINES=500`. Booleans are `true`/`false`, numbers decimal text. *Spec changed:* "Settings", "Hooks" and step 19 have the hooks apply the defaults themselves.
+    *   **`userConfig` schema: as designed.** `type`, `title`, `description`, `default`, `options` (on a string) and `min` (on a number) validate, and `claude plugin configure --json` shows them. Claude Code enforces `options` and `min` on save ("Creation must be one of: off, suggest, auto"; "Budget: It takes a number between 100 and ∞"). Installing does not prompt for values; it prints "4 userConfig options not yet set". *Spec changed:* "Settings" says how values are set.
+    *   **`CLAUDE_PLUGIN_DATA`: set for every hook, and kept across an update.** It is `<config dir>/plugins/data/idea-ideator-proto` for the installed plugin; a file in it survived `claude plugin update` from 0.0.1 to 0.0.2. Under `--plugin-dir` it is `…/data/idea-inline`, a different folder. *Spec changed:* noted under "What is shared and what is local".
+    *   **SessionStart `systemMessage`: shown** in the interactive terminal, in grey under the banner, as `SessionStart:startup says: …`. In print mode it produces no event, while `additionalContext` reaches the model in both modes.
+    *   **Skill name: `/idea:idea`**, offered in the slash-command menu; the init event lists it as `idea:idea`.
+    *   **`claude plugin validate` exists** and passed both prototype manifests. It warns when `author` is missing, and its plugin-directory checks ask for a README and a licence; this repository's root README and LICENSE count for a plugin in a sub-folder. *Spec changed:* step 24 adds `author` and `license`.
+    *   **Hook input** has `cwd`, `hook_event_name`, `source` (SessionStart) and `tool_input.file_path` (PreToolUse) as designed. A `deny` reaches the model as a tool error reading `PreToolUse:Write hook error: <reason>`; the model reported the refusal and did not retry.
 
 --------------------------------------------------------------------------------
 
