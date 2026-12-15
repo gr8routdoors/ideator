@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after v1. The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2
 
@@ -23,3 +23,4 @@ Not prioritized.
 *   Storage other than a git repository (a Claude artifact, a wiki).
 *   A threshold for repeated movement of one entry, once real use shows what a bad number looks like.
 *   Windows support.
+*   A claude.ai build. claude.ai refuses plugins with a `bin/` folder (Claude Code is fine), so the writer would have to move out of `bin/`. Not a blocker while the plugin is installed into Claude Code from a trusted repository.

@@ -1,0 +1,9 @@
+# Spec history
+
+A frozen record of the specs each release was built from, with their EGM reviews. The living specs are in [`../designs/`](../designs/) and the plan in [`../roadmap.md`](../roadmap.md); a release's folder here is copied from them when the release is tagged and is not edited afterwards.
+
+Each release folder mirrors the layout of `docs/` at the time, so the links inside the copied specs still resolve within the folder.
+
+| Release | Tag | Contents |
+|---|---|---|
+| [0.1](v0.1.0/) | `v0.1.0` | The plugin design (`designs/idea-plugin.md`) with its Phase 0 and Phase 6 results, the grammar (`designs/idea-grammar.md`), the brief, the EGM review reports for both specs, the roadmap as it stood, and the build status written at the end of the build (`build-status.md`) |

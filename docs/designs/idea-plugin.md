@@ -1,7 +1,7 @@
 # Idea: a Claude Code plugin for tracking a thought and the reasoning through it
 
 *   **Author:** Devon
-*   **Status:** Draft, reviewed (EGM round 1, stages 5–9 and a re-audit; round 2 on the full grammar, stages 5–9); for Devon's review
+*   **Status:** Implemented in release 0.1 (v0.1.0). Reviewed with EGM (round 1, stages 5–9 and a re-audit; round 2 on the full grammar, stages 5–9)
 *   **Date:** 2026-12-15
 *   **Companion:** [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea
 
@@ -78,7 +78,7 @@ The proposed solution keeps the file and moves every mechanical part of it into 
 
 ## Open Questions
 
-*   **EGM as a hard dependency (for Devon).** Phase 0 showed that while EGM is not installed, Claude Code does not load this plugin at all: no hooks (so no edit guard and no session-start line), no skill. The design treats EGM as needed only for the fresh-reader check. Release 1 keeps the dependency as designed and the README adds EGM's marketplace first; the alternative is to drop the declared dependency and have the skill say the fresh-reader check is unavailable when `egm:egm-comprehension` is missing. See "Phase 0 results".
+*   **EGM as a hard dependency: decided.** Devon decided on 2026-12-15 that EGM stays a required dependency. Phase 0 showed that while EGM is not installed, Claude Code does not load this plugin at all (no hooks, no skill), so the README adds EGM's marketplace before this one. See "Phase 0 results".
 *   **Idea-specific reviewers on EGM (direction, not release 1 scope).** Devon would rather build on EGM, for example a reviewer persona or standard made for idea files, than build reviewers of our own. Release 1 passes this plugin's idea standard to EGM's comprehension reviewer, which is the smallest form of this. A dedicated idea reviewer for EGM is in [`docs/roadmap.md`](../roadmap.md) for release 2.
 
 ## Critical User Journeys (CUJs)
@@ -761,7 +761,7 @@ Found in Phase 6:
 *   A command that sets a shell variable to the prefix (`P="python3 …"; $P check`) is refused by the permission check ("A variable in this command can't be checked before it runs"); the agent then used the full prefix. The skill tells the agent to use the prefix as given.
 *   After `adopt`, the agent cannot see what the outside change was when `.ideas/` was never committed. The writer keeps only digests; storing a copy of the last written text for a diff is a possible later addition (not in release 1).
 *   `check` run with a different `--state` folder reports every idea as changed outside the writer, because the digests are per data folder. This is expected; the prefix from session start always names the right folder.
-*   `claude plugin validate` warns that claude.ai refuses plugins with files in `bin/`. Release 1 targets Claude Code, where the plugin loads; a claude.ai build would need the writer moved out of `bin/`.
+*   `claude plugin validate` warns that claude.ai refuses plugins with files in `bin/`. Release 1 targets Claude Code, where the plugin loads; Devon decided to keep `bin/`, and a claude.ai build is in the roadmap's Backlog.
 
 Implementation choices not spelled out above:
 

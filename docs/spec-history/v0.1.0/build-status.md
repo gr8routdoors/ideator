@@ -28,8 +28,8 @@ Branch `claude/vigilant-davinci-7eedzn`, built from `docs/designs/idea-plugin.md
 
 ## Blockers and decisions for you
 
-*   **EGM as a hard dependency** is still open. I kept it as the spec says, and the question is in the spec's Open Questions. In Phase 0, if EGM's marketplace is not added first, the idea plugin fails to load entirely, so the README adds EGM's marketplace first.
+*   **EGM as a hard dependency**: Devon decided it stays required. In Phase 0, if EGM's marketplace is not added first, the idea plugin fails to load entirely, so the README adds EGM's marketplace first.
 *   **Permissions in the end-to-end run**: auto mode refused `--dangerously-skip-permissions` for the nested `claude` runs, so the end-to-end run used `--permission-mode acceptEdits` with an allow-list instead. Interactive display was checked in Phase 0 only.
 *   **The fresh-reader check needs read permission** for files outside the project. Without it, the reviewer reports an incomplete review, and in `-p` mode it cannot ask for permission.
-*   **claude.ai**: `claude plugin validate` warns that claude.ai refuses plugins with files in `bin/`. The plugin loads in Claude Code.
+*   **claude.ai**: `claude plugin validate` warns that claude.ai refuses plugins with files in `bin/`. The plugin loads in Claude Code; Devon decided to keep `bin/`, and the issue is in the roadmap's Backlog.
 *   **The standard's source**: I had no access to TinkerBuild, so the standard is written from the grammar and the spec alone.
