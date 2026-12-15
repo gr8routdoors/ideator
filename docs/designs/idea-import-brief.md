@@ -1,0 +1,36 @@
+# Brief: importing into ideas (release 2)
+
+*   **Author:** Devon
+*   **Date:** 2026-12-15
+*   **Status:** Aligned with Devon on 2026-12-15; the design is [`idea-import.md`](idea-import.md)
+
+## What release 2 is for
+
+Release 2 is about importing, and nothing else. Teams already produce the material an idea is made of: meeting transcripts, team discussions, and solutioning sessions whose output is a wiki page. Today that material has to be retyped into an idea one claim at a time. Release 2 lets the agent read such a source and turn it into idea entries.
+
+Importing makes the plugin useful beyond one person typing into it: the reasoning a team already wrote down can be carried into an idea and kept current.
+
+## Agreed shape
+
+1.  **A new idea from a source.** The agent reads a transcript, a wiki page or notes and proposes an idea with its entries.
+2.  **Facts into an existing idea.** The agent matches what the source says against the entries already in the idea:
+    *   it files what is new;
+    *   it marks where the source supports or contradicts an existing entry;
+    *   it reopens questions whose answers the source undercuts.
+3.  **Every imported entry carries its source.** The grammar already has `imported` provenance (document and passage), so a reader can go back to the source.
+4.  **The person reviews before the writer writes.** A transcript is noisy, so the person sees the proposed changes and approves them before anything is written.
+5.  **Storage-agnostic.** The agent reads any source it can open: a file in the repository, pasted text, or a page through a connector. The plugin itself fetches nothing.
+
+## Decisions already made
+
+*   **EGM stays a required dependency** (decided 2026-12-15, carried from release 0.1).
+*   **`bin/` stays;** a claude.ai build is in the roadmap's Backlog.
+*   **The release 2 spec goes through an EGM review,** as release 0.1's did, and its specs and reviews are kept in `docs/spec-history/` when the release is tagged.
+*   **Carried from ADR-011 and the release 0.1 brief:** an imported claim never enters as a conclusion. A person has to agree to a conclusion.
+
+## Out of scope
+
+*   Anything other than importing (the roadmap's other release 2 item, an EGM reviewer made for idea files, moves to a later release).
+*   Fetching sources: the plugin has no connectors of its own.
+*   Watching a source and importing again when it changes.
+*   Audio or video: a transcript is text by the time it reaches the agent.
