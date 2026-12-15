@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""idea: the writer for idea files. Prints one JSON object; exits 0, 1 (refused) or 2 (usage)."""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+
+HINT = "use the command prefix from the session-start context"
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        sys.stderr.write(f"idea: error: {message}\n")
+        sys.exit(2)
+
+
+def usage_exit(message):
+    sys.stderr.write(f"idea: error: {message}; {HINT}\n")
+    sys.exit(2)
+
+
+def build_parser():
+    p = Parser(prog="idea", description="The writer for idea files.")
+    p.add_argument("--dir", help="the ideas folder (absolute)")
+    p.add_argument("--state", help="the plugin data folder (absolute)")
+    p.add_argument("--default-budget", type=int, help="size budget for new ideas")
+    sub = p.add_subparsers(dest="command", metavar="command", parser_class=Parser)
+    sub.required = True
+
+    o = sub.add_parser("open", help="open a new idea")
+    o.add_argument("--title", required=True)
+    o.add_argument("--problem", required=True)
+    o.add_argument("--resolves-into", action="append", default=[])
+    o.add_argument("--budget", type=int)
+
+    r = sub.add_parser("record", help="apply a report read from stdin")
+    r.add_argument("idea")
+    r.add_argument("--reconcile", action="store_true")
+
+    f = sub.add_parser("fork", help="fork an open question into a new idea")
+    f.add_argument("idea", nargs="?")
+    f.add_argument("--from", dest="question")
+    f.add_argument("--title")
+    f.add_argument("--problem")
+    f.add_argument("--budget", type=int)
+    f.add_argument("--repair", metavar="IDEA")
+
+    ri = sub.add_parser("resolves-into", help="add or drop a resolves_into value")
+    ri.add_argument("idea")
+    g = ri.add_mutually_exclusive_group(required=True)
+    g.add_argument("--add")
+    g.add_argument("--drop")
+
+    t = sub.add_parser("retitle", help="change the title and/or the problem")
+    t.add_argument("idea")
+    t.add_argument("--title")
+    t.add_argument("--problem")
+
+    b = sub.add_parser("budget", help="set the size budget")
+    b.add_argument("idea")
+    b.add_argument("--lines", type=int, required=True)
+
+    pr = sub.add_parser("prune", help="remove answered questions into History")
+    pr.add_argument("idea")
+    pr.add_argument("--entries", required=True)
+
+    rs = sub.add_parser("resolve", help="close as resolved")
+    rs.add_argument("idea")
+    rs.add_argument("--summary", required=True)
+
+    a = sub.add_parser("archive", help="close as abandoned or superseded")
+    a.add_argument("idea")
+    a.add_argument("--status", required=True, choices=["abandoned", "superseded"])
+    a.add_argument("--by")
+    a.add_argument("--reason", required=True)
+
+    sub.add_parser("restore", help="make a closed idea active again").add_argument("idea")
+    sub.add_parser("adopt", help="accept a file changed outside the writer").add_argument("idea")
+
+    se = sub.add_parser("select", help="set the active idea")
+    se.add_argument("idea", nargs="?")
+    se.add_argument("--none", action="store_true")
+
+    sub.add_parser("status", help="active ideas, stalled ranking, outside changes")
+    c = sub.add_parser("check", help="failures, warnings and information")
+    c.add_argument("idea", nargs="?")
+    sub.add_parser("reindex", help="rebuild index.yml")
+    h = sub.add_parser("hook", help="hook entry points")
+    h.add_argument("name", choices=["session-start", "prompt", "pre-tool"])
+    return p
+
+
+def emit(obj, code=0):
+    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    sys.exit(code)
+
+
+def main(argv):
+    args = build_parser().parse_args(argv)
+    if args.command == "hook":
+        from idea import hooks
+        hooks.main(args.name)
+        return
+    for name in ("dir", "state"):
+        v = getattr(args, name)
+        if not v:
+            usage_exit(f"--{name} is required")
+        if not os.path.isabs(v):
+            usage_exit(f"--{name} must be an absolute path")
+
+    from idea import store as S
+    from idea.apply import Refused
+
+    st = S.Store(args.dir, args.state)
+    c = args.command
+
+    def budget(given):
+        if given is not None:
+            return given
+        if args.default_budget is None:
+            usage_exit("--default-budget is required unless --budget is given")
+        return args.default_budget
+
+    try:
+        if c == "open":
+            out = S.open_idea(st, args.title, args.problem, args.resolves_into, budget(args.budget))
+        elif c == "record":
+            out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile)
+        elif c == "fork":
+            if args.repair:
+                if args.idea or args.question or args.title:
+                    usage_exit("fork --repair takes only the forked idea's ID")
+                out = S.fork_repair(st, args.repair)
+            else:
+                if not (args.idea and args.question and args.title):
+                    usage_exit("fork needs IDEA-NNN --from Q-n --title T")
+                out = S.fork(st, args.idea, args.question, args.title, args.problem, budget(args.budget))
+        elif c == "resolves-into":
+            out = S.set_resolves_into(st, args.idea, add=args.add, drop=args.drop)
+        elif c == "retitle":
+            out = S.retitle(st, args.idea, args.title, args.problem)
+        elif c == "budget":
+            out = S.set_budget(st, args.idea, args.lines)
+        elif c == "prune":
+            out = S.prune(st, args.idea, [e.strip() for e in args.entries.split(",") if e.strip()])
+        elif c == "resolve":
+            out = S.resolve(st, args.idea, args.summary)
+        elif c == "archive":
+            out = S.archive(st, args.idea, args.status, args.reason, args.by)
+        elif c == "restore":
+            out = S.restore(st, args.idea)
+        elif c == "adopt":
+            out = S.adopt(st, args.idea)
+        elif c == "select":
+            if args.none == bool(args.idea):
+                usage_exit("select takes IDEA-NNN or --none")
+            out = S.select(st, None if args.none else args.idea)
+        elif c == "status":
+            from idea import status
+            out = status.status(st)
+        elif c == "check":
+            problems = S.check(st, args.idea)
+            failed = any(p.severity == "failure" for p in problems)
+            emit({"ok": True, "problems": [p.to_dict() for p in problems]}, 1 if failed else 0)
+        elif c == "reindex":
+            out = S.reindex(st)
+        else:
+            usage_exit(f"unknown command {c}")
+    except Refused as ex:
+        emit({"ok": False, "error": ex.message, "hint": ex.hint}, 1)
+    emit(out, 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
