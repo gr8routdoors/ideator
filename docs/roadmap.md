@@ -24,6 +24,7 @@ Not prioritized.
 *   A committed configuration file, once ideas may be stored outside a repository.
 *   Storage other than a git repository (a Claude artifact, a wiki).
 *   A threshold for repeated movement of one entry, once real use shows what a bad number looks like.
+*   A lifetime count of conflicts recorded and settled per idea, shown beside its movement count (thrash). Contradictions do not count as thrash. Whether this is worth tracking at all is to be decided from experiments and usage data.
 *   Windows support.
 *   A claude.ai build. claude.ai refuses plugins with a `bin/` folder (Claude Code is fine), so the writer would have to move out of `bin/`. Not a blocker while the plugin is installed into Claude Code from a trusted repository.
 *   Auto-approval of imports: an import the person approves before it is staged, merged without showing it. Possibly release 3, once staged imports work well.
