@@ -683,7 +683,7 @@ Phases follow release 1's convention: each phase ends with an exit test and leav
 
 **Decision gate.** OQ1, OQ3, OQ4 and OQ5 are decided, and this plan follows them. Before Phase 2:
 *   **OQ2** must be decided. If Devon declines it, these parts are dropped: grammar items 2–5; the `also in` and `cite` bullets of steps 2, 3, 4 and 6; `cite` in step 8's refusal; the `cite` row of the matching table and of step 13; and CUJ 7's `C-1`.
-*   **OQ6** is decided (three layers); steps P2, 9a, 10, 11, 12 and Phase 4 carry it.
+*   **OQ6** is decided (three layers); steps P2, 7, 9, 10, 11, 12 and Phase 4 carry it.
 
 The staging design has not been through EGM. Run stages 5–9 on this document before Phase 2.
 
