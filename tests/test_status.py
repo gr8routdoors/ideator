@@ -1,0 +1,76 @@
+import unittest
+
+from tests.helpers import make_idea, temp_repo
+
+
+def stalled(r):
+    code, out, _ = r.run("status")
+    assert code == 0, out
+    return {s["id"]: s["signals"] for s in out["stalled"]}, out
+
+
+class StatusTest(unittest.TestCase):
+    def test_new_idea_trips_nothing(self):
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            self.assertEqual(stalled(r)[0], {})
+
+    def test_never_recorded(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(update_count=0, opened="2026-12-14", updated="2026-12-14", last_progress="2026-12-14"))
+            r.write_raw("IDEA-002", make_idea(id="IDEA-002", update_count=0, opened="2026-12-15", updated="2026-12-15", last_progress="2026-12-15"))
+            r.adopt_all()
+            self.assertEqual(stalled(r)[0], {"IDEA-001": ["never recorded"]})
+
+    def test_questions_frozen(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(update_count=2, reports_since_progress=2))
+            r.adopt_all()
+            self.assertEqual(stalled(r)[0], {})
+            r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`assumed` · - · 2026-12-15")
+            self.assertEqual(stalled(r)[0], {"IDEA-001": ["nothing landed", "questions frozen"]})
+
+    def test_nothing_landed(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(update_count=3))
+            r.write_raw("IDEA-002", make_idea(id="IDEA-002", update_count=3))
+            r.write_raw("IDEA-003", make_idea(id="IDEA-003", update_count=3, resolves_into=["docs/retry.md"]))
+            r.write_raw("IDEA-004", make_idea(id="IDEA-004", update_count=3, resolves_into=["SPEC-014"]))
+            r.write_raw("IDEA-005", make_idea(id="IDEA-005", update_count=2))
+            (r.root / "notes.md").write_text("See IDEA-002 for why.\n")
+            (r.root / "docs").mkdir()
+            (r.root / "docs" / "retry.md").write_text("design\n")
+            r.adopt_all()
+            r.commit()
+            self.assertEqual(stalled(r)[0], {"IDEA-001": ["nothing landed"], "IDEA-004": ["nothing landed"]})
+
+    def test_ranking_age_and_closed(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(update_count=5, reports_since_progress=3, opened="2020-01-01"))
+            r.write_raw("IDEA-002", make_idea(id="IDEA-002", update_count=3, reports_since_progress=9))
+            r.write_raw("IDEA-003", make_idea(id="IDEA-003", update_count=3, reports_since_progress=1, opened="2001-01-01"))
+            r.write_raw("IDEA-004", make_idea(id="IDEA-004", status="resolved", update_count=0, opened="2020-01-01",
+                                              resolution=["2026-12-14 · resolved · done"]))
+            r.adopt_all()
+            sig, out = stalled(r)
+            self.assertEqual([s["id"] for s in out["stalled"]], ["IDEA-002", "IDEA-001", "IDEA-003"])
+            self.assertNotIn("IDEA-004", sig)
+            self.assertEqual([i["id"] for i in out["ideas"]], ["IDEA-001", "IDEA-002", "IDEA-003"])
+
+    def test_counts_and_outside(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(Q=["Q-1 — a?", "Q-2 — b?\n*set aside:* 2026-12-13 · killed by I-1"],
+                                              I=["I-1 — i\n*kills:* Q-2"],
+                                              RK=["RK-1 — r\n*threatens:* I-1", "RK-2 — s\n*threatens:* I-1\n*state:* mitigated · 2026-12-13 · x"],
+                                              history=[("A-1", "I-1", "promoted", "x"), ("I-9", "A-2", "demoted", "y")],
+                                              A=["A-2 — a"]))
+            r.adopt_all()
+            code, out, _ = r.run("status")
+            i = out["ideas"][0]
+            self.assertEqual((i["open_questions"], i["open_risks"], i["movements"], i["path"]), (1, 1, 2, ".ideas/IDEA-001.md"))
+            r.write_raw("IDEA-001", r.read("IDEA-001").replace("a?", "edited?"))
+            self.assertEqual(r.run("status")[1]["outside"], ["IDEA-001"])
+
+
+if __name__ == "__main__":
+    unittest.main()
