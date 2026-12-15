@@ -243,7 +243,7 @@ standard judgments of G§12                ->  + import judgments and source saf
 
 ### Changes to the grammar
 
-These are written into `idea-grammar.md` in Phase 1: items 1, 6, 7 and 8 as decided, and items 2–5 only if Devon accepts OQ2. The grammar stays the authority on the file format.
+These are written into `idea-grammar.md` in Phase 1: all eight items, as decided (items 2–5 carry OQ2). The grammar stays the authority on the file format.
 
 1.  **G§3, Provenance.** The `imported` row's "Source given" becomes "The document and passage: a timestamp and speaker, a heading or a line range". The paragraph after the table becomes:
 
