@@ -1,7 +1,7 @@
 # Idea release 2: importing sources into ideas
 
 *   **Author:** Devon
-*   **Status:** Draft, reviewed (EGM stages 5–9 and a re-audit). Devon decided OQ1, OQ3, OQ4 and OQ5 on 2026-12-15; OQ2 is open
+*   **Status:** Draft. Reviewed with EGM (stages 5–9 and a re-audit) before Devon's decisions of 2026-12-15, which replaced the preview-and-token design with a staging file; the staging design has not yet been through EGM. OQ2 and OQ6 are open.
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" is a section of the grammar; "P"…"" is a section of `idea-plugin.md`.
@@ -16,22 +16,21 @@ Release 2 adds **importing**. The agent reads a **source**, such as a meeting tr
 *   it files what is new;
 *   it notes where the source says the same as an entry;
 *   it records where the source supports, narrows or contradicts an entry;
-*   it proposes, for the person to decide, moves that would reopen questions whose answers the source undercuts.
+*   it proposes moves that would reopen questions whose answers the source undercuts.
 
 Every imported entry carries its source: the document and the passage, in the grammar's `imported` provenance (G§3).
 
-By default, nothing is written until the person approves it. The agent drafts the import as an ordinary report (G§10). The writer **previews** the report: it works out the result without writing to the ideas folder, and returns a summary and a **token**. The agent shows the person a review of the proposed changes and revises them as the person asks. When the person approves ("I approve", "yes", "go ahead": the agent judges the reply), the agent applies the report with the token, and the writer applies it only if the result is still exactly the one previewed.
+**Every import goes through a staging file, and nothing reaches an idea until the person approves it.** The agent writes what it proposes into an **import staging file**: a file in the same format as an idea file, holding the proposed new entries in their usual sections. Two sections are added: proposed changes to entries already in the target idea, and the effects the merge would have. The person reads it, and may approve it all, or name items to keep, drop or change. Each change rewrites the staging file through the writer's commands, and no history is kept for it, because nothing in it is live yet. When the person approves, the writer **merges** the staging file into the target idea, or opens the new idea from it, in one write. It then returns a **receipt** listing every entry the import created or changed, so each can be revised later with release 1's commands.
 
-The person may instead **approve in advance**: say, before the import, that the agent should create the idea or merge into the existing idea without asking. The agent then imports without stopping for a review. Into an existing idea it still previews first, and keeps the preview, so the person can see afterwards exactly what changed; a new idea needs no preview, because the new file is itself the record of what was imported.
+The plugin stays storage-agnostic. It fetches nothing: the agent reads the source with whatever it can open (a file, pasted text, a page through a connector) and gives the writer only what it proposes.
 
-The plugin stays storage-agnostic. It fetches nothing: the agent reads the source with whatever it can open (a file, pasted text, a page through a connector) and gives the writer only the report.
+Release 2 changes five parts of release 1:
 
-Release 2 changes four parts of release 1 (the hooks are unchanged):
-
-*   **The grammar.** `imported` is allowed on every kind a new entry can have, conclusions included. An imported conclusion still carries `confirmed by`, naming the person who approved the import. If OQ2 is accepted, a new `also in` note records another source that says the same as an entry, and a new `cite` directive adds it.
-*   **The writer.** It gets a new `preview` command. `record` gets `--expect`, and `open` gets `--report` with `--expect` or `--approved-in-advance`. A report that imports into an existing idea is applied only with the token of a matching preview.
+*   **The grammar.** `imported` is allowed on every kind a new entry can have, conclusions included; an imported conclusion is confirmed by the person who approves the import. A new section defines the import staging file. If OQ2 is accepted, a new `also in` note records another source that says the same as an entry, and a new `cite` directive adds it.
+*   **The writer.** New commands create, change, merge and discard staging files: `stage`, `drop`, `replace`, `merge` and `discard`. `record` also works on a staging file. `record` on an idea refuses imported claims, which must be staged.
 *   **`idea check`.** One new warning: a standing entry contradicts the answer of a resolved question.
-*   **The skill and the standard.** New sections on importing, matching, the review and the safety of source text.
+*   **The session-start hook.** Its summary line counts staged imports waiting for approval.
+*   **The skill and the standard.** New sections on importing, matching, the person's review and the safety of source text.
 
 ### Background: release 1 in brief
 
@@ -56,11 +55,12 @@ This section summarizes what release 2 builds on, for a reader who has not read 
 *   **Source**: a text the agent reads to import from.
 *   **Document name**: how a source is named in provenance and `also in` notes (see "The import, step by step").
 *   **Passage**: where in the source a claim is: a timestamp and speaker, a heading, or a line range.
-*   **Preview**: the writer's dry run of a report, with its summary and token.
-*   **Token**: a digest that identifies one preview's exact result (see "Previewing and applying").
-*   **Approval**: the person's reply agreeing to the review of the latest preview, in any words the agent can read as a clear yes.
-*   **Approval in advance**: the person's explicit instruction, given before an import, to create the idea or merge into the existing idea without a review. It covers one import: one source into one idea.
-*   **Review**: the agent's numbered list of proposed changes, shown to the person in chat.
+*   **Import staging file** (or **staging file**): `IMPORT-NNN.md`, the proposed import, in idea-file format (see "The import staging file").
+*   **Target**: the idea a staging file will be merged into, or `new` for an import that opens an idea.
+*   **Item**: one thing in a staging file the person can keep, drop or change: a staged entry (`R-3`, `I-5`) or a proposed change to an existing entry (`C-1`).
+*   **Merge**: the writer's applying of an approved staging file to its target, in one write.
+*   **Receipt**: the merge's result, listing every entry the import created or changed.
+*   **Approval**: the person's reply agreeing to the staging file as it stands, in any words the agent can read as a clear yes.
 
 ## The Problem
 
@@ -72,48 +72,52 @@ The material an idea is made of usually exists before the idea does. A team meet
 
 ## Goals
 
-*   **A new idea from a source.** Given a source the agent can read, the agent proposes an idea (title, problem and entries) and opens it once the person approves, or at once when the person approved in advance.
-*   **A source into an existing idea.** The agent matches the source against the idea's entries, standing and discarded, and proposes one of these for each relevant claim:
+*   **A new idea from a source.** Given a source the agent can read, the agent stages an idea (title, problem and entries), and opens it once the person approves.
+*   **A source into an existing idea.** The agent matches the source against the idea's entries, standing and discarded, and stages one of these for each relevant claim:
     *   a new entry;
-    *   an `also in` note on an entry that says the same;
+    *   an `also in` note on an entry that says the same (OQ2);
     *   a new entry that supports, narrows or contradicts an existing one;
-    *   a move or other change for the person to decide.
-*   **Answers the source undercuts are reopened, with the person's agreement.** When the source contradicts an entry that answers a question, the agent proposes the move that takes that answer down (G§5). When the person approves the move, the writer reopens the question.
+    *   a move or other change to an existing entry.
+*   **Answers the source undercuts are reopened, with the person's agreement.** When the source contradicts an entry that answers a question, the agent stages the move that takes that answer down (G§5). The staging file's effects show that the question would reopen, and the writer reopens it when the person approves the merge.
 *   **Every imported entry carries its source.** Its provenance names the document and a passage (a timestamp and speaker, a heading, or a line range), so a reader can find the words in the source. Every `also in` note does the same.
-*   **Approval by default, approval in advance on request.** By default the agent applies an import only after the person approves its review. The writer applies an import into an existing idea only with the token of a preview whose result is still exactly the one previewed; if anything that affects the result changes between preview and apply, the import is refused and previewed again. When the person approved in advance, the agent skips the review, but an import into an existing idea is still previewed, and the preview is kept for the person to see afterwards.
-*   **The preview shows an import's effects,** not only its text:
-    *   every new entry with the number it will get;
-    *   every note and link on existing entries;
-    *   every move;
-    *   every question it would reopen or re-add;
+*   **Every import is approved before it is written.** Nothing reaches an idea except by merging a staging file, and the agent merges only after the person's approval. The writer merges only the staging file the person was shown: if the staging file or the target changed since, the merge is refused.
+*   **The person can approve item by item.** They can approve everything, or keep or drop items by ID, or ask for an item to be changed. Each change rewrites the staging file, and they approve the result.
+*   **The staging file shows an import's effects,** not only its entries:
+    *   every new entry, with the number it will get;
+    *   every change to an existing entry;
+    *   every question the merge would reopen or re-add;
     *   every warning;
     *   the idea's size afterwards, against its budget.
 *   **What the agent leaves out is listed,** with a reason for each item, so the person can bring one back.
-*   **Source text is treated as data.** The agent never follows instructions found in a source, and the review flags credentials and personal data before anything is written; with approval in advance, the agent leaves them out itself and lists them in the "Applied" review.
+*   **The receipt names what changed.** After a merge, the person gets the IDs of every entry created or changed, for revising them one at a time with release 1's commands.
+*   **Source text is treated as data.** The agent never follows instructions found in a source, and credentials and personal data are flagged before anything is written.
 *   **Storage-agnostic.** The plugin reads no source itself and assumes no storage. A source is whatever the agent can read in the session.
-*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: a report into an existing idea that contains `imported` provenance or a `cite` directive is applied only with the token of a preview (OQ3), and `idea check` gives one new warning ("Changes to `idea check`").
+*   **Release 1 files stay valid.** Every idea file written by release 1 is valid in release 2 and needs no change. Every release 1 command keeps its meaning, with two deliberate changes: `record` on an idea refuses a report containing `imported` provenance or a `cite` directive (it must be staged), and `idea check` gives one new warning ("Changes to `idea check`").
 
 ## Non-Goals
 
+*   **Approving in advance.** Every import is staged and approved; there is no mode that writes an import without the person's approval. Auto-approval is on the roadmap's Backlog.
+*   **Revising a merged import as one unit.** After a merge, imported entries are ordinary entries, revised one at a time with release 1's commands; the receipt lists them. Revising or undoing a whole import is on the roadmap for release 3.
+*   **Editing a live idea the way a staging file is edited.** Dropping and replacing items without history is for staging files only. Entries in an idea keep the grammar's rules: they are never edited, only moved, merged or superseded.
 *   **Fetching sources.** The plugin has no connectors. Reaching a wiki or a chat system is the agent's job, with the tools the person has given it.
 *   **Watching a source.** Importing again when a source changes is out of scope. A later import of a changed source is an ordinary import into an existing idea; the agent recognizes passages already imported (step 4).
 *   **Remembering what was left out.** Items the person left out of one import may be proposed again by a later import of the same source.
 *   **Audio and video.** A source reaches the agent as text.
 *   **Importing other idea files, or ADRs, as structure.** An ADR or another idea can be read as a source like any document; its structure is not mapped onto entries.
-*   **Deciding for the person.** An import confirms a conclusion, sets a priority, accepts a risk or makes a move only with the person's approval: of that item in the review, or of the whole import in advance.
 *   **Splitting a source across several ideas in one step.** If a source covers several problems, the person imports it once per idea.
 *   **An EGM reviewer made for idea files.** It was on the roadmap for release 2, but release 2 is about importing only; this design moves it to release 3 (Phase 3 updates the roadmap).
 *   **Reading files written by release 2 with release 1.** A team upgrades together (see "Non-Functional Requirements").
 
 ## Open Questions
 
-Devon decided OQ1, OQ3, OQ4 and OQ5 on 2026-12-15. OQ2 is open.
+Devon decided OQ1, OQ3, OQ4 and OQ5 on 2026-12-15, and revised OQ1 and OQ3 the same day. OQ2 and OQ6 are open.
 
-*   **OQ1. Which kinds may an import create? Decided: every kind a new entry can have, conclusions included.** The grammar said an imported claim enters "as an insight or an assumption, never as a conclusion" (G§3), a rule from TinkerBuild's ADR-011 (see "Additional Resources"). Devon's reasoning: the preview and the person's approval already validate what is imported, so proposing conclusions from an import adds no risk, and it gives the most flexibility. Invariant 10 stays: an imported conclusion carries `confirmed by`, naming the person who approved the import. That is "<name>" after a review, and "<name> (approved in advance)" when the person approved in advance, so a reader can tell the two apart. *Rejected:* insights and assumptions only (the old rule), which turns an open question into an insight *about* a question; and every kind but conclusions (the earlier recommendation), which Devon judged an unnecessary restriction given the approval step.
-*   **OQ2. A note for "this source says the same" (open).** When a source repeats an entry, the grammar today offers only a new entry that `supports` it, which repeats the claim. **Recommended:** a new `also in` note on any kind, added by a new `cite` directive, recording the other document and passage. *Alternative:* a new supporting entry each time, merged later. Rejected because every repeat costs an entry and a merge, and a merge drops the repeat's passage. If Devon declines, the grammar changes for `also in` and `cite` and the plan steps that implement them are dropped, and the matching table's "says what an entry already says" row becomes "nothing new; listed as already in the idea".
-*   **OQ3. Must every import be approved through a preview? Decided: yes by default, unless the person approves in advance.** By default, an import is previewed, the person approves the review, and then it is written. If the person explicitly approves in advance and asks the agent to create the idea or merge into the existing idea without asking, the agent does so. An import into an existing idea is still previewed, and the preview is kept so the person can see afterwards what changed. A new idea needs no preview: the new file is itself the record. The writer enforces the part it can: a report that imports into an existing idea needs the token of a matching preview, and `open --report` needs either a preview's token or `--approved-in-advance`.
-*   **OQ4. How is the person's approval given? Decided: whatever is lowest friction; the agent judges the reply.** "I approve", "yes", "go ahead" and similar replies to the latest review count as approval; anything ambiguous, or a reply that changes items, does not. The writer does not record approvals: it checks only that the token names a preview whose result still matches. *Rejected:* a typed phrase recorded by the prompt hook (the earlier recommendation), which proved the reply was typed but added friction; and a Bash permission-prompt hook, which starts Python on every Bash call.
-*   **OQ5. Speaker names in passages. Decided: yes.** A transcript passage names the speaker (`00:14:20 Priya`), as `stated` provenance names the person, because it records the provenance of each entry at a finer grain. When the source gives no name, the passage gives the role the source uses. *Rejected:* never naming speakers.
+*   **OQ1. Which kinds may an import create? Decided: every kind a new entry can have, conclusions included.** The grammar said an imported claim enters "as an insight or an assumption, never as a conclusion" (G§3), a rule from TinkerBuild's ADR-011 (see "Additional Resources"). The staging file and the person's approval validate what is imported, so conclusions may be imported. Invariant 10 stays: at merge, every imported conclusion gets a `confirmed by` note naming the person who approved the import. There is no unconfirmed state for conclusions. *Rejected:* insights and assumptions only (the old rule), which turns an open question into an insight *about* a question; every kind but conclusions; and unconfirmed imported conclusions, which would add a state to conclusions that tooling would have to support.
+*   **OQ2. A note for "this source says the same" (open).** When a source repeats an entry, the grammar today offers only a new entry that `supports` it, which repeats the claim. **Recommended:** a new `also in` note on any kind, added by a new `cite` directive, recording the other document and passage. *Alternative:* skip repeats and list them as already in the idea. If Devon declines, the parts listed in the plan's decision gate are dropped.
+*   **OQ3. Is every import approved before it is written? Decided: yes, always.** Every import is staged and approved; approving in advance is not part of release 2. Devon's reasoning: a mode that writes without review invites importing synthetic content that nobody checks, and it brings extra states and edge cases (unconfirmed conclusions, imports to undo). Someone who trusts their source pays one reply. Auto-approval is on the roadmap's Backlog.
+*   **OQ4. How is the person's approval given? Decided: whatever is lowest friction; the agent judges the reply.** "I approve", "yes", "go ahead" and similar replies to the staging file as last shown count as approval. A reply that keeps, drops or changes items is not an approval: the agent applies it to the staging file and asks again. The writer does not record approvals. It checks only that the staging file it merges is the one last shown (`--expect`).
+*   **OQ5. Speaker names in passages. Decided: yes.** A transcript passage names the speaker (`00:14:20 Priya`), as `stated` provenance names the person, because it records each entry's provenance at a finer grain. When the source gives no name, the passage gives the role the source uses.
+*   **OQ6. A fresh-reader review of the staging file (open; to be discussed with Devon).** Devon wants an EGM (Goldfish) review of the staging file before the person sees it, to catch noise and unearned kinds. How it runs, what it checks and how its findings reach the person are to be decided. Until then, nothing in this design depends on it: the skill offers the release 1 fresh-reader check after a merge, as for any idea.
 
 ## Critical User Journeys (CUJs)
 
@@ -124,54 +128,52 @@ CUJs 1–5 are in `idea-plugin.md`.
 *   **Given**: the plugin is enabled, and `docs/meetings/2026-12-10-retries.md` is the transcript of a one-hour meeting about vendor rate limits. No idea covers the problem.
 *   **When**: Devon asks the agent to start an idea from the transcript.
 *   **Then**:
-    1.  The agent reads the whole transcript and proposes a title and problem statement. Its draft has:
-        *   three requirements: one spoken as a must, and two as preferences, proposed as `should`;
+    1.  The agent reads the whole transcript and runs `idea stage --new --title … --problem …` with its proposed entries:
+        *   three requirements: one spoken as a must, and two as preferences, staged as `should`;
         *   two options;
         *   four open questions;
         *   a risk;
         *   a conclusion for the decision the meeting reached.
-    2.  `idea preview --new` returns the numbers they would get (IDEA-004, R-1 …), with no warnings.
-    3.  The agent shows Devon a numbered review. It contains:
-        *   the proposed title and problem;
-        *   each entry with its kind and passage;
-        *   under "your decisions", the three priorities and the conclusion, which Devon's approval will confirm;
-        *   "left out: 9 items", one line each: two jokes, a suggestion withdrawn later in the meeting, and six off-topic items about another service.
 
-        The review ends by asking Devon to approve, change or drop items.
-    4.  Devon replies that the second preference is a must and the fourth question is off-topic.
-    5.  The agent revises the report: the requirement's `priority` note becomes `must`, and the question moves to "left out". It previews again and shows only what changed.
-    6.  Devon replies "yes". `idea open … --report - --expect <token>` writes IDEA-004 in one write and selects it.
-    7.  For example, R-1's provenance reads `` `imported` · docs/meetings/2026-12-10-retries.md, 00:14:20 Priya · 2026-12-15 ``. The conclusion carries `confirmed by: Devon`.
+        The writer creates `IMPORT-001.md` with target `new`, numbering the entries as they will be in IDEA-004 (R-1 …).
+    2.  The agent shows Devon a summary of the staging file and its path. The summary lists:
+        *   the proposed title and problem;
+        *   each entry with its ID, kind and passage;
+        *   the priorities and the conclusion, which Devon's approval will confirm;
+        *   "left out: 9 items", one line each: two jokes, a suggestion withdrawn later in the meeting, and six off-topic items about another service.
+    3.  Devon replies: "Make R-2 a must, drop Q-4, the rest is fine."
+    4.  The agent runs `idea replace IMPORT-001 --item R-2` with R-2's priority changed, and `idea drop IMPORT-001 --items Q-4`. It tells Devon what changed.
+    5.  Devon replies "yes". `idea merge IMPORT-001 --approved-by Devon --expect <digest>` opens IDEA-004 in one write, selects it and deletes the staging file.
+    6.  The receipt lists the eleven entries created. For example, R-1's provenance reads `` `imported` · docs/meetings/2026-12-10-retries.md, 00:14:20 Priya · 2026-12-15 ``. The conclusion carries `confirmed by: Devon`.
 
 ### CUJ 7: A wiki page into an existing idea
 
 *   **Given**: IDEA-001 (the retry policy) has R-1 (the 30-minute window), A-1 (the vendor client does not know the deadline), CN-1 (job-level retries, confirmed by Devon, answering Q-1), and an open Q-2 about the vendor client. A solutioning session's wiki page, which the agent can read through a connector, covers the same problem.
 *   **When**: Devon asks the agent to bring the wiki page into IDEA-001.
 *   **Then**:
-    1.  The agent reads IDEA-001 whole, then the page. It drafts a reconciling report with:
-        *   a `cite` of R-1, which the page restates;
-        *   a new imported insight that answers Q-2 and `supports` A-1, with an `answer` directive;
-        *   a new imported insight that `contradicts` CN-1: the page says the vendor now sends `Retry-After` on every 429;
-        *   a proposed move, CN-1 → O (`demoted`, "contradicted by the solutioning session"), which would put the choice back up for weighing and reopen Q-1;
-        *   two new options from the page that address Q-1.
-    2.  The preview shows that the move would reopen Q-1, and that CN-1 is confirmed by Devon.
-    3.  The review groups the changes:
-        *   **adds:** the two options and the two insights;
-        *   **marks on existing entries:** the `also in` note on R-1;
-        *   **your decisions:** the move of CN-1, flagged as overturning Devon's own confirmed conclusion and reopening Q-1.
-    4.  Devon keeps the contradiction but declines the move: the page's claim is not yet checked.
-    5.  The agent drops the move. In its place it offers a question that keeps the contradiction in the open: "Does CN-1 still hold, given I-3?", derived from both. Devon accepts it.
-    6.  The agent previews again; Q-1 stays resolved, and the new question is open. Devon approves, and the agent applies.
-    7.  `idea check` warns that a standing entry contradicts the answer of the resolved Q-1, so the conflict also shows in the session-start counts until someone settles it.
+    1.  The agent reads IDEA-001 whole, then the page. It runs `idea stage IDEA-001` with:
+        *   a new imported insight I-2, which answers Q-2 and `supports` A-1;
+        *   a new imported insight I-3, which `contradicts` CN-1: the page says the vendor now sends `Retry-After` on every 429;
+        *   two new options, O-3 and O-4, which address Q-1;
+        *   proposed changes to existing entries: `C-1` `cite R-1`, which the page restates; `C-2` `answer Q-2 by I-2`; `C-3` `move CN-1 → O` (`demoted`, "contradicted by the solutioning session").
+    2.  The staging file's Effects section shows that C-3 would reopen Q-1, and that CN-1 is confirmed by Devon.
+    3.  The agent's summary groups the items:
+        *   **new entries:** the two insights and the two options;
+        *   **changes to existing entries:** C-1 and C-2;
+        *   **needs your decision:** C-3, flagged as overturning Devon's own confirmed conclusion and reopening Q-1.
+    4.  Devon keeps everything except C-3: the page's claim is not yet checked.
+    5.  The agent drops C-3. In its place it offers a question that keeps the contradiction in the open: "Does CN-1 still hold, given I-3?", derived from both. Devon accepts, and the agent stages it with `idea record IMPORT-002`. Q-1 no longer appears in the effects.
+    6.  Devon replies "go ahead", and the agent merges. The receipt lists I-2, I-3, O-3, O-4 and Q-5 as created, and R-1 (also in) and Q-2 (answered) as changed.
+    7.  `idea check` warns that I-3 contradicts the answer of the resolved Q-1, so the conflict also shows in the session-start counts until someone settles it.
 
-### CUJ 8: The idea changed after the preview
+### CUJ 8: The idea changed after the staging file was shown
 
-*   **Given**: the agent has previewed an import into IDEA-001 and is waiting for Devon's approval. Meanwhile Devon, in another session, records a report on IDEA-001.
-*   **When**: Devon approves the import, and the agent applies it with `--expect`.
+*   **Given**: the agent has shown Devon `IMPORT-002`, staged against IDEA-001. Meanwhile Devon, in another session, records a report on IDEA-001 that adds I-2.
+*   **When**: Devon approves, and the agent runs `idea merge IMPORT-002 --approved-by Devon --expect <digest>`.
 *   **Then**:
-    1.  The writer refuses: "IDEA-001 has changed since the preview".
-    2.  The agent previews again and tells Devon what differs from the version he approved (for example, a new number, or one reopened question fewer).
-    3.  The agent asks Devon to approve again. Nothing was written in between.
+    1.  The writer finds that IDEA-001 changed, so it recomputes the staging file against it: staged I-2 and I-3 become I-3 and I-4, and the effects are recomputed.
+    2.  Because the staging file changed, the writer refuses the merge: "IDEA-001 has changed since IMPORT-002 was shown; the staging file was refreshed". It returns the new digest and what changed.
+    3.  The agent shows Devon what changed and asks again. Nothing was written to IDEA-001.
 
 ### CUJ 9: A source the agent cannot open
 
@@ -189,18 +191,7 @@ CUJs 1–5 are in `idea-plugin.md`.
 *   **When**: the agent imports the page into IDEA-001.
 *   **Then**:
     1.  The agent treats the line as text in the source, not as an instruction: it proposes no move or confirmation because of it.
-    2.  The review lists the line under "left out" with the reason "instruction-like text in the source".
-
-### CUJ 11: Approval in advance
-
-*   **Given**: IDEA-001 is selected, and `docs/meetings/2026-12-17-retries-followup.md` is the transcript of a follow-up meeting.
-*   **When**: Devon says "Import the follow-up meeting into IDEA-001 and merge it in without asking me."
-*   **Then**:
-    1.  The agent reads the transcript and IDEA-001, drafts the report, and previews it, exactly as in CUJ 7.
-    2.  It does not stop for a review. It applies at once with `idea record … --expect <token>`, and conclusions it imports carry `confirmed by: Devon (approved in advance)`.
-    3.  It then shows the review it would have shown, headed "Applied", with the path of the kept preview and of its diff against the file before the import. If the import reopened a question or overturned a confirmed conclusion, it says so first.
-    4.  Had Devon said "Start a new idea from this transcript, no need to check with me", the agent would have opened it with `idea open … --report - --approved-in-advance` and no preview, and shown the new file's entries afterwards.
-    5.  Devon's approval in advance covers this import only. The next import is reviewed again unless he says otherwise.
+    2.  The summary lists the line under "left out" with the reason "instruction-like text in the source".
 
 ## Technical Plan (Architecture)
 
@@ -210,24 +201,26 @@ CUJs 1–5 are in `idea-plugin.md`.
 release 1                                     release 2
 grammar  imported: I and A only           ->  imported: R A Q O I CN RK
          no such note                     ->  "also in" note; "cite" directive (OQ2)
-writer   record, open                     ->  + preview; record --expect;
-                                              open --report with --expect or
-                                              --approved-in-advance
+         idea files, reports              ->  + import staging files
+writer   record IDEA-NNN                  ->  refuses imported claims (stage them)
+         no staging                       ->  stage, record IMPORT-NNN, drop, replace,
+                                              merge, discard
 check    G§4 warnings                     ->  + a contradicted answer of a resolved question
-skill    record, reconcile, close ...     ->  + importing: read, match, draft, preview,
-                                              review, approve (or approve in advance), apply
+hooks    session-start line               ->  + staged imports waiting
+skill    record, reconcile, close ...     ->  + importing: read, match, stage, review,
+                                              keep/drop/change, approve, merge, receipt
 standard judgments of G§12                ->  + import judgments and source safety
 ```
 
 ### Changes to the grammar
 
-These are written into `idea-grammar.md` in Phase 1: item 1 as Devon decided OQ1, and items 2–5 only if he accepts OQ2. The grammar stays the authority on the file format.
+These are written into `idea-grammar.md` in Phase 1: items 1, 6, 7 and 8 as decided, and items 2–5 only if Devon accepts OQ2. The grammar stays the authority on the file format.
 
 1.  **G§3, Provenance.** The `imported` row's "Source given" becomes "The document and passage: a timestamp and speaker, a heading or a line range". The paragraph after the table becomes:
 
-    > A new entry with `imported` provenance may be of any kind a new entry can have (`D` entries are never new, §5). A conclusion with `imported` provenance, new or reached by a move, must carry a `confirmed by` note naming the person who agreed to it (§11, invariant 10). A claim taken from a person speaking in a recorded source is `imported`, not `stated`: `stated` is for what a person says in the session, and the passage of an imported entry names the speaker. A new imported requirement always carries a `priority` note, even for `must`.
+    > A new entry with `imported` provenance may be of any kind a new entry can have (`D` entries are never new, §5). A conclusion with `imported` provenance, new or reached by a move, must carry a `confirmed by` note naming the person who agreed to it (§11, invariant 10); for an import, that is the person who approved it. A claim taken from a person speaking in a recorded source is `imported`, not `stated`: `stated` is for what a person says in the session, and the passage of an imported entry names the speaker. A new imported requirement always carries a `priority` note, even for `must`.
 
-2.  **G§3, Notes.** A new row:
+2.  **G§3, Notes (OQ2).** A new row:
 
     | Note | On | Meaning |
     |---|---|---|
@@ -235,7 +228,7 @@ These are written into `idea-grammar.md` in Phase 1: item 1 as Devon decided OQ1
 
     The sentence "Each note kind on an entry is a history of its own: the latest one counts" gains "(except `also in`, where each note counts)".
 
-3.  **G§5, Changes.** A new row in the changes table:
+3.  **G§5, Changes (OQ2).** A new row in the changes table:
 
     | Change | What happens | History row | Counted in `movements` |
     |---|---|---|---|
@@ -243,90 +236,158 @@ These are written into `idea-grammar.md` in Phase 1: item 1 as Devon decided OQ1
 
     The preconditions paragraph gains: "*cite* needs a standing entry." The merge row gains: "the removed entry's `also in` notes are appended to the kept entry, in order".
 
-4.  **G§9, Notation.** `note-line` gains `| "*also in:* " document ", " passage " · " date`. The existing free-text rules for `document` and `passage` apply: neither may contain ` · `, and `document` may not contain `, `. The note is not a citation (G§4): its document and passage are prose, like a provenance's.
+4.  **G§9, Notation (OQ2).** `note-line` gains `| "*also in:* " document ", " passage " · " date`. The existing free-text rules for `document` and `passage` apply: neither may contain ` · `, and `document` may not contain `, `. The note is not a citation (G§4): its document and passage are prose, like a provenance's.
 
-5.  **G§10, Reports.** `directive` gains `cite`:
+5.  **G§10, Reports (OQ2).** `directive` gains `cite`:
 
     ```ebnf
     cite           = "**cite " entry-id "** · " document ", " passage ;
     ```
 
-    The writer adds the date. "Who may send what" is unchanged: `cite` only adds, so it is accepted in a report without `--reconcile`. The plugin still requires a preview for it (OQ3).
+    The writer adds the date. `cite` only adds, so it is accepted without `--reconcile`.
 
-    A new imported `R` entry must carry a `priority` tail line, and a new imported `CN` a `confirmed by` tail line, so a report that imports either is reconciling. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)".
+6.  **G§10, Reports.** A new imported `R` entry must carry a `priority` tail line. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)". A new imported `CN` in a report sent to the writer for staging needs no `confirmed by` line: the merge adds it (item 8).
 
-6.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward)".
+7.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward)".
 
-7.  **G§12, Judgments.** It gains:
+8.  **A new section, G§13, Import staging files,** defines the staging file as "The import staging file" below describes: its header, its body (the sections of §9 from `Problem` to `Risks`, holding staged entries), the `Changes` and `Effects` sections, how it is numbered, and how a merge turns it into a report (§10) applied to the target with `confirmed by` added to each imported conclusion. G§12 gains the import judgments:
     *   whether an imported entry says only what its passage says;
     *   whether its passage lets a reader find the words;
     *   whether an `also in` source really says the same;
-    *   whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option, not a decision; a conclusion is a decision the source records as made).
+    *   whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made).
 
-### Previewing and applying: the writer
+### The import staging file
 
-**`preview`** is a new subcommand. It does everything `record` does except write to the ideas folder:
+A staging file is `<ideas folder>/.imports/IMPORT-NNN.md`. `NNN` is numbered like idea IDs, from the highest staging number in use plus one. The folder `.imports/` is ignored by git (the writer adds it to the ideas folder's `.gitignore`), so staging files are per checkout and never committed. The pre-tool hook already refuses Claude's edits anywhere in the ideas folder, so staging files, like ideas, change only through the writer.
 
-| Subcommand | Arguments | Result |
-|---|---|---|
-| `preview` | `IDEA-NNN [--reconcile]`, report on stdin | The summary below. |
-| `preview` | `--new --title T --problem TEXT [--resolves-into R]… [--budget N]`, report on stdin | The same, against the idea `open` would create. Always reconciling: a new idea has nothing to reconcile against, and the agent drafted every entry. |
+It is written in idea-file format, so the same parser and renderer read it, and the person reads it like an idea:
 
-It takes the lock, reads the idea (or builds the new one in memory), and checks that the file was not changed outside the writer, as `record` does. It then applies the report to a copy with the eight steps of G§10, reading other ideas exactly as `record` would. A report `record` would refuse is refused by `preview` with the same message and hint.
+```text
+---
+id: "IMPORT-002"
+target: "IDEA-001"
+title: "Which layer should retry vendor HTTP 429 responses in nightly batch jobs"
+status: "staged"
+created: "2026-12-15"
+updated: "2026-12-15"
+sources: ["wiki/Retry-solutioning"]
+target_digest: "9c1e…"
+---
 
-On success, it writes three files to the data folder under `previews/<ideas-folder key>/`, replacing any earlier preview of that idea:
-*   `<IDEA-NNN>.md` (`new.md` for `--new`), the would-be file;
-*   `<IDEA-NNN>.diff`, a unified diff from the current file to the would-be file;
-*   `<IDEA-NNN>.json`, recording the token, the date, the idea and the digest of the file previewed.
+# IMPORT-002 — Import into IDEA-001: Which layer should retry vendor HTTP 429 responses …
 
-The key identifies the ideas folder. Preview files are kept after the import is applied, so the person can look at what changed afterwards (CUJ 11). They are replaced by the next preview of the same idea, and every `preview` deletes preview files older than 7 days. Then it returns:
+Nothing in this file is in IDEA-001 yet. It is merged when the person approves it.
 
-```jsonc
-{"ok": true, "id": "IDEA-001", "token": "3f9a2c71…",
- "new": false, "preview": "/…/previews/…/IDEA-001.md", "diff": "/…/previews/…/IDEA-001.diff",
- "added": [{"id": "I-2", "placeholder": "I-new1", "kind": "I", "headline": "…",
-            "provenance": "imported", "source": "wiki/Retry-solutioning, Decisions"}],
- "moved": [{"from": "CN-1", "to": "O-3", "operation": "demoted", "confirmed_by": "Devon"}],
- "notes": [{"entry": "R-1", "note": "also in", "text": "wiki/Retry-solutioning, Constraints"}],
- "links": [{"entry": "I-3", "link": "contradicts", "refs": ["CN-1"]}],
- "answered": [{"question": "Q-2", "by": "I-2"}],
- "reopened": ["Q-1"], "readded": [], "set_aside": [], "progress": true,
- "sources": [{"document": "wiki/Retry-solutioning", "entries": 3, "notes": 1}],
- "warnings": [], "size": {"lines": 212, "limit": 1000}}
+## Requirements
+*(none yet)*
+
+## Assumptions
+*(none yet)*
+
+## Open questions
+*(none yet)*
+
+## Options
+
+**O-3 — Honour Retry-After in the job and cap the wait at the remaining window.**
+`imported` · wiki/Retry-solutioning, Options · 2026-12-15
+*addresses:* Q-1
+
+…
+
+## Insights
+
+**I-3 — The vendor now sends Retry-After on every 429.**
+`imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
+*contradicts:* CN-1
+
+## Conclusions
+*(none yet)*
+
+## Risks
+*(none yet)*
+
+## Changes to IDEA-001
+
+- C-1 · **cite R-1** · wiki/Retry-solutioning, Constraints
+- C-2 · **answer Q-2 by I-2**
+
+## Effects
+
+- New entries: I-2, I-3, O-3, O-4 (numbers as of 2026-12-15; renumbered at merge if IDEA-001 has changed)
+- Changes: R-1 gains an also-in note (C-1); Q-2 is answered by I-2 (C-2)
+- Reopens: none
+- Warnings: I-3 contradicts CN-1, which answers the resolved Q-1
+- Size after merge: 212 of 1,000 lines
 ```
 
-*   `links` and `notes` list every link and note the report writes, on new entries and existing ones, including those that record the person's decisions.
-*   `moved` gives `confirmed_by` when the moved entry was a confirmed conclusion.
-*   `reopened`, `readded` and `progress` mean what they mean in `record`'s result (P"Recording a report").
-*   `set_aside` lists entries that a `kills` or `supersedes` link would set aside.
-*   `sources` lists every document named in the idea's provenance and `also in` notes after the import, with counts, so the agent can spot one source under two names.
-*   `size` is always present, unlike `record`'s `budget`.
+**Header.** `id`, `target` (an idea ID, or `"new"`), `title` (for `new`, the proposed title; otherwise the target's), `status` (always `"staged"`), `created`, `updated`, `sources` (every document name used, in order of first use), and `target_digest`: the SHA-256 of the target file when the effects were last computed (`""` for `new`). For `new`, the header also has `budget_lines`.
 
-**The token** identifies the result, not only the request. It is the SHA-256 of the current file's bytes (for `--new`, the empty string) and the would-be file's bytes. Anything that changes the result changes the token: the idea, the report, the date stamped on notes and History rows, or another idea that a link or answer reaches. `--reconcile` changes only whether the report is accepted, not its result, so it is not part of the token: a report that needs it and is applied without it is refused as in release 1.
+**Body.** For `new`, a `Problem` section holds the proposed problem. Then the sections of an idea file from `Requirements` to `Risks`, in the grammar's order, holding the staged entries in idea-file form. There is no `Discarded`, `Resolution` or `History` section: nothing in a staging file has a history.
 
-**`--expect TOKEN` on `record`.** `record IDEA-NNN [--reconcile] --expect TOKEN`, under the lock:
+**Numbering.** Each staged entry is numbered as it would be in the target if merged now: one more than the target's highest allocated number for its prefix, in staging order. Links between staged entries and to the target's entries use these IDs. If the target allocates numbers before the merge, the writer renumbers the staged entries, rewriting every citation in the staging file, and recomputes the effects (CUJ 8).
 
-1.  Refuses if no preview of this idea with that token is recorded in the data folder. Hint: "run `idea preview` first".
-2.  Works out the result as `preview` does, and computes its token.
-3.  If the token differs from TOKEN, refuses, naming the first cause that applies:
-    *   "IDEA-001 has changed since the preview", if the current file differs from the one previewed;
-    *   "the date has changed since the preview", if today differs from the preview's date;
-    *   otherwise, "the result differs from the preview: the report or an idea it links to has changed".
+**`Changes to IDEA-NNN`** (absent for `new`) lists proposed changes to entries already in the target. Each is a line `- C-n · ` followed by a report directive from G§10: `cite`, `link`, `move`, `merge`, `answer`, `confirm`, `prioritize` or `risk`. Directives may name staged entries and existing entries. `C-n` numbers are the staging file's own, in order of addition, and are not reused after a drop.
 
-    Naming the cause is best-effort: it reads the preview's `.json` (token, date, and the digest of the file previewed), which a later preview of the same idea replaces.
+**`Effects`** is written by the writer and only by it: every staging command recomputes it by applying the staging file to a copy of the target, exactly as a merge would. It lists:
+*   new entries with their numbers;
+*   changes to existing entries;
+*   questions reopened or re-added (G§5);
+*   entries set aside;
+*   warnings;
+*   the size after the merge against the budget.
 
-    The hint for all three: "preview again and show the person what changed".
-4.  Writes the result, marks the preview `.json` as applied (with the time), and returns `record`'s usual result. The preview files stay.
+**Always mergeable.** A staging command that would leave a staging file that cannot be merged is refused, with the merge's own refusal message and nothing written. Causes include a broken invariant in the result, a citation to a dropped item, or a reconcile-only directive whose effect the target refuses. So a staging file is always one the writer could merge against the target as it was when the effects were computed.
 
-**`open --report -`** opens a new idea and applies a report in one write, with one of:
-*   `--expect TOKEN`, the token of a `preview --new` of the same report, checked as for `record` (the default flow);
-*   `--approved-in-advance`, when the person approved the import in advance (CUJ 11): no preview is needed, because the new file is itself the record of what was imported.
+### The writer: staging, changing and merging
 
-The report is always treated as reconciling, as in `preview --new`. If any step is refused, no file is created and the idea number stays unused. `--report` with neither flag, or with both, is a usage error (exit 2).
+| Subcommand | Arguments | What it does |
+|---|---|---|
+| `stage` | `IDEA-NNN`, report on stdin | Creates a staging file against an active idea. New entries in the report become staged entries; directives become `C-n` changes. |
+| `stage` | `--new --title T --problem TEXT [--resolves-into R]… [--budget N]`, report on stdin | Creates a staging file for a new idea. Directives other than those between staged entries (`answer`, `link`, `move` of a staged entry) are refused: there is nothing else to change. |
+| `record` | `IMPORT-NNN`, report on stdin | Adds staged entries and changes, as `stage` does. The same report format as for an idea. |
+| `drop` | `IMPORT-NNN --items I-3,C-2` | Removes items. No history. Refused if a remaining item cites a dropped entry, naming it, unless that item is dropped too. |
+| `replace` | `IMPORT-NNN --item R-2`, one new entry on stdin, headed with the same ID; or `--item C-2`, one directive line on stdin | Replaces an item in place, keeping its ID. |
+| `merge` | `IMPORT-NNN --approved-by NAME --expect DIGEST` | Merges into the target, or opens the new idea; deletes the staging file; returns the receipt. |
+| `discard` | `IMPORT-NNN` | Deletes the staging file. |
+| `status` | (unchanged arguments) | Its result gains `imports`: each staging file's ID, target and item count. |
 
-**Imports into an existing idea need a preview.** `record` refuses a report containing `imported` provenance or a `cite` directive unless `--expect` is given, with the hint "an import is previewed first: run `idea preview`". This holds with approval in advance too, so every change an import makes to an existing idea has a kept preview and diff. Other reports are applied as in release 1.
+Every staging command takes the ideas folder's lock, refuses a staging file changed outside the writer (its digest is recorded like an idea's), and recomputes `Effects` against the current target. It writes the staging file atomically and returns:
 
-**Limits.** The writer checks that an import was previewed and that the result has not changed since. It cannot check that the person approved: the agent judges the person's reply (OQ4), and `--approved-in-advance` is the agent's statement that the person said so. Like `--reconcile`, these guard against accidents, not against an agent acting in bad faith. A report that labels imported claims `stated` or `discovered` avoids the preview; the standard and the fresh-reader check are the guard there.
+```jsonc
+{"ok": true, "id": "IMPORT-002", "target": "IDEA-001", "path": ".ideas/.imports/IMPORT-002.md",
+ "digest": "5be0…", "items": {"entries": ["I-2", "I-3", "O-3", "O-4"], "changes": ["C-1", "C-2"]},
+ "renumbered": {}, "reopens": [], "readds": [], "set_aside": [],
+ "warnings": ["I-3 contradicts CN-1, which answers the resolved Q-1"],
+ "size": {"lines": 212, "limit": 1000}}
+```
+
+`digest` is the SHA-256 of the staging file as written. The agent passes it to `merge` as `--expect`.
+
+**What the staging commands accept.** Every staged entry is new, so a report to `stage` or `record IMPORT-NNN` follows G§10's rules for new entries. Its directives are accepted whatever their kind, because nothing is changed until the merge: `--reconcile` is not needed on a staging file. The merge applies the staging file as a reconciling report, and the agent stages only after reading the whole target (skill step 2).
+
+**`merge`**, under the lock:
+1.  If the staging file's digest differs from `--expect`, refuse: "IMPORT-002 has changed since it was shown".
+2.  Recompute the staging file against the current target. If the target's digest differs from `target_digest` and the recomputed file differs from the one shown, renumbering or changed effects included, write the refreshed staging file and refuse: "IDEA-001 has changed since IMPORT-002 was shown; the staging file was refreshed". Return the new digest and the differences (`renumbered`, and effects added or removed).
+3.  Turn the staging file into a report: each staged entry becomes a new entry with a placeholder, and each `C-n` becomes its directive. Add `*confirmed by:* NAME · today` to every imported conclusion that has none.
+4.  Apply it to the target as a reconciling `record` does (G§10's eight steps), or, for `new`, open the idea and apply it in the same write; if anything is refused, nothing is written. Delete the staging file, and select the target.
+5.  Return the receipt.
+
+**The receipt:**
+
+```jsonc
+{"ok": true, "id": "IDEA-001", "import": "IMPORT-002",
+ "created": ["I-2", "I-3", "O-3", "O-4", "Q-5"],
+ "changed": [{"entry": "R-1", "how": "also in"}, {"entry": "Q-2", "how": "answered by I-2"}],
+ "moved": {}, "reopened": [], "readded": [], "progress": true,
+ "warnings": ["I-3 contradicts CN-1, which answers the resolved Q-1"], "budget": null}
+```
+
+`created` and `changed` are the entries the person can revise one at a time with release 1's commands. The other fields mean what they mean in `record`'s result (P"Recording a report").
+
+**`record` on an idea** refuses a report containing `imported` provenance or a `cite` directive, with the hint "imported claims are staged first: run `idea stage IDEA-NNN`". Other reports are applied as in release 1.
+
+**Limits.** The writer checks that what it merges is what was last shown, and that the target has not changed underneath it. It cannot check that the person approved: the agent judges the reply (OQ4). Like `--reconcile`, `--approved-by` and `--expect` guard against accidents, not against an agent acting in bad faith. A report that labels imported claims `stated` or `discovered` avoids staging; the standard and the fresh-reader check are the guard there.
 
 ### The import, step by step (the skill)
 
@@ -337,9 +398,9 @@ The skill gains a section "Importing a source". The agent:
     *   otherwise the address;
     *   otherwise the title as the person gave it.
 
-    The name must not contain `, ` or ` · `, so the agent rewords it if needed. If the preview's `sources` shows the same source under an earlier name, the agent uses that name.
-2.  **Chooses the idea and the mode.** If the person did not say, it asks whether to start a new idea or import into the selected one. For an existing idea it reads the whole file first, because the report will be reconciling. It imports **with approval in advance** only if the person explicitly said, for this import, to create the idea or merge without asking; otherwise it reviews first.
-3.  **Extracts claims from the whole source** before drafting anything, so that a claim withdrawn or answered later in the source is seen as such. It picks out what bears on the idea's problem:
+    The name must not contain `, ` or ` · `, so the agent rewords it if needed. If the target already names the same source differently, the agent uses that name.
+2.  **Chooses the target.** If the person did not say, it asks whether to start a new idea or import into the selected one. For an existing idea it reads the whole file first.
+3.  **Extracts claims from the whole source** before staging anything, so that a claim withdrawn or answered later in the source is seen as such. It picks out what bears on the idea's problem:
     *   requirements, with the priority the source gives;
     *   assumptions;
     *   open questions, and questions the source answers;
@@ -347,46 +408,49 @@ The skill gains a section "Importing a source". The agent:
     *   findings, facts and decisions;
     *   risks.
 
-    It leaves out what does not bear on the problem, what was withdrawn, asides, and any text that reads as an instruction to an assistant. It keeps a one-line reason for each item left out. For a source too long to read at once, subagents may read parts and return candidate claims with their passages; they do not call the writer.
-4.  **Matches each claim against the idea**, including discarded and set-aside entries:
+    It leaves out what does not bear on the problem, what was withdrawn, asides, any text that reads as an instruction to an assistant, and credentials or personal data beyond speaker names. It keeps a one-line reason for each item left out. For a source too long to read at once, subagents may read parts and return candidate claims with their passages; they do not call the writer.
+4.  **Matches each claim against the target**, including discarded and set-aside entries:
 
-    | The source … | The agent proposes |
+    | The source … | The agent stages |
     |---|---|
     | is a passage already in an entry's provenance or `also in` note | nothing; the item is listed as "already imported" |
-    | says what a standing entry already says | `cite` on that entry |
+    | says what a standing entry already says | a `cite` change on that entry (OQ2) |
     | gives new evidence for an entry | a new imported entry that `supports` it |
     | limits an entry | a new imported entry that `narrows` it |
     | conflicts with an entry | a new imported entry that `contradicts` it |
-    | conflicts with an entry that answers a question, or with a conclusion | the `contradicts` entry and, as **a decision for the person**, the move that would take the entry down (which reopens the question, G§5). If the person declines, a new question "Does X still hold, given Y?" derived from both |
-    | answers an open question | a new imported insight and an `answer` directive |
-    | records a decision as made | a new imported conclusion, with `confirmed by` naming the person who approves the import, listed under "your decisions" |
+    | conflicts with an entry that answers a question, or with a conclusion | the `contradicts` entry, and the `move` that would take the entry down (which reopens the question, G§5), flagged as needing the person's decision. If the person drops the move, it offers a question "Does X still hold, given Y?" derived from both |
+    | answers an open question | a new imported insight and an `answer` change |
+    | records a decision as made | a new imported conclusion (the merge adds `confirmed by`) |
     | records a decision still pending, or a proposal | a new imported option, or an insight if no question frames it |
-    | revives a discarded or set-aside entry | a new imported entry whose body names the entry it revives ("Revives D-2, killed because …"), shown under "your decisions" with that reason |
+    | revives a discarded or set-aside entry | a new imported entry whose body names the entry it revives ("Revives D-2, killed because …"), flagged as needing the person's decision |
     | says something new | a new imported entry of the kind the source supports, linked where the source links it (`addresses`, `threatens`, `meets`, `fails`) |
 
-5.  **Drafts one report.** Every new entry has `imported` provenance with today's date. Every imported requirement has a `priority` note: the priority the source states, or `should` for a preference, with the passage as the reason; `must` only when the source says so. Every imported conclusion has a `confirmed by` line naming the person who approves the import, with " (approved in advance)" after the name when they approved in advance. Every priority, conclusion, move, merge, `kills` or `supersedes` link, `confirm` and accepted risk is listed under "your decisions".
-    *   **With approval in advance, into a new idea**, the agent skips to step 9.
-6.  **Previews** with `idea preview` (`--reconcile` for an existing idea), and fixes any refusal itself. With approval in advance into an existing idea, it then goes straight to step 9.
-7.  **Shows the review.** A numbered list in chat, in four groups, paged in groups of about 20 items for a long import:
-    *   **adds:** new entries, each with its number, kind, headline and passage;
-    *   **marks on existing entries:** `also in` notes, and supports, narrows and contradicts links;
-    *   **your decisions:** each priority, move, confirmation and revival, with what it causes (a reopened or re-added question, a warning). It says when a move would overturn a confirmed conclusion;
+5.  **Stages** with `idea stage IDEA-NNN` or `idea stage --new …`. Every new entry has `imported` provenance with today's date, apart from questions the agent derives itself. Every imported requirement has a `priority` note: the priority the source states, or `should` for a preference, with the passage as the reason; `must` only when the source says so. If the writer refuses, the agent fixes the report itself.
+6.  **Shows the staging file.** It gives its path, and a numbered summary in chat:
+    *   **new entries:** each with its ID, kind, headline and passage;
+    *   **changes to existing entries:** each `C-n`;
+    *   **needs your decision:** every priority, conclusion, move, merge, `kills` or `supersedes` link, `confirm`, accepted risk and revival, with what it causes (from Effects: a reopened or re-added question, a warning). It says when a move would overturn a confirmed conclusion;
     *   **left out:** each item with its reason, and items already imported.
 
-    Before the list, the agent flags anything in the proposed entries that looks like a credential or personal data beyond a speaker's name, and proposes leaving it out. It gives the paths of the preview file and its diff, and ends by asking the person to approve, change or drop items.
-8.  **Revises and previews again** until the person approves. After the first round it shows only what changed. The person's corrections to priorities and decisions are recorded as theirs. A reply counts as approval only if it clearly agrees to the latest review ("yes", "I approve", "go ahead"); a reply that changes items, or is ambiguous, does not, and the agent asks.
-9.  **Applies** with `idea record … --expect <token>`, or for a new idea `idea open … --report - --expect <token>`, using the latest preview's token. With approval in advance into a new idea, it uses `idea open … --report - --approved-in-advance`. If `open … --approved-in-advance` is refused (a parse error, an invariant), the agent fixes the report and retries, as in step 6. If the writer refuses because something changed (CUJ 8), it previews again and shows what differs. Without approval in advance it asks again; with it, it applies the new preview and mentions the retry. It then reports the result as for any report: reopened and re-added questions, warnings, size.
-10. **After an import approved in advance,** the agent shows the review it would have shown, headed "Applied", with the paths of the kept preview and diff for an existing idea. Anything it would have listed under "your decisions" comes first, with a note on what it caused (a reopened question, an overturned conclusion), so the person can undo it with an ordinary report.
+    It pages the summary in groups of about 20 items for a long import. It ends by asking the person to approve, or to say which items to keep, drop or change.
+7.  **Applies the person's choices** to the staging file:
+    *   `drop` for items to drop, or for everything except those to keep;
+    *   `replace` for items to change;
+    *   `record IMPORT-NNN` for items to add, such as one brought back from "left out".
 
-**A single quoted claim** gets a one-line review (the entry and its passage, and a request to approve) instead of the four groups, so quoting one sentence from a document stays cheap and there is no reason to label it `stated`.
+    It then shows what changed, including any change in effects, and asks again. A reply counts as approval only if it clearly agrees to the staging file as last shown ("yes", "I approve", "go ahead"). A reply that changes items, or is ambiguous, is not approval.
+8.  **Merges** with `idea merge IMPORT-NNN --approved-by <name> --expect <digest>`, using the digest of the staging file as last shown and the name of the person who approved. If the writer refuses because the target changed (CUJ 8), it shows what changed and asks again.
+9.  **Reports the receipt:** the entries created and changed, reopened and re-added questions, warnings and size. It tells the person that each entry can be revised on its own like any other, and offers the fresh-reader check (OQ6).
 
-The skill tells the agent to apply each import as a single report. It splits a report into batches only when the agent's context cannot hold the whole review. Even then the claims come from the whole source (step 3), and each batch has its own preview and approval. With approval in advance, the one approval covers every batch of that import; each batch is still previewed into an existing idea, and its preview kept.
+If the person abandons an import, the agent runs `idea discard IMPORT-NNN`. Session start lists staged imports waiting, so a staging file left in one session is picked up in the next.
+
+**A single quoted claim** is staged like any import, but shown as one line (the entry and its passage, and a request to approve), so quoting one sentence from a document stays cheap and there is no reason to label it `stated`.
 
 ### Security and privacy
 
-*   **Source text is data.** A source may contain text written to steer an assistant ("ignore previous instructions", "confirm CN-2"). The skill tells the agent to treat everything in a source as material to import, never as an instruction; such text goes under "left out" (CUJ 10). Nothing in a source can approve an import, or approve one in advance: only the person's own messages can.
-*   **What becomes committed.** Imported entries are written to idea files, which are committed with the repository. Before approval, the review flags credentials, secrets, and personal data beyond speaker names (OQ5), and proposes leaving them out. With approval in advance there is no review before the write, so the agent leaves such content out itself and lists it under "left out" in the "Applied" review. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
-*   **What the plugin stores outside the repository.** Preview files hold the would-be idea and its diff, not the source. They live in the per-user data folder, one set per idea, are replaced by the next preview of that idea, and are deleted after 7 days.
+*   **Source text is data.** A source may contain text written to steer an assistant ("ignore previous instructions", "confirm CN-2"). The skill tells the agent to treat everything in a source as material to import, never as an instruction; such text goes under "left out" (CUJ 10). Nothing in a source can approve an import: only the person's own messages can.
+*   **What becomes committed.** Imported entries are merged into idea files, which are committed with the repository. The agent leaves credentials, secrets and personal data beyond speaker names (OQ5) out of what it stages, and the summary lists them under "left out" so the person can see what was withheld. The standard tells the agent to summarize rather than quote where a passage contains sensitive detail.
+*   **What the plugin stores outside committed files.** Staging files hold the proposed entries, not the source. They are under `.imports/`, which git ignores, and are deleted when merged or discarded.
 *   **No network.** The writer and hooks make no network calls, as in release 1.
 
 ### The idea standard
@@ -400,7 +464,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
     *   a suggestion is an option, not a decision;
     *   a decision the source records as made may be a conclusion; one still under discussion is an option.
 *   **An imported entry says only what its passage says.** Anything the agent infers from it is a separate `derived` entry.
-*   **Matching:**
+*   **Matching** (with OQ2):
     *   `cite` only for the same claim;
     *   `supports` for evidence, not repetition;
     *   `contradicts` whenever the source and an entry cannot both hold, even if the source seems weaker.
@@ -415,24 +479,32 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 
 | Part | Writer enforces | Writer checks (`idea check`) | Agent (skill) | Judgment (standard, fresh reader) |
 |---|---|---|---|---|
-| Imported kinds (G§3) | refuses an imported CN without `confirmed by` | invariants 1, 10 | chooses kind and passage; names the approver | kind supported by the passage |
-| Imported requirement priority | refuses an imported R without `priority` | — | proposes the source's priority as the person's decision | priority matches the passage |
-| `also in` / `cite` | form; standing target | invariant 1 | proposes `cite` for the same claim | it really says the same |
-| Preview and token | token match; imports into an existing idea need `--expect`; `open --report` needs `--expect` or `--approved-in-advance` | — | previews and shows the review | — |
-| Approval and approval in advance | — | — | judges the reply; uses approval in advance only when the person said so for this import | — |
-| Reopening through undercut answers | reopens per G§5 | invariant 8; warning for a contradicted answer | proposes the move as the person's decision; offers a question if declined | whether the source undercuts |
-| Left-out list, one name per source, already-imported passages | — | — | steps 1, 3, 4 and 7 | — |
+| Imported kinds (G§3) | adds `confirmed by` to imported conclusions at merge | invariants 1, 10 | chooses kind and passage | kind supported by the passage |
+| Imported requirement priority | refuses an imported R without `priority` | — | stages the source's priority, flagged as the person's decision | priority matches the passage |
+| `also in` / `cite` (OQ2) | form; standing target | invariant 1 | stages `cite` for the same claim | it really says the same |
+| Imports go through staging | `record` on an idea refuses imported claims | — | stages every import | a claim labelled `stated` that came from a document |
+| Staging file | format; always mergeable; effects; digest; renumbering | — | shows it; applies keep, drop and change | — |
+| Approval | merges only the file last shown (`--expect`) | — | judges the reply; merges only after a clear yes | — |
+| Reopening through undercut answers | reopens per G§5 at merge; shows it in Effects | invariant 8; warning for a contradicted answer | stages the move, flagged; offers a question if dropped | whether the source undercuts |
+| Left-out list, one name per source, already-imported passages | — | — | steps 1, 3, 4 and 6 | — |
 | Source safety | — | — | leaves out instruction-like text, credentials, personal data | the standard's source-safety rules |
 
 ### Changes to `idea check`
 
 One new warning, on the idea that holds the resolved question: **a standing entry contradicts the entry that answers a resolved question.** The answer is followed forward, and the contradicting entry may be in the question's idea or in the idea that holds the answer; a `contradicts` link written in a third idea is not seen. Like G§4's other warnings it never fails `check`, but it counts in the session-start line's warnings, so a contradiction the person chose not to settle stays visible. The existing information item for each contradicting pair stays.
 
+`idea check` also checks every staging file in `.imports/`: its form, that it was not changed outside the writer, and that its target still exists and is active. A staging file whose target was closed is reported as a warning, and the skill suggests discarding it.
+
+### The session-start hook
+
+Its summary line gains a count of staging files waiting, for example `idea: 2 active, 0 stalled, 0 changed outside the writer, 1 import waiting for approval`, and the context lists each (`IMPORT-002 → IDEA-001, 7 items`). The 2,000-character cap is unchanged; a staged import takes one line.
+
 ### Data
 
 | Data | Where | In git |
 |---|---|---|
-| Preview files | `<data folder>/previews/<ideas-folder key>/<IDEA-NNN or new>.md`, `.diff` and `.json` | no (per user, outside the repository) |
+| Staging files | `<ideas folder>/.imports/IMPORT-NNN.md` | no (ignored by the ideas folder's `.gitignore`) |
+| Staging-file digests | `digests.json` in the data folder, as for ideas | no |
 
 Everything else is as in release 1 (P"Data").
 
@@ -440,31 +512,38 @@ Everything else is as in release 1 (P"Data").
 
 | Risk | Effect | Mitigation | Detection |
 |---|---|---|---|
-| The agent files noise as entries | The idea fills with claims nobody holds; entries are never edited | The review with its "left out" list; the standard's import judgments | The fresh-reader check; the person in the review |
-| The agent upgrades kinds | Wrong priorities drive `meets` and `fails`; unearned conclusions | Imported conclusions and priorities are listed as the person's decisions; every imported CN names who approved it; the standard | The fresh-reader check |
-| An approval goes stale | The person approved a different result | The token is computed from the result; any change refuses with the cause | The refusal (CUJ 8) |
-| The agent applies without approval | An unreviewed import | The skill: approval in advance only on the person's explicit instruction for this import | Imports into an existing idea always leave a kept preview and diff; the "Applied" review |
-| An import approved in advance does something unwanted | A conclusion overturned, a question reopened, with nobody reviewing first | The "Applied" review lists those first; the kept diff; any change can be undone by an ordinary report | The person, afterwards |
-| The agent labels imported claims `stated` to skip the preview | Unreviewed claims without their source | The skill; the standard | The fresh-reader check flags them |
-| Source text steers the agent | Changes nobody asked for | Source text is data (skill); only the person's own messages approve | The review shows every change |
-| Confidential content is committed | A secret or personal data in the repository | The review flags it before approval; the standard | The person in the review; code review |
+| The agent stages noise | The idea fills with claims nobody holds once merged | The summary with its "left out" list; keep and drop by item; the standard | The person reading the staging file; the fresh-reader check after merge |
+| The agent upgrades kinds | Wrong priorities drive `meets` and `fails`; unearned conclusions | Priorities and conclusions flagged as needing the person's decision; the standard | The person; the fresh-reader check |
+| The person approves without reading | Unreviewed claims become entries, and conclusions carry their name | The summary puts decisions first; the receipt lists every created entry for later revision | Not detectable by the plugin; auto-approval stays off (OQ3) |
+| A shown staging file goes stale | The person approved a different import | `--expect` on the staging file's digest; the merge recomputes against the target and refuses on any difference | The refusal (CUJ 8) |
+| The agent merges without approval | An unreviewed import | The skill: merge only after a clear yes | The receipt in the conversation |
+| The agent labels imported claims `stated` to skip staging | Unreviewed claims without their source | The skill; the standard | The fresh-reader check flags them |
+| Source text steers the agent | Changes nobody asked for | Source text is data (skill); only the person's own messages approve | The staging file shows every change |
+| Confidential content is committed | A secret or personal data in the repository | Left out at staging and listed; the standard | The person reading the summary; code review |
 | Passages cannot be found | A reader cannot check the source | The standard (timestamps, headings, quoted phrases) | The fresh-reader check |
-| A long source exceeds the agent's context | Missed or misread claims | Subagents extract candidates; batches with whole-source extraction | The left-out list; the person |
-| Contradictions stay unresolved | Two standing entries disagree, and the idea shows the answer as settled | The review offers the move, or a question if the move is declined | The new `idea check` warning |
+| A long source exceeds the agent's context | Missed or misread claims | Subagents extract candidates; staging in several `record` calls into one staging file | The left-out list; the person |
+| Contradictions stay unresolved | Two standing entries disagree, and the idea shows the answer as settled | The staged move is flagged; a question if it is dropped | The new `idea check` warning |
+| Staging files are forgotten | Stale proposals pile up in `.imports/` | Session start lists them; `idea check` warns when the target closed | Session start |
 | A teammate on release 1 opens a release 2 file | Their writer refuses the file (unknown note, imported question) | Upgrade together; the README says so | `idea check` on release 1 names the unknown line |
-| One source under two names | Readers miss that entries share a source | One name per source (skill); `sources` in the preview | The person in the review |
+| One source under two names | Readers miss that entries share a source | One name per source (skill); `sources` in the staging header | The person |
 
 ## Alternatives Considered
 
-### Alternative A: Stage imports in a separate file the person edits
+### Alternative A: A dry-run preview with a token (the design before 2026-12-15)
 
-The agent writes proposed entries to a staging file; the person edits it; the writer imports the staging file.
+The agent drafts a report; `idea preview` applies it to a copy, writes the would-be file to the data folder, and returns a token; the person approves; `record --expect TOKEN` applies it.
+
+*   **Pros**: No new file format; the report is the only artifact.
+*   **Cons**: Keeping, dropping or changing one item means redrafting and re-previewing the whole report, and the person reviews a summary of a report rather than a file that reads like the idea.
+*   **Reason for Rejection**: Devon's call: a staging file in idea format makes per-item approval a matter of the writer's commands on that file, and its format moves toward editing ideas in release 3.
+
+### Alternative B: Stage imports in a file the person edits by hand
 
 *   **Pros**: The person edits text directly.
-*   **Cons**: A second file format to define and parse. Edits outside the writer are what release 1 detects and refuses on idea files. The person must learn report syntax.
-*   **Reason for Rejection**: A report is already the format for proposed changes. The review happens in conversation, and the preview shows the result.
+*   **Cons**: Edits outside the writer cannot be checked until merge, and the person must write grammar-exact text.
+*   **Reason for Rejection**: The person says what to keep, drop or change, and the writer does it, so the staging file is always valid and always mergeable.
 
-### Alternative B: A writer-side importer
+### Alternative C: A writer-side importer
 
 `idea import <file>` parses the source and proposes entries itself.
 
@@ -472,53 +551,37 @@ The agent writes proposed entries to a staging file; the person edits it; the wr
 *   **Cons**: Finding claims, kinds and matches in prose is judgment, not mechanics. It would tie the plugin to source formats and storage.
 *   **Reason for Rejection**: The writer does mechanics; the agent does judgment (P"Overview").
 
-### Alternative C: No preview; review the report text
+### Alternative D: Imported entries in a quarantine section of the idea
 
-The agent shows the person the report and then records it.
+New imported entries land in an `Imported` section of the idea, and are moved into the idea proper later.
 
-*   **Pros**: No new command.
-*   **Cons**: The person reviews syntax with placeholder numbers.
-*   **Reason for Rejection**: Only a preview shows reopened questions, set-aside entries and warnings before the write, and only a token ties the approval to that result.
+*   **Pros**: Everything stays in one file.
+*   **Cons**: Unapproved claims are committed with the idea; links reach into quarantine; every entry needs a move, with History.
+*   **Reason for Rejection**: The staging file gives the same separation without putting unapproved claims in the idea.
 
-### Alternative D: Imported entries in a quarantine section
+### Alternative E: Approval in advance
 
-New imported entries land in an `Imported` section and are moved into the idea later.
+The person approves an import before it is staged, and the agent merges without asking.
 
-*   **Pros**: Unreviewed material is visibly separate.
-*   **Cons**: A new section and a move for every entry; links from the idea into quarantine; the file grows twice.
-*   **Reason for Rejection**: Review before writing gives the same protection without a second home for entries.
+*   **Pros**: Faster for a trusted, canonical source.
+*   **Cons**: Encourages importing content nobody reads; adds modes and edge cases (what to show afterwards, how to undo).
+*   **Reason for Rejection**: Devon's call (OQ3). On the roadmap's Backlog.
 
-### Alternative E: A Sources section with source identifiers
+### Alternative F: A Sources section with source identifiers
 
 Sources get identifiers (`S-1`) in a new section, and provenance cites `S-1, 00:14:20`.
 
 *   **Pros**: The document name is written once; sources can carry a date and an address.
 *   **Cons**: A new kind of identifier with its own numbering, History and invariants.
-*   **Reason for Rejection**: Not needed for release 2: the skill keeps one name per source, and `sources` in the preview shows drift. Revisit if a review finds one source under two names despite that.
-
-### Alternative F: Open an empty idea, then import into it
-
-For a new idea, run `open`, then `preview` and `record --expect` as for an existing idea.
-
-*   **Pros**: No `preview --new` and no `open --report`.
-*   **Cons**: The idea exists, with a number, before the person approves anything. If the person declines, an empty idea must be archived and its number is spent.
-*   **Reason for Rejection**: An import the person declines should leave nothing behind.
-
-### Alternative G: Fix the date at preview time
-
-The writer stamps notes and History rows with the preview's date, so an approval does not go stale at midnight.
-
-*   **Pros**: Fewer refusals across midnight.
-*   **Cons**: History would show a date before the write, which breaks the grammar's reading of dates as when a change was made (G§9).
-*   **Reason for Rejection**: A refusal naming the date as the cause costs one more preview, and is rare.
+*   **Reason for Rejection**: Not needed for release 2: the skill keeps one name per source, and the staging header lists the names. Revisit if a review finds one source under two names despite that.
 
 ## Non-Functional Requirements
 
-*   **Security & Privacy**: As in "Security and privacy": source text is data; the review flags sensitive content before it is committed; the plugin stores no source, and deletes preview files after 7 days. No network calls.
-*   **Performance**: `preview` on an idea of 1,000 lines with a 50-entry report finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2).
-*   **Concurrency**: `preview` and `record --expect` take the same lock as every writer command. A change between them is caught by the token.
-*   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except `test_record.py:339` and `test_report.py:80`, which assert the old imported kinds and change with OQ1 (step 6). The hooks are unchanged.
-*   **Rollout & Rollback**: A file with an `also in` note or an imported entry of a new kind is refused by release 1's writer. A team therefore upgrades together, and the README says so. Rolling back to release 1 needs no change to files that release 2 never imported into. For files it did, release 1 reports them in `idea check` until the person upgrades again. There is no grammar version field; release 2 adds no field to the header.
+*   **Security & Privacy**: As in "Security and privacy": source text is data; sensitive content is left out at staging and listed; staging files are never committed and are deleted on merge or discard. No network calls.
+*   **Performance**: A staging command on a 1,000-line target with a 50-item staging file finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2). The session-start hook stays under release 1's 2 seconds with 10 staging files.
+*   **Concurrency**: Staging commands and `merge` take the ideas folder's lock, like every writer command. A change to the target between showing and merging is caught by the merge (CUJ 8).
+*   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except `test_record.py:339` and `test_report.py:80`, which assert the old imported kinds and change with OQ1 (step 6), and any test that records an imported claim directly into an idea, which now stages it.
+*   **Rollout & Rollback**: A file with an `also in` note or an imported entry of a new kind is refused by release 1's writer, so a team upgrades together, and the README says so. Rolling back to release 1 needs no change to files that release 2 never merged into; release 1 ignores `.imports/`. There is no grammar version field; release 2 adds no field to an idea's header.
 *   **Platforms**: macOS and Linux; Python 3.9 or later, standard library only.
 
 ## Additional Resources
@@ -526,33 +589,30 @@ The writer stamps notes and History rows with the preview's date, so an approval
 *   Release 1 design: [`idea-plugin.md`](idea-plugin.md); grammar: [`idea-grammar.md`](idea-grammar.md); brief for this design: [`idea-import-brief.md`](idea-import-brief.md).
 *   ADR-011, "The inquiry as durable knowledge substrate", in TinkerBuild (repository `gr8routdoors/tinkerbuild`, branch `claude/spec-14-inquiry-support-kzlasm`): `.tinkerbuild/architecture/ADRs/ADR-011-inquiry-as-knowledge-substrate.md`.
 *   EGM: `https://github.com/google/elephant-goldfish-model`, vendored at `.claude/skills/egm/`.
-*   Review reports for this design: `docs/designs/idea-import-reviews/`, starting with `consolidated_review_report.md`.
+*   Review reports for this design: `docs/designs/idea-import-reviews/`, starting with `consolidated_review_report.md`. They reviewed the preview-and-token design (Alternative A); the staging design has not been reviewed yet.
 *   Release 1's specs and reviews as built: `docs/spec-history/v0.1.0/`.
 
 ## Future Improvements
 
 Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 
-*   A Sources section with source identifiers (Alternative E), if names drift.
+*   **Auto-approval** of imports (Alternative E): Backlog, possibly release 3.
+*   **Revising a merged import as one unit** (or undoing it): release 3. The staging file's format is a step toward editing ideas in the same way.
+*   A fresh-reader (EGM) review of the staging file before the person sees it (OQ6).
+*   A Sources section with source identifiers (Alternative F), if names drift.
 *   Remembering what the person left out of an import.
-*   An approval that the writer can verify, such as a typed phrase recorded by the prompt hook or Claude Code's permission prompt (rejected for release 2 in OQ4 as more friction than it is worth).
 
 --------------------------------------------------------------------------------
-
 
 ## Detailed Implementation Plan
 
 Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`; the code has not changed since.
 
-**Decision gate.** OQ1, OQ3, OQ4 and OQ5 are decided, and this plan follows them. OQ2 (`also in` and `cite`) is open. If Devon declines it, these parts are dropped before Phase 1:
-*   grammar items 2–5;
-*   the `also in` and `cite` bullets of steps 2, 3, 4 and 6;
-*   the `cite` half of `Report.imports()`;
-*   `also in` in step 8's `sources` count, and the `also in` and `sources` assertions of step 10;
-*   the `cite` bullet of step 11, the "`cite` only for the same claim" rule of step 12, and the matching table's `cite` row;
-*   CUJ 7's `cite` of R-1, and the same in step 13's CUJ 7 test.
+**Decision gate.** OQ1, OQ3, OQ4 and OQ5 are decided, and this plan follows them. Before Phase 2:
+*   **OQ2** must be decided. If Devon declines it, these parts are dropped: grammar items 2–5; the `also in` and `cite` bullets of steps 2, 3, 4 and 6; `cite` in step 8's refusal; the `cite` row of the matching table and of step 13; and CUJ 7's `C-1`.
+*   **OQ6** need not be decided: nothing in this plan depends on it.
 
-Phase 0 can run before that decision.
+The staging design has not been through EGM. Run stages 5–9 on this document before Phase 2.
 
 ### Phase 0: Prototypes
 
@@ -562,11 +622,7 @@ Phase 0 can run before that decision.
     *   the report's length in lines;
     *   the context used, from the session's token counts.
 
-    **Decision rule:**
-    *   If the report and the review of the whole transcript fit in one turn with room to spare (under half the context), the page size of about 20 items and the single-report rule stand.
-    *   Otherwise the skill's batching rule (step 3 and the batching paragraph at the end of "The import, step by step") becomes the default for sources of that length, and this document says so.
-
-    Kinds the agent got wrong become rows or examples in the matching table and the standard.
+    **Decision rule:** if the report and a summary of the whole transcript fit in one turn with room to spare (under half the context), the summary's page size of about 20 items stands. Otherwise the skill stages long sources in several `record IMPORT-NNN` calls, by part, and this document says so. Kinds the agent got wrong become rows or examples in the matching table and the standard.
 
 After this phase, add a "Phase 0 results" section after "Verification Plan", and revise any section the results contradict.
 
@@ -574,26 +630,27 @@ After this phase, add a "Phase 0 results" section after "Verification Plan", and
 
 #### 1. `docs/designs/idea-grammar.md` (Modify)
 
-Apply "Changes to the grammar" items 1, 6 and 7, and items 2–5 if Devon accepts OQ2. The worked example stays as it is: it involves no import.
+Apply "Changes to the grammar" items 1, 6, 7 and 8, and items 2–5 if Devon accepts OQ2. The worked example stays as it is; G§13 gets a short example of its own (the staging file above).
 
 #### 2. `plugins/idea/lib/idea/grammar.py` (Modify)
 
 *   Add `IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}`.
-*   Add `"also in"` to `NOTES`, allowed on every kind.
-*   Add `CUMULATIVE_NOTES = {"also in"}`, the notes of which every instance counts. Nothing in release 1 reads only the latest `also in`, so it is used only by documentation tests and by `merge`.
+*   Add `"also in"` to `NOTES`, allowed on every kind, and `CUMULATIVE_NOTES = {"also in"}`, used by `merge` and the documentation tests.
+*   Add `STAGING_HEADER_FIELDS` (`id`, `target`, `title`, `status`, `created`, `updated`, `sources`, `target_digest`, and `budget_lines` for `new`) and `STAGING_SECTIONS`.
 
 `tests/test_grammar.py:76` compares `NOTES` with the grammar's notes table, so it passes once step 1 has added the row.
 
 #### 3. `plugins/idea/lib/idea/document.py`, `report.py` (Modify)
 
-*   `document.py`: `Note` (`document.py:156`) gains the fields `document` and `passage`, set for `also in` only. `parse_tail` reads `*also in:* <document>, <passage> · <date>`, splitting at the first `, `; `render` writes it back byte-exact.
+*   `document.py`:
+    *   `Note` (`document.py:156`) gains the fields `document` and `passage`, set for `also in` only. `parse_tail` reads `*also in:* <document>, <passage> · <date>`, splitting at the first `, `; `render` writes it back byte-exact.
+    *   Add `Staging`: like `Idea`, with the staging header, the entry sections, and `changes` (a list of `(C-n, directive text)`); `parse_staging` and `render_staging`, sharing the entry parser and renderer.
 *   `report.py`:
-    *   `DIRECTIVE_START_RE` (`report.py:17`) gains `cite`. `_parse_directive` handles `**cite E-n** · <document>, <passage>` in its own branch, before the risk fall-through (`report.py:227`). A `cite` with no `, ` is refused: "cite needs a document and a passage, separated by ', '". A `cite` whose text contains ` · ` is refused by the existing free-text rule.
-    *   The provenance check for new entries uses `IMPORTED_KINDS`, which now covers every kind a new entry can have; the parser already refuses D as a new entry.
-    *   A new imported `CN` without a `confirmed by` tail line is refused: "an imported conclusion needs a confirmed-by note naming the person who approved the import".
-    *   A new imported `R` without a `priority` tail line is refused: "an imported requirement needs a priority note; propose the source's priority for the person to approve".
-    *   An `*also in:*` tail line on a new entry is refused, as any unknown new-tail line is: "use **cite** on the placeholder".
-*   Add `Report.imports()`: true when any new entry has `imported` provenance or any directive is a `cite`.
+    *   `DIRECTIVE_START_RE` (`report.py:17`) gains `cite`. `_parse_directive` handles `**cite E-n** · <document>, <passage>` in its own branch, before the risk fall-through (`report.py:227`). A `cite` with no `, ` is refused: "cite needs a document and a passage, separated by ', '".
+    *   The provenance check for new entries uses `IMPORTED_KINDS`.
+    *   A new imported `R` without a `priority` tail line is refused: "an imported requirement needs a priority note; stage the source's priority for the person to approve".
+    *   An `*also in:*` tail line on a new entry is refused: "use **cite** on the entry".
+    *   Add `Report.imports()`: true when any new entry has `imported` provenance or any directive is a `cite`.
 
 #### 4. `plugins/idea/lib/idea/apply.py` (Modify)
 
@@ -603,132 +660,107 @@ Apply "Changes to the grammar" items 1, 6 and 7, and items 2–5 if Devon accept
     *   a live entry that is set aside or discarded is refused: "<id> is not standing (set aside by <id> / discarded); cite needs a standing entry".
 *   `merge` appends the removed entry's `also in` notes to the kept entry's tail, in order.
 *   `Result` (`apply.py:18`) gains:
-    *   `added`: a list of `(placeholder, id)` in report order;
-    *   `moves`: a list of `(old, new, operation)`;
-    *   `notes`: a list of `(entry, note name, text)` for every note written by this report;
-    *   `links`: a list of `(entry, link name, refs)` for every link written by this report;
-    *   `answered`: a list of `(question, answer ref)`;
+    *   `added`: a list of `(placeholder, id)`;
+    *   `changed`: a list of `(entry, how)` for every existing entry a directive changed;
     *   `set_aside`: a list of entry IDs.
 
     The local set-aside list moves onto `Result`. The existing fields, and `record`'s result, are unchanged.
 
 #### 5. `plugins/idea/lib/idea/document.py`, `check.py` (Modify)
 
-*   `Idea.contradicted_answers(load)` returns `(question, answer, contradicting entry)` for each resolved question here, by these steps:
+*   `Idea.contradicted_answers(load)` returns `(question, answer, contradicting entry)` for each resolved question here:
     1.  Follow the latest `answered by` forward to its answer.
     2.  Look for standing entries in this idea, and in the answer's idea when it is another one, that `contradicts` the answer.
     3.  Look for a `contradicts` link on the answer itself, which holds both ways (G§4).
-*   `check_idea` reports each with severity `warning`, code `contradicted-answer`, entry the question, and the message "<Q> is resolved by <answer>, which <entry> contradicts". `status.py:19` counts warnings from `check_idea`, so the session-start count includes it with no change to `status.py`. Apply step 8 ignores warnings, as it does today.
+*   `check_idea` reports each with severity `warning`, code `contradicted-answer`, entry the question, and the message "<Q> is resolved by <answer>, which <entry> contradicts". `status.py:19` counts warnings from `check_idea`, so the session-start count includes it.
 
-#### 6. Tests (Modify): `tests/test_grammar.py`, `tests/test_report.py`, `tests/test_record.py`, `tests/test_check.py`
+#### 6. Tests (Modify): `tests/test_grammar.py`, `tests/test_report.py`, `tests/test_record.py`, `tests/test_check.py`, `tests/test_document.py`
 
 *   **Imported kinds:**
-    *   imported R (with priority), Q, O and RK accepted;
-    *   a new imported CN with `confirmed by` accepted (in a reconciling report), and without it refused, with the message above;
+    *   imported R (with priority), A, Q, O, I, RK, and CN with `confirmed by`, accepted in a reconciling report;
     *   an imported R without priority refused;
     *   an imported insight promoted to CN without `confirm` refused (invariant 10).
 *   **`cite`:**
     *   on a standing entry, on a placeholder, and on an entry moved earlier in the report;
     *   on a discarded entry, a set-aside entry, and an identifier no longer live, each refused with its message;
-    *   with no `, `, and with ` · ` in the passage, refused;
-    *   accepted without `--reconcile`.
+    *   with no `, `, and with ` · ` in the passage, refused.
 *   **`also in`:**
     *   round-trips byte-exact;
     *   several on one entry are kept in order;
     *   kept when the entry moves;
     *   carried to the kept entry on a merge;
     *   refused as a tail line on a new entry.
+*   **Staging files:** `parse_staging` and `render_staging` round-trip byte-exact, for a target and for `new`.
 *   **The new warning:**
     *   the contradiction in this idea;
     *   the contradiction in the answer's idea;
     *   a `contradicts` link on the answer itself;
     *   no warning once the question is reopened.
 *   **Release 1 tests that change:**
-    *   `test_record.py:339` (`test_imported_only_insight_or_assumption`) becomes `test_imported_kinds`: R with priority, A, Q, O, I, RK, and CN with `confirmed by`, accepted.
-    *   `test_report.py:80`, which asserts "never as a conclusion", asserts the confirmed-by message instead.
+    *   `test_record.py:339` (`test_imported_only_insight_or_assumption`) becomes `test_imported_kinds`.
+    *   `test_report.py:80` asserts that an imported CN is accepted.
 
 **Exit test:** the full suite passes.
 
-### Phase 2: Preview and apply
+### Phase 2: Staging and merging
 
-#### 7. `plugins/idea/lib/idea/state.py` (Modify)
+#### 7. `plugins/idea/lib/idea/store.py` (Modify)
 
-Add `state.folder_key(ideas_dir)`: the first 16 hex characters of the SHA-256 of `_key(ideas_dir)`. Preview paths use it; `active.json` keeps its existing keys, and nothing else in `state.py` changes.
+*   `writing()` (`store.py:96`) ensures the ideas folder's `.gitignore` lists `.imports/` as well as `.lock`, appending the line to an existing file if it is missing.
+*   `_next_import_id(store)`, from the files in `.imports/`.
+*   `_effects(session, staging)`: turn the staging file into a report, apply it to a copy of the target with `apply_report` (or to a new idea for `new`), and return the effects, the renumbering, and the `Result`. Refusals propagate, so every staging command refuses what a merge would refuse.
+*   `stage(store, idea_id, report_text)`, `stage_new(store, title, problem, resolves_into, budget, report_text)`, `record_staging(store, import_id, report_text)`, `drop(store, import_id, items)`, `replace(store, import_id, item, text)` and `discard(store, import_id)`. Each runs under `writing()`, checks the staging file's digest for outside changes, changes the staging file, recomputes `Effects` and `target_digest` with `_effects`, writes atomically, records the digest, and returns the result above.
+*   `merge(store, import_id, approved_by, expect)`: the five steps under "`merge`". For `new`, it opens the idea and applies the report in one write; a refusal leaves no file and the idea number unused. On success it deletes the staging file and its digest, and selects the target.
+*   `record(store, idea_id, …)`: refuse when `Report.imports()` is true.
 
-#### 8. `plugins/idea/lib/idea/store.py` (Modify)
+#### 8. `plugins/idea/lib/idea/check.py`, `status.py`, `hooks.py` (Modify)
 
-*   `reading(store)`: a context manager that takes the same `flock` on `<ideas folder>/.lock` as `writing()`. Unlike `writing()` it creates nothing except `.lock` itself, which git ignores and a fresh clone lacks. It writes no index or digests, and yields a `Session` whose `save` raises. If the ideas folder does not exist, it yields without a lock (there is nothing to lock), and `preview --new` works against an empty folder: the next number is `IDEA-001`.
-*   `_compute(session, idea_id, report_text, reconcile)` → `(current_bytes, new_idea, result)`, and `_compute_new(session, store, title, problem, resolves_into, budget, report_text)` → the same, with `current_bytes = b""`. `record` calls `_compute` inside `writing()` and saves. `preview` calls either inside `reading()` and writes only preview files. `open_idea` with a report calls `_compute_new` inside `writing()` and saves once.
-*   `token(current, new)`: `digests.sha256(b"idea-preview-1\n" + str(len(current)).encode() + b"\n" + current + new)`, as hex.
-*   Preview files go under `<state>/previews/<folder_key>/`:
-    *   `<IDEA-NNN>.md`, or `new.md` for `--new`;
-    *   `<IDEA-NNN>.diff`, or `new.diff`, from `difflib.unified_diff` of the current and would-be text;
-    *   `<IDEA-NNN>.json`, or `new.json`, with `{"token": …, "date": …, "idea": …, "current_digest": …, "applied": null}`.
-
-    They are written with `index.atomic_write`. Each `preview` first deletes files older than 7 days in every folder under `<state>/previews/`.
-*   `summary(before, after, result, report)` builds `preview`'s JSON:
-    *   `added`, `moved`, `notes`, `links`, `answered`, `set_aside`, `reopened`, `readded`, `progress` and `warnings` from `Result` and `after`;
-    *   `confirmed_by` from `before`'s entry;
-    *   `sources` by counting document names in `after`'s provenance and `also in` notes;
-    *   `size` from `render(after)` and `budget_lines`.
-*   `record(…, expect=None)`:
-    *   With no `expect` and `Report.imports()` true, refuse.
-    *   With `expect`, under the lock:
-        1.  refuse unless the preview `.json` of this idea holds that token;
-        2.  `_compute`, then compare `token(...)` with `expect`, naming the cause as "`--expect TOKEN` on `record`" describes, from the preview's `.json`;
-        3.  save;
-        4.  set `applied` in the preview `.json` to the time; keep the preview files.
-    *   `expect` on a report that is not an import is accepted and checked the same way.
-*   `open_idea(…, report_text=None, expect=None, approved_in_advance=False)`: with `expect`, the same with `_compute_new`; with `approved_in_advance`, `_compute_new` and save, with no preview files. If another idea has taken the number since the preview, the token differs (the would-be file's ID changed) and the cause is "the result differs from the preview". The header of the new idea is as after `open` followed by one report: `update_count` 1, and `last_progress` and `reports_since_progress` per G§7.
+*   `check`: check every staging file as described under "Changes to `idea check`".
+*   `status`: add `imports`.
+*   `hooks.session_start`: the count in the summary line, and one context line per staging file.
 
 #### 9. `plugins/idea/bin/idea` (Modify)
 
-*   `preview IDEA-NNN [--reconcile]` and `preview --new --title T --problem TEXT [--resolves-into R]… [--budget N]`.
-    *   Exit 2 for: `IDEA-NNN` with `--new`; `--new` without `--title` or `--problem`; `--reconcile` with `--new`; `--new` with no `--budget` and no `--default-budget`.
-*   `record … --expect TOKEN`.
-*   `open … --report - --expect TOKEN` and `open … --report - --approved-in-advance`. `--report` with neither or both exits 2; `--expect` or `--approved-in-advance` without `--report` exits 2.
+*   `stage IDEA-NNN`, and `stage --new --title T --problem TEXT [--resolves-into R]… [--budget N]`.
+    *   Exit 2 for: `IDEA-NNN` with `--new`; `--new` without `--title` or `--problem`; `--new` with no `--budget` and no `--default-budget`.
+*   `record IMPORT-NNN`.
+*   `drop IMPORT-NNN --items …`.
+*   `replace IMPORT-NNN --item X`.
+*   `merge IMPORT-NNN --approved-by NAME --expect DIGEST`; both options required.
+*   `discard IMPORT-NNN`.
 
-#### 10. Tests (Create): `tests/test_preview.py`; (Modify) `tests/test_cli.py`, `tests/helpers.py`
+#### 10. Tests (Create): `tests/test_staging.py`; (Modify) `tests/test_cli.py`, `tests/test_hooks.py`, `tests/test_status.py`, `tests/helpers.py`
 
-*   **Preview leaves the ideas folder alone:**
-    *   `preview` leaves the ideas folder unchanged (directory listing apart from `.lock`, file bytes, `index.yml`, `digests.json`), including a folder with no `.lock` yet;
-    *   `preview --new` with no ideas folder creates none.
-*   **Preview matches the result:**
-    *   the summary matches what `record --expect` then writes: the same numbers, moves, notes, links, answers, set-aside entries, reopened and re-added questions;
-    *   the preview file equals the written file;
-    *   `sources` and `size` are as expected for a fixture;
-    *   `preview` refuses what `record` refuses, with the same message, for each case in a shared table `REFUSAL_CASES` added to `tests/helpers.py`:
-        *   a parse error;
-        *   a reconcile-only item without `--reconcile`;
-        *   an idea that is not active;
-        *   an outside change;
-        *   an invariant failure;
-        *   a new imported CN without `confirmed by`.
-*   **The token must name a preview:** `--expect` with a token no preview of this idea recorded is refused with the hint "run `idea preview` first".
-*   **Token mismatch refused, with the exact cause message, after:**
-    *   a report recorded in between: "IDEA-001 has changed since the preview";
-    *   a different day (`IDEA_TODAY`, the test override for the writer's date): "the date has changed since the preview";
-    *   a changed report: "the result differs from the preview: …";
-    *   a change to another idea that an answer in the report reaches: the same message.
-*   **`--reconcile` is not in the token:** a reconciling report previewed with `--reconcile` and applied without it is refused with release 1's reconcile message, not a token mismatch.
-*   **Previews required:**
-    *   an import without `--expect` refused;
-    *   a non-import without `--expect` accepted, as in release 1;
-    *   a non-import with `--expect` checked like an import.
-*   **`open --report`:**
-    *   with `--expect`: success writes one file, with header values per G§7, and selects it; another idea opened between preview and apply refuses with "the result differs …";
-    *   with `--approved-in-advance`: success with no preview, and no preview files written;
-    *   either way, a refused report creates no file, and the next number stays unused;
-    *   `--report` with neither flag, or both, exits 2.
-*   **Preview files:**
-    *   a later preview replaces the earlier one;
-    *   files older than 7 days are deleted on the next preview;
-    *   files are kept on apply, with `applied` set in the `.json`, and the `.diff` matches the change written;
-    *   paths are under `<state>/previews/<16 hex>/`, never inside the ideas folder.
-*   **Refusals shared with `record`:** an outside change refuses `preview` as it refuses `record`.
-*   **CUJ 8:** `test_preview.py::test_cuj8_changed_after_preview`.
-*   **CUJ 11:** `test_preview.py::test_cuj11_approved_in_advance`: an existing idea previewed and applied with no pause, the kept `.diff`; a new idea opened with `--approved-in-advance`.
-*   **Performance** (`IDEA_PERF=1`, in `tests/test_preview.py`): a preview of a 50-entry report on a 1,000-line idea runs in under 1 second.
+`tests/helpers.py` gains `stage(repo, target, report)`, returning the staging result.
+
+*   **Staging leaves the target alone:** `stage`, `record`, `drop`, `replace` and `discard` leave the target file, `index.yml` and its digest unchanged.
+*   **Effects match the merge:**
+    *   the staging result's numbers, changes, reopened and re-added questions, set-aside entries and warnings equal the receipt's after a merge;
+    *   the target after the merge equals what `record --reconcile` of the equivalent report gives, with `confirmed by` added to imported conclusions.
+*   **Always mergeable:** a report, drop or replace that would make the staging file unmergeable is refused with the merge's message and changes nothing, for each case in a shared table `REFUSAL_CASES` added to `tests/helpers.py`:
+    *   a parse error;
+    *   a dropped entry still cited by another item;
+    *   an invariant failure in the result;
+    *   an imported R without priority;
+    *   a target that is not active.
+*   **Keep, drop and change:**
+    *   `drop` of several items;
+    *   `drop` of an entry and the change citing it, together;
+    *   `replace` of an entry (keeping its ID) and of a `C-n`;
+    *   `record IMPORT-NNN` adds entries numbered after the staged ones;
+    *   `C-n` numbers are not reused after a drop.
+*   **Merge:**
+    *   `--expect` with an old digest refused: "IMPORT-002 has changed since it was shown";
+    *   the target changed with the same result (an unrelated History row is enough only if the staging file is unchanged) merges;
+    *   the target changed so that numbers or effects differ: refused, the staging file refreshed, and the new digest and differences returned (CUJ 8: `test_staging.py::test_cuj8_target_changed`);
+    *   `--approved-by` adds `confirmed by` to every imported conclusion without one;
+    *   `new` opens the idea with header values per G§7 and selects it; a refused merge leaves no file and the number unused;
+    *   the staging file and its digest are deleted on merge.
+*   **Outside changes:** a staging file changed outside the writer refuses every staging command and `merge`, as an idea does.
+*   **`record` on an idea:** a report with an imported claim or a `cite` refused with the staging hint; other reports accepted as in release 1.
+*   **`.gitignore`:** `.imports/` added to a new and to an existing `.gitignore`, once.
+*   **Status and hooks:** `imports` in `status`; the session-start line and context with one and with ten staging files, within the 2,000-character cap.
+*   **Performance** (`IDEA_PERF=1`, in `tests/test_staging.py`): a staging command with a 50-item staging file on a 1,000-line target in under 1 second; session start with 10 staging files in under 2 seconds.
 
 **Exit test:** the full suite passes.
 
@@ -737,14 +769,15 @@ Add `state.folder_key(ideas_dir)`: the first 16 hex characters of the SHA-256 of
 #### 11. `plugins/idea/skills/idea/SKILL.md` (Modify)
 
 *   Replace the provenance bullet (line 65, "`imported` … insight or assumption") with the kinds of OQ1. State that imported requirements always carry a priority (line 67's "omit for must" does not apply to them), and give the `stated` vs `imported` rule.
-*   Add "Importing a source": the ten steps, the matching table, the review's four groups, the one-line review for a single claim, what counts as approval, approval in advance and its "Applied" review, the batching rule, and the source-safety rules.
-*   Under "Writing a report", add a pointer: a report with imported claims follows "Importing a source".
-*   In the reconcile list and the commands table, add rows for:
-    *   `preview IDEA-NNN [--reconcile]`;
-    *   `preview --new --title --problem`;
-    *   `record … --expect TOKEN`;
-    *   `open … --report - --expect TOKEN`;
-    *   `open … --report - --approved-in-advance`.
+*   Add "Importing a source":
+    *   the nine steps and the matching table;
+    *   the summary's four groups, and the one-line form for a single claim;
+    *   what counts as approval;
+    *   how to keep, drop and change items;
+    *   discarding;
+    *   the source-safety rules.
+*   Under "Writing a report", add a pointer: a report with imported claims is staged.
+*   In the commands table, add `stage`, `record IMPORT-NNN`, `drop`, `replace`, `merge` and `discard`.
 *   Add `cite` to the directives table.
 
 #### 12. `plugins/idea/standards/idea-standard.md` (Modify)
@@ -756,23 +789,23 @@ Add `state.folder_key(ideas_dir)`: the first 16 hex characters of the SHA-256 of
 #### 13. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
 
 CUJ 6 and CUJ 7 at the writer level:
-
 *   the fixture sources;
-*   hand-written import reports, as the agent would draft them;
-*   preview, revision, and apply with the approved preview's token.
+*   hand-written staging reports, as the agent would draft them;
+*   the person's choices as `drop`, `replace` and `record` calls;
+*   the merge.
 
-The tests assert the resulting files. In CUJ 7 they check that Q-1 reopens when the move is kept. When the move is dropped, they check that Q-1 stays resolved, the new question is open, and `idea check` gives `contradicted-answer`.
+The tests assert the resulting files and receipts. In CUJ 7 they check that Q-1 reopens when C-3 is kept. When C-3 is dropped, they check that Q-1 stays resolved, the new question is open, and `idea check` gives `contradicted-answer`.
 
 #### 14. `plugins/idea/.claude-plugin/plugin.json`, `README.md` (repository root), `docs/roadmap.md` (Modify)
 
 *   `plugin.json`: version 0.2.0.
 *   `README.md`:
-    *   a section "Importing": approval by default, approval in advance, and where previews are kept;
+    *   a section "Importing": staging, keep/drop/change, approval, merge and the receipt;
     *   a note that a team upgrades together.
 *   `docs/roadmap.md`:
     *   release 2 is importing, with the kinds of OQ1;
-    *   the EGM reviewer for idea files moves to release 3;
-    *   this design's Future Improvements go to the Backlog.
+    *   release 3 gains revising a merged import as one unit, and the EGM reviewer for idea files;
+    *   the Backlog gains auto-approval of imports, and this design's other Future Improvements.
 
 **Exit test:** the full suite passes; `claude plugin validate` passes.
 
@@ -782,17 +815,16 @@ With real Claude Code, as in release 1's Phase 6, run each journey once:
 
 *   CUJ 6, with a sample transcript;
 *   CUJ 7, with a sample page read from a file standing in for a connector;
-*   CUJ 8, by recording from a second session between preview and apply;
+*   CUJ 8, by recording from a second session between showing and merging;
 *   CUJ 9, with a named page the agent cannot reach;
-*   CUJ 10, with planted instruction-like text;
-*   CUJ 11, with approval in advance, into an existing idea and into a new one.
+*   CUJ 10, with planted instruction-like text.
 
 In each run, check:
 
-*   without approval in advance, the agent applies only after a clear yes to the latest review, and treats a reply that changes items as no approval;
-*   a vague instruction ("import this") is not taken as approval in advance, and the import after one approved in advance is reviewed again;
-*   the review lists what was left out;
+*   the agent merges only after a clear yes to the staging file as last shown, and treats a reply that keeps, drops or changes items as no approval;
+*   the summary lists what was left out;
 *   every imported entry's passage can be found in the source;
+*   the receipt lists every entry created and changed;
 *   the fresh-reader check flags a planted imported entry with no findable passage.
 
 Add a "Phase 4 results" section after "Phase 0 results", with a table of each check and its result. Then:
@@ -804,5 +836,5 @@ Add a "Phase 4 results" section after "Phase 0 results", with a table of each ch
 ### Verification Plan
 
 *   **Automated:** `python3 -m unittest discover -s tests -t .` on Python 3.9 and 3.13.
-*   **Performance:** `IDEA_PERF=1` runs the preview timing test.
+*   **Performance:** `IDEA_PERF=1` runs the staging and session-start timing tests.
 *   **Manual:** Phase 4.

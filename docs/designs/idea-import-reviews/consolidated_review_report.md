@@ -116,3 +116,15 @@ These changes were not put through another EGM round; a single consistency check
 *   the OQ2 decision gate's list was completed;
 *   a cross-reference and the compatibility test list were corrected;
 *   added how approval in advance covers batches, the retry of a refused `open --approved-in-advance`, and a Phase 4 check that a vague instruction is not taken as approval in advance.
+
+## Devon's revision of OQ1 and OQ3 (2026-12-15, later the same day)
+
+Devon withdrew approval in advance and asked for a simpler, always-approved import. The design was rewritten:
+
+*   **Every import is staged.** The preview-and-token design reviewed above (`idea preview`, `record --expect TOKEN`, `open --report`, `--approved-in-advance`, kept previews) is replaced by an import staging file, `.ideas/.imports/IMPORT-NNN.md`, in idea-file format. It adds a `Changes to IDEA-NNN` section for changes to existing entries and a writer-computed `Effects` section. New commands: `stage`, `record IMPORT-NNN`, `drop`, `replace`, `merge --approved-by --expect`, `discard`. The preview-and-token design is now Alternative A.
+*   **Per-item approval.** The person approves everything, or keeps, drops or changes items by ID; each change rewrites the staging file, with no history.
+*   **OQ1 stands:** imports may create conclusions, and the merge adds `confirmed by` naming the person who approved. There is no unconfirmed state.
+*   **The receipt** lists every entry the merge created or changed. Revising a merged import as one unit goes to release 3; auto-approval goes to the Backlog.
+*   **OQ6 (new, open):** a fresh-reader (EGM) review of the staging file. Nothing in the design depends on it until Devon has discussed it.
+
+The findings above were on the preview-and-token design. Those about matching, provenance, kinds, the `also in` note, `idea check`, security and the test plan carry over; those about tokens, preview files and approval in advance no longer apply. **The staging design has not been through EGM;** the plan asks for stages 5–9 before Phase 2.

@@ -26,8 +26,9 @@ Importing makes the plugin useful beyond one person typing into it: the reasonin
 *   **EGM stays a required dependency** (decided 2026-12-15, carried from release 0.1).
 *   **`bin/` stays;** a claude.ai build is in the roadmap's Backlog.
 *   **The release 2 spec goes through an EGM review,** as release 0.1's did, and its specs and reviews are kept in `docs/spec-history/` when the release is tagged.
-*   **Imports may create conclusions** (decided 2026-12-15, replacing the rule carried from ADR-011 that an imported claim never enters as a conclusion). The preview and the person's approval are the validation; an imported conclusion names who approved it.
-*   **Approval by default, approval in advance on request** (decided 2026-12-15). An import is previewed and approved before it is written, unless the person explicitly approves it in advance and asks the agent to create the idea or merge without asking. An import into an existing idea is still previewed, and the preview kept, so what changed can be seen afterwards; a new idea needs no preview.
+*   **Imports may create conclusions** (decided 2026-12-15, replacing the rule carried from ADR-011 that an imported claim never enters as a conclusion). The staging file and the person's approval are the validation; an imported conclusion is confirmed by the person who approved the import. No unconfirmed state for conclusions.
+*   **Every import is staged and approved before it is written** (decided 2026-12-15, replacing an earlier same-day decision that allowed approval in advance). The proposed import is a staging file in idea-file format, with a section for changes to entries already in the target. The person approves it all, or keeps, drops or changes items by ID; each change rewrites the staging file through the writer, with no history. Approval merges it. Auto-approval is on the roadmap's Backlog.
+*   **The merge returns a receipt** listing the IDs of every entry created or changed, for revising them one at a time with release 1's commands. Revising a merged import as one unit is for release 3.
 *   **Approval is whatever is lowest friction** (decided 2026-12-15): the agent judges a clear yes.
 *   **Speaker names in passages** (decided 2026-12-15): yes, for finer-grained provenance.
 
