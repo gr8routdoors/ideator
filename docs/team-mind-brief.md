@@ -1,0 +1,44 @@
+# Team Mind brief
+
+How the `idea` plugin fits Devon's larger plan. This is a living document: add to it as the plan takes shape, so an agent working on this repository can see the parts of the overall system and how they connect. The roadmap ([`roadmap.md`](roadmap.md)) says what each release builds; this brief says where it is all heading.
+
+*Started 2026-12-15, from Team Mind's README, `agent-os/product/mission.md`, `roadmap.md`, and the READMEs of SPEC-005 and SPEC-008, at commit `c2805f1` (2026-08-01) of [`gr8routdoors/team-mind`](https://github.com/gr8routdoors/team-mind). Its other specs have not been read yet.*
+
+## What Team Mind is
+
+Team Mind is Devon's knowledge engine: an MCP server with plugins. Its mission is to give AI agents and teams one prioritized source of truth, instead of knowledge scattered across wikis and chats that goes stale.
+
+*   **Ingestion through plugins.** Documents and meeting transcripts come in as bundles. A two-phase pipeline sends them to *processors*, which write records, and then to *observers*, which react to what was written. The first plugin handles Markdown.
+*   **Three kinds of type.**
+    *   A *semantic type* says what the content means, for example architecture docs. Whoever ingests the content sets it, and it routes the content to plugins.
+    *   A *media type* says how the content is encoded, for example Markdown. It is detected from the file and can be overridden.
+    *   A *record type* says how a plugin stores the content.
+*   **Content hashing** (SPEC-005). Each document's SHA-256 is stored when it is ingested, so the engine knows whether a source changed since it was last read.
+*   **Reliability.** Knowledge is ranked by proven usefulness: usage raises its score, and information decays over a half-life. An initial score can be seeded from a hint at ingestion, a plugin default, or zero. Bad items are *tombstoned*: hidden, reversibly, without being deleted.
+*   **Document segments.** Records have a parent-child structure: a document and its searchable parts.
+*   **Next: Structured Ingestion Contracts** (SPEC-012). Plugins declare an input schema. Tools and agents can then push *pre-structured facts* in, validated where they enter, instead of the plugin extracting facts from raw documents.
+*   **Planned: the Curator.** A background process, separate from ingestion so ingestion never slows. It runs pluggable *curation strategies*; the first two are deduplication (the same fact under different URIs) and conflict detection (facts that contradict each other). Each strategy either tombstones an item or marks it for a person to consider. A review surface (an audit report, restore, and a review queue) and a deterministic *Reaper* that purges old tombstones complete it.
+
+## Direction
+
+Devon's direction (2026-12-15):
+
+*   An idea is **one kind of knowledge map structure**. Others will follow, and the `idea` plugin becomes part of the Team Mind ecosystem.
+*   **Ideas are published into Team Mind**, and **Team Mind becomes an import source** for ideas.
+*   Team Mind's full detail (MIME types at import, knowledge types at ingestion) is more than the `idea` plugin needs. The plugin should stay compatible with it, not copy it.
+
+## Touch points
+
+| Area | In `idea` | In Team Mind | To keep compatible |
+|---|---|---|---|
+| **Source identity** | Release 2 names sources in free text: a path, an address or a title (`imported` provenance, `also in` notes). Source identifiers are on the Backlog. | Each document has a URI, a content hash, a semantic type and a media type. | A future source entry should have an **address**, a **content hash** and a **meaning type**, so it maps onto Team Mind's records. The hash pins a citation to the content it cited: when the source changes, its links are flagged as possibly out of date. TinkerBuild pins links to file hashes in a basic form; Devon has a firmer version in a project that is not yet public. |
+| **Consistency** | Release 2's background consistency check records findings that stay open until a person resolves them. | The Curator's conflict detection tombstones a fact or marks it for review. | Keep findings in a form that a Curator strategy, and its review queue, could produce or consume: the entry, what is wrong, a proposed fix, and the decision. |
+| **Publishing ideas** | An idea is a file of typed entries with provenance and links. | Structured Ingestion Contracts accept pre-structured facts. | An idea would be published as a contract: entries as facts, links as relations, provenance as source. |
+| **Reliability** | Conclusions confirmed by a person, and insights that were discovered or derived. | The initial score is seeded per item and decays per record type. | Confirmed conclusions and stated requirements could start more reliable than derived or assumed entries. |
+| **Importing from Team Mind** | Release 2 imports any source the agent can read. | Team Mind answers queries through MCP tools. | Team Mind is a source like any other; its URIs and hashes would fill a source entry directly. |
+
+## Open
+
+*   **When integration comes.** Which release integrates with Team Mind (release 4 or 5) is to be decided after release 2, with releases 3 and 4.
+*   **Devon's architecture tool.** It is to be added to this repository's view, and fitted into the roadmap and this brief.
+*   **Team Mind's specs** beyond the ones listed at the top are still to be read, especially SPEC-012 and the Curator's design when it exists.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2
 
@@ -36,4 +36,5 @@ Not prioritized.
     *   borrowing from Devon's existing work in this area.
 
     Release 2 names sources in free text instead (a path, an address or a title, one name per source).
+*   **Stay compatible with Team Mind.** Source identity (address, content hash, meaning type) and consistency findings should keep a shape Team Mind can use: its documents' URI, content hash, semantic and media types, and its Curator's mark-for-review model. Ideas are to be published into Team Mind, and Team Mind is to become an import source. See [`team-mind-brief.md`](team-mind-brief.md).
 *   Remembering what the person left out of an import, so a later import of the same source does not propose it again.
