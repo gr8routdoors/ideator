@@ -567,5 +567,6 @@ Devon's decisions on this grammar, 2026-12-15:
 8.  **Options** are on the bottom rung and address a question or the whole idea; chosen means promoted to a conclusion, rejected means killed (§3, §5).
 9.  **Risks** are off the ladder, threaten any entry, have open, mitigated, accepted and closed states, and close into History (§3).
 10. The whole grammar is in release 1.
-
-Chosen while writing this, for Devon to confirm: prefixes `R` for requirement, `O` for option and `RK` for risk (Requirement and Risk both wanted `R`; requirements are far more common, so they get the single letter).
+11. Prefixes: `R` requirement, `O` option, `RK` risk.
+12. Choosing an option and answering the question it addresses stay separate steps (§5), normally sent in the same report.
+13. A conclusion that fails a `must` requirement is a warning, never a block on resolving (§4, §8).
