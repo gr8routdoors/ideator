@@ -8,7 +8,7 @@
 
 ## Overview
 
-`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without rediscussing it. An **idea** is one Markdown file per problem. It holds the problem statement, the constraints, the assumptions, the open questions, the insights, the conclusions, and the options that were tried and dropped. Every entry records where it came from: a person said it, it was found in the repository, it was reasoned from other entries, it was assumed, or it was imported from another document.
+`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without rediscussing it. An **idea** is one Markdown file per problem. It holds the problem statement, the requirements (with MoSCoW priority), the assumptions, the open questions, the options being weighed, the insights, the conclusions, the risks, and everything tried and dropped. Every entry records where it came from: a person said it, it was found in the repository, it was reasoned from other entries, it was assumed, or it was imported from another document.
 
 The test the file must pass: delete the conversation that produced it, and a person or agent reading only the idea file can state the problem, the current conclusions and the next open question.
 
@@ -76,8 +76,8 @@ Terms used here are defined in the Technical Plan.
 ### CUJ 1: Capture the reasoning on a hard problem
 
 *   **Given**: the plugin is enabled with `creation: suggest`, and no idea covers the problem Devon starts discussing.
-*   **When**: the discussion turns up a constraint, two options and an open question; the agent proposes opening an idea; Devon says yes; the agent opens it and records what was found.
-*   **Then**: `.ideas/IDEA-001.md` exists with the fixed skeleton; the constraint, the options (as insights or open questions) and the question are filed under their sections, each numbered and tagged with where it came from; the header shows `update_count: 1`; `.ideas/index.yml` lists IDEA-001 as `active`; IDEA-001 is selected; Devon sees "Active idea: IDEA-001 — <title>" on his next message.
+*   **When**: the discussion turns up a requirement, two options and an open question; the agent proposes opening an idea; Devon says yes; the agent opens it and records what was found.
+*   **Then**: `.ideas/IDEA-001.md` exists with the fixed skeleton; the requirement, the two options (each addressing the question) and the question are filed under their sections, each numbered and tagged with where it came from; the header shows `update_count: 1`; `.ideas/index.yml` lists IDEA-001 as `active`; IDEA-001 is selected; Devon sees "Active idea: IDEA-001 — <title>" on his next message.
 
 ### CUJ 2: Pick the work back up in a new session
 
@@ -147,8 +147,8 @@ An active or resolved idea is `<ideas folder>/IDEA-NNN.md`; an abandoned or supe
 **The grammar** of an idea, meaning its parts, the rules for changing them, and the exact written form of the file and of a report, is defined in [`idea-grammar.md`](idea-grammar.md). That document is normative; this one says how the plugin implements it. In short:
 
 *   The header is front matter of eleven `key: <JSON value>` lines in a fixed order (JSON is also valid YAML, so no YAML parser is needed). `reports_since_progress` is one field beyond the ten TinkerBuild's ADR-011 fixed; it lets the "questions frozen" signal count reports instead of comparing dates.
-*   The body is a title line, an optional `*forked from:*` line, the re-entry contract, then fixed sections: `Problem`, `Constraints`, `Assumptions`, `Open questions` (with a `Resolved` subsection), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `History`.
-*   Entries are numbered per prefix (`C`, `A`, `Q`, `I`, `CN`, `D`), each with a provenance line and optional link lines. Numbers are never reused, because History keeps every identifier that stopped being live and where its content went; citations follow History forward, so they never break.
+*   The body is a title line, an optional `*forked from:*` line, the re-entry contract, then fixed sections: `Problem`, `Requirements`, `Assumptions`, `Open questions` (with a `Resolved` subsection), `Options`, `Insights`, `Conclusions`, `Risks`, `Discarded`, `Resolution`, `History`.
+*   Entries are numbered per prefix (`R` requirement, `A`, `Q`, `O` option, `I`, `CN`, `RK` risk, `D`), each with a provenance line, optional link lines and optional dated notes (priority, confirmation, risk state). Numbers are never reused, because History keeps every identifier that stopped being live and where its content went; citations follow History forward, so they never break.
 *   TinkerBuild's `resolve` relation is called `answered by` here, because "resolve" now names closing an idea.
 
 ### The writer: `bin/idea`
@@ -171,12 +171,12 @@ Three global options come before the subcommand: `--dir <ideas folder>` (absolut
 | `retitle` | `IDEA-NNN [--title T] [--problem TEXT]` | Updates the title (header and `#` line) and/or replaces the `Problem` text. |
 | `budget` | `IDEA-NNN --lines N` | Updates `budget_lines`; N ≥ 100. |
 | `prune` | `IDEA-NNN --entries Q-a,Q-b` | Removes answered questions into History. |
-| `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open. |
+| `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open, risks not closed and conclusions that fail a `must`. |
 | `archive` | `IDEA-NNN --status abandoned --reason TEXT` or `--status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving; refused on a closed idea except `--status superseded` on a resolved one. `--by` must name an existing idea. |
 | `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/` if it is there. |
 | `select` | `IDEA-NNN` or `--none` | Sets the active idea for this repository. Refused unless the idea is active. |
 | `status` | (none) | Active ideas, stalled ranking, outside changes. Writes nothing. |
-| `check` | `[IDEA-NNN]` | Integrity problems; exit 1 if any. Writes nothing. |
+| `check` | `[IDEA-NNN]` | Integrity problems (exit 1 if any), warnings and information (exit 0 if only these). Writes nothing. |
 | `reindex` | (none) | Rebuilds `index.yml`. |
 | `hook` | `session-start` \| `prompt` \| `pre-tool` | Hook entry points; read hook JSON on stdin. |
 
@@ -186,7 +186,7 @@ On a closed idea, every writing command is refused except `restore` and, on a re
 
 *   checks the report against the grammar, including the legal moves of §5, and refuses the whole report on any error, naming the report line;
 *   replaces each placeholder with the next allocated number of its prefix and files each entry at the end of its section;
-*   refuses `move`, `merge` and `answer` directives unless `--reconcile` is given;
+*   refuses `move`, `merge`, `answer` and `close` directives unless `--reconcile` is given;
 *   applies each directive and adds its History row, then reopens any resolved question whose answer no longer stands (`idea-grammar.md` §5); links in the same report that name an entry the report moves are rewritten to its new identifier;
 *   updates the header counters as in `idea-grammar.md` §7;
 *   prints the budget warning when the file exceeds `budget_lines`, listing prunable questions or, if there are none, suggesting a fork or closing.
@@ -197,7 +197,7 @@ On a closed idea, every writing command is refused except `restore` and, on a re
 
 **Pruning.** `prune` accepts only questions whose answer still stands (`idea-grammar.md` §5): the `*answered by:*` entry, followed forward through History, ends at a live insight or conclusion. Each pruned question becomes a `pruned` History row. Anything else is refused.
 
-**Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved` and rebuilds the index. The file stays where it is. Every entry stays where it is.
+**Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and lines listing questions still open (each with `forked to IDEA-MMM` where it has that link), risks not closed, and conclusions that fail a `must` requirement (`idea-grammar.md` §8), sets `status` to `resolved` and rebuilds the index. The file stays where it is. Every entry stays where it is.
 
 `archive` writes an `abandoned` or `superseded` line into `Resolution` and moves the file; `restore` writes a `restored` line, sets `active` and, for an archived idea, moves the file back. The line formats are in `idea-grammar.md` §9.
 
@@ -241,7 +241,7 @@ Numbers are allocated within one checkout. An idea is worked through one agent s
 
 ### Integrity check
 
-`idea check` reports, per idea: a header field missing, unknown, out of order or with a wrong value type; `id` not matching the filename; `status` not matching the folder; a section missing or out of order; a duplicate live identifier; a citation to an identifier that is not allocated; `movements` not equal to the number of move rows in History; a forked question without its back link or the reverse; a file changed outside the writer; and, across ideas, a duplicate idea ID, an index that differs from a rebuild, and an idea listed in the index with no file. It also lists, as information rather than failure, entries whose `*rests on:*` names an entry now under `Discarded` (following History forwards).
+`idea check` reports, per idea: a header field missing, unknown, out of order or with a wrong value type; `id` not matching the filename; `status` not matching the folder; a section missing or out of order; a duplicate live identifier; a citation to an identifier that is not allocated; `movements` not equal to the number of move rows in History; a forked question without its back link or the reverse; a file changed outside the writer; and, across ideas, a duplicate idea ID, an index that differs from a rebuild, and an idea listed in the index with no file. It also lists the warning and information items of `idea-grammar.md` §4 (a conclusion failing a `must` requirement; entries resting on a discarded entry; contradicting pairs; risks whose threatened entries are all gone). These do not fail the check.
 
 ### Hooks
 
@@ -534,7 +534,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
-*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; a question reopened when its answer is demoted to a question or discarded, and not reopened when a conclusion answer is demoted to an insight; the warning naming a pruned question whose answer stopped standing; `confirm` and `confirmed by` on new conclusions; `contradicts` pairs listed by `check`; resolve with open questions lists them (forked ones with their link) and still closes; resolve leaves the file in place; archive (both statuses, `--by` must exist) moves it to `.archive/`; restore moves an archived idea back; a resolved idea can be archived as superseded but not as abandoned; all write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
+*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; a question reopened when its answer is demoted to a question or discarded, and not reopened when a conclusion answer is demoted to an insight; the warning naming a pruned question whose answer stopped standing; `confirm` and `confirmed by` on new conclusions; `contradicts` pairs listed by `check`; option chosen (`O`→`CN`), rejected (`O`→`D`) and put back (`CN`→`O`); `addresses` to a question and to the idea's own ID, and to anything else refused; `prioritize` and the default `must`; a requirement moved anywhere but `D` refused; `meets`/`fails` from an option or conclusion to a requirement, and to anything else refused; `check` warns on a conclusion failing a live `must`, not on a `should`; risk `mitigate`, `accept`, `reopen` and `close` (close refused without `--reconcile`; History row with `-`; citations to it resolve to closed); a risk reported, not closed, when its threatened entries are all discarded; a risk moved refused; resolve with open questions, open risks and a failing `must` lists them and still closes; resolve leaves the file in place; archive (both statuses, `--by` must exist) moves it to `.archive/`; restore moves an archived idea back; a resolved idea can be archived as superseded but not as abandoned; all write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
 
@@ -576,7 +576,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 20. `plugins/idea/standards/idea-standard.md` (Create)
 
-*   Adapted from TinkerBuild's `inquiry-entries.md`: the evidence rule for insights, the confirmation rule for conclusions, each provenance kind, "`stated` covers only what was said", the warning signs of an entry that has not earned its type, the re-entry test, the reviewer's three checks and its output format.
+*   Adapted from TinkerBuild's `inquiry-entries.md`: the evidence rule for insights, the confirmation rule for conclusions, how to set a requirement's priority, when an option is a real candidate, how to judge a risk mitigated or accepted, each provenance kind, "`stated` covers only what was said", the warning signs of an entry that has not earned its type, the re-entry test, the reviewer's three checks and its output format.
 
 #### 21. `plugins/idea/skills/idea/SKILL.md` (Create)
 

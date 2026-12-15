@@ -6,10 +6,6 @@ Where the `idea` plugin is going after v1. The v1 design is [`designs/idea-plugi
 
 *   **Import existing documents into an idea.** Imported claims enter as insights or assumptions, never conclusions.
 *   **An EGM reviewer or standard made for idea files**, run through EGM's review loop.
-*   **New entry kinds and links, under discussion; not yet designed:**
-    *   *Option*: a candidate answer being weighed, so rejected alternatives stay visible.
-    *   *Criterion* or prioritized constraints: what makes an answer good, possibly as MoSCoW priority on constraints with `meets` / `fails` links.
-    *   *Risk*: a side item pinned to any entry, with open and closed states.
 
 ## Release 3
 
