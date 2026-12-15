@@ -1,0 +1,38 @@
+{
+  "name": "idea",
+  "version": "0.1.0",
+  "description": "Track a hard problem and the reasoning through it in one Markdown file per idea: requirements, assumptions, questions, options, insights, conclusions and risks, each with where it came from, kept by a deterministic writer.",
+  "author": {"name": "Devon"},
+  "license": "Apache-2.0",
+  "repository": "https://github.com/gr8routdoors/ideator",
+  "keywords": ["design", "decisions", "reasoning", "adr", "notes"],
+  "dependencies": [{"name": "egm", "marketplace": "egm"}],
+  "userConfig": {
+    "ideas_dir": {
+      "type": "string",
+      "title": "Ideas folder",
+      "description": "Folder for idea files, relative to the repository root.",
+      "default": ".ideas"
+    },
+    "creation": {
+      "type": "string",
+      "title": "Opening ideas",
+      "description": "off: open an idea only when asked. suggest: propose one when a problem looks worth tracking. auto: open one without asking.",
+      "options": ["off", "suggest", "auto"],
+      "default": "suggest"
+    },
+    "summaries": {
+      "type": "boolean",
+      "title": "Summaries",
+      "description": "After a turn that changed an idea, say in one or two lines what moved.",
+      "default": true
+    },
+    "budget_lines": {
+      "type": "number",
+      "title": "Size budget",
+      "description": "Size budget, in lines, given to each new idea (100 or more).",
+      "min": 100,
+      "default": 1000
+    }
+  }
+}

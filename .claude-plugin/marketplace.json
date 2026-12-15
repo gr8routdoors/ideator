@@ -1,0 +1,9 @@
+{
+  "name": "ideator",
+  "description": "The idea plugin: keep the reasoning behind a decision in a file.",
+  "owner": {"name": "Devon"},
+  "allowCrossMarketplaceDependenciesOn": ["egm"],
+  "plugins": [
+    {"name": "idea", "source": "./plugins/idea", "description": "Track an idea and the reasoning through it."}
+  ]
+}
