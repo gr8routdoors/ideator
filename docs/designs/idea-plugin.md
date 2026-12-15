@@ -152,7 +152,7 @@ The split: anything mechanical is done by the writer, and anything that needs ju
 | Requirements and priority | `prioritize`; default `must` | — | asks the person before setting or changing a priority | whether the priority is right | — |
 | Options | `addresses`; choose (`O`→`CN`), reject (`O`→`D`) | invariant 7 | records alternatives as options; sends `answer` with a choice | whether an option is a real candidate | — |
 | Risks | `threatens`, `mitigates`, `risk` directives | invariant 7; reports risks whose targets are gone | asks the person before `accepted` | whether a risk is mitigated enough | count of open risks at session start |
-| Links (G§4) | checks "Allowed on" and "Points to" when written | invariants 4, 7, 9; information items | chooses links | whether links make sense | — |
+| Links (G§4) | checks "Allowed on" and "Points to" when written; sets aside the targets of `kills` and `supersedes` | invariants 4, 7, 9, 11; warning and information items, across ideas | chooses links | whether links make sense | — |
 | Notes (G§3) | appends dated notes | invariant 7 | asks the person before `confirm` | whether a conclusion was really confirmed | — |
 | Changes and preconditions (G§5) | applies or refuses | invariants 5, 6, 8 | decides what moves | — | — |
 | Identity and History (G§6) | numbering, History rows, following forward | invariants 3, 4, 5 | cites by identifier | — | — |
@@ -228,7 +228,7 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
  "budget": {"lines": 1043, "budget": 1000, "prunable": ["Q-4"]}}                   // record
 {"ok": true, "id": "IDEA-001", "pruned": ["Q-4"]}                                    // prune
 {"ok": true, "id": "IDEA-001", "status": "resolved", "left_open": ["Q-7"],
- "risks_not_closed": [{"id": "RK-1", "state": "open"}],
+ "risks_not_closed": [{"id": "RK-1", "state": "open"}, {"id": "RK-2 in IDEA-005", "state": "mitigated"}],
  "fails_must": [{"entry": "CN-2", "requirement": "R-1"}]}                           // resolve
 {"ok": true, "id": "IDEA-001", "status": "abandoned", "path": ".ideas/.archive/IDEA-001.md"} // archive, restore
 {"ok": true, "ideas": [...], "stalled": [...], "outside": ["IDEA-002"]}              // status
@@ -238,7 +238,7 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
 
 `budget` is `null` while the file is within its budget; past it, `prunable` lists the questions `prune` would accept, and an empty list means the agent suggests forking or closing instead. In `status`, each idea has `id`, `title`, `path`, `last_progress`, `open_questions`, `open_risks`, `movements` and `thrash`, and each stalled idea also has `signals`. `check` exits 1 when any problem has severity `failure`, and 0 when there are only `warning` and `info` problems. Comments (`//`) above are for this document only.
 
-**Recording a report.** `record` applies a report exactly as G§10 describes, in its eight steps, and refuses the whole report on any error, naming the report line and the rule. `move`, `merge`, `answer` and `risk … → closed` are refused unless `--reconcile` is given (G§10). To check a link that points into another idea, `record` reads that idea's file (active or archived) under the same lock; a missing idea is a refusal. The result names every reopened and re-added question, so the agent can tell the person, and `progress` says whether the report counted as progress (G§7).
+**Recording a report.** `record` applies a report exactly as G§10 describes, in its eight steps, and refuses the whole report on any error, naming the report line and the rule. Everything G§10 "Who may send what" lists is refused unless `--reconcile` is given: directives that change the file, `kills` and `supersedes` links, and the person's decisions (`confirm`, priorities, accepting a risk). To check a link or an answer that points into another idea, `record` reads that idea's file (active or archived) under the same lock; a missing idea is a refusal. On each report it also re-checks this idea's questions answered from other ideas, and reopens any whose answer no longer stands (G§5). The result names every reopened and re-added question, so the agent can tell the person, and `progress` says whether the report counted as progress (G§7).
 
 **`--reconcile`** is a guard against accidents, not a security boundary. Only the agent that has read the whole idea file passes it, because only it can judge what should move; a report assembled from elsewhere (for example pasted from a subagent's findings without reading the file) is sent without it and can only add. Subagents do not call the writer: they return their findings to the main agent, which sends one report per turn.
 
@@ -246,7 +246,7 @@ TinkerBuild's `resolve` relation is called `answered by` here, because "resolve"
 
 **Pruning.** `prune` accepts only questions whose answer stands (G§5), and adds a `pruned` History row for each.
 
-**Closing.** `resolve` checks nothing about the entries: whether an idea is finished is the person's call (G§2). Before running it, the skill has the agent run `idea check IDEA-NNN`, show the person the questions still open, the risks not closed and the conclusions failing a `must` requirement, ask whether the idea is finished, and agree a one-line summary. The writer writes the `Resolution` lines of G§8, sets `status` and rebuilds the index; the file stays where it is. `archive` writes an `abandoned` or `superseded` line and moves the file into `.archive/`; `restore` writes a `restored` line, sets `active` and moves an archived file back. Both follow the state diagram in G§2.
+**Closing.** `resolve` checks nothing about the entries: whether an idea is finished is the person's call (G§2). Before running it, the skill has the agent run `idea check IDEA-NNN`, show the person the questions still open, the risks not closed and the conclusions failing a `must` requirement, ask whether the idea is finished, and agree a one-line summary. Like `check`, `resolve` reads every idea, so risks elsewhere that threaten this idea's entries are listed. The writer writes the `Resolution` lines of G§8, sets `status` and rebuilds the index; the file stays where it is. `archive` writes an `abandoned` or `superseded` line and moves the file into `.archive/`; `restore` writes a `restored` line, sets `active` and moves an archived file back. Both follow the state diagram in G§2.
 
 ### The index
 
@@ -275,7 +275,7 @@ Numbers are allocated within one checkout. An idea is worked through one agent s
 
 ### Integrity check
 
-`idea check` reports, as **failures**: every invariant of G§11 that does not hold, including the cross-idea parts (citations `in IDEA-NNN`, fork links), for which it reads the other ideas; a file changed outside the writer; an index that differs from a rebuild; and an idea listed in the committed index with no file. It reports, as **warnings** and **information**, the items listed in G§4. With an ID it checks that idea, reading others only to follow citations; without one, it checks every idea and the index.
+`idea check` reports, as **failures**: every invariant of G§11 that does not hold, including the cross-idea parts (citations `in IDEA-NNN`, fork links), for which it reads the other ideas; a file changed outside the writer; an index that differs from a rebuild; and an idea listed in the committed index with no file. It reports, as **warnings** and **information**, the items listed in G§4. Some G§4 items look across ideas (a risk elsewhere threatening an entry here; an answer from another idea that no longer stands), so `idea check` always reads every idea to find links pointing into the one it checks. With an ID it reports on that idea; without one, it checks every idea and the index.
 
 ### Hooks
 
@@ -339,8 +339,8 @@ Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values 
 *   to offer the active ideas with the `AskUserQuestion` tool when none is selected;
 *   to read only the selected idea's file, and other ideas only by following a citation;
 *   how to write a report: the form of G§10, placeholders, provenance, links, notes, every directive, and escaping; to send one report per turn; to pass `--reconcile` only after reading the whole file; and that subagents return findings to it rather than calling the writer;
-*   how to use each kind: requirements with a priority (`won't` to drop scope, invalidation only when a requirement does not apply); alternatives as options that `address` a question; choosing an option as a promotion to a conclusion sent with an `answer` directive; rejecting one as a kill; risks that `threaten` entries and change state; `meets`, `fails` and `contradicts`;
-*   that `confirm`, a risk state of `accepted`, and any priority are the person's decisions: it asks the person first and records the name they give;
+*   how to use each kind: requirements with a priority (`won't` to drop scope, invalidation only when a requirement does not apply); alternatives as options that `address` a question; choosing an option as a promotion to a conclusion sent with an `answer` directive; rejecting one as a kill; risks that `threaten` entries, change state, and close as `closed` or `happened`; `kills` and `supersedes`, which set their targets aside; reframing an assumption as a question or a question as an option; answering a forked question with the conclusion of the idea it was forked to; `meets`, `fails` and `contradicts`;
+*   that `confirm`, a risk state of `accepted`, and any priority are the person's decisions: it asks the person first, records the name they give, and sends them in a reconciling report;
 *   to tell the person about every question the writer's result names as reopened or re-added, and every warning;
 *   how to walk a person through forking, pruning on a budget warning, adopting an outside change, closing (showing what is still open, confirming the idea is finished, agreeing a one-line summary) and restoring;
 *   to offer the fresh-reader check before closing an idea and whenever the person asks;
@@ -534,7 +534,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 4. `plugins/idea/lib/idea/grammar.py` (Create)
 
-*   The rule tables of the grammar, as data: `PREFIXES` and the section of each; `LEGAL_MOVES` (G§5: operation → set of (from, to) pairs); `LINKS` (G§4: name → allowed-on kinds, points-to kinds, whether cross-idea targets are allowed); `NOTES` (G§3: note → kind it belongs on); `RECONCILING` (G§10: `move`, `merge`, `answer`, close a risk); `MOVE_OPERATIONS` (the four operations counted in `movements`).
+*   The rule tables of the grammar, as data: `PREFIXES` and the section of each; `LEGAL_MOVES` (G§5: operation → set of (from, to) pairs); `LINKS` (G§4: name → allowed-on kinds, points-to kinds, whether cross-idea targets are allowed); `NOTES` (G§3: note → kind it belongs on); `RECONCILING` (G§10 "Who may send what": the directives, links and new-entry notes that need `--reconcile`); `MOVE_OPERATIONS` (the five operations counted in `movements`).
 
 #### 5. `plugins/idea/lib/idea/document.py` (Create)
 
@@ -594,16 +594,17 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 *   Record, the worked example: `record` of `example-day3-report.md` on `example-day2.md` produces `example-day3.md` byte for byte, with `IDEA_TODAY=2026-12-15`.
 *   Record, by grammar part (each listed rule and refusal of G§5 and G§10):
     *   numbering: placeholders in order of first appearance; never reusing an allocated number, after a merge, a prune and a closed risk; a placeholder replaced in prose; a move and a new entry of the same prefix in one report;
-    *   moves: each legal pair; an illegal pair refused, including promoting a question; a requirement moved anywhere but `D` refused; a risk or discarded entry moved refused; a resolved question moved refused; `as` headline and the History note; discard body lines; a directive on an identifier that is no longer live refused with where its content went;
+    *   moves: each legal pair, including `reframed` (`A`→`Q`, `Q`→`O`); an illegal pair refused, including promoting a question; a requirement moved anywhere but `D` refused; a risk or discarded entry moved refused; a resolved question moved refused; `as` headline and the History note; discard body lines; a directive on an identifier that is no longer live refused with where its content went;
     *   merge: same kind only; resolved question refused; the removed tail dropped; not counted in `movements`;
-    *   questions and answers: `answer` with a standing insight or conclusion, refused otherwise; answer, reopen, answer again, reopen again; no reopen when a conclusion answer is demoted to an insight; a pruned question re-added; `reopened` and `readded` in the result;
+    *   questions and answers: `answer` with a standing insight or conclusion, refused otherwise; an answer from another idea, and the question reopened on the next report after that answer stops standing; a question answered from another idea cannot be pruned; a superseded answer stands through its replacement; answer, reopen, answer again, reopen again; no reopen when a conclusion answer is demoted to an insight; a pruned question re-added; `reopened` and `readded` in the result;
     *   options: `addresses` a question or the idea's own ID, refused otherwise; choose (`O`→`CN`) with `answer` in one report; reject (`O`→`D`); put back (`CN`→`O`);
     *   requirements: `prioritize`, the `must` default, the same priority refused; `meets`/`fails` from an option or conclusion to a requirement, refused from other kinds and to other kinds;
     *   notes: `confirm` on a standing conclusion; `confirmed by` on a new conclusion; an imported conclusion without `confirmed by` refused; notes kept on a moved entry;
-    *   risks: `threatens` any entry; each state change and the same state refused; `accepted` names a person; close a risk refused without `--reconcile`, its History row with `-`, citations to it follow to `-`; a risk moved refused;
+    *   risks: `threatens` any entry; each state change and the same state refused; `accepted` names a person; close a risk as `closed` (History row with `-`, citations follow to `-`) and as `happened` (History row to the caused entry, which may be new in the same report); a risk moved refused;
+    *   set aside: a `kills` or `supersedes` link adds a `set aside` note to each target; a set-aside question is not open and not listed as left open; a target that is not standing refused; a link setting aside its own entry refused;
     *   links, one line per link of G§4: each allowed on its kinds and refused on others, each pointing to its kinds and refused otherwise (`supersedes` only to the same kind in the same idea; `kills` only to questions, options or insights; `mitigates` only to risks); a target followed forward to `-` (a closed risk) refused; `contradicts`; a cross-idea link to an existing entry, to an unallocated one (refused) and to a missing idea (refused);
     *   provenance: an `imported` new entry that is not an insight or an assumption refused;
-    *   `--reconcile`: each reconciling directive refused without it; adding entries and other directives accepted without it;
+    *   `--reconcile`: each item of G§10 "Who may send what" refused without it (including `confirm`, `prioritize`, `accepted`, `kills`, `supersedes`, and `confirmed by` or `priority` on a new entry); other entries and directives accepted without it;
     *   counters: `update_count`, `reports_since_progress` reset and increment, `last_progress` on a new conclusion, a promotion to `CN` and an answer; `movements`;
     *   budget: the warning with and without prunable questions.
 *   Store: an outside change refused with the hint, then `adopt` (which rebuilds the index after a header edit), then the write accepted; `adopt` of a file that breaks an invariant refused; `fork` writes both files, the back link, and selects; forking a question twice or a resolved question refused; `fork --repair`; `resolves-into` add, drop and drop-absent; `open` writes `--problem` and selects; `retitle` changes the `#` line and the `Problem`; `fork` and `retitle` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once.
@@ -630,7 +631,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
     *   archive: both statuses; `--by` must name another existing idea; moves the file to `.archive/`; a resolved idea can be archived as superseded but not as abandoned;
     *   restore: from each closed status; moves an archived file back;
     *   every writing command refused on a closed idea except those allowed; `Resolution` lines exactly as G§9.
-*   Check: one fixture per invariant of G§11 that breaks only that invariant; each warning and information item of G§4, including a risk whose only target was pruned; a merged branch with duplicate numbers; a shell edit (reported); a teammate's pulled change (matches `HEAD`, not reported); an index with conflict markers; an indexed idea with no file; a citation into another idea that holds, one into an idea whose entry is unallocated, and one into a missing idea; exit codes.
+*   Check: one fixture per invariant of G§11 that breaks only that invariant; each warning and information item of G§4, including a risk whose only target was pruned; a merged branch with duplicate numbers; a shell edit (reported); a teammate's pulled change (matches `HEAD`, not reported); an index with conflict markers; an indexed idea with no file; a citation into another idea that holds, one into an idea whose entry is unallocated, and one into a missing idea; a risk in another idea threatening an entry here, listed by `check` and by `resolve`; exit codes.
 *   CUJs 1, 3, 4 and 5 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.

@@ -61,7 +61,7 @@ stateDiagram-v2
     superseded --> active: restore
 ```
 
-**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed, and conclusions that fail a `must` requirement. None of these blocks closing. Every entry stays where it is.
+**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed (including risks in other ideas that threaten this one's entries), and conclusions that fail a `must` requirement. None of these blocks closing. Every entry stays where it is.
 
 ### 3. Entries
 
@@ -80,7 +80,7 @@ An entry is one claim. Each has an **identifier** (a kind prefix and a number, s
 | `RK` | Risk | Something that could go wrong, attached to the entries it threatens | A source, like any entry. Has a state (below) instead of a rung |
 | `D` | Discarded | Something no longer held | Arrives only by a move (§5); keeps its original provenance and gains the reason it was discarded |
 
-An identifier is **live** while it heads an entry, wherever that entry is, including under `Discarded`. An entry is **standing** if it is live and not discarded.
+An identifier is **live** while it heads an entry, wherever that entry is, including under `Discarded`. An entry is **standing** if it is live, not discarded and not set aside (below). A question is **open** while it is standing and under `Open questions`.
 
 **The maturity ladder.** Assumptions, questions and options sit at the bottom, insights above them, conclusions at the top. An entry claims the kind it has earned, no more: an unconfirmed conclusion is an insight; an unevidenced insight is an assumption or a question. Leaving an entry on a lower rung costs nothing, and promoting it early costs a lot, because other entries come to rest on it. Whether an entry has earned its kind is a **judgment** (§12); the writer does not decide it.
 
@@ -107,6 +107,7 @@ Options and conclusions are weighed against requirements with `meets` and `fails
 | `mitigated` | Something reduces it enough. Entries that do so may link to it with `mitigates` |
 | `accepted` | A person decided to live with it; the note names them |
 | `closed` | No longer relevant. The risk leaves the file and becomes a History row (§6); it is not a note |
+| `happened` | It came about, and caused another entry (for example an insight or a question). Like `closed`, the risk leaves the file and becomes a History row, which points to the entry it caused |
 
 When every entry a risk threatens is **gone** (followed forward, it ends at a discarded entry or a closed risk, or the chain passes through a `pruned` row), the risk is reported, not closed: whether it still matters is a judgment.
 
@@ -130,6 +131,7 @@ An imported claim enters as an insight or an assumption, never as a conclusion. 
 | `priority` | requirements | The requirement's priority, and when and why it was set. No note means `must` |
 | `reopened` | questions | Written by the writer when the question's answer stopped standing (§5) |
 | `state` | risks | The risk's state (`open`, `mitigated` or `accepted`), when, why, and for `accepted` who |
+| `set aside` | any kind | Written by the writer when a `kills` or `supersedes` link to the entry is recorded (§4): when, and by which entry. A set-aside entry stays where it is but is no longer standing |
 
 ### 4. Links
 
@@ -140,28 +142,30 @@ A link is a typed pointer from one entry to others. Links make the reasoning tra
 | `rests on` | This entry is only as good as those | any kind | entries, in this idea or another |
 | `supports` | This entry is evidence for those | any kind | entries, in this idea or another |
 | `narrows` | This entry limits the scope of those | any kind | entries, in this idea or another |
-| `kills` | This entry rules those out | any kind | questions, options or insights |
-| `supersedes` | This entry replaces those | any kind | entries of the same kind, in this idea |
+| `kills` | This entry rules those out, and sets them aside | any kind | standing questions, options or insights, in this idea |
+| `supersedes` | This entry replaces those, and sets them aside | any kind | standing entries of the same kind, in this idea |
 | `contradicts` | This entry conflicts with those | any kind | entries, in this idea or another |
 | `addresses` | This option is a candidate answer to those | options | questions in this idea, or this idea's own ID (the whole problem) |
 | `meets` | This answer satisfies those requirements | options and conclusions | requirements, in this idea or another |
 | `fails` | This answer does not satisfy those requirements | options and conclusions | requirements, in this idea or another |
 | `threatens` | This risk could harm those | risks | entries, in this idea or another |
 | `mitigates` | This entry reduces those risks | any kind | risks, in this idea or another |
-| `answered by` | This question was answered by that entry (added by *answer*) | questions | one standing insight or conclusion |
+| `answered by` | This question was answered by that entry (added by *answer*) | questions | one standing insight or conclusion, in this idea or another |
 | `forked to` | This question became its own idea (added by *fork*) | questions | one idea ID |
 | `forked from` | This idea started as that question (added by *fork*) | the idea itself, under its title | one question in another idea |
 
 Links are only ever added, never edited or removed. "Allowed on" and "Points to" are checked when the link is written, against the kinds at that moment; a link to an entry in another idea is checked against that idea's file. Later, a link to an entry that moved still holds: it is followed forward through History (§6). A link or note that was allowed when written stays allowed when its entry is moved (§11, invariant 7).
 
+**Links that set aside.** A `kills` or `supersedes` link changes its targets: the writer adds a `set aside` note to each, and they stop standing. A set-aside question no longer counts as open. Because this changes what is already in the file, these two links are accepted only in a reconciling report (§10). A link cannot set aside its own entry. A set-aside entry can still be moved, for example killed into `Discarded`; nothing un-sets it.
+
 **Contradictions** are recorded, not resolved. A `contradicts` link is written on one side and read as holding both ways. Settling one is ordinary reasoning: a move, a new entry that supersedes one side, or a decision by the person.
 
 **What `idea check` reports beyond the invariants** (it never fails on these):
 
-*   **warning:** a standing conclusion that `fails` a standing `must` requirement;
-*   information: an entry that `rests on` an entry now discarded; each pair of standing entries that contradict each other; a risk whose threatened entries are all gone.
+*   **warning:** a standing conclusion that `fails` a standing `must` requirement; a resolved question answered from another idea whose answer no longer stands;
+*   information: a risk in another idea, not closed, that threatens an entry here; an entry set aside by an entry that no longer stands; an entry that `rests on` an entry now discarded; each pair of standing entries that contradict each other; a risk whose threatened entries are all gone.
 
-**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, and the *Old* and *New* columns of History. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
+**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, the identifier in a `set aside` note, and the *Old* and *New* columns of History. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
 
 ### 5. Changes to entries
 
@@ -171,19 +175,20 @@ Every change to an idea is one of these, applied by the writer, which also updat
 |---|---|---|---|
 | **add** | A new entry is filed at the end of its kind's section with the next number for its prefix. `D` entries cannot be added, only reached by a move | none | no |
 | **link** | A link line is appended to a live entry's tail | none | no |
-| **move** | The entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
+| **move** | A live entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
 | **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
-| **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link | none | no |
+| **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link, to an entry in this idea or another | none | no |
 | **prune** | An answered question is removed to save space | removed → answering entry, `pruned`, note is exactly its headline | no |
 | **fork** | An open question becomes a new idea; both sides gain a fork link | none | no |
 | **confirm** | A conclusion gains a `confirmed by` note | none | no |
 | **prioritize** | A requirement gains a `priority` note | none | no |
 | **risk state** | A risk gains a `state` note (`open`, `mitigated` or `accepted`) | none | no |
-| **close risk** | The risk is removed | removed → `-`, `closed`, note keeps its headline and the reason | no |
+| **close risk** | The risk is removed, as `closed`, or as `happened` with the entry it caused | removed → `-`, `closed`; or removed → caused entry, `happened`; the note keeps its headline and the reason | no |
+| **set aside** | Done by the writer, never asked for: each target of a new `kills` or `supersedes` link gains a `set aside` note | none | no |
 | **reopen** | Done by the writer, never asked for: a resolved question whose answer no longer stands goes back to `Open questions` with its number and gains a `reopened` note (below) | none | no |
 | **re-add** | Done by the writer, never asked for: a pruned question whose answer no longer stands comes back as a new question (below) | none | no |
 
-**Legal moves.** A move records one of four operations, and only these pairs are allowed:
+**Legal moves.** A move records one of five operations, and only these pairs are allowed:
 
 | Operation | From → To | Meaning |
 |---|---|---|
@@ -191,16 +196,17 @@ Every change to an idea is one of these, applied by the writer, which also updat
 | `demoted` | `CN`→`I`, `CN`→`Q`, `CN`→`O`, `I`→`Q`, `I`→`A` | The entry claimed more than it had earned. `CN`→`O` puts a choice back up for weighing |
 | `invalidated` | `R`, `A`, `I`, `CN` → `D` | Evidence shows it is false, or, for a requirement, that it does not apply |
 | `killed` | `Q`, `O`, `I` → `D` | Ruled out: not false, but not pursued. `O`→`D` is rejecting an option |
+| `reframed` | `A`→`Q`, `Q`→`O` | Better put another way: an assumption that should be asked rather than taken as true, or a question that is really a candidate answer |
 
 A question is never promoted: it is settled only by *answer*, with an insight or conclusion recorded as its own entry, so every settled question shows what settled it. A requirement can only be invalidated; to drop one from scope, set its priority to `won't`, which keeps it visible. A resolved question cannot be moved or forked. Risks and discarded entries cannot be moved. A move to `Q` should give the entry a question headline.
 
-**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk. Anything else is refused.
+**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion, in this idea or another; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk, and for `happened` a standing entry in this idea that it caused; a `kills` or `supersedes` link needs standing targets. Anything else is refused.
 
-**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. If the question is answered again, it gains a second `answered by` line, and the latest one counts.
+**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. An answer set aside by a `supersedes` link stands if the entry that superseded it stands. An answer in another idea can change without this idea being written: the writer checks such answers on each report to this idea and reopens the question then, and `idea check` warns in between. If the question is answered again, it gains a second `answered by` line, and the latest one counts.
 
-**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it.
+**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands, and only if it was answered from this idea. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it.
 
-**Forking.** Only a standing open question that has not been forked already can be forked. The new idea's `Problem` is the question's headline unless the person words it differently.
+**Forking.** Only an open question that has not been forked already can be forked. The new idea's `Problem` is the question's headline unless the person words it differently. A forked question stays open in its idea and can be answered like any other, including by a conclusion in the idea it was forked to (`answer Q-7 by CN-2 in IDEA-002`).
 
 ### 6. Identity: identifiers, History and lineage
 
@@ -208,7 +214,7 @@ A question is never promoted: it is settled only by *answer*, with an insight or
 
 **History** has one row for every identifier that stopped being live, saying where its content went: *Old*, *New*, operation, date, and a note. History is never edited or reordered.
 
-**Following forward.** To find where an identifier's content is now, follow History rows from *Old* to *New* until reaching a live identifier. For a `pruned` row, *New* is the entry that answered it. For a `closed` row, *New* is `-`, and following stops there: the risk is closed. Every citation resolves this way, so links never break.
+**Following forward.** To find where an identifier's content is now, follow History rows from *Old* to *New* until reaching a live identifier. For a `pruned` row, *New* is the entry that answered it. For a `closed` row, *New* is `-`, and following stops there: the risk is closed. For a `happened` row, *New* is the entry the risk caused. Every citation resolves this way, so links never break.
 
 **Lineage.** An entry's lineage is the chain of History rows leading back to its first identifier; the kinds along it are the kinds the entry has been. **Thrash** is a move that reverses an earlier move in the same lineage: a `demoted` or `invalidated` row after a `promoted` one, or a `promoted` row after a `demoted` one. Thrash is counted from History and shown beside `movements`. No threshold triggers anything.
 
@@ -226,7 +232,7 @@ A question is never promoted: it is settled only by *answer*, with an insight or
 | `last_progress` | Date a conclusion was last added (new or by promotion) or a question was last answered |
 | `update_count` | Number of reports applied |
 | `reports_since_progress` | Reports applied since `last_progress` last moved |
-| `movements` | Number of History rows whose operation is `promoted`, `demoted`, `invalidated` or `killed` |
+| `movements` | Number of History rows whose operation is `promoted`, `demoted`, `invalidated`, `killed` or `reframed` |
 | `resolves_into` | What this thinking is for: references outside the idea, such as `SPEC-014` or `docs/designs/retry.md`. Free text to the grammar; the plugin uses it (see `idea-plugin.md`) |
 | `budget_lines` | Size budget for the file, in lines; the plugin warns past it |
 
@@ -246,7 +252,7 @@ Reopening and re-adding happen inside a report and add nothing beyond what that 
 
 The `Resolution` section is the idea's closing record, one line per event, oldest first:
 
-*   **resolved**: the date and the person's summary, then one line for each of these that applies: questions left open (each with the idea it was forked to, if it was); risks not closed (each with its state); conclusions that fail a `must` requirement;
+*   **resolved**: the date and the person's summary, then one line for each of these that applies: questions left open (each with the idea it was forked to, if it was); risks not closed, in this idea or in another idea that threatens this one's entries (each with its state); conclusions that fail a `must` requirement;
 *   **abandoned**: the date and the reason;
 *   **superseded**: the date, the replacing idea and the reason;
 *   **restored**: the date.
@@ -313,7 +319,7 @@ provenance     = "`stated` · " person " · " date
 
 link-line      = "*" link-name ":* " refs
                | "*addresses:* " address { ", " address }
-               | "*answered by:* " entry-id
+               | "*answered by:* " entry-ref
                | "*forked to:* " idea-id ;
 link-name      = "rests on" | "supports" | "narrows" | "kills" | "supersedes" | "contradicts"
                | "meets" | "fails" | "threatens" | "mitigates" ;
@@ -321,7 +327,8 @@ address        = entry-id | idea-id ;            (* a question here, or this ide
 
 note-line      = "*confirmed by:* " person " · " date
                | "*priority:* " priority " · " date " · " reason
-               | "*reopened:* " date " · answer now " entry-id
+               | "*reopened:* " date " · answer now " entry-ref
+               | "*set aside:* " date " · " ( "killed by " | "superseded by " ) entry-id
                | "*state:* " ( "open" | "mitigated" ) " · " date " · " reason
                | "*state:* accepted · " date " · " person " · " reason ;
 priority       = "must" | "should" | "could" | "won't" ;
@@ -340,14 +347,15 @@ resolution-line = "- " date " · resolved · " summary NL
                 | "- " date " · superseded by " idea-id " · " reason NL
                 | "- " date " · restored" NL ;
 open-item      = entry-id [ " (forked to " idea-id ")" ] ;
-risk-item      = entry-id " (" ( "open" | "mitigated" | "accepted" ) ")" ;
+risk-item      = entry-ref " (" ( "open" | "mitigated" | "accepted" ) ")" ;
 failure        = entry-id " fails " entry-id ;
 
 history-table  = "| Old | New | Operation | Date | Note |" NL
                  "|---|---|---|---|---|" NL
                  history-row { history-row } ;
 history-row    = "| " entry-id " | " ( entry-id | "-" ) " | " operation " | " date " | " note " |" NL ;
-operation      = "promoted" | "demoted" | "invalidated" | "killed" | "merged" | "pruned" | "closed" ;
+operation      = "promoted" | "demoted" | "invalidated" | "killed" | "reframed"
+               | "merged" | "pruned" | "closed" | "happened" ;
 
 date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* local time *)
 ```
@@ -381,14 +389,15 @@ move           = "**move " entry-id arrow move-target [ " as \"" headline "\"" ]
                  operation " · " reason ;
 move-target    = "A" | "Q" | "O" | "I" | "CN" | "D" ;
 merge          = "**merge " entry-id arrow entry-id "** · " reason ;
-answer         = "**answer " entry-id " by " entry-id "**" ;
+answer         = "**answer " entry-id " by " entry-ref "**" ;
 link           = "**link " entry-id "** · " link-name " · " refs
                | "**link " entry-id "** · addresses · " address { ", " address } ;
 confirm        = "**confirm " entry-id "** · " person ;
 prioritize     = "**prioritize " entry-id "** · " priority " · " reason ;
 risk-state     = "**risk " entry-id arrow ( "open" | "mitigated" ) "** · " reason
                | "**risk " entry-id arrow "accepted** · " person " · " reason ;
-close-risk     = "**risk " entry-id arrow "closed** · " reason ;
+close-risk     = "**risk " entry-id arrow "closed** · " reason
+               | "**risk " entry-id arrow "happened as " entry-id "** · " reason ;
 arrow          = " → " | " -> " ;
 ```
 
@@ -400,14 +409,20 @@ Anywhere in a report, an `entry-id` may be a placeholder. The writer adds today'
 2.  **Number placeholders** in order of first appearance, per prefix, each one more than the highest allocated number of its prefix. Then replace each placeholder everywhere in the report, prose included, with its number.
 3.  **File new entries** at the end of their sections, in report order.
 4.  **Apply directives** in report order. Every identifier in the report means the entry as it stood when the report began, or a new entry; the writer follows it through moves made earlier in the same report. A move takes the next allocated number of its target prefix when it is applied.
-5.  **Rewrite this report's links.** Links written by this report (on new entries or by `link` directives) that name an entry this report moved are stored under the entry's new identifier. Links written by earlier reports are never rewritten; they resolve through History.
-6.  **Reopen and re-add** questions whose answer stood before this report and does not after it (§5), in number order.
+5.  **Rewrite this report's links, and set aside.** Links written by this report (on new entries or by `link` directives) that name an entry this report moved are stored under the entry's new identifier. Links written by earlier reports are never rewritten; they resolve through History. Then each target of a `kills` or `supersedes` link this report wrote gains a `set aside` note.
+6.  **Reopen and re-add** questions whose answer stood before this report and does not after it, and questions answered from another idea whose answer no longer stands (§5), in number order.
 7.  **Update the header** (§7).
 8.  **Check** that the result satisfies every invariant in §11 for this idea. If not, refuse the whole report and name the broken invariant.
 
-**Who may send what.** `move`, `merge`, `answer` and `risk … → closed` change or remove what is already in the file. They are accepted only in a *reconciling* report, sent by the agent that has read the whole file. Every other directive and every new entry only adds, and is always accepted. (The plugin marks a reconciling report with a flag; see `idea-plugin.md`.)
+**Who may send what.** These are accepted only in a *reconciling* report, sent by the agent that has read the whole file, because they change what is already in the file or record a person's decision:
 
-**Decisions belong to the person.** `confirm`, `accept` (a risk state of `accepted`) and `prioritize` record a person's decision. The grammar records who and when; it cannot check that the person really decided. The plugin's skill has the agent ask first.
+*   `move`, `merge`, `answer`, and `risk … → closed` or `→ happened`;
+*   `kills` and `supersedes` links, on new entries or by `link`, because they set entries aside;
+*   `confirm`, `prioritize` and `risk … → accepted`, and on new entries a `confirmed by` note or a `priority` note.
+
+Everything else only adds, and is always accepted. (The plugin marks a reconciling report with a flag; see `idea-plugin.md`.)
+
+**Decisions belong to the person.** `confirm`, a risk state of `accepted`, and any priority record a person's decision. The grammar records who and when; it cannot check that the person really decided. Requiring a reconciling report keeps them from arriving unread; the plugin's skill also has the agent ask the person first.
 
 ### 11. Invariants
 
@@ -417,12 +432,13 @@ Anywhere in a report, an `entry-id` may be a placeholder. The writer adds today'
 2.  `id` matches the file name, and `status` matches the folder: `active` and `resolved` in the ideas folder, `abandoned` and `superseded` in `.archive/`.
 3.  No live identifier heads two entries; no idea ID is used by two files.
 4.  Every citation names an allocated identifier: in this idea, or in the named idea for `in IDEA-NNN`.
-5.  Every History row's *Old* is not live; its *New* is allocated, or `-` on a `closed` row whose *Old* is a risk.
-6.  Every row with operation `promoted`, `demoted`, `invalidated` or `killed` is a legal pair from §5; every `merged` row joins two identifiers of the same prefix; `movements` equals the number of rows with those four operations.
+5.  Every History row's *Old* is not live; its *New* is allocated, or `-` on a `closed` row. The *Old* of every `closed` and `happened` row is a risk.
+6.  Every row with operation `promoted`, `demoted`, `invalidated`, `killed` or `reframed` is a legal pair from §5; every `merged` row joins two identifiers of the same prefix; `movements` equals the number of rows with those five operations.
 7.  Each kind-specific link and note sits on an entry whose lineage includes a kind §3 or §4 allows: `addresses` on options; `meets` and `fails` on options or conclusions; `threatens` and `state` notes on risks; `priority` on requirements; `confirmed by` on conclusions; `answered by`, `forked to` and `reopened` on questions.
-8.  A question is in `Resolved` exactly when the last of its `answered by` and `reopened` lines is an `answered by`, and then its answer stands.
+8.  A question is in `Resolved` exactly when the last of its `answered by` and `reopened` lines is an `answered by`, and then its answer stands (for an answer in another idea, a failure here is a warning instead, §4).
 9.  Every `forked to` has a matching `forked from` in the named idea, and the reverse.
-10. Every conclusion with `imported` provenance carries a `confirmed by` note.
+10. Every conclusion with `imported` provenance carries a `confirmed by` note. (So promoting an imported insight needs a `confirm` in the same report.)
+11. Every `set aside` note names an entry that, followed forward, carries a `kills` or `supersedes` link to this entry.
 
 The plugin adds its own checks on the index and on changes made outside the writer; see `idea-plugin.md`.
 
@@ -437,6 +453,7 @@ These are written in the idea standard and reviewed by the fresh-reader check, n
 *   **Risks off the ladder, attached by links.** A risk's life (open, mitigated, accepted, closed) is a different axis from maturity. *Rejected:* risks as ladder entries that move.
 *   **Closing a risk moves it to History** rather than leaving a closed entry in the file, so a long-lived idea's `Risks` section shows only live concerns. The headline and reason stay in History. *Rejected:* a `closed` state note, which would leave dead risks in the reading path.
 *   **Notes appended, never edited.** Every decision keeps its trail, at the cost of a few lines. *Rejected:* rewriting a single priority or state field in place, which loses when and why it changed.
+*   **`kills` and `supersedes` set their targets aside** rather than only pointing at them, so a killed or superseded question stops counting as open. The target stays where it is, with a note, so the reader sees it and why. *Rejected:* links with no effect (Devon's call: a superseded question kept counting as open), and links that move their target, which would make one link do two things.
 *   **Merge is not a move.** It joins duplicates rather than changing what an entry claims, so it does not count toward `movements`.
 
 ## Limits
@@ -603,5 +620,13 @@ Devon's decisions on this grammar, 2026-12-15:
 11. Prefixes: `R` requirement, `O` option, `RK` risk.
 12. Choosing an option and answering the question it addresses stay separate steps (§3), normally sent in the same report.
 13. A conclusion that fails a `must` requirement is a warning, never a block on resolving (§3, §8).
+
+14. A question can be answered by an entry in another idea, so a forked question can be answered by the conclusion of the idea it was forked to (§4, §5).
+15. `idea check` and resolving look across ideas: a risk in one idea that threatens another idea's entries is listed when that idea is checked or resolved (§4, §8).
+16. `kills` and `supersedes` set their targets aside (§3, §4).
+17. `confirm`, `prioritize` and accepting a risk need a reconciling report, as do `kills` and `supersedes` links (§10).
+18. New moves: assumption to question and question to option (`reframed`); a risk can close as `happened`, pointing to the entry it caused (§3, §5).
+
+Decisions 14–18 came from the adversarial review, 2026-12-15.
 
 Made in the round-2 review, within those decisions: a pruned question whose answer stops standing is re-added to the file rather than only named (§5); a move can give the entry a new headline (§5); merges are not counted as moves (§5); risk states are one `state` note kind, and risk directives are written `risk RK-n → state` so that "close" and "reopen" keep one meaning each (§10); a report is applied in a fixed order (§10).
