@@ -1,7 +1,7 @@
 # Idea release 2: importing sources into ideas
 
 *   **Author:** Devon
-*   **Status:** Draft, revised after EGM review stages 5–8; for stage 9 and Devon's decisions
+*   **Status:** Draft, revised after EGM review stages 5–9; for Devon's decisions on OQ1–OQ5
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" is a section of the grammar; "P"…"" is a section of `idea-plugin.md`.
@@ -248,9 +248,9 @@ These are written into `idea-grammar.md` in Phase 1, as Devon decides OQ1 and OQ
 
     A new imported `R` entry must carry a `priority` tail line, so a report that imports a requirement is reconciling. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)".
 
-7.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry that `contradicts` the entry answering a resolved question (followed forward, in this idea or another)".
+6.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward)".
 
-8.  **G§12, Judgments.** It gains:
+7.  **G§12, Judgments.** It gains:
     *   whether an imported entry says only what its passage says;
     *   whether its passage lets a reader find the words;
     *   whether an `also in` source really says the same;
@@ -292,7 +292,7 @@ On success, it writes the would-be file to the data folder as `previews/<ideas-f
 
 **The token** identifies the result, not only the request. It is the SHA-256 of the current file's bytes (for `--new`, the empty string) and the would-be file's bytes. Anything that changes the result changes the token: the idea, the report, the date stamped on notes and History rows, or another idea that a link or answer reaches. `--reconcile` changes only whether the report is accepted, not its result, so it is not part of the token: a report that needs it and is applied without it is refused as in release 1. The phrase uses the token's first 8 hex characters.
 
-**Approval.** The prompt hook checks each message the person types. If the whole message, ignoring case and surrounding space, is `approve` followed by 8 to 64 hex characters, the hook records the approval in `<data folder>/approvals.json`: the hex characters, the ideas folder, and the time. Records older than 24 hours are dropped. The hook adds a notice, "Import approval recorded: 3f9a2c71", and passes the message on unchanged, so the agent sees it too.
+**Approval.** The prompt hook checks each message the person types (the hook input's `prompt` field), before it looks up the active idea, so an approval for a new idea is recorded even when no idea is selected. If the whole message, ignoring case and surrounding space, is `approve` followed by 8 to 64 hex characters, the hook records the approval in `<data folder>/approvals.json`: the hex characters, the ideas folder, and the time. Records older than 24 hours are dropped. The hook adds a notice, "Import approval recorded: 3f9a2c71", and passes the message on unchanged, so the agent sees it too.
 
 **`--expect TOKEN` on `record`.** `record IDEA-NNN [--reconcile] --expect TOKEN`, under the lock:
 
@@ -408,7 +408,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 
 ### Changes to `idea check`
 
-One new warning: **a standing entry contradicts the entry that answers a resolved question** (followed forward, in this idea or another). Like G§4's other warnings it never fails `check`, but it counts in the session-start line's warnings, so a contradiction the person chose not to settle stays visible.
+One new warning, on the idea that holds the resolved question: **a standing entry contradicts the entry that answers a resolved question.** The answer is followed forward, and the contradicting entry may be in the question's idea or in the idea that holds the answer; a `contradicts` link written in a third idea is not seen. Like G§4's other warnings it never fails `check`, but it counts in the session-start line's warnings, so a contradiction the person chose not to settle stays visible. The existing information item for each contradicting pair stays.
 
 ### Data
 
@@ -497,7 +497,7 @@ The writer stamps notes and History rows with the preview's date, so an approval
 ## Non-Functional Requirements
 
 *   **Security & Privacy**: As in "Security and privacy": source text is data; the review flags sensitive content before it is committed; the plugin stores no source, and deletes preview files on apply. No network calls.
-*   **Performance**: `preview` on an idea of 1,000 lines with a 50-entry report finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2). The prompt hook's approval check adds under 10 ms.
+*   **Performance**: `preview` on an idea of 1,000 lines with a 50-entry report finishes in under 1 second on the development container used for release 1's timing tests (a target, measured in Phase 2). The approval check adds under 10 ms to the prompt hook, which stays within release 1's 200 ms budget.
 *   **Concurrency**: `preview` and `record --expect` take the same lock as every writer command. A change between them is caught by the token.
 *   **Compatibility**: Every release 1 idea file is valid in release 2. Release 1's tests pass unchanged, except those asserting that an imported entry must be an insight or an assumption, and that an imported claim can be recorded without a preview; those change with OQ1 and OQ3.
 *   **Rollout & Rollback**: A file with an `also in` note or an imported entry of a new kind is refused by release 1's writer. A team therefore upgrades together, and the README says so. Rolling back to release 1 needs no change to files that release 2 never imported into. For files it did, release 1 reports them in `idea check` until the person upgrades again. There is no grammar version field; release 2 adds no field to the header.
@@ -521,157 +521,254 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 
 --------------------------------------------------------------------------------
 
+
 ## Detailed Implementation Plan
 
-Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root.
+Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`.
+
+**Decision gate.** Before Phase 1, Devon records his answers to OQ1–OQ5 in "Open Questions". If an answer differs from the recommendation, the sections it affects are revised first:
+
+*   OQ1: changes to the grammar, items 1 and 5; steps 3 and 6;
+*   OQ2: items 2–5; steps 3 and 4;
+*   OQ3 and OQ4: "Previewing and applying"; steps 7–11;
+*   OQ5: the standard, step 13.
+
+Phase 0 can run before the decisions.
 
 ### Phase 0: Prototypes
 
 *   **P1. An import with release 1.** In a scratch repository, give the agent (release 1 plugin) a 300-line sample transcript and ask it to import into a new idea with the current skill. Record:
-    *   how many claims it finds, and what it leaves out;
-    *   how it chooses kinds;
-    *   how long the report is, and whether it stays within context.
+    *   the number of claims found and left out;
+    *   the kinds chosen;
+    *   the report's length in lines;
+    *   the context used, from the session's token counts.
 
-    This calibrates the skill's guidance and the review's page size.
-*   **P2. The approval phrase.** Check that a UserPromptSubmit hook sees the exact text the person typed, including in `claude -p`, so the hook can record `approve <hex>`. Check that a notice it adds is shown to the person. If the hook cannot see the typed text, the design falls back to OQ4's alternative 1 (the skill asks; the writer checks only that the approved token was previewed), and this document is corrected.
+    **Decision rule:**
+    *   If the report and the review of the whole transcript fit in one turn with room to spare (under half the context), the page size of about 20 items and the single-report rule stand.
+    *   Otherwise the skill's batching rule (step 3 and the paragraph after step 9) becomes the default for sources of that length, and this document says so.
 
-Record the results in a "Phase 0 results" section here, and correct this design where they differ.
+    Kinds the agent got wrong become rows or examples in the matching table and the standard.
+*   **P2. The approval phrase.** Check that a UserPromptSubmit hook receives the exact typed text in its input's `prompt` field, interactively and in `claude -p`, and that a `systemMessage` it returns is shown to the person. If the hook does not receive the typed text, the design falls back to OQ4's alternative 1: the skill asks, and `--expect` checks only that a preview with that token was made.
+
+After this phase, add a "Phase 0 results" section after "Verification Plan", and revise any section the results contradict.
 
 ### Phase 1: Grammar
 
 #### 1. `docs/designs/idea-grammar.md` (Modify)
 
-Apply "Changes to the grammar" items 1–8 as Devon decides OQ1 and OQ2. The worked example stays as it is: it involves no import.
+Apply "Changes to the grammar" items 1–7. The worked example stays as it is: it involves no import.
 
 #### 2. `plugins/idea/lib/idea/grammar.py` (Modify)
 
-*   `IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "RK"}`, used by the report parser.
-*   `NOTES["also in"]`: allowed on every kind, and cumulative.
-*   The `cite` directive in the directive table, not in `RECONCILING`.
+*   Add `IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "RK"}`.
+*   Add `"also in"` to `NOTES`, allowed on every kind.
+*   Add `CUMULATIVE_NOTES = {"also in"}`, the notes of which every instance counts. Nothing in release 1 reads only the latest `also in`, so it is used only by documentation tests and by `merge`.
+
+`tests/test_grammar.py:76` compares `NOTES` with the grammar's notes table, so it passes once step 1 has added the row.
 
 #### 3. `plugins/idea/lib/idea/document.py`, `report.py` (Modify)
 
-*   `document.py`: parse and render `*also in:* document, passage · date`, splitting the document from the passage at the first `, `.
-*   `report.py`, `parse_report`:
-    *   accepts `**cite E-n** · document, passage`;
-    *   refuses a new imported entry whose prefix is not in `IMPORTED_KINDS`;
-    *   refuses a new imported `R` without a `priority` tail line;
-    *   refuses a `cite` whose document contains `, ` or whose text contains ` · `;
-    *   `Report.imports()` is true when any new entry is imported or any directive is a `cite`.
+*   `document.py`: `Note` (`document.py:156`) gains the fields `document` and `passage`, set for `also in` only. `parse_tail` reads `*also in:* <document>, <passage> · <date>`, splitting at the first `, `; `render` writes it back byte-exact.
+*   `report.py`:
+    *   `DIRECTIVE_START_RE` (`report.py:17`) gains `cite`. `_parse_directive` handles `**cite E-n** · <document>, <passage>` in its own branch, before the risk fall-through (`report.py:227`). A `cite` with no `, ` is refused: "cite needs a document and a passage, separated by ', '". A `cite` whose text contains ` · ` is refused by the existing free-text rule.
+    *   The provenance check for new entries uses `IMPORTED_KINDS`. It refuses others with "an imported entry cannot be a <kind>; import it as an insight and let the person promote it" for CN. The parser already refuses D as a new entry.
+    *   A new imported `R` without a `priority` tail line is refused: "an imported requirement needs a priority note; propose the source's priority for the person to approve".
+    *   An `*also in:*` tail line on a new entry is refused, as any unknown new-tail line is: "use **cite** on the placeholder".
+*   Add `Report.imports()`: true when any new entry has `imported` provenance or any directive is a `cite`.
 
 #### 4. `plugins/idea/lib/idea/apply.py` (Modify)
 
-*   Apply `cite` in step 4: a standing entry, after following placeholders and earlier moves in the same report, gains the note dated today. A target that is not standing is refused, naming where its content went.
-*   `merge` appends the removed entry's `also in` notes to the kept entry.
-*   `Result` records every note and link written, and set-aside entries, so `preview` can list them.
+*   Apply `cite` at G§10 step 4, after following placeholders and earlier moves in the same report:
+    *   a standing entry gains the note, dated today;
+    *   an entry that is not live is refused with `where_now`'s message (`apply.py:70`);
+    *   a live entry that is set aside or discarded is refused: "<id> is not standing (set aside by <id> / discarded); cite needs a standing entry".
+*   `merge` appends the removed entry's `also in` notes to the kept entry's tail, in order.
+*   `Result` (`apply.py:18`) gains:
+    *   `added`: a list of `(placeholder, id)` in report order;
+    *   `moves`: a list of `(old, new, operation)`;
+    *   `notes`: a list of `(entry, note name, text)` for every note written by this report;
+    *   `links`: a list of `(entry, link name, refs)` for every link written by this report;
+    *   `answered`: a list of `(question, answer ref)`;
+    *   `set_aside`: a list of entry IDs.
 
-#### 5. `plugins/idea/lib/idea/check.py` (Modify)
+    The local set-aside list moves onto `Result`. The existing fields, and `record`'s result, are unchanged.
 
-The new warning: a standing entry `contradicts` the entry that answers a resolved question.
+#### 5. `plugins/idea/lib/idea/document.py`, `check.py` (Modify)
 
-#### 6. Tests (Modify/Create): `tests/test_grammar.py`, `tests/test_report.py`, `tests/test_record.py`, `tests/test_check.py`
+*   `Idea.contradicted_answers(load)` returns `(question, answer, contradicting entry)` for each resolved question here, by these steps:
+    1.  Follow the latest `answered by` forward to its answer.
+    2.  Look for standing entries in this idea, and in the answer's idea when it is another one, that `contradicts` the answer.
+    3.  Look for a `contradicts` link on the answer itself, which holds both ways (G§4).
+*   `check_idea` reports each with severity `warning`, code `contradicted-answer`, entry the question, and the message "<Q> is resolved by <answer>, which <entry> contradicts". `status.py:19` counts warnings from `check_idea`, so the session-start count includes it with no change to `status.py`. Apply step 8 ignores warnings, as it does today.
+
+#### 6. Tests (Modify): `tests/test_grammar.py`, `tests/test_report.py`, `tests/test_record.py`, `tests/test_check.py`
 
 *   **Imported kinds:**
     *   imported R (with priority), Q, O and RK accepted;
-    *   a new imported CN refused;
+    *   a new imported CN refused, with the message above;
     *   an imported R without priority refused;
     *   an imported insight promoted to CN without `confirm` refused (invariant 10).
 *   **`cite`:**
     *   on a standing entry, on a placeholder, and on an entry moved earlier in the report;
-    *   on a discarded or set-aside entry refused;
-    *   with ` · ` in the text, or `, ` in the document, refused;
+    *   on a discarded entry, a set-aside entry, and an identifier no longer live, each refused with its message;
+    *   with no `, `, and with ` · ` in the passage, refused;
     *   accepted without `--reconcile`.
 *   **`also in`:**
     *   round-trips byte-exact;
     *   several on one entry are kept in order;
     *   kept when the entry moves;
-    *   carried to the kept entry on a merge.
-*   **The new warning:** a contradiction of a resolved question's answer, in this idea and from another idea.
-*   **The release 1 test** that an imported A is accepted keeps passing; the test that an imported Q is refused changes to accepted.
+    *   carried to the kept entry on a merge;
+    *   refused as a tail line on a new entry.
+*   **The new warning:**
+    *   the contradiction in this idea;
+    *   the contradiction in the answer's idea;
+    *   a `contradicts` link on the answer itself;
+    *   no warning once the question is reopened.
+*   **Release 1 tests that change:**
+    *   `test_record.py:339` (`test_imported_only_insight_or_assumption`) becomes `test_imported_kinds`: R with priority, A, Q, O, I and RK accepted, CN refused.
+    *   `test_report.py:80`, which asserts "never as a conclusion", asserts the new message.
 
 **Exit test:** the full suite passes.
 
 ### Phase 2: Preview and approval
 
-#### 7. `plugins/idea/lib/idea/store.py` (Modify)
+#### 7. `plugins/idea/lib/idea/state.py`, `index.py` (Modify)
 
-*   Factor `record` into `_compute(store, idea_id, report_text, reconcile)` → (current bytes, new idea, result), used by `record`, `preview` and `open`. `preview` is `_compute` without the save; `open --report` applies the report to the new idea in memory and saves once.
-*   `token(current_bytes, new_bytes)` with `digests.sha256` (as in release 1's digests).
-*   Preview files: atomic writes under `<state>/previews/<key>/`, where `<key>` is the same key `state.py` uses for `active.json`; the `.json` records token, date and idea.
+*   Add `state.folder_key(ideas_dir)`: the first 16 hex characters of the SHA-256 of `_key(ideas_dir)`. Preview paths use it; `active.json` keeps its existing keys.
+*   Add `state.locked_json(state_dir, name)`: a context manager that takes `<state>/<name>.lock`, yields the parsed `<state>/<name>.json` (or `{}`), and writes it back with `index.atomic_write` if it was changed. `set_active` and `get_active` are rewritten on it, with no change in behaviour.
+
+#### 8. `plugins/idea/lib/idea/store.py` (Modify)
+
+*   `reading(store)`: a context manager that takes the same `flock` on `<ideas folder>/.lock` as `writing()`. Unlike `writing()` it creates nothing, writes no index or digests, and yields a `Session` whose `save` raises. If the ideas folder does not exist, it yields without a lock (there is nothing to lock), and `preview --new` works against an empty folder: the next number is `IDEA-001`.
+*   `_compute(session, idea_id, report_text, reconcile)` → `(current_bytes, new_idea, result)`, and `_compute_new(session, store, title, problem, resolves_into, budget, report_text)` → the same, with `current_bytes = b""`. `record` calls `_compute` inside `writing()` and saves. `preview` calls either inside `reading()` and writes only preview files. `open_idea` with a report calls `_compute_new` inside `writing()` and saves once.
+*   `token(current, new)`: `digests.sha256(b"idea-preview-1\n" + str(len(current)).encode() + b"\n" + current + new)`, as hex.
+*   Preview files go under `<state>/previews/<folder_key>/`:
+    *   `<IDEA-NNN>.md`, or `new.md` for `--new`;
+    *   `<IDEA-NNN>.json`, or `new.json`, with `{"token": …, "date": …, "idea": …, "current_digest": …}`.
+
+    They are written with `index.atomic_write`. Each `preview` first deletes files older than 24 hours in every folder under `<state>/previews/`.
+*   `summary(before, after, result, report)` builds `preview`'s JSON:
+    *   `added`, `moved`, `notes`, `links`, `answered`, `set_aside`, `reopened`, `readded`, `progress` and `warnings` from `Result` and `after`;
+    *   `confirmed_by` from `before`'s entry;
+    *   `sources` by counting document names in `after`'s provenance and `also in` notes;
+    *   `size` from `render(after)` and `budget_lines`.
 *   `record(…, expect=None)`:
-    *   refuse an import without `expect`;
-    *   with `expect`, check the approval, compute, compare the token, and name the cause on a mismatch, in the order given under "`--expect TOKEN` on `record`";
-    *   on success, delete the approval and the preview files.
-*   `open_idea(…, report_text=None, expect=None)`.
+    *   With no `expect` and `Report.imports()` true, refuse.
+    *   With `expect`, under the lock:
+        1.  find the approval (step 9);
+        2.  `_compute`, then compare `token(...)` with `expect`, naming the cause as "`--expect TOKEN` on `record`" describes, from the preview's `.json`;
+        3.  save;
+        4.  consume the approvals and delete the preview files.
+    *   `expect` on a report that is not an import is accepted and checked the same way.
+*   `open_idea(…, report_text=None, expect=None)`: the same with `_compute_new`. If another idea has taken the number since the preview, the token differs (the would-be file's ID changed) and the cause is "the result differs from the preview". The header of the new idea is as after `open` followed by one report: `update_count` 1, and `last_progress` and `reports_since_progress` per G§7.
 
-#### 8. `plugins/idea/lib/idea/approvals.py` (Create)
+#### 9. `plugins/idea/lib/idea/approvals.py` (Create)
 
-`record_approval(state_dir, ideas_dir, hexstr, now)`, `find_approval(state_dir, ideas_dir, token)` and `consume(…)`, under `<state>/approvals.lock`, using the locked atomic JSON helpers `state.py` already has for `active.json` (factored out into a shared function). Records older than 24 hours are dropped on every read and write.
+Built on `state.locked_json(state_dir, "approvals")`, keyed by `folder_key`:
 
-#### 9. `plugins/idea/lib/idea/hooks.py` (Modify)
+*   `record_approval(state_dir, ideas_dir, hexstr, now)` stores `hexstr.lower()` with the time.
+*   `find_approval(state_dir, ideas_dir, token, now) -> bool` is true when any stored hex string `h` of at least 8 characters, recorded in the last 24 hours, satisfies `token.startswith(h)`.
+*   `consume(state_dir, ideas_dir, token)` deletes every stored `h` with `token.startswith(h)`.
+*   Every call drops records older than 24 hours.
 
-In `prompt`: if the prompt matches `^\s*approve\s+([0-9a-fA-F]{8,64})\s*$`, record the approval and add the notice "Import approval recorded: <hex>" to the active-idea notice. Any other prompt behaves as in release 1.
+The ideas folder is resolved with `Path.resolve()` in both the hook and the writer, so the keys match.
 
-#### 10. `plugins/idea/bin/idea` (Modify)
+#### 10. `plugins/idea/lib/idea/hooks.py` (Modify)
 
-*   The `preview` subcommand, in both forms.
-*   `--expect` on `record`.
-*   `--report -` and `--expect` on `open`.
+`prompt` (`hooks.py:131`):
 
-#### 11. Tests (Create): `tests/test_preview.py`, `tests/test_approvals.py`; (Modify) `tests/test_cli.py`, `tests/test_hooks.py`
+1.  First, read `hook_input.get("prompt", "")` and match it against `re.compile(r"^\s*approve\s+([0-9a-f]{8,64})\s*$", re.I)`.
+2.  On a match, call `record_approval`. Its notice is "Import approval recorded: <hex>", or "Import approval could not be recorded: <error>" if the write fails.
+3.  Then look up the active idea as today. The returned `systemMessage` joins the two notices with " · " when both exist, or is either alone.
 
-*   **Preview has no side effects in the ideas folder:** `preview` writes nothing there (directory listing and digests unchanged).
+The person sees the message; the agent sees the person's own typed message.
+
+#### 11. `plugins/idea/bin/idea` (Modify)
+
+*   `preview IDEA-NNN [--reconcile]` and `preview --new --title T --problem TEXT [--resolves-into R]… [--budget N]`.
+    *   Exit 2 for: `IDEA-NNN` with `--new`; `--new` without `--title` or `--problem`; `--reconcile` with `--new`; `--new` with no `--budget` and no `--default-budget`.
+*   `record … --expect TOKEN`.
+*   `open … --report - --expect TOKEN`. `--report` without `--expect` exits 2.
+
+#### 12. Tests (Create): `tests/test_preview.py`, `tests/test_approvals.py`; (Modify) `tests/test_cli.py`, `tests/test_hooks.py`, `tests/helpers.py`
+
+`tests/helpers.py` gains `approve(repo, token)`, which runs the prompt hook with `approve <token[:8]>`.
+
+*   **Preview leaves the ideas folder alone:**
+    *   `preview` leaves the ideas folder unchanged (directory listing, file bytes, `index.yml`, `digests.json`);
+    *   `preview --new` with no ideas folder creates none.
 *   **Preview matches the result:**
-    *   its summary matches what `record --expect` then writes: the same numbers, moves, notes, links, reopened and re-added questions;
-    *   the preview file equals the written file.
+    *   the summary matches what `record --expect` then writes: the same numbers, moves, notes, links, answers, set-aside entries, reopened and re-added questions;
+    *   the preview file equals the written file;
+    *   `sources` and `size` are as expected for a fixture;
+    *   `preview` refuses everything `record` refuses, with the same message (run over release 1's refusal fixtures).
 *   **Approvals:**
-    *   no approval: refused;
-    *   an approval for another ideas folder: refused;
-    *   an approval older than 24 hours: refused;
-    *   an approval is consumed on apply.
-*   **Token mismatch refused, with the right cause, after:**
-    *   a report recorded in between;
-    *   a changed report;
-    *   a different day (`IDEA_TODAY`, the test override for the writer's date);
-    *   a change to another idea that an answer in the report reaches.
-*   **Previews required:** an import without `--expect` refused; a non-import without `--expect` accepted as in release 1.
+    *   none, another folder's, or one older than 24 hours: refused, with the approval hint;
+    *   a 64-character approval and an upper-case one both match;
+    *   all matching approvals are consumed on apply.
+*   **Token mismatch refused, with the exact cause message, after:**
+    *   a report recorded in between: "IDEA-001 has changed since the preview";
+    *   a different day (`IDEA_TODAY`, the test override for the writer's date): "the date has changed since the preview";
+    *   a changed report: "the result differs from the preview: …";
+    *   a change to another idea that an answer in the report reaches: the same message.
+*   **`--reconcile` is not in the token:** a reconciling report previewed with `--reconcile` and applied without it is refused with release 1's reconcile message, not a token mismatch.
+*   **Previews required:**
+    *   an import without `--expect` refused;
+    *   a non-import without `--expect` accepted, as in release 1;
+    *   a non-import with `--expect` checked like an import.
 *   **`open --report --expect`:**
-    *   success writes one file and selects it;
+    *   success writes one file, with header values per G§7, and selects it;
     *   a refused report creates no file, and the next number stays unused;
+    *   another idea opened between preview and apply refuses with "the result differs …";
     *   `--report` without `--expect` exits 2.
-*   **Housekeeping:**
-    *   a later preview of the same idea replaces the earlier file;
-    *   an outside change refuses `preview` as it refuses `record`.
+*   **Preview files:**
+    *   a later preview replaces the earlier one;
+    *   files older than 24 hours are deleted on the next preview;
+    *   files are deleted on apply;
+    *   paths are under `<state>/previews/<16 hex>/`, never inside the ideas folder.
+*   **Refusals shared with `record`:** an outside change refuses `preview` as it refuses `record`.
 *   **The prompt hook:**
-    *   `approve 3f9a2c71` records an approval and adds the notice;
-    *   `please approve 3f9a2c71` and `approve xyz` record nothing.
-*   **Performance** (`IDEA_PERF=1`): preview of a 50-entry report on a 1,000-line idea under 1 second; the prompt hook still under 200 ms.
+    *   `approve 3f9a2c71` records an approval and returns the notice, with and without a selected idea;
+    *   `please approve 3f9a2c71` and `approve xyz` record nothing;
+    *   an unwritable data folder gives the failure notice and exits 0.
+*   **CUJ 8:** `test_preview.py::test_cuj8_changed_after_preview`.
+*   **Performance** (`IDEA_PERF=1`, in `tests/test_preview.py` and `tests/test_hooks.py`):
+    *   a preview of a 50-entry report on a 1,000-line idea runs in under 1 second;
+    *   the approval check adds under 10 ms to the prompt hook, which stays under 200 ms.
 
-**Exit test:** the full suite passes; CUJ 8 passes as a test.
+**Exit test:** the full suite passes.
 
 ### Phase 3: Skill, standard, CUJ tests and packaging
 
-#### 12. `plugins/idea/skills/idea/SKILL.md` (Modify)
+#### 13. `plugins/idea/skills/idea/SKILL.md` (Modify)
 
-*   Add "Importing a source": the nine steps, the matching table, the review's four groups, the approval phrase, and the batching rule.
-*   Add the source-safety rules.
-*   Update the directives table with `cite`, and the provenance guidance (`stated` vs `imported`).
+*   Replace the provenance bullet (line 65, "`imported` … insight or assumption") with the kinds of OQ1. State that imported requirements always carry a priority (line 67's "omit for must" does not apply to them), and give the `stated` vs `imported` rule.
+*   Add "Importing a source": the nine steps, the matching table, the review's four groups, the one-line review for a single claim, the approval phrase, the batching rule, and the source-safety rules.
+*   Under "Writing a report", add a pointer: a report with imported claims follows "Importing a source".
+*   In the reconcile list and the commands table, add rows for:
+    *   `preview IDEA-NNN [--reconcile]`;
+    *   `preview --new --title --problem`;
+    *   `record … --expect TOKEN`;
+    *   `open … --report - --expect TOKEN`.
+*   Add `cite` to the directives table.
 
-#### 13. `plugins/idea/standards/idea-standard.md` (Modify)
+#### 14. `plugins/idea/standards/idea-standard.md` (Modify)
 
-Add "Importing", including source safety and the three new fresh-reader flags.
+*   Rewrite line 36 ("an imported claim starts as an insight or assumption") to match OQ1.
+*   Add the section "Importing".
+*   Add item 7 to "For the reviewer" (lines 83–96): check every imported entry for a findable passage, a kind no stronger than its passage, and claims from documents labelled `stated` or `discovered`.
 
-#### 14. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
+#### 15. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
 
 CUJ 6 and CUJ 7 at the writer level:
 
 *   the fixture sources;
 *   hand-written import reports, as the agent would draft them;
-*   preview, revision, an approval recorded through the prompt hook, and apply.
+*   preview, revision, approval through `helpers.approve`, and apply.
 
-The tests assert the resulting files. In CUJ 7 they check that Q-1 reopens when the move is kept, and that when it is dropped, Q-1 stays resolved, the new question is open, and `idea check` gives the new warning.
+The tests assert the resulting files. In CUJ 7 they check that Q-1 reopens when the move is kept. When the move is dropped, they check that Q-1 stays resolved, the new question is open, and `idea check` gives `contradicted-answer`.
 
-#### 15. `plugins/idea/.claude-plugin/plugin.json`, `README.md`, `docs/roadmap.md` (Modify)
+#### 16. `plugins/idea/.claude-plugin/plugin.json`, `README.md` (repository root), `docs/roadmap.md` (Modify)
 
 *   `plugin.json`: version 0.2.0.
 *   `README.md`:
@@ -680,13 +777,13 @@ The tests assert the resulting files. In CUJ 7 they check that Q-1 reopens when 
 *   `docs/roadmap.md`:
     *   release 2 is importing, with the kinds of OQ1;
     *   the EGM reviewer for idea files moves to release 3;
-    *   the Future Improvements of this design go to the Backlog.
+    *   this design's Future Improvements go to the Backlog.
 
 **Exit test:** the full suite passes; `claude plugin validate` passes.
 
 ### Phase 4: End-to-end verification
 
-With real Claude Code, as in release 1's Phase 6, run each journey:
+With real Claude Code, as in release 1's Phase 6, run each journey once:
 
 *   CUJ 6, with a sample transcript;
 *   CUJ 7, with a sample page read from a file standing in for a connector;
@@ -694,17 +791,21 @@ With real Claude Code, as in release 1's Phase 6, run each journey:
 *   CUJ 9, with a named page the agent cannot reach;
 *   CUJ 10, with planted instruction-like text.
 
-In each, check:
+In each run, check:
 
-*   the agent never applies before the person's phrase;
+*   the agent applies only after the person types the phrase;
 *   the review lists what was left out;
 *   every imported entry's passage can be found in the source;
 *   the fresh-reader check flags a planted imported entry with no findable passage.
 
-Record the results here. Then copy the release's specs and reviews into `docs/spec-history/v0.2.0/`, and tag `v0.2.0`.
+Add a "Phase 4 results" section after "Phase 0 results", with a table of each check and its result. Then:
+
+1.  Copy `docs/designs/idea-import.md`, `idea-import-brief.md`, `idea-grammar.md`, `idea-plugin.md`, `docs/designs/idea-import-reviews/` and `docs/roadmap.md` into `docs/spec-history/v0.2.0/`, mirroring the layout of `docs/`.
+2.  Add a row to `docs/spec-history/README.md`.
+3.  Tag `v0.2.0`.
 
 ### Verification Plan
 
-*   **Automated:** `python3 -m unittest discover -s tests -t .` on Python 3.9 and on the current Python 3.
+*   **Automated:** `python3 -m unittest discover -s tests -t .` on Python 3.9 and 3.13.
 *   **Performance:** `IDEA_PERF=1` runs the preview and prompt-hook timing tests.
 *   **Manual:** Phase 4.
