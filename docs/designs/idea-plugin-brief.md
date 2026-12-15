@@ -19,7 +19,7 @@ The target user is a developer or small team using Claude Code on a repository w
 
 - One file per problem, never split. If a file outgrows its size budget, the problem is split instead, because a reader who has to ask "which file?" has lost the re-entry guarantee.
 - A YAML header with a fixed field set: `id`, `title`, `status`, `opened`, `updated`, `last_progress`, `update_count`, `movements`, `resolves_into`, `budget_lines`. Unknown fields are rejected. Dates live in the file, not in git, because squash-merging erases history.
-- Statuses: `active`, `resolved`, `abandoned`, `superseded`. Any non-active status moves the file into the `.archive/` subfolder inside the ideas folder, keeping its filename. Archiving can always be undone.
+- Statuses: `active`, `resolved`, `abandoned`, `superseded`. `abandoned` and `superseded` move the file into the `.archive/` subfolder inside the ideas folder; `resolved` ideas stay in the ideas folder (decided by Devon, 2026-12-15), keeping its filename. Archiving can always be undone.
 - Fixed body sections: `Problem`, `Constraints`, `Assumptions`, `Open questions` (with a `Resolved` table inside it), `Insights`, `Conclusions`, `Discarded`, `Resolution`, `Retired`, `Thrash log`.
 - Entry types by prefix: `C-` constraint, `A-` assumption, `Q-` open question, `I-` insight, `CN-` conclusion, `D-` discarded. Each entry records its provenance: `stated`, `derived`, `discovered`, `assumed`, or `imported`. Entries link to others by named relations: `rests-on`, `kill`, `resolve`, `support`, `narrow`, `supersede`.
 - Entry numbers are never reused, including after an entry moves or is collapsed, because other entries and other documents cite them.

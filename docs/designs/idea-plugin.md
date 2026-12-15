@@ -20,7 +20,7 @@ The plugin has three parts:
 
 The design carries forward the "inquiry" model from TinkerBuild, a separate project of Devon's (see Additional Resources): the file shape, the entry types and the rules for when an entry may claim a type. It does not carry forward TinkerBuild's workflow, orchestrator or story process, and it has no dependency on TinkerBuild. Besides `python3` 3.9+ and `git`, its one dependency is EGM, the Elephant-Goldfish Model plugin (`google/elephant-goldfish-model`), whose fresh-context reviewer is used to check that an idea file stands on its own. This plugin builds on EGM rather than shipping a reviewer of its own.
 
-**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (the person confirms the problem is answered) or *archiving* it (it was abandoned or superseded); both move the file into the `.archive/` subfolder inside the ideas folder. *History*: the table at the end of each idea that records every identifier that stopped being used, and where its content went. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
+**Words used in this document.** *Writer*: `bin/idea`. *Close*: end an idea's active life, either by *resolving* it (the person confirms the problem is answered) or *archiving* it (it was abandoned or superseded); a resolved idea stays in the ideas folder, and an abandoned or superseded one moves into the `.archive/` subfolder inside it. *History*: the table at the end of each idea that records every identifier that stopped being used, and where its content went. *Fresh-reader check*: a review of one idea file by a reviewer that has seen nothing else.
 
 ## The Problem
 
@@ -54,6 +54,7 @@ Terms used here are defined in the Technical Plan.
 ## Non-Goals
 
 *   **Importing existing documents into an idea.** Planned for version 2.
+*   **Resolving contradictions.** A `contradicts` link records a conflict between entries; settling it is ordinary reasoning, not a feature.
 *   **Routing conclusions into other documents.** The `Conclusions` section is the output; other tools may read it.
 *   **Any TinkerBuild process:** workflows, orchestrator, spec index, stories or acceptance criteria.
 *   **Enforcing the rules for entry types in code.** Whether an insight has enough evidence or a conclusion was confirmed stays a judgment, written in the idea standard and checked by the fresh-reader check.
@@ -94,7 +95,7 @@ Terms used here are defined in the Technical Plan.
 
 *   **Given**: IDEA-001 has conclusions, one open question that deserves its own problem, and an insight that no conclusion used.
 *   **When**: Devon forks the open question into a new idea, tells the agent the problem is answered, and agrees the one-line summary it proposes; the agent resolves IDEA-001.
-*   **Then**: IDEA-002 exists with the line `*forked from:* Q-7 in IDEA-001` under its title; IDEA-001's `Resolution` section holds the date, the summary and the list of questions left open (Q-7, forked to IDEA-002); the unused insight is still in `Insights`; IDEA-001 has `status: resolved` and sits at `.ideas/.archive/IDEA-001.md`; the index still lists it with its title and status.
+*   **Then**: IDEA-002 exists with the line `*forked from:* Q-7 in IDEA-001` under its title; IDEA-001's `Resolution` section holds the date, the summary and the list of questions left open (Q-7, forked to IDEA-002); the unused insight is still in `Insights`; IDEA-001 has `status: resolved` and stays at `.ideas/IDEA-001.md`; the index still lists it with its title and status.
 
 ## Technical Plan (Architecture)
 
@@ -129,7 +130,7 @@ The split: anything mechanical is done by the writer, and anything that needs ju
 
 | Data | Where | Shared through git? |
 |---|---|---|
-| Idea files | `<ideas folder>/IDEA-NNN.md`, closed ones in `<ideas folder>/.archive/` | yes |
+| Idea files | `<ideas folder>/IDEA-NNN.md`; abandoned and superseded ones in `<ideas folder>/.archive/` | yes |
 | Index | `<ideas folder>/index.yml`, rebuilt from the idea headers only | yes |
 | Ignore file | `<ideas folder>/.gitignore`, containing `.lock` | yes |
 | Write lock | `<ideas folder>/.lock` | no (ignored) |
@@ -141,7 +142,7 @@ Nothing in a committed file depends on one checkout or one user, so a merge of `
 
 ### The idea file
 
-An idea is `<ideas folder>/IDEA-NNN.md`; a closed idea is `<ideas folder>/.archive/IDEA-NNN.md`. `NNN` is at least three digits, zero-padded (`IDEA-001` … `IDEA-999`, then `IDEA-1000`). Ideas are cited by ID, never by path; the writer finds the file by trying both locations.
+An active or resolved idea is `<ideas folder>/IDEA-NNN.md`; an abandoned or superseded idea is `<ideas folder>/.archive/IDEA-NNN.md`. `NNN` is at least three digits, zero-padded (`IDEA-001` … `IDEA-999`, then `IDEA-1000`). Ideas are cited by ID, never by path; the writer finds the file by trying both locations.
 
 **The grammar** of an idea, meaning its parts, the rules for changing them, and the exact written form of the file and of a report, is defined in [`idea-grammar.md`](idea-grammar.md). That document is normative; this one says how the plugin implements it. In short:
 
@@ -172,7 +173,7 @@ Three global options come before the subcommand: `--dir <ideas folder>` (absolut
 | `prune` | `IDEA-NNN --entries Q-a,Q-b` | Removes answered questions into History. |
 | `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open. |
 | `archive` | `IDEA-NNN --status abandoned --reason TEXT` or `--status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving. `--by` must name an existing idea. |
-| `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/`. |
+| `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/` if it is there. |
 | `select` | `IDEA-NNN` or `--none` | Sets the active idea for this repository. Refused unless the idea is active. |
 | `status` | (none) | Active ideas, stalled ranking, outside changes. Writes nothing. |
 | `check` | `[IDEA-NNN]` | Integrity problems; exit 1 if any. Writes nothing. |
@@ -186,7 +187,7 @@ On a closed idea, every writing command except `restore` is refused.
 *   checks the report against the grammar, including the legal moves of §5, and refuses the whole report on any error, naming the report line;
 *   replaces each placeholder with the next allocated number of its prefix and files each entry at the end of its section;
 *   refuses `move`, `merge` and `answer` directives unless `--reconcile` is given;
-*   applies each directive and adds its History row; links in the same report that name an entry the report moves are rewritten to its new identifier;
+*   applies each directive and adds its History row, then reopens any resolved question whose answer no longer stands (`idea-grammar.md` §5); links in the same report that name an entry the report moves are rewritten to its new identifier;
 *   updates the header counters as in `idea-grammar.md` §7;
 *   prints the budget warning when the file exceeds `budget_lines`, listing prunable questions or, if there are none, suggesting a fork or closing.
 
@@ -196,9 +197,9 @@ On a closed idea, every writing command except `restore` is refused.
 
 **Pruning.** `prune` accepts only questions whose answer still stands (`idea-grammar.md` §5): the `*answered by:*` entry, followed forward through History, ends at a live insight or conclusion. Each pruned question becomes a `pruned` History row. Anything else is refused.
 
-**Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved`, moves the file to `.archive/` and rebuilds the index. Every entry stays where it is.
+**Closing.** Whether an idea is finished is the person's call: conclusions can exist while the original problem is not answered, and an insight no conclusion used is still true. So `resolve` checks nothing about the entries. The skill has the agent ask the person to confirm the idea is finished and agree a one-line summary, then run `resolve IDEA-NNN --summary TEXT`. The writer writes into `Resolution` the date, the summary, and a list of questions still open (each with `forked to IDEA-MMM` where it has that link), sets `status` to `resolved` and rebuilds the index. The file stays where it is. Every entry stays where it is.
 
-`archive` writes an `abandoned` or `superseded` line into `Resolution` and moves the file; `restore` writes a `restored` line, sets `active` and moves the file back. The line formats are in `idea-grammar.md` §9.
+`archive` writes an `abandoned` or `superseded` line into `Resolution` and moves the file; `restore` writes a `restored` line, sets `active` and, for an archived idea, moves the file back. The line formats are in `idea-grammar.md` §9.
 
 ```mermaid
 stateDiagram-v2
@@ -218,7 +219,7 @@ stateDiagram-v2
 
 ```yaml
 # Generated by bin/idea from the idea headers. Do not edit; run `idea reindex`.
-IDEA-001: {"title": "Retry policy for batch jobs", "status": "resolved", "opened": "2026-12-13", "updated": "2026-12-20", "last_progress": "2026-12-20", "resolves_into": [], "archived": true}
+IDEA-001: {"title": "Retry policy for batch jobs", "status": "resolved", "opened": "2026-12-13", "updated": "2026-12-20", "last_progress": "2026-12-20", "resolves_into": [], "archived": false}
 IDEA-002: {"title": "Idempotency keys for batch jobs", "status": "active", "opened": "2026-12-20", "updated": "2026-12-20", "last_progress": "2026-12-20", "resolves_into": [], "archived": false}
 ```
 
@@ -301,7 +302,7 @@ Declared under `userConfig` in `plugin.json`. Claude Code asks for unset values 
 *   to use the command prefix from the session-start context for every writer call, and never to edit an idea file directly;
 *   when to propose or open an idea, by the `creation` setting;
 *   to offer the active ideas with the question tool when none is selected;
-*   to read only the selected idea's file, and archived ideas only by following a citation;
+*   to read only the selected idea's file, and other ideas only by following a citation;
 *   how to write a report (format, placeholders, provenance, links, escaping), and to pass `--reconcile` only for its own reports after reading the whole file;
 *   how to walk a person through forking, pruning on a budget warning, closing (asking the person to confirm the idea is finished, agreeing a one-line summary, and naming any questions still open) and restoring;
 *   how to run the fresh-reader check;
@@ -349,7 +350,7 @@ The skill starts a reviewer in a fresh context and gives it two absolute paths: 
 Each idea's header is the only record; listing reads every file.
 
 *   **Pros**: Nothing to rebuild.
-*   **Cons**: No single file shows every idea and its status, on GitHub or to an agent without the plugin; archived ideas' status cannot be seen without opening them.
+*   **Cons**: No single file shows every idea and its status, on GitHub or to an agent without the plugin; closed ideas' status cannot be seen without opening them.
 *   **Reason for Rejection**: A rebuilt index gives that one-file view at no risk, because it holds nothing the headers do not.
 
 ### Alternative C: The index as the source of truth
@@ -523,7 +524,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 11. `tests/test_report.py`, `tests/test_store.py`, `tests/test_index.py`, `tests/test_cli.py` (Create)
 
-*   Report: each directive form including `link`, `->`, each error, a heading with a real number refused, escaped lines kept. Store: placeholder numbering never reuses an allocated number (including after merge and prune); header fields after `record` (including `reports_since_progress` reset and increment, and `last_progress` on a promotion to `CN`); directives refused without `--reconcile`; each legal move and a refused illegal one; merge across prefixes refused; `imported` `CN` refused; link to an unallocated identifier refused; budget warning with and without prunable questions; `fork` writes both files and the back link; `link` add, drop and drop-absent; `open` writes `--problem`; `retitle` changes the `#` line and the `Problem`; forking a question twice refused; `fork`/`prune` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once. Index: rebuild equals stored; next number after an archived idea. CLI: JSON output shape for success and refusal; exit codes.
+*   Report: each directive form including `link` (with `contradicts`) and `confirm`, `->`, each error, a heading with a real number refused, escaped lines kept. Store: placeholder numbering never reuses an allocated number (including after merge and prune); header fields after `record` (including `reports_since_progress` reset and increment, and `last_progress` on a promotion to `CN`); directives refused without `--reconcile`; each legal move and a refused illegal one; merge across prefixes refused; `imported` `CN` refused; link to an unallocated identifier refused; budget warning with and without prunable questions; `fork` writes both files and the back link; `link` add, drop and drop-absent; `open` writes `--problem`; `retitle` changes the `#` line and the `Problem`; forking a question twice refused; `fork`/`prune` leave `update_count` unchanged; `--default-budget` used when `--budget` is absent; `budget` below 100 refused; `.gitignore` written once. Index: rebuild equals stored; next number after an archived idea. CLI: JSON output shape for success and refusal; exit codes.
 
 **Exit test:** all tests pass.
 
@@ -539,7 +540,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
-*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; resolve with open questions lists them (forked ones with their link) and still closes; resolve, archive (both statuses, `--by` must exist) and restore move files and write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
+*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; a question reopened when its answer is demoted to a question or discarded, and not reopened when a conclusion answer is demoted to an insight; the warning naming a pruned question whose answer stopped standing; `confirm` and `confirmed by` on new conclusions; `contradicts` pairs listed by `check`; resolve with open questions lists them (forked ones with their link) and still closes; resolve leaves the file in place; archive (both statuses, `--by` must exist) moves it to `.archive/`; restore moves an archived idea back; all write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
 
