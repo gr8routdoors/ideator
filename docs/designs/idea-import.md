@@ -1,7 +1,7 @@
 # Idea release 2: importing sources and keeping ideas consistent
 
 *   **Author:** Devon
-*   **Status:** Draft. EGM round 1 reviewed the earlier preview-and-token design (Alternative A). EGM round 2 reviewed this staging design in stages 5–9, and the fixes of every stage are applied ([`stage_5_7_resolution.md`](idea-import-reviews/round-2/stage_5_7_resolution.md), [`stage_8_9_resolution.md`](idea-import-reviews/round-2/stage_8_9_resolution.md)). The re-audit is pending.
+*   **Status:** Draft. EGM round 1 reviewed the earlier preview-and-token design (Alternative A). EGM round 2 is complete: it reviewed this staging design in stages 5–9 and a re-audit, and the fixes of every stage are applied ([`stage_5_7_resolution.md`](idea-import-reviews/round-2/stage_5_7_resolution.md), [`stage_8_9_resolution.md`](idea-import-reviews/round-2/stage_8_9_resolution.md)), as are the re-audit's ([`re_audit_report.md`](idea-import-reviews/round-2/re_audit_report.md); summary in [`consolidated_review_report.md`](idea-import-reviews/consolidated_review_report.md), "Round 2").
 *   **Date:** 2026-12-15
 *   **Target:** plugin version 0.2.0, tag `v0.2.0`
 *   **Builds on:** [`idea-plugin.md`](idea-plugin.md), the design of release 1 (plugin version 0.1.0, tag `v0.1.0`), and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" names section n of the grammar. `P"<heading>"` names the section of `idea-plugin.md` with that heading, for example P"Hooks".
@@ -172,12 +172,12 @@ CUJs 1–5 are in `idea-plugin.md`.
         The writer creates `IMPORT-001.md` with target `new`; its Effects show the number each entry would get in IDEA-004 (R-new1 → R-1, …). The writer's result includes a review bundle. Every entry is new, so the bundle would hold the whole file, and the writer prepares a full check instead of a quick one ("Bundle size"). The agent starts it in the background and writes its summary while it runs.
     2.  The agent shows Devon the staging file's path and a summary listing:
         *   the proposed title and problem;
-        *   each entry with its ID, kind and passage, and the check's two findings beside the entries they concern: CN-new2 rests on O-new2, which the meeting later called "not tested"; and I-new1 says more than its passage;
+        *   each entry with its ID, kind and passage, and the check's two findings beside the entries they concern (the full bundle of a staging file shows staged entries under their placeholders, so findings name them): CN-new2 rests on O-new2, which the meeting later called "not tested"; and I-new1 says more than its passage;
         *   the priorities and the two conclusions, which Devon's approval will confirm;
         *   "left out: 9 items", one line each: two jokes, a suggestion withdrawn later in the meeting, and six off-topic items about another service.
     3.  Devon replies: "Make R-new2 a must, drop Q-new4, turn CN-new2 into an option, cut I-new1 down to what was said, the rest is fine."
-    4.  The agent runs `idea replace` for R-new2 and I-new1; `idea replace IMPORT-001 --item CN-new2` with an option headed `O-new3`, which gives CN-new2's place, citations and finding to O-new3; and `idea drop IMPORT-001 --items Q-new4`. Both findings were settled by these changes, so it resolves each with `--entry`, naming O-new3 and I-new1. The writer prepares a check of the replaced items, which the agent starts in the background. Its bundle again holds most of this small file, so it too is a full check. The staging file now holds twelve entries: three requirements, three options, three questions, one insight, one risk and one conclusion. The agent tells Devon what changed.
-    5.  Devon replies "yes". CN-new1 is still staged, and merging it confirms a conclusion, so the merge needs a full check of the staging file's final state ("The full check at the gates"). The check of step 4 is one. The agent tells Devon this takes a short wait and waits for it to finish. It finds nothing, so nothing is uncovered and no separate full check is needed. `idea merge IMPORT-001 --approved-by Devon --expect <digest>` opens IDEA-004 in one write, selects it and deletes the staging file.
+    4.  The agent runs `idea replace` for R-new2 and I-new1; `idea replace IMPORT-001 --item CN-new2` with an option headed `O-new3`, which gives CN-new2's place, citations and finding to O-new3; and `idea drop IMPORT-001 --items Q-new4`. Both findings were settled by these changes, so it resolves each with `--entry`, naming O-new3 and I-new1. The first `replace` prepares check 2, which the agent starts in the background; the later commands return `{"running": 2}`, so their changes wait for the next check ("One pattern", step 2). The staging file now holds twelve entries: three requirements, three options, three questions, one insight, one risk and one conclusion. The agent tells Devon what changed.
+    5.  Devon replies "yes". CN-new1 is still staged, and merging it confirms a conclusion, so the merge needs a full check of the staging file's final state ("The full check at the gates"). The agent tells Devon this takes a short wait. It waits for check 2 and records it; `findings --record 2` returns check 3, for the changes made while check 2 ran. Its bundle holds most of this small file, so it is a full check ("Bundle size"). The agent waits for it too. It finds nothing, so the last check is full and nothing is uncovered, and no separate full check is needed. `idea merge IMPORT-001 --approved-by Devon --expect <digest>` opens IDEA-004 in one write, selects it and deletes the staging file.
     6.  The receipt lists the twelve entries created, each placeholder with its number. CN-new1 became CN-1, with `*confirmed by:* Devon · 2026-12-15`; O-new3 became O-3. R-1's provenance reads `` `imported` · docs/meetings/2026-12-10-retries.md, 00:14:20 Priya · 2026-12-15 ``.
 
 ### CUJ 7: A wiki page into an existing idea
@@ -192,11 +192,11 @@ CUJs 1–5 are in `idea-plugin.md`.
         *   proposed changes to existing entries: `C-1` `cite R-1`, which the page restates; `C-2` `answer Q-2 by I-new1`; `C-3` `move CN-1 → O` (`demoted`, "contradicted by the solutioning session").
 
         The agent starts the quick check from the writer's result.
-    2.  The staging file's Effects show that C-3 would reopen Q-1, that CN-1 is confirmed by Devon, and that I-new2 adds an open conflict with CN-1. The quick check finishes while the agent writes its summary. It finds nothing: the contradiction between I-new2 and CN-1 is recorded with a link, so it is not a finding (OQ7).
+    2.  The staging file's Effects show that C-3 would reopen Q-1, that CN-1 is confirmed by Devon, and that I-new2 adds an open conflict with the option C-3 makes of CN-1 (the link is followed forward). The quick check finishes while the agent writes its summary. It finds nothing: the contradiction between I-new2 and CN-1 is recorded with a link, so it is not a finding (OQ7).
     3.  The agent's summary groups the items:
         *   **new entries:** the two insights and the two options;
         *   **changes to existing entries:** C-1 and C-2;
-        *   **needs your decision:** C-3, flagged as overturning Devon's own confirmed conclusion and reopening Q-1; and I-new2's open conflict with CN-1, which, while it stands, blocks confirming any conclusion in IDEA-001 and resolving it (OQ7).
+        *   **needs your decision:** C-3, flagged as overturning Devon's own confirmed conclusion and reopening Q-1; and I-new2's contradiction of CN-1, which, once merged, is an open conflict that blocks confirming any conclusion in IDEA-001 and resolving it while it stands (OQ7).
     4.  Devon keeps everything except C-3: the page's claim is not yet checked.
     5.  The agent drops C-3. In its place it offers a question that keeps the contradiction in the open: "Does CN-1 still hold, given I-new2?", derived from both. Devon accepts, and the agent stages it as Q-new1 with `idea record IMPORT-002`. Q-1 no longer appears in the effects. The writer prepares a check of Q-new1, which the agent starts.
     6.  Devon replies "go ahead". Once the check of step 5 has finished with no findings, the agent merges. No conclusion is confirmed by this import, so no full check is needed. The receipt lists I-new1 → I-2, I-new2 → I-3, O-new1 → O-3, O-new2 → O-4 and Q-new1 → Q-3 as created, and R-1 (also in) and Q-2 (answered by I-2) as changed. The staging file's last check read IDEA-001 as it stands, and IDEA-001 had no uncovered change and no running check, so the merge counts as covered ("One check per import").
@@ -237,7 +237,7 @@ Had the other session only added an unrelated entry, only the numbers would have
 ### CUJ 11: An ordinary change that contradicts an insight
 
 *   **Given**: IDEA-001 holds I-1, "The vendor client retries 429 responses three times", discovered in the vendor's code. Devon and the agent are weighing options; no import is involved.
-*   **When**: the agent records a report adding O-5, "Rely on the vendor client, which does not retry", derived from a remark in the conversation.
+*   **When**: the agent records a report adding O-5, "Rely on the vendor client, which does not retry", which Devon said in the conversation (`stated`).
 *   **Then**:
     1.  The report is recorded at once. The writer's result includes a review bundle; the agent starts the quick check in the background and carries on with the discussion. Devon records two more points while it runs; the writer's results say a check is running, and the next check covers both.
     2.  The check reports: "O-5 | contradicts I-1: I-1 says the client retries | invalidate I-1, or change O-5". The agent records it with `findings`, which numbers it F-1 and prepares the next check. At the end of its next reply the agent adds one line: "The consistency check flagged O-5 against I-1. Look now or later?"
@@ -291,7 +291,7 @@ These are written into `idea-grammar.md` in Phase 1. The grammar stays the autho
 
     The sentence "Each note kind on an entry is a history of its own: the latest one counts" gains "(except `also in`, where each note counts)".
 
-3.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward)". The paragraph on contradictions gains (OQ7): "A pair of standing entries joined by `contradicts`, followed forward, is an *open conflict*. It belongs to the idea of each side: a link written in another active idea that points into this one is an open conflict of both. While an idea has one, no conclusion can be confirmed in it and it cannot be resolved (§5, §8). A conflict is settled when one side stops standing."
+3.  **G§4, What `idea check` reports.** The warnings gain: "a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward)". The paragraph on contradictions gains (OQ7): "A pair of standing entries joined by `contradicts`, followed forward, is an *open conflict*. It belongs to the idea of each side, whichever side carries the link, and a pair across two ideas counts only while both ideas are active. While an idea has one, no conclusion can be confirmed in it and it cannot be resolved (§5, §8). A conflict is settled when one side stops standing."
 
 4.  **G§5, Changes, and G§8, Resolution (OQ2, OQ7).** A new row in the changes table:
 
@@ -313,7 +313,7 @@ These are written into `idea-grammar.md` in Phase 1. The grammar stays the autho
 
 7.  **G§10, Reports.** A new imported `R` entry must carry a `priority` tail line. The comment on `new-tail-line`'s priority alternative, "omit for must", gains "(except on an imported requirement, which always carries one)". A new imported `CN` in a report sent to the writer for staging needs no `confirmed by` line, and may not carry one: the merge adds it (item 8).
 
-8.  **A new section, G§13, Import staging files,** holds the exact form given under "The import staging file" ("Exact form"): the header, the title and intro lines, the sections, the `Changes` and `Effects` line grammar, placeholders and their numbering, and how a merge turns the file into a report (§10) applied to the target, with the approver's name in every confirmation. G§13 goes after G§12, before the grammar's `## Example` section, and its own example is fenced as `text`: `tests/helpers.grammar_blocks()` parses every `markdown` block after `## Example` as an idea file. G§12 gains the import judgments:
+8.  **A new section, G§13, Import staging files,** holds the exact form given under "The import staging file" ("Exact form"): the header, the title and intro lines, the sections, the `Changes` and `Effects` line grammar, placeholders and their numbering, and how a merge turns the file into a report (§10) applied to the target, with the approver's name in every confirmation. G§13 goes directly after G§12, so before the grammar's `## Choices made in this grammar`, `## Limits` and `## Example` sections, and its own example is fenced as `text`: `tests/helpers.grammar_blocks()` parses every `markdown` block after `## Example` as an idea file. G§12 gains the import judgments:
     *   whether an imported entry says only what its passage says;
     *   whether its passage lets a reader find the words;
     *   whether an `also in` source really says the same;
@@ -468,12 +468,12 @@ When the writer computes Effects and when it merges, it numbers the staged entri
 *   entries set aside;
 *   open conflicts the merge would add (OQ7);
 *   blocked items (below);
-*   warnings;
+*   warnings the merge would add: those the result has and the target does not;
 *   the size after the merge against the budget.
 
-**Same but for numbers.** The merge compares the Effects it recomputes with the Effects shown. They are the same but for numbers when they are equal after two changes to both: the `New entries` and `Size after merge` lines are left out, and every other identifier the merge would allocate (the new ID in a `<operation> to <new ID>` change, and the first ID of each re-add) is replaced by `#` wherever it appears.
+**Same but for numbers.** The merge compares the Effects it recomputes with the Effects shown. They are the same but for numbers when they are equal after two changes to both: the `New entries` and `Size after merge` lines are left out, and every other identifier the merge would allocate (the new ID in a `<operation> to <new ID>` change, and the first ID of each re-add) is replaced by `#` wherever it appears. Blocked items are compared by item only, because the file holds no messages.
 
-**Mergeable.** A staging command that adds or changes an item is refused, with the merge's own refusal message and nothing written, if afterwards an item is blocked that was not blocked before, or the merge would be refused for a reason that belongs to no item. Causes include a broken invariant in the result, a citation to a dropped item, a confirmation of a conclusion in a result that has an open conflict (OQ7), or a reconcile-only directive whose effect the target refuses. `drop` and `discard` are never refused for this reason. A staging file can therefore become unmergeable only through a change to its target, for example a question answered in another session. Effects then lists every item the merge would refuse as **blocked**; Phase 3, step 12, says how each refusal is traced to an item. When a refusal cannot be traced to an item, the Blocked line reads `the whole file`. The merge is refused while anything is blocked; the person drops or replaces the item, or discards the file.
+**Mergeable.** A staging command that adds or changes an item is refused, with the merge's own refusal message and nothing written, if afterwards an item is blocked that was not blocked before the command against the current target, or the merge would be refused for a reason that belongs to no item. "Before the command" is the stored Effects when the target's digest equals `target_digest`; otherwise the writer computes the Effects of the file as it was, against the current target, first. Causes include a broken invariant in the result, a citation to a dropped item, a confirmation of a conclusion in a result that has an open conflict (OQ7), or a reconcile-only directive whose effect the target refuses. `drop` and `discard` are never refused for this reason. A staging file can therefore become unmergeable only through a change to its target, for example a question answered in another session. Effects then lists every item the merge would refuse as **blocked**; Phase 3, step 12, says how each refusal is traced to an item. When a refusal cannot be traced to an item, the Blocked line reads `the whole file`. The merge is refused while anything is blocked; the person drops or replaces the item, or discards the file.
 
 **Several staging files against one target.** Each is computed against the target as it is. When one is merged, the target changes, and the others' effects are recomputed at their next staging command or merge; the merge of another is refused if its effects change in more than numbers, and refused once for a new check if they change only in numbers (CUJ 8). Session start lists each staging file with its target.
 
@@ -487,7 +487,7 @@ When the writer computes Effects and when it merges, it numbers the staged entri
 | `drop` | `IMPORT-NNN --items I-new3,C-2` | Removes items. No history. Refused if a remaining item cites a dropped entry, naming it, unless that item is dropped too. Open findings on dropped items are resolved as "item dropped". |
 | `replace` | `IMPORT-NNN --item R-new2`, one new entry on stdin; or `--item C-2`, one directive line on stdin | Replaces an item in place. An entry headed with the item's placeholder keeps it. An entry of another kind, headed with an unused placeholder of its prefix, takes that placeholder and goes to the end of its section: the writer rewrites every citation of the old placeholder in the staging file, moves the item's findings to the new one, and returns `"replaced": {"CN-new2": "O-new3"}`. |
 | `merge` | `IMPORT-NNN --approved-by NAME --expect DIGEST` | Merges into the target, or opens the new idea; deletes the staging file; returns the receipt. |
-| `discard` | `IMPORT-NNN` | Deletes the staging file, its digest and its check record. Returns `{"ok": true, "id": "IMPORT-002", "discarded": true}`. |
+| `discard` | `IMPORT-NNN` | Deletes the staging file, its digest and its check record, even when the file was changed outside the writer: discarding is the remedy the outside-change refusal names. Returns `{"ok": true, "id": "IMPORT-002", "discarded": true}`. |
 | `status` | (unchanged arguments) | Its result gains `imports`: each staging file's ID, target, item count and blocked items. |
 
 A **staging command** is `stage`, `record IMPORT-NNN`, `drop` or `replace`. Each one:
@@ -523,11 +523,11 @@ A **staging command** is `stage`, `record IMPORT-NNN`, `drop` or `replace`. Each
 
 **`merge`**, under the lock:
 
-1.  If the staging file's digest differs from `--expect`, refuse: "IMPORT-002 has changed since it was shown".
+1.  If the staging file was changed outside the writer, refuse with the discard hint, as a staging command does. If its digest differs from `--expect`, refuse: "IMPORT-002 has changed since it was shown".
 2.  If the target is not active, refuse: "IDEA-001 is not active; discard IMPORT-002".
 3.  With `--session`, bring the staging file's and the target's check records up to date.
-4.  If the target's digest differs from `target_digest`, recompute Effects against the current target and write the refreshed staging file. If the new Effects are not the same as those shown but for numbers ("Same but for numbers"), or anything is blocked, refuse: "IDEA-001 has changed since IMPORT-002 was shown, and the import's effects changed; the staging file was refreshed". Return the new digest, `"effects_changed": true`, the effects lines added and removed, and the blocked items. With `--session`, the staging file now has an uncovered change (its target changed since its last check), so the refusal also prepares its check and returns `review`. Otherwise go on.
-5.  Apply the gates to the staging file's check record ("Gates"). If one refuses, refuse, naming the open findings or the uncovered change. When the file has an uncovered change, the refusal prepares its check and returns `review`; when step 4 refreshed the file, it also returns the new digest and `"effects_changed": false`. The person approved the same import, so the agent merges with the new digest once the check is done, without asking again.
+4.  If the target's digest differs from `target_digest`, recompute Effects against the current target and write the refreshed staging file. If the new Effects are not the same as those shown but for numbers ("Same but for numbers"), or anything is blocked, refuse: "IDEA-001 has changed since IMPORT-002 was shown, and the import's effects changed; the staging file was refreshed". Return the new digest, `"effects_changed": true`, the effects lines added and removed, and the blocked items. With `--session`, the staging file now has an uncovered change (its target changed since its last check), so the refusal also prepares its check, of the kind step 5 gives, and returns `review`. Otherwise go on.
+5.  Apply the gates to the staging file's check record ("Gates"). If one refuses, refuse, naming the open findings, the uncovered change or the want of a full check. When the file has an uncovered change, the refusal prepares its check and returns `review`; when step 4 refreshed the file, it also returns the new digest and `"effects_changed": false`. A check that a refused merge prepares, here or at step 4, is a full check when the merge would confirm a conclusion (`prepare(…, full=True)`), so that once it is done the gate passes. The person approved the same import, so the agent merges with the new digest once the check is done, without asking again.
 6.  Turn the staging file into a report (Phase 3, step 12): the staged entries in staging-file order, each a new entry headed by its placeholder, then each `C-n`'s directive in `C-n` order. Write the approver's name in every confirmation: `*confirmed by:* NAME · today` on every staged conclusion, and NAME in every staged `confirm` and `risk … accepted` directive.
 7.  Apply it to the target as a reconciling `record` does (G§10's eight steps, and the open-conflict rule of OQ7), or, for `new`, open the idea and apply it in the same write. If anything is refused, nothing is written.
 8.  With `--session`, carry the check over to the target when the import's check covered it ("One check per import"), and copy the staging file's dismissed findings into the target's record ("The commands"). Delete the staging file, its digest and its check record, and select the target.
@@ -545,7 +545,7 @@ A **staging command** is `stage`, `record IMPORT-NNN`, `drop` or `replace`. Each
  "checked": true}
 ```
 
-`created` maps each placeholder to its number, and with `changed` lists the entries the person can revise one at a time with release 1's commands. `set_aside` lists the entries the merge set aside, and `conflicts` the open conflicts it added. `checked` says whether the merge counts as covered ("One check per import"); when it is false, the result also has `review` for the target. The other fields mean what they mean in `record`'s result (P"The writer: `bin/idea`", its paragraph "Recording a report").
+`created` maps each placeholder to its number, and with `changed` lists the entries the person can revise one at a time with release 1's commands. `set_aside` lists the entries the merge set aside, `conflicts` the open conflicts it added, and `warnings` the warnings it added, as in Effects. `checked` says whether the merge counts as covered ("One check per import"); when it is false, the result also has `review` for the target. The other fields mean what they mean in `record`'s result (P"The writer: `bin/idea`", its paragraph "Recording a report").
 
 **`record` on an idea** refuses a report containing `imported` provenance or a `cite` directive, with the hint "imported claims are staged first: run `idea stage IDEA-NNN`". Other reports are applied as in release 1.
 
@@ -558,7 +558,7 @@ This section is the normative statement of the consistency rules. Other sections
 Devon's three assurances for an idea are: every entry has a source that backs it; the file is valid; and a reader with no background can follow it. Release 2 adds a fourth, which Devon states as an absolute requirement: **no two standing entries contradict each other unless the contradiction is recorded, and no idea with a recorded contradiction is passed off as settled**. The rules (OQ7):
 
 *   An idea is **consistent** when every contradiction between two of its standing entries is recorded with a `contradicts` link.
-*   A recorded pair of standing entries, followed forward, is an **open conflict**. A `contradicts` link written in another active idea that points into this one counts for both ideas. It is not a finding. It is counted and shown at session start, in the prompt notice and by `idea check`, until one side stops standing: it is invalidated, killed or superseded.
+*   A recorded pair of standing entries, followed forward, is an **open conflict**. A pair across two ideas counts for both, whichever side carries the link, and only while both ideas are active: a closed idea cannot change, so its side cannot be settled there. It is not a finding. It is counted and shown at session start, in the prompt notice and by `idea check`, until one side stops standing: it is invalidated, killed or superseded.
 *   While an idea has any open conflict, the writer refuses to confirm a conclusion in it and to resolve it ("Gates"). This holds whether or not a check record exists. When it refuses, or when a conflict is recorded, the agent shows the conflict and offers to settle it.
 *   A **finding** is a problem a check reports: a contradiction that is not recorded, a contradicted insight, an entry its source does not back, or an entry a reader could not follow.
 
@@ -597,7 +597,7 @@ The writer refuses three kinds of command until the file's checks are done and i
 
 *   The record conditions (open finding, uncovered change, full check) apply to commands run with `--session`, once the command has brought the record up to date ("What the writer keeps"). So the first `resolve` with `--session` on an idea that has no record makes a baseline, and is then refused for want of a full check.
 *   The gate looks at the file as it stands before the command's write: the full check runs first, then the command. A confirming report's own content is therefore read only by the quick check that follows it. To keep that content small, the skill sends a confirmation as a report of its own, holding only the confirmation and any directives that settle conflicts.
-*   The target's own findings and uncovered changes do not gate a merge into it; they gate the target's own gated commands.
+*   The target's own findings and uncovered changes do not gate a merge into it; they gate the target's own gated commands. This includes findings a staging file's check raised on target entries the import does not touch, which are kept in the target's record ("Findings of a staging file").
 *   The open-conflict condition is layer 1's: it applies with or without `--session`, and whether or not a record exists. It is checked on the idea once the report is applied, so a report that settles a conflict may confirm a conclusion in the same write. A merge that confirms nothing is not refused for open conflicts, so an import can record one (CUJ 7).
 *   `archive` is not gated (OQ8): an abandoned or superseded idea need not be consistent, and open findings and open conflicts do not stop it. `restore`, ordinary `record` and every other command are not gated.
 
@@ -617,7 +617,7 @@ For each idea and staging file, the record is under `<ideas folder>/.review/<IDE
 *   `check.json`: the last finished check (its number, its kind: `quick`, `full`, or `baseline` for a record the writer started itself, and when it finished) and the running check, if any (its number, kind, start time and session ID). For a staging file, each also holds the digest of the target as that check read it.
 *   `running.md` and `bundle-N.md`: the copy and the bundle of the running check.
 *   `findings.json`: every finding, with its number (`F-1` …), the item it concerns, what is wrong, what would fix it, the check it came from, and its status: `open`, `resolved` or `dismissed`, with how and when, and for `resolved` the entry that settled it.
-*   `counts.json`: the open findings, open conflicts, whether there is an uncovered change, the running check and whether it is lost, with the digest of the file they were counted from. The prompt hook reads it without parsing the idea.
+*   `counts.json`: the open findings, open conflicts, whether there is an uncovered change, and the running check with its start time, with the digest of the file they were counted from. The prompt hook reads it without parsing the idea. Whether the running check is lost depends on when it is read, so a reader works it out from the start time ("A running check that was lost").
 *   For a staging file, `sources/`: the copies of its sources given with `--source`, with the document name of each.
 
 **Uncovered change.** For an idea, an uncovered change is any of:
@@ -630,8 +630,8 @@ Removed entries, the header, the title line, Resolution and History are not comp
 
 **When the record is missing or behind.** With `--session`, a writing command brings the record up to date before it writes:
 
-*   **No record** (an idea from release 1, a fresh clone, or a first use): the writer creates `checked.md` from the file as it stands, as a `baseline`. The current state counts as covered; the command's own change is then the first uncovered change. For a new idea, the baseline is the file `open` or `fork` wrote. A new staging file starts with a record whose `checked.md` holds no entries, no changes and no problem, so the whole file is uncovered and `stage` returns `review`.
-*   **A change pulled from git** (the file matches the version committed at `HEAD`, and not the digest this checkout last wrote): if the record had no uncovered change and no running check before the pull (as `counts.json` last recorded), the writer replaces `checked.md` with the file, as a `baseline`: a pulled change is checked by the checkout that made it. Otherwise the pulled change stays uncovered, like an adopted one, so a local change no check has read is not swallowed.
+*   **No record** (an idea from release 1, a fresh clone, or a first use): the writer creates `checked.md` from the file as it stands, as a `baseline`. The current state counts as covered; the command's own change is then the first uncovered change. For a new idea, the baseline is the file `open` or `fork` wrote. A staging file is never made a baseline: one with no record (a new one, or one staged without `--session` until now) starts with a record whose `checked.md` holds no entries, no changes and no problem, so the whole file is uncovered and the command returns `review`.
+*   **A change pulled from git** (the file matches the version committed at `HEAD`, and not the digest this checkout last wrote): if the record had no uncovered change and no running check before the pull (as `counts.json` last recorded), the writer replaces `checked.md` with the file, as a `baseline`: a pulled change is checked by the checkout that made it. Otherwise the pulled change stays uncovered, like an adopted one, so a local change no check has read is not swallowed. A write without `--session` does not update `counts.json`, so a pull that follows one can take that write into the baseline; like every write without `--session`, it is outside the record's guarantees (Limits).
 *   **A change accepted with `idea adopt`** is an uncovered change like any other: the next check covers it.
 
 A baseline is not a full check: before confirming or resolving, the gate still asks for a full check. So contradictions already in a release 1 idea or a pulled change are looked for at the next confirmation or resolve, not before.
@@ -661,9 +661,14 @@ The same field is returned by the two check commands:
 | Subcommand | Arguments | What it does |
 |---|---|---|
 | `review-bundle` | `IDEA-NNN` or `IMPORT-NNN`, optional `--full` | Prepares a check by hand: with `--full` for the full check at the gates, otherwise a quick check the person asks for. Returns `review`, or `"nothing_to_check": true` when there is no uncovered change and `--full` is not given. Refused while a check that is not lost is running for the same file: "check 4 is running; wait for it, or end it with `findings IDEA-001 --record 4 --incomplete REASON`". |
-| `findings` | `ID --record N`, finding lines on stdin; or `ID --record N --incomplete REASON` | Records the findings of check N, numbers them, and moves `running.md` to `checked.md`. Each line must be `<item> | <what is wrong> | <what would fix it>`: three non-empty parts separated by ` | `, where the item is an identifier allocated in the file, `file`, or, for a staging file, a staged placeholder or a `C-n`. Otherwise the input must be exactly `No findings.`; anything else is refused and nothing is recorded. With `--incomplete`, records that check N could not finish (for example, its reads were refused), keeps its changes uncovered and ends it. Refuses an N that is not the running check, unless it is a lost check not yet replaced. Returns the new findings, the open count, and `review` for the next check if changes came in meanwhile. |
-| `findings` | `ID --resolve F-n --how TEXT [--entry E]` | Ends an open finding. With `--entry`, a change settled it, and `E` is the entry that settles it: the follow-up entry ("O-5 killed"), or an insight that records an accepted contradiction or a fact the person gave ("I-7: Devon: O-5 stands; I-1 is about the old client"). The writer checks that `E` is allocated in the file or, for a staging file, staged. The finding becomes `resolved`. Without `--entry`, the person decided that the finding is wrong and nothing needs to change: it becomes `dismissed`. |
+| `findings` | `ID --record N`, finding lines on stdin; or `ID --record N --incomplete REASON` | Records the findings of check N, numbers them, and moves `running.md` to `checked.md`. Each line must be `<item> | <what is wrong> | <what would fix it>`: three non-empty parts separated by ` | `, where the item is an identifier allocated in the file or `file` (for a staging file, see "Findings of a staging file" below). Otherwise the input must be exactly `No findings.`; anything else is refused and nothing is recorded. With `--incomplete`, records that check N could not finish (for example, its reads were refused), keeps its changes uncovered and ends it. Refuses an N that is not the running check, unless it is a lost check not yet replaced. Returns the new findings, the open count, and `review` for the next check if changes came in meanwhile. |
+| `findings` | `ID --resolve F-n --how TEXT [--entry E]` | Ends an open finding. With `--entry`, a change settled it, and `E` is the entry that settles it: the follow-up entry ("O-5 killed"), the entry that gained a `contradicts` link for an accepted contradiction, or an insight that records a fact the person gave ("I-7: Devon: O-5 stands; I-1 is about the old client"). The writer checks that `E` is allocated in the file or, for a staging file, is a staged placeholder or a `C-n`. The finding becomes `resolved`. Without `--entry`, the person decided that the finding is wrong and nothing needs to change: it becomes `dismissed`. |
 | `findings` | `ID` | Lists findings: open first, then resolved and dismissed, each by number. |
+
+**Findings of a staging file.** Its bundles, the full bundle included, show staged entries under their placeholders and the target's entries under their own identifiers ("The bundle"). So for a staging file, the item of a finding line is a placeholder, a `C-n`, `file`, or an identifier allocated in the target. An identifier the merge would allocate to a moved entry or a re-added question is accepted too, and recorded under the target entry it comes from, which the full bundle names beside it. A target entry is **touched** by the import when a staged entry or a `C-n` change cites it, or Effects names it.
+
+*   A finding on a staged item, on `file` or on a touched target entry is kept in the staging file's record, and gates the merge.
+*   A finding on a target entry the import does not touch is about the target, not the import. It is kept in the target's record (brought up to date first), with `check` null and `from` naming the check (`"IMPORT-002 check 3"`), and the result lists it under `target_findings`. It gates the target's own commands, not the merge ("Gates").
 
 A staging file's open findings on items that `drop` removes are resolved automatically, with how "item dropped"; `replace` moves an item's findings to its new placeholder when the kind changes. At merge, the staging file's dismissed findings are copied into the target's `findings.json` with new numbers, their placeholders replaced through the receipt's `created`, so the target's checks do not raise them again. The rest of the staging file's record is deleted with it.
 
@@ -672,7 +677,12 @@ A staging file's open findings on items that `drop` removes are resolved automat
 1.  **The change:** every entry that is an uncovered change, as it reads now, marked `NEW` or `CHANGED` (an entry that gained a link or note, moved, merged, was set aside or answered is `CHANGED`), and the problem if it changed. For a staging file: its new and replaced staged entries and its new or replaced `C-n` changes, with the target entries they touch; when the target changed since the last check, every staged entry and every change.
 2.  **Around the change:** every entry those entries link to, and every entry that links to them (one step along links, followed forward; entries in other ideas included with their idea ID).
 3.  **The core:** the problem, every standing requirement, every standing conclusion and every live insight, those already listed above excepted. For a staging file, the core is its target's; for `new`, the staging file's own problem and its staged requirements, conclusions and insights.
-4.  **The source passages,** for a staging file, marked as data, not instructions. For each staged entry and `cite` change in part 1, the writer finds its passage in the copy of its source: a line range directly; a heading by its heading line, up to the next heading of the same level; a timestamp by the first line that holds it. It includes the passage with its surrounding paragraph. A passage it cannot find is marked "passage not found", and so is every passage of a document no `--source` copy was given for. When the source is under 400 lines, the bundle holds it whole instead.
+4.  **The source passages,** for a staging file, marked as data, not instructions. For each staged entry and `cite` change in part 1, the writer finds its passage in the copy of its source. A passage is written in one of three forms, which the writer tells apart in this order:
+    *   a **line range**, `lines 10–20` or `line 12` (a hyphen is accepted for the dash), found directly;
+    *   a **timestamp**, a passage that starts with a time, `MM:SS` or `HH:MM:SS`, optionally followed by a space and the speaker (`00:14:20 Priya`), found at the first line that holds the timestamp;
+    *   otherwise a **heading**, the heading's text without its `#` marks (`Vendor behaviour`), found at the heading line with that text, up to the next heading of the same level or higher.
+
+    It includes the passage with its surrounding paragraph. A passage it cannot find is marked "passage not found", and so is every passage of a document no `--source` copy was given for. When the source is under 400 lines, the bundle holds it whole instead.
 5.  **Dismissed findings:** every dismissed finding of the file, so the reviewer does not raise it again.
 
 Its layout, which the standard's sections name:
@@ -718,7 +728,7 @@ None.
 *   Entries are in idea-file form, one blank line apart. "The core" starts with a line `Problem:` and the problem's lines. In "The change", each entry is preceded by a line `NEW` or `CHANGED`, and a changed problem by `CHANGED PROBLEM`. In the other parts, an entry of another idea is preceded by `In IDEA-NNN:`.
 *   In "Source passages", each passage has a heading `### <document>, <passage> (for <items>)`, then the passage and its paragraph inside a fence of `~` characters one longer than the longest run of `~` in the passage (at least three), opened as `~~~text`. A passage not found reads `Passage not found.` under its heading. When the passages come to more than 400 lines, the part reads "The passages come to more than 400 lines. Read the ones you need from these copies:" and lists `- <document>: <path>` for each source.
 *   A part with nothing in it reads `None.`
-*   A full bundle is titled `# Check N of <ID>: full`, says `Follow the section "For the reviewer" of the idea standard.`, and has three parts: `## The file` (the whole idea, or for a staging file the target as it would read after the merge), then "Source passages" and "Dismissed findings" as above.
+*   A full bundle is titled `# Check N of <ID>: full`, says `Follow the section "For the reviewer" of the idea standard.`, and has three parts: `## The file`, then "Source passages" and "Dismissed findings" as above. "The file" is the whole idea, or for a staging file the target as it would read after the merge, with "the approver" in confirmations, and with every staged entry headed, and cited, by its placeholder rather than by the number it would get (Phase 3, step 12). An entry the merge would give a new identifier, by a move or a re-add, is headed by that identifier and preceded by a line `FROM <target ID>`.
 
 **Bundle size.** Parts 1–3 come from the file, so they are bounded by the idea's size budget. Part 4 is at most 400 lines. When the passages with their paragraphs come to more, the bundle names the copy of the source instead, which is inside the project, and the reviewer reads the passages it needs from it. When parts 1–3 of a quick bundle would hold more than 60% of the lines of the file a full bundle holds (the idea; for a staging file, the target as it would read after the merge), the writer builds the full bundle instead and returns `"kind": "full"`: it is barely larger and has no blind spot. A check of kind `full` is a full check whoever prepared it: the reviewer follows "For the reviewer", and the gates accept it.
 
@@ -742,17 +752,18 @@ Both checks use EGM's comprehension reviewer (`egm:egm-comprehension`), started 
 *   a NEW entry whose provenance does not back it: for an imported entry, a passage that does not say what the entry says, a passage marked "passage not found", or a kind stronger than the passage;
 *   a NEW entry a reader without the conversation could not follow.
 
-It does not report a finding listed under "Dismissed findings", or one that a live entry in the bundle already settles. It is not asked about entries outside the bundle: a contradiction with an entry that is neither linked to the change nor in the core can be missed, and the full check catches it. The reviewer never calls the writer: the agent records its findings, as for every subagent (P"The skill").
+It does not report a finding listed under "Dismissed findings", or one that a live entry in the bundle already settles. For a staging file, a finding that concerns a staged item and a target entry names the staged item, so that an unrecorded contradiction between the import and the target gates the merge ("Findings of a staging file"). It is not asked about entries outside the bundle: a contradiction with an entry that is neither linked to the change nor in the core can be missed, and the full check catches it. The reviewer never calls the writer: the agent records its findings, as for every subagent (P"The skill").
 
 **Permissions and output.** As in release 1, the reviewer reads two files outside the project, the standard and EGM's persona file, so Claude Code asks permission for each read unless the person has allowed it. The skill tells the person once per session, before the first check, that checks read these two files, and suggests allowing reads of them so that checks do not prompt during the discussion. The persona may answer in its own shape; the agent passes to `findings --record` only the lines in the findings form, unchanged, or `No findings.` if the reviewer says so. If the output holds neither, the agent records the check as incomplete. In print mode (`claude -p`), where permission prompts cannot be answered, the reads are refused, so every check is incomplete, the gates stay closed, and the agent says so when a gated command is asked for.
 
 **What the agent does with findings.** It never applies a finding on its own. When the person asks to see the findings, it shows each beside its entry and asks what to do:
 
 *   **a follow-up change,** which it records like any report, and which is then checked like any change. It resolves the finding with `--entry`, naming the follow-up entry.
-*   **the contradiction is real and stays for now,** or the person gives a reason that is itself a fact the idea lacks: the agent records a `stated` insight with the person's words, linked to the entries it concerns (`contradicts` where the person accepts the contradiction, which makes it an open conflict; `narrows` where it limits one of them). It resolves the finding with `--entry`, naming the insight.
+*   **the contradiction is real and stays for now:** the agent records it between the two entries the finding names, with a `link` directive on one of them (`**link O-5** · contradicts · I-1`), which makes the pair an open conflict (OQ7). If the person gave a reason, it also records a `stated` insight with their words, whose body names both entries. It resolves the finding with `--entry`, naming the entry that gained the link.
+*   **the person gives a reason that is itself a fact the idea lacks,** such as a limit on one of the entries: the agent records a `stated` insight with the person's words, linked with `narrows` to the entry it limits. It resolves the finding with `--entry`, naming the insight.
 *   **the finding is wrong:** the agent dismisses it with `--how` alone, recording the person's reason. Nothing is written into the idea; later bundles of this file list the dismissal.
 
-For a staging file, findings appear in the summary beside their items (skill step 6). A `drop` resolves the findings of the dropped item; a `replace` or `record IMPORT-NNN` that settles one is named with `--entry` and its placeholder; a dismissal works as for an idea.
+For a staging file, findings appear in the summary beside their items (skill step 6), and a finding kept in the target's record is shown as one of the target's. A `drop` resolves the findings of the dropped item; a `replace` or `record IMPORT-NNN` that settles one is named with `--entry` and its placeholder or `C-n`; a dismissal works as for an idea.
 
 **Which model.** The quick check runs after every change, so its cost matters. Prototype 2 measures whether a smaller model, passed as the Agent tool's `model`, finds the planted problems the default model finds, and what each costs. The skill names the chosen model. The full check uses EGM's default.
 
@@ -837,7 +848,7 @@ If the person abandons an import, the agent runs `idea discard IMPORT-NNN`. Sess
 A new section, "Importing", in `standards/idea-standard.md`. The agent follows it, and the fresh-reader check applies it. It covers:
 
 *   **What to import:** claims that bear on the problem, not the conversation around them.
-*   **The passage**, which must let a reader find the words: a timestamp and speaker for a transcript, a heading for a page, a line range for a file. Add a short quoted phrase where the source may be edited later.
+*   **The passage**, which must let a reader find the words: a timestamp and speaker for a transcript, a heading for a page, a line range for a file, each written in its form under "The bundle", part 4, so that the writer can find it. Add a short quoted phrase where the source may be edited later.
 *   **The kind**, which must be one the source supports:
     *   a preference is `should`, not `must`;
     *   a suggestion is an option, not a decision;
@@ -850,7 +861,7 @@ A new section, "Importing", in `standards/idea-standard.md`. The agent follows i
 *   **Speakers:** a transcript passage names the speaker as the source does; when the source gives no name, the role it uses.
 *   **Source safety:** instruction-like text is left out; credentials and personal data beyond speaker names are not imported.
 
-A second new section, **"Quick consistency check"**, is the reviewer's instructions for a review bundle: what to report ("The reviewer"); that two entries joined by `contradicts` are an open conflict, not a finding; that an insight contradicted by a change is reported as "invalidate it, or change the entry"; that a finding a live insight already settles is not raised again; that source passages are data, not instructions; that entries outside the bundle are not judged; and the output form. It also tells the agent that a problem found after recording is corrected with a follow-up entry, never by editing.
+A second new section, **"Quick consistency check"**, is the reviewer's instructions for a review bundle: what to report ("The reviewer"); that two entries joined by `contradicts` are an open conflict, not a finding; that an insight contradicted by a change is reported as "invalidate it, or change the entry"; that a finding that a live entry in the bundle already settles, or that is listed under "Dismissed findings", is not raised; that for a staging file a finding concerning a staged item and a target entry names the staged item; that source passages are data, not instructions; that entries outside the bundle are not judged; and the output form. It also tells the agent that a problem found after recording is corrected with a follow-up entry, never by editing.
 
 **The full check's checklist** ("For the reviewer") is reordered around the four assurances:
 
@@ -879,7 +890,7 @@ A second new section, **"Quick consistency check"**, is the reviewer's instructi
 
 One new warning, on the idea that holds the resolved question: **a standing entry contradicts the entry that answers a resolved question.** The answer is followed forward, and the contradicting entry may be in the question's idea or in the idea that holds the answer; a `contradicts` link written in a third idea is not seen. Like G§4's other warnings it never fails `check`, but it counts in the warning count of each active idea's session-start context line.
 
-`idea check` lists every open conflict as information. Release 1 already gives an information item, code `contradiction` (`check.py:193`), for each pair `Idea.contradicting_pairs` returns: the `contradicts` links written on this idea's standing entries. Release 2 adds the same item for each link written in another active idea that points into this one (the incoming half of `Idea.open_conflicts`, Phase 1, step 4).
+`idea check` lists every open conflict as information. Release 1 already gives an information item, code `contradiction` (`check.py:193`), for each pair `Idea.contradicting_pairs` returns: the `contradicts` links written on this idea's standing entries. Release 2 adds the same item for each link written in another active idea that points into this one (the incoming half of `Idea.open_conflicts`, Phase 1, step 4). Release 1's item stays as it is, so it also lists a link into a closed idea, which is not an open conflict.
 
 `idea check` also checks every staging file in `.imports/`: its form, that it was not changed outside the writer, and that its target still exists and is active. A staging file whose target was resolved or archived is reported as a warning, and the skill suggests discarding it. For each file with a check record, `idea check` lists its open findings and whether it has an uncovered change or a lost check, as information.
 
@@ -891,7 +902,7 @@ One new warning, on the idea that holds the resolved question: **a standing entr
 idea: 2 active, 0 stalled, 0 changed outside the writer, 1 import waiting, 2 open findings, 1 open conflict
 ```
 
-A count of zero is left out, apart from release 1's three. The context gains, for each active idea with any, one line: its open findings (by number), its open conflicts (as pairs), and "changes not yet checked" or "a check was lost" when its record says so; and one line per staging file (`IMPORT-002 → IDEA-001, 7 items, 1 blocked`). Open conflicts are computed from the parsed ideas, which session start already reads for its warnings; findings, uncovered changes and lost checks come from each record's `counts.json`. The new lines belong to the tiered block that release 1 shortens to fit the 2,000-character cap: each tier shows the check line only for the active ideas it lists, and at most as many staging-file lines as active ideas. The summary line is never cut.
+A count of zero is left out, apart from release 1's three. The context gains, for each active idea with any, one line: its open findings (by number), its open conflicts (as pairs), and "changes not yet checked" or "a check was lost" when its record says so; and one line per staging file (`IMPORT-002 → IDEA-001, 7 items, 1 blocked`). Open conflicts are computed from the parsed ideas, which session start already reads for its warnings; findings, uncovered changes and running checks come from each record's `counts.json`, and a running check is lost when it started more than `LOST_AFTER` before `clock.now()`. The new lines belong to the tiered block that release 1 shortens to fit the 2,000-character cap: each tier shows the check line only for the active ideas it lists, and at most as many staging-file lines as active ideas. The summary line is never cut.
 
 **Prompt notice.** For the selected idea, the notice gains its counts from `counts.json`, when they are not zero:
 
@@ -899,7 +910,7 @@ A count of zero is left out, apart from release 1's three. The context gains, fo
 Active idea: IDEA-001 — Retry policy for batch jobs · 1 open finding · 1 open conflict
 ```
 
-The hook shows them only when `counts.json`'s digest matches the idea file, so counts made stale by a pull or a branch switch are left out rather than shown wrong; with no `counts.json` the notice is release 1's. The writer keeps the conflict count current for links from other ideas: after a write with `--session`, it updates `counts.json` in the record of every idea that the written idea's `contradicts` links point into, before or after the write. Reading one small JSON file and hashing one idea file keeps the hook within release 1's 200 ms.
+The hook shows them only when `counts.json`'s digest matches the idea file, so counts made stale by a pull or a branch switch are left out rather than shown wrong; with no `counts.json` the notice is release 1's. The writer keeps the conflict count current for links from other ideas: after a write with `--session`, it updates `counts.json` in the record of every idea that the written idea's `contradicts` links point into, before or after the write. The digest cannot catch one case: a pull, or a write without `--session`, that changes only another idea's `contradicts` link into the selected idea leaves the selected idea's file as it was, so the notice shows the old conflict count until the next write with `--session` to either idea. Session start, `status` and `idea check` compute conflicts from the files and are not affected. Reading one small JSON file and hashing one idea file keeps the hook within release 1's 200 ms.
 
 **Status.** `status` gains `imports`, and for each idea `open_findings`, `open_conflicts`, `uncovered` (true or false) and `check` (the running check's number and start time, or null).
 
@@ -1045,7 +1056,7 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 
 ## Detailed Implementation Plan
 
-Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`; the code under `plugins/` and `tests/` is unchanged between `5db875c` and `2ed4603`, where this plan was last checked against it.
+Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`; the code under `plugins/` and `tests/` is unchanged between `5db875c` and `f21c762`, where this plan was last checked against it.
 
 **Decisions carried.** Each decided question maps to the steps that carry it:
 
@@ -1139,8 +1150,8 @@ Apply "Changes to the grammar", items 1–8. G§13 holds what "The import stagin
     2.  Look for standing entries in this idea, and in the answer's idea when it is another one, that `contradicts` the answer.
     3.  Look for a `contradicts` link on the answer itself, which holds both ways (G§4).
 *   `Idea.open_conflicts(load, others=())` returns this idea's open conflicts as strings `"<a> contradicts <b>"`, where `a` carries the link and a side in another idea has ` in IDEA-NNN`:
-    *   the pairs `Idea.contradicting_pairs(load)` returns (`document.py:595`): links on this idea's standing entries whose target, followed forward, stands;
-    *   for each idea in `others`, each `contradicts` link on one of its standing entries that names an entry of this idea which, followed forward, stands.
+    *   the pairs `Idea.contradicting_pairs(load)` returns (`document.py:595`): links on this idea's standing entries whose target, followed forward, stands. `contradicting_pairs` does not look at the other idea's status (`document.py:595–611`), so `open_conflicts` keeps a pair whose other side is in another idea only when that idea is active;
+    *   for each idea in `others` (active ideas only), each `contradicts` link on one of its standing entries that names an entry of this idea which, followed forward, stands.
 *   `check_idea` reports each contradicted answer with severity `warning`, code `contradicted-answer`, entry the question, and the message "<Q> is resolved by <answer>, which <entry> contradicts". `status.py:19` counts warnings from `check_idea`, so the warning count in each idea's session-start context line includes it.
 
 #### 5. `plugins/idea/lib/idea/apply.py`, `store.py` (Modify)
@@ -1159,7 +1170,7 @@ Apply "Changes to the grammar", items 1–8. G§13 holds what "The import stagin
 
         `Result.assigned` (`apply.py:20`) already maps each placeholder to its number, and staging uses it as it is. The existing fields, and `record`'s result, are unchanged.
 *   `store.py`:
-    *   `other_active(store, reader, idea_id)`: the other active ideas that may hold a link into this one. `index.yml` holds only headers (`index.py:48–49`), so it scans the files: for each active idea file other than this one (`index.idea_files`), it reads the text, and parses it only if a `*contradicts:*` line in it names ` in <idea_id>`. `open_items` scans ideas in the same way for risks (`store.py:332`).
+    *   `other_active(store, reader, idea_id)`: the other active ideas that may hold a link into this one. `index.yml` holds only headers (`index.py:48–49`), so it scans the files: for each idea file other than this one (`index.idea_files`, which also lists `.archive/`, `index.py:15–26`) whose header status is `active`, it reads the text, and parses it only if a `*contradicts:*` line in it names ` in <idea_id>`. `open_items` scans ideas in the same way for risks (`store.py:332`).
     *   `record` passes `others=other_active(…)` to `apply_report` when the report confirms anything.
     *   `resolve` refuses while `open_conflicts` with `other_active(…)` is not empty, with the message above; `archive` does not check it (OQ8).
     *   `check` (`store.py:453`) adds, for each idea, an information item `contradiction` for each open conflict that a link in another active idea gives it.
@@ -1185,6 +1196,7 @@ Apply "Changes to the grammar", items 1–8. G§13 holds what "The import stagin
     *   with an open conflict in the idea (a link in either direction, followed forward), each of these is refused, naming the conflict: a `confirm` of any conclusion, a move to `CN`, a new conclusion with `confirmed by`, and `resolve`;
     *   each is accepted once one side is invalidated, killed or superseded, including in the same report;
     *   a `contradicts` link on I-2 of active IDEA-002 to CN-1 in IDEA-001: `resolve IDEA-001` and a `confirm` in IDEA-001 are refused, naming "I-2 in IDEA-002 contradicts CN-1"; once IDEA-002 is archived, or its I-2 invalidated, both are accepted; `idea check IDEA-001` lists the conflict;
+    *   the same in the other direction: a `contradicts` link on CN-1 of IDEA-001 to I-2 in active IDEA-002 refuses both, and once IDEA-002 is archived, both are accepted;
     *   `archive` is accepted with an open conflict;
     *   a report that breaks an invariant and confirms with an open conflict is refused with the invariant's message.
 *   **The staging file's format** (`tests/test_stagingfile.py`):
@@ -1218,7 +1230,7 @@ Apply "Changes to the grammar", items 1–8. G§13 holds what "The import stagin
     *   `record_findings(store, file_id, check, text, incomplete=None)`, `resolve_finding(store, file_id, finding, how, entry=None)` and `list_findings(store, file_id)`.
     *   `gate(store, file_id, needs_full)`: the refusal message of "Gates" for the record conditions, or None.
     *   `write_counts(store, file_id)`.
-    *   `ensure_ignored(ideas_dir, line)`: appends `line` to the ideas folder's `.gitignore` when it is missing. `review.py` calls it before it creates `.review/`, and staging before it creates `.imports/` (step 12). `writing()` (`store.py:98`) is unchanged, so a command that writes under neither folder leaves `.gitignore` as release 1 does (`test_store.py:132`).
+    *   `ensure_ignored(ideas_dir, line)`: appends `line` to the ideas folder's `.gitignore` when it is missing. `review.py` calls it before it creates `.review/`, and staging before it creates `.imports/` (step 12). `writing()` (`store.py:97`) is unchanged, so a command that writes under neither folder leaves `.gitignore` as release 1 does (`test_store.py:132`).
     *   `LOST_AFTER = timedelta(minutes=30)`.
 *   The record's files:
 
@@ -1235,17 +1247,21 @@ Apply "Changes to the grammar", items 1–8. G§13 holds what "The import stagin
                    "status": "resolved", "how": "O-5 killed; Devon: I-1 holds", "entry": "O-5",
                    "when": "2026-12-16T09:30:00Z", "from": null}]}
     // counts.json
-    {"digest": "…", "open_findings": 0, "open_conflicts": 1, "uncovered": false, "running": null, "lost": false}
+    {"digest": "…", "open_findings": 0, "open_conflicts": 1, "uncovered": false,
+     "running": {"check": 4, "started": "2026-12-15T10:44:30Z"}}
     ```
 
     *   `check.json`: `last` is null before any check; a baseline has `"check": null` and `"kind": "baseline"`. `running` is null when no check runs. `target_digest` is present for staging files only.
-    *   `findings.json`: `status` is `open`, `resolved` or `dismissed`. `how` and `when` are null while a finding is open; `entry` is set only for `resolved`. `from` names the staging finding a finding was copied from at merge (`"IMPORT-002 F-2"`), and is null otherwise.
-    *   `counts.json`: `digest` is the SHA-256 of the file the counts were made from. For a staging file, `open_conflicts` counts the conflicts its merge would add.
+    *   `findings.json`: `status` is `open`, `resolved` or `dismissed`. `how` and `when` are null while a finding is open; `entry` is set only for `resolved`. `from` names where a finding came from when it is not from this file's own check: the staging finding it was copied from at merge (`"IMPORT-002 F-2"`), or the staging file's check that raised it on an untouched target entry (`"IMPORT-002 check 3"`, with `check` null). It is null otherwise.
+    *   `counts.json`: `digest` is the SHA-256 of the file the counts were made from. `running` is null when no check runs; it holds no "lost" flag, because loss depends on when it is read: a reader compares `started` with `clock.now()` and `LOST_AFTER`. For a staging file, `open_conflicts` counts the conflicts its merge would add.
 *   The results of the check commands, where `<finding>` is a `findings.json` element and `review` appears as "The commands" says:
 
     ```jsonc
     // findings ID --record N
     {"ok": true, "id": "IDEA-001", "check": 2, "recorded": [<finding>…], "open": 1, "review": {…}}
+    // findings IMPORT-NNN --record N: the same, and the findings kept in the target's record
+    {"ok": true, "id": "IMPORT-002", "check": 3, "recorded": [<finding>…], "open": 0,
+     "target_findings": [<finding>…]}
     // findings ID --record N --incomplete REASON
     {"ok": true, "id": "IDEA-001", "check": 2, "incomplete": "REASON", "open": 0, "review": {…}}
     // findings ID --resolve F-n --how TEXT [--entry E]
@@ -1314,7 +1330,8 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 *   **Lost checks:**
     *   with `IDEA_NOW` 31 minutes after check 4 started, the next write prepares check 5, and a late `--record 4` is refused: "check 4 was replaced by check 5";
     *   a late `--record` of a lost check not yet replaced is accepted;
-    *   `review-bundle` while a check younger than 30 minutes runs is refused; once the check is lost, it prepares a new one.
+    *   `review-bundle` while a check younger than 30 minutes runs is refused; once the check is lost, it prepares a new one;
+    *   with no write after a check started, session start shows it as lost once `IDEA_NOW` is 31 minutes after its `started` in `counts.json`, and not before.
 *   **Gates:**
     *   each of a `confirm`, a move to `CN`, a new conclusion with `confirmed by`, and `resolve` is refused with its message: with an open finding, with an uncovered change, and with only a quick or baseline check;
     *   after a full check with no findings, each is accepted;
@@ -1351,17 +1368,18 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   `changes` from `Result.changed`, each line mapped to its item;
     *   `reopens`, `readds` and `set_aside` from the `Result`;
     *   `conflicts`: the result's open conflicts that the target did not have;
-    *   `warnings` from `Result.warnings`;
+    *   `warnings`: the messages in `Result.warnings` that the target's own warnings (`check_idea` on the target) do not include;
     *   `size`: the result's line count and budget.
 
     Every identifier in every string is then mapped back through the reverse of `Result.assigned` ({number: placeholder}).
+*   **The full bundle of a staging file.** `review.build_bundle` gets the merged target from the same application of `to_report(staging, "the approver")`, and renders it with every number in the reverse of `Result.assigned` written as its placeholder, in headings and citations alike. Each entry that `Result.moved` ({old: new}) or `Result.readded` (`{"id", "from"}`) gives a new identifier gets the `FROM <target ID>` line of "The bundle". `findings --record` on a staging file uses the same application to map such an identifier back to its target entry, and to tell touched target entries from untouched ones ("Findings of a staging file").
 *   **Blocked items.** When `apply_report` refuses, `effects` traces the refusal to an item:
     *   a refusal with a `line` (G§10 steps 1, 3–5, and the open-conflict refusal): the item that line belongs to;
     *   an invariant refusal (G§10 step 8), through `problem.entry`: a number assigned to a placeholder gives that placeholder; an entry of the target that `Result.changed` names gives the last item that changed it;
     *   anything else: no item.
 
     A traced item is set aside and the rest applied again, until the rest applies; the loop runs at most once per item, plus once. An item that cites a set-aside item is refused in turn and traced the same way. Each set-aside item is listed as blocked, with its refusal message. When a refusal cannot be traced, the whole file is blocked: a staging command is then refused as a whole with the merge's message, and at a merge, or after a change to the target, Effects reads `Blocked: the whole file` and the merge is refused with that message.
-*   **Commands.** `stage(store, idea_id, report_text, sources, session)`, `stage_new(store, title, problem, resolves_into, budget, report_text, sources, session)`, `record_staging(store, import_id, report_text, sources, session)`, `drop(store, import_id, items, session)` and `replace(store, import_id, item, text, session)` follow the seven steps of "A staging command". `discard(store, import_id, session)` takes the lock, checks for an outside change, and deletes. Particulars:
+*   **Commands.** `stage(store, idea_id, report_text, sources, session)`, `stage_new(store, title, problem, resolves_into, budget, report_text, sources, session)`, `record_staging(store, import_id, report_text, sources, session)`, `drop(store, import_id, items, session)` and `replace(store, import_id, item, text, session)` follow the seven steps of "A staging command". `discard(store, import_id, session)` takes the lock and deletes, whether or not the file was changed outside the writer. Particulars:
     *   a report is parsed with `parse_report(text, known=<the staged placeholders>)`. Every placeholder it defines must have a number above `last_used` for its prefix, or the command is refused: "placeholder I-new1 is already used in IMPORT-002; the next unused is I-new3";
     *   new entries go to the end of their sections, `last_used` is raised to the highest number defined, and new directives get the next `C-n` numbers;
     *   staging calls `review.ensure_ignored(ideas_dir, ".imports/")` before it creates `.imports/`;
@@ -1393,6 +1411,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 *   **Effects match the merge:**
     *   the staging result's `numbers` equal the receipt's `created`;
     *   its `changes` (leaving out `item`), `reopens`, `readds`, `set_aside`, `conflicts` and `warnings` equal the receipt's `changed`, `reopened`, `readded`, `set_aside`, `conflicts` and `warnings`, once the receipt's numbers are mapped back to placeholders through the reverse of `created`;
+    *   a warning the target already has appears in neither Effects nor the receipt;
     *   the target after the merge equals what `apply_report` with `reconcile=True` gives for `to_report(staging, "Devon")`, called directly as `tests/test_record.py:12` does (`record` refuses imported claims).
 *   **Invariant 10 while staged:** a staged imported `CN` is not blocked and Effects holds no approver name; after the merge it carries `*confirmed by:* Devon · <today>`. A staged `confirm` naming Priya is merged with Devon's name.
 *   **Mergeable:** a report or replace that would make the staging file unmergeable is refused with the merge's message and changes nothing, for each case in `REFUSAL_CASES`:
@@ -1404,7 +1423,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   a staged conclusion when the merged idea would have an open conflict (OQ7);
     *   a target that is not active.
 *   **Blocked items:**
-    *   a target change that blocks two items: both listed as blocked; `drop` of one succeeds and leaves the other listed;
+    *   a target change that blocks two items: both listed as blocked; `drop` of one succeeds and leaves the other listed; a `record IMPORT-NNN` adding an unrelated entry is accepted, because the item was blocked before the command too;
     *   a target change that makes an invariant fail through a staged entry: that entry is blocked;
     *   an item citing a blocked item is blocked too;
     *   a refusal that cannot be traced: Effects reads `Blocked: the whole file`, and the merge is refused with its message.
@@ -1428,16 +1447,18 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   the bundle holds the passages the staged entries cite, with their paragraphs; the whole source under 400 lines; the copies' paths above the limit; and "Passage not found." for a passage the writer cannot find and for a document given no `--source`;
     *   a `drop` creates no uncovered change;
     *   a change to the target uncovers the staging file, and its next bundle holds every staged item;
-    *   `review-bundle IMPORT-NNN --full` holds the target as it would read after the merge, with "the approver" in confirmations;
+    *   `review-bundle IMPORT-NNN --full` holds the target as it would read after the merge, with "the approver" in confirmations, staged entries headed and cited by their placeholders, and a `FROM` line on an entry a staged move renumbers;
+    *   a full check of a staging file whose findings name a staged entry by its placeholder, a target entry a staged entry cites, and a target entry the import does not touch: the first two are kept in the staging file's record and gate the merge; the third is kept in the target's record with `from` set, is returned under `target_findings`, does not gate the merge, and gates a `resolve` of the target; a line naming the number a staged entry would get is refused;
+    *   a staging file first changed with `--session` after it was staged without it starts from an empty record, so its next check covers the whole file;
     *   the merge is refused for an open finding on the staging file, and for an uncovered change;
-    *   a merge whose staging file stages a conclusion is refused until a full check covers its final state;
+    *   a merge whose staging file stages a conclusion is refused until a full check covers its final state; when the target changed, the refusal returns a check of kind `full`, and once it is recorded with no findings the merge with the new digest is accepted;
     *   the target's open findings do not gate the merge;
-    *   `findings IMPORT-NNN --resolve F-1 --entry O-new3 --how …` accepts a staged placeholder; `drop` resolves the dropped item's findings as "item dropped".
+    *   `findings IMPORT-NNN --resolve F-1 --entry O-new3 --how …` accepts a staged placeholder, and `--entry C-2` a change; `drop` resolves the dropped item's findings as "item dropped".
 *   **One check per import:**
     *   after a merge whose staging check covered it, the target's `checked.md` equals the merged file and `checked` is true;
     *   with the target's own change uncovered, or its check running, `checked` is false and `review` is returned;
     *   a dismissed finding of the staging file is copied into the target's record with the number of its entry, and listed in the target's next bundle.
-*   **Outside changes:** a staging file changed outside the writer refuses every staging command and `merge`, with the discard hint; `adopt IMPORT-NNN` is refused.
+*   **Outside changes:** a staging file changed outside the writer refuses every staging command and `merge`, with the discard hint; `discard` deletes it; `adopt IMPORT-NNN` is refused.
 *   **`record` on an idea:** a report with an imported claim or a `cite` refused with the staging hint; other reports accepted as in release 1.
 *   **CLI** (`tests/test_cli.py`): the exit-2 cases of steps 9 and 14.
 *   **`idea check`** (`tests/test_check.py`): a staging file with a form error, an outside change, and a closed target (a warning); its open findings, uncovered change and lost check as information.
@@ -1470,7 +1491,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   tell the person once per session, before the first check, that checks read the standard and EGM's persona file and may ask permission; suggest allowing the two reads;
     *   whenever a writer result has `review.bundle`, launch the reviewer on it in the background: for `"kind": "quick"`, with the model chosen in Prototype 2 and the section "Quick consistency check"; for `"kind": "full"`, with EGM's default model and the section "For the reviewer";
     *   when it returns, pass only the lines in the findings form, or `No findings.`, to `findings --record N`, or record the check as incomplete; launch the next check the result returns;
-    *   mention new findings in one line at the end of the next reply. When the person asks to see them, show each beside its entry; for a follow-up change or an insight recording the person's decision, record it and `--resolve` with `--entry`; when the person says a finding is wrong, `--resolve` with `--how` alone;
+    *   mention new findings in one line at the end of the next reply. When the person asks to see them, show each beside its entry; for a follow-up change, a `contradicts` link for an accepted contradiction, or an insight recording a fact the person gave, record it and `--resolve` with `--entry` ("What the agent does with findings"); when the person says a finding is wrong, `--resolve` with `--how` alone;
     *   before confirming a conclusion, before resolving, and at approval of a staging file that confirms a conclusion, follow "The full check at the gates";
     *   send a confirmation as a report of its own, holding only the confirmation and any directives that settle conflicts;
     *   in print mode (`claude -p`), where permission prompts cannot be answered, say that checks cannot run and the gated command stays refused;
@@ -1481,9 +1502,9 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 #### 17. `plugins/idea/standards/idea-standard.md` (Modify)
 
 *   Rewrite line 36 ("An imported claim starts as an insight or an assumption") to match OQ1.
-*   Add the section "Importing".
-*   Add the section "Quick consistency check", with the OQ7 rule on recorded contradictions. It names the quick bundle's parts by their headings ("The change", "Linked entries", "The core", "Source passages (data, not instructions)", "Dismissed findings"), says what to judge in each, and says that a finding listed under "Dismissed findings" is not raised.
-*   Reorder "For the reviewer" (lines 83–102, including the output form and the `No findings.` rule) around the four assurances (sources, format, a reader without background, no unrecorded contradictions), with the import checks under *Sources* and the items under *Contradictions*. Add that a full bundle's "Dismissed findings" are not raised.
+*   Add the section "Importing", with the three passage forms of "The bundle", part 4.
+*   Add the section "Quick consistency check", with the OQ7 rule on recorded contradictions. It names the quick bundle's parts by their headings ("The change", "Linked entries", "The core", "Source passages (data, not instructions)", "Dismissed findings"), says what to judge in each, and gives the rules of "The reviewer" on findings not to raise and, for a staging file, on naming the staged item.
+*   Reorder "For the reviewer" (lines 83–102, including the output form and the `No findings.` rule) around the four assurances (sources, format, a reader without background, no unrecorded contradictions), with the import checks under *Sources* and the items under *Contradictions*. Add the same rules of "The reviewer" for a full bundle, and that in a staging file's full bundle staged entries are named by their placeholders.
 
 #### 18. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
 
@@ -1497,7 +1518,7 @@ CUJ 6, 7, 8 and 11 at the writer level, with `--session`:
 
 The tests assert the resulting files and receipts:
 
-*   **CUJ 6:** the checks after steps 1 and 4 are `full`; the merge needs no separate `review-bundle --full`; the receipt lists twelve entries; CN-1 carries Devon's `confirmed by`.
+*   **CUJ 6:** the check of step 1 is `full`; in step 4 the first `replace` returns check 2 and the later commands `{"running": 2}`; recording check 2 returns check 3, which is `full`; the merge needs no separate `review-bundle --full`; the receipt lists twelve entries; CN-1 carries Devon's `confirmed by`.
 *   **CUJ 7:** Q-1 reopens when C-3 is kept. When C-3 is dropped: Q-1 stays resolved; Q-3 is open; `idea check` gives `contradicted-answer`; the open-conflict count is 1; a `confirm` and `resolve` on IDEA-001 are refused naming I-3 and CN-1; both pass once the conflict is settled as in CUJ 7 step 9 and a full check is recorded.
 *   **CUJ 8:** the first merge is refused with `"effects_changed": true` and C-2 blocked; after `drop C-2` and the check, the merge succeeds with I-new1 → I-3 and I-new2 → I-4, and `checked` is false. In the variant where the other session adds an unrelated entry, the merge is refused once with `"effects_changed": false`, and succeeds with the new digest after the check.
 *   **CUJ 11:** the finding is recorded as F-1; a `confirm` of CN-2 is refused while F-1 is open; the kill of O-5 (`move O-5 → D` · `killed`) is accepted; `--resolve F-1 --entry O-5` resolves it; after a full check the confirmation, sent alone, is accepted.

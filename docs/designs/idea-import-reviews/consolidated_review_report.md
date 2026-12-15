@@ -128,3 +128,76 @@ Devon withdrew approval in advance and asked for a simpler, always-approved impo
 *   **OQ6 (new, open):** a fresh-reader (EGM) review of the staging file. Nothing in the design depends on it until Devon has discussed it.
 
 The findings above were on the preview-and-token design. Those about matching, provenance, kinds, the `also in` note, `idea check`, security and the test plan carry over; those about tokens, preview files and approval in advance no longer apply. **The staging design has not been through EGM;** the plan asks for stages 5–9 before Phase 2.
+
+## Round 2 (staging and consistency design, 2026-12-15)
+
+Round 2 reviewed the design that replaced the preview-and-token design above: every import goes through an **import staging file** (`.ideas/.imports/IMPORT-NNN.md`, in idea-file format, with `Changes` and writer-computed `Effects` sections, changed item by item with `drop`, `replace` and `record IMPORT-NNN`, and merged with `merge --approved-by --expect`); every change is checked for consistency by a **quick check in the background** and a **full check** at the gates; the writer keeps each checkout's findings and **gates** merging an import, confirming a conclusion and resolving an idea on them; and a recorded `contradicts` pair of standing entries is an **open conflict** that blocks confirming and resolving. The reports and the reviser's resolution logs are in `round-2/`.
+
+### Reports
+
+| Stage | Report | Blocker | Major | Minor | Nit |
+|---|---|---|---|---|---|
+| 5 | `zoom_out_report.md` (ZO) | 1 | 4 | 8 | 7 |
+| 5 | `inventive_catalyst_report.md` (IC) | — | 5 adopted as Majors (1, 2, 3, 5, 6) of 11 suggestions | — | — |
+| 6 | `comprehension_report.md` (CO) | 0 | 11 | 0 | 8 |
+| 7 | `design_critic_report.md` (DC) | 1 | 9 | 11 | 3 |
+| 7 | `structural_report.md` (ST) | 0 | 2 | 9 | 6 |
+| 7 | `style_feature_report.md` (SF) | 0 | 10 | 0 | 14 |
+| 8 | `intermediate_zoom_out_report.md` (ZO8) | 0 | 3 | 7 | 3 |
+| 9 | `implementation_readiness_report.md` (IR) | 0 | 9 | 14 | 5 |
+| 9 | `codebase_details_report.md` (CD) | 1 | 8 | 9 | 5 |
+| 9 | `style_detailed_report.md` (SD) | 0 | 7 | 0 | 18 |
+| Re-audit | `re_audit_report.md` | 0 | 1 | 11 | 7 |
+
+How each finding of stages 5–9 was resolved is in `stage_5_7_resolution.md` and `stage_8_9_resolution.md`.
+
+### Blockers
+
+*   **ZO B1 and DC B1: whether a recorded contradiction is an inconsistency.** The design demanded that no two entries contradict, yet the matching table records contradictions on purpose. Resolved by Devon's decision OQ7: a recorded `contradicts` pair is not a finding, but while an idea has an open conflict the writer refuses confirming a conclusion in it and resolving it. Checks report only unrecorded contradictions.
+*   **CD B1: release 1 does not refuse imported entries of the new kinds.** The design claimed it did. Corrected: release 1 refuses only the `also in` note, reads and keeps writing files with imported entries of the new kinds, and applies neither the open-conflict rule nor the gates. A team upgrades together; the Risks row, Rollout NFR and README note say so. No marker was added.
+
+### Devon's decisions during the round
+
+*   **OQ2:** yes, an `also in` note added by a `cite` directive records another source that says the same as an entry.
+*   **Source identifiers:** deferred. Free-text document names, one per source, stay; sources with identifiers, addresses and version binding go to the Backlog (Alternative F).
+*   **OQ6:** three layers: the writer on every write, a quick check in the background after every change, and the full check on request and at the gates.
+*   **Findings stay local** to the checkout (Alternative H). A change that settles a finding is written into the idea; a dismissal is not.
+*   **OQ7:** strict. An open conflict blocks confirming any conclusion and resolving the idea. Devon reaffirmed it after stage 8: the friction should push people to settle conflicts, to be revisited only if it proves annoying in use. A lifetime count of conflicts per idea went to the Backlog.
+*   **OQ8:** archiving is not gated; only `resolve` is.
+
+### Reviser's decisions for Devon's attention
+
+From both resolution logs and the re-audit fixes:
+
+*   **The Prototype 2 target for the full check: 3 minutes on a 1,000-line idea.** The person waits for the full check at every confirmation, merge that confirms, and resolve. If Prototype 2 measures more, the question whether the gates keep the full check at every confirmation returns to Devon before Phase 2.
+*   **`--session`** turns the check record on, and the session-start hook adds it. Without it no record is kept and no record gate applies, even when a record exists, so release 1's tests and a person at a terminal are not held by the gates.
+*   **A baseline is not a full check.** After an upgrade or a pull, confirming or resolving still needs a full check, so release 1 content is examined before the first confirmation.
+*   **The writer enforces "last finished check was full"** for confirming, resolving and merges that confirm.
+*   **Placeholders as item IDs**, with `last_used` in the staging header so that no placeholder or `C-n` is reused (Alternative G records the numbered design).
+*   **A full check of a staging file shows staged entries under their placeholders**, and its findings on target entries the import does not touch go to the target's record, gating the target, not the merge (re-audit M1).
+*   **Dismissed findings of a staging file are copied to the target at merge**; the rest of its record is deleted.
+*   **A cross-idea open conflict counts only while both ideas are active**, whichever side carries the link (re-audit Minor 9; stage 9 had counted only incoming links from active ideas).
+*   **Accepting a contradiction records a `contradicts` link between the two entries** the finding names, making them an open conflict, rather than a new insight linked to each (re-audit Minor 8).
+*   **Commands whose change holds no claim prepare no check**; removals, the header, Resolution and History are not compared.
+*   **Smaller choices:** the stand-in approver `the approver` in Effects; the pulled-change rule reads `counts.json`; CUJ 6 stages two conclusions; above 400 lines of passages the bundle names the source copy.
+
+### Re-audit
+
+The re-audit (`re_audit_report.md`) found every round-2 Blocker and Major resolved, and confirmed the plan's references to release 1 code. Verdict: ready after listed fixes: one Major, eleven Minors and seven Nits, all applied in the commit that adds this section.
+
+*   **M1: findings of a staging file's full check.** The full bundle now shows staged entries under their placeholders. `findings --record` on a staging file accepts placeholders, `C-n`, `file` and target identifiers; a moved or re-added entry's new identifier is recorded under its target entry. Findings on target entries the import does not touch go to the target's record; findings on entries it touches stay with the staging file. The reviewer names the staged item when a finding concerns both. CUJ 6 step 2 and step 15's tests updated.
+*   **Minors:**
+    *   CUJ 6 waits for the second check that the later replacements need;
+    *   a check a refused merge prepares is full when the merge confirms a conclusion;
+    *   `counts.json` stores the running check's start time, and readers work out loss;
+    *   Effects and the receipt list only the warnings the merge adds;
+    *   "Mergeable" compares with the blocked items before the command, against the current target;
+    *   `discard` deletes a staging file changed outside the writer;
+    *   a staging file with no record always starts empty, never as a baseline;
+    *   accepting a contradiction records a `contradicts` link;
+    *   cross-idea conflicts are symmetric;
+    *   the prompt notice's stale-count limit is stated;
+    *   the reviewer's "already settled" rule is worded once, and the three passage forms and how the writer tells them apart are defined.
+*   **Nits:** `store.py:97`; O-5 in CUJ 11 is `stated`; G§13 placed directly after G§12; blocked items compared by item only; `merge` checks for an outside change first; `other_active` filters by header status; CUJ 7's Effects name the conflict as followed forward.
+
+Round 2 is complete. The design is ready for Phase 0, whose Prototype 2 result on the full check's wait may return to Devon.
