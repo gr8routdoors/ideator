@@ -57,6 +57,7 @@ The full worked example is in [`docs/designs/idea-grammar.md`](docs/designs/idea
 ## Documents
 
 *   Design: [`docs/designs/idea-plugin.md`](docs/designs/idea-plugin.md); grammar: [`docs/designs/idea-grammar.md`](docs/designs/idea-grammar.md); roadmap: [`docs/roadmap.md`](docs/roadmap.md).
+*   Release notes and the release process: [`docs/releases/`](docs/releases/).
 *   Judgments and the reviewer's checklist: [`plugins/idea/standards/idea-standard.md`](plugins/idea/standards/idea-standard.md).
 
 ## Development

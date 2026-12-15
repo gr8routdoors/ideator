@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2
 

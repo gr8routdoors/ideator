@@ -831,7 +831,8 @@ Add a "Phase 4 results" section after "Phase 0 results", with a table of each ch
 
 1.  Copy `docs/designs/idea-import.md`, `idea-import-brief.md`, `idea-grammar.md`, `idea-plugin.md`, `docs/designs/idea-import-reviews/` and `docs/roadmap.md` into `docs/spec-history/v0.2.0/`, mirroring the layout of `docs/`.
 2.  Add a row to `docs/spec-history/README.md`.
-3.  Tag `v0.2.0`.
+3.  Write the release notes in `docs/releases/v0.2.0.md`, following the release process in `docs/releases/README.md`.
+4.  Once everything is on `trunk`, a maintainer publishes the GitHub release `v0.2.0` with those notes, which creates the tag.
 
 ### Verification Plan
 
