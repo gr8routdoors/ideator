@@ -172,7 +172,7 @@ Three global options come before the subcommand: `--dir <ideas folder>` (absolut
 | `budget` | `IDEA-NNN --lines N` | Updates `budget_lines`; N ≥ 100. |
 | `prune` | `IDEA-NNN --entries Q-a,Q-b` | Removes answered questions into History. |
 | `resolve` | `IDEA-NNN --summary TEXT` | Closes as `resolved`; result lists questions left open. |
-| `archive` | `IDEA-NNN --status abandoned --reason TEXT` or `--status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving. `--by` must name an existing idea. |
+| `archive` | `IDEA-NNN --status abandoned --reason TEXT` or `--status superseded --by IDEA-MMM --reason TEXT` | Closes without resolving; refused on a closed idea except `--status superseded` on a resolved one. `--by` must name an existing idea. |
 | `restore` | `IDEA-NNN` | Back to `active`; moves the file out of `.archive/` if it is there. |
 | `select` | `IDEA-NNN` or `--none` | Sets the active idea for this repository. Refused unless the idea is active. |
 | `status` | (none) | Active ideas, stalled ranking, outside changes. Writes nothing. |
@@ -180,7 +180,7 @@ Three global options come before the subcommand: `--dir <ideas folder>` (absolut
 | `reindex` | (none) | Rebuilds `index.yml`. |
 | `hook` | `session-start` \| `prompt` \| `pre-tool` | Hook entry points; read hook JSON on stdin. |
 
-On a closed idea, every writing command except `restore` is refused.
+On a closed idea, every writing command is refused except `restore` and, on a resolved idea, `archive --status superseded`.
 
 **Recording a report.** The agent writes what it learned as a report in the form defined in `idea-grammar.md` §10: new entries with placeholder identifiers (`I-new1`) so they can cite each other, and directives (`move`, `merge`, `answer`, `link`). `record`:
 
@@ -208,6 +208,7 @@ stateDiagram-v2
     active --> resolved: resolve
     active --> abandoned: archive
     active --> superseded: archive --by
+    resolved --> superseded: archive --by
     resolved --> active: restore
     abandoned --> active: restore
     superseded --> active: restore
@@ -452,14 +453,7 @@ The agent would call `move`, `merge` and `answer` one at a time instead of sendi
 
 ## Future Improvements
 
-*   Import existing documents into an idea, entering as insights and assumptions, never conclusions (v2).
-*   A committed configuration file, once ideas may be stored outside a repository.
-*   A threshold for repeated movement, once real use shows what a bad number looks like.
-*   An active idea per session.
-*   An EGM reviewer or standard made for idea files, run through EGM's review loop (proposed for the release after v1).
-*   A reviewer of this plugin's own, only if EGM no longer fits (Devon suggested release 3 at the earliest).
-*   `idea renumber` to repair duplicate numbers after branches merge, if real use shows they happen.
-*   Windows support.
+Tracked in [`docs/roadmap.md`](../roadmap.md).
 
 --------------------------------------------------------------------------------
 
@@ -540,7 +534,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 
 #### 14. `tests/test_lifecycle.py`, `tests/test_check.py`, `tests/test_cujs.py` (Create)
 
-*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; a question reopened when its answer is demoted to a question or discarded, and not reopened when a conclusion answer is demoted to an insight; the warning naming a pruned question whose answer stopped standing; `confirm` and `confirmed by` on new conclusions; `contradicts` pairs listed by `check`; resolve with open questions lists them (forked ones with their link) and still closes; resolve leaves the file in place; archive (both statuses, `--by` must exist) moves it to `.archive/`; restore moves an archived idea back; all write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
+*   Lifecycle: prune refusals (unanswered, non-question, answer discarded) and a prune allowed after the answer was promoted; a question reopened when its answer is demoted to a question or discarded, and not reopened when a conclusion answer is demoted to an insight; the warning naming a pruned question whose answer stopped standing; `confirm` and `confirmed by` on new conclusions; `contradicts` pairs listed by `check`; resolve with open questions lists them (forked ones with their link) and still closes; resolve leaves the file in place; archive (both statuses, `--by` must exist) moves it to `.archive/`; restore moves an archived idea back; a resolved idea can be archived as superseded but not as abandoned; all write `Resolution`; commands refused on closed ideas. Check: each problem, using fixtures that simulate a merged branch with duplicate numbers, a shell edit, and a teammate's pulled change (matches `HEAD`, not reported). CUJs 1, 3 and 4 end to end through `bin/idea` in a temporary git repository. (CUJ 2 needs a live Claude Code session and is covered in Phase 6.)
 
 **Exit test:** all tests pass.
 

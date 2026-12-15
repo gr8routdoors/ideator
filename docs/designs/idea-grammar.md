@@ -45,7 +45,7 @@ An **idea** is one problem being thought through. It lives in one file and is re
 | `abandoned` | Stopped without an answer, with a reason | `<ideas folder>/.archive/IDEA-NNN.md` |
 | `superseded` | Replaced by another idea, which is named | `<ideas folder>/.archive/IDEA-NNN.md` |
 
-Only an `active` idea can change. A closed idea (any other status) can only be restored to `active`. Resolved ideas stay beside active ones, so links to them, and to active ideas, never change path; the index records which is which. Only ideas that were given up on (`abandoned`) or replaced (`superseded`) move to `.archive/`, out of the way.
+Only an `active` idea can change. A closed idea (any other status) can only be restored to `active`, with one exception: a `resolved` idea can be marked `superseded` directly when newer thinking replaces it, because resolved thinking is what usually gets replaced. Resolved ideas stay beside active ones, so links to them, and to active ideas, never change path; the index records which is which. Only ideas that were given up on (`abandoned`) or replaced (`superseded`) move to `.archive/`, out of the way.
 
 ```mermaid
 stateDiagram-v2
@@ -54,6 +54,7 @@ stateDiagram-v2
     active --> resolved: resolve (person confirms; summary)
     active --> abandoned: archive (reason)
     active --> superseded: archive (reason, replacing idea)
+    resolved --> superseded: archive (reason, replacing idea)
     resolved --> active: restore
     abandoned --> active: restore
     superseded --> active: restore
@@ -444,3 +445,4 @@ Devon's decisions on this grammar, 2026-12-15:
 3.  A question whose answer falls below insight reopens on its own (§5); an answer demoted from conclusion to insight still stands.
 4.  Resolved ideas stay in the ideas folder; only abandoned and superseded ideas move to `.archive/` (§2).
 5.  A `contradicts` link records a conflict between entries (§4); resolving conflicts is out of scope.
+6.  A demoted conclusion keeps its `confirmed by` line (§3); a resolved idea can be superseded directly (§2); a pruned question whose answer stops standing is named in the writer's result (§5).
