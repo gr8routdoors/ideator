@@ -213,7 +213,7 @@ Whenever a writer result has `review` with a `bundle` (from `record`, a staging 
 
 *   the Agent tool with `subagent_type: "general-purpose"` (never `egm:egm-comprehension`);
 *   `model`: the `check_model` setting (`sonnet`, `opus` or `haiku`); for `inherit`, give no `model`;
-*   `run_in_background: true` for a quick check (`"kind": "quick"`) started after a change, so you carry on with the discussion; in the foreground when you are at a gate and will wait for it anyway;
+*   `run_in_background: true` for a check a change returns, quick or full, so you carry on with the discussion (while staging, write the summary as it runs); in the foreground only at a gate, where you wait for it anyway;
 *   a prompt with **only** these paths (made absolute from the repository root) and instructions, nothing from the conversation:
 
     ```text
