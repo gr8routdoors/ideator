@@ -85,27 +85,30 @@ def _changed_how(d, local, idea):
     return None
 
 
-def apply_report(idea, report, reconcile, load, today, others=()):
+def apply_report(idea, report, reconcile, load, today, others=(), gate=None, conflicts=True):
     """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
     `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
     file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
     holder = []
     try:
-        return _apply_report(holder, idea, report, reconcile, load, today, others)
+        return _apply_report(holder, idea, report, reconcile, load, today, others, gate, conflicts)
     except Refused as ex:
         if getattr(ex, "result", None) is None:
             ex.result = holder[0] if holder else Result()
         raise
 
 
-def _apply_report(holder, idea, report, reconcile, load, today, others=()):
+def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=None, conflicts=True):
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
     Raise Refused naming the report line and the rule; nothing is changed on refusal.
     A take-down from another idea changes a copy of the resolved idea it names; from then
     on `load` returns the copy, and `Result.others_written` lists it. `others` names the
     active and resolved ideas whose `contradicts` links into this idea count for the
-    open-conflict rule (OQ7).
+    open-conflict rule (OQ7). `gate(idea, result, load)`, when given, is called with the
+    applied copy just before the open-conflict rule: the record gates of a confirming report
+    read the idea as the report leaves it ("Gates"), and may refuse. With `conflicts` false,
+    the open-conflict rule is not applied (a full check prepared for a confirmation).
     """
     if idea.status != "active":
         raise Refused(f"{idea.id} is {idea.status}; only an active idea can change",
@@ -456,9 +459,11 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=()):
                           "fix the report; nothing was written", problem=bad[0])
     res.warnings = [p.message for p in problems if p.severity == "warning"]
 
+    if gate is not None:
+        gate(idea, res, load)
     # OQ7: a report that confirms a conclusion needs an idea with no open conflict.
     confirming = report.confirms()
-    if confirming:
+    if confirming and conflicts:
         conflicts = idea.open_conflicts(load, others)
         if conflicts:
             raise Refused(conflict_message(idea.id, conflicts, load), line=confirming[0][0])

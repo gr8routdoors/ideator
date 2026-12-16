@@ -124,6 +124,9 @@ def build_parser():
     rb = sub.add_parser("review-bundle", help="prepare a consistency check by hand")
     rb.add_argument("idea")
     rb.add_argument("--full", action="store_true")
+    rb.add_argument("--confirming", action="store_true",
+                    help="list the gated entries of the confirming report (stdin or --report)")
+    rb.add_argument("--report", metavar="PATH", help="read the confirming report from PATH instead of stdin")
 
     fi = sub.add_parser("findings", help="record, resolve or list a check's findings")
     fi.add_argument("idea")
@@ -311,7 +314,12 @@ def main(argv):
                 failed = any(p.severity == "failure" for p in problems)
                 emit({"ok": True, "problems": [p.to_dict() for p in problems]}, 1 if failed else 0)
             elif c == "review-bundle":
-                out = S.review_bundle(st, args.idea, full=args.full, session=args.session, persona=args.persona)
+                if args.confirming and not args.full:
+                    usage_exit("--confirming goes only with --full")
+                if args.report and not args.confirming:
+                    usage_exit("--report goes only with --confirming")
+                out = S.review_bundle(st, args.idea, full=args.full, session=args.session, persona=args.persona,
+                                      confirming=report_text() if args.confirming else None)
             elif c == "findings":
                 out = S.findings(st, args.idea, record=args.record,
                                  text=sys.stdin.read() if args.record is not None and args.incomplete is None else "",

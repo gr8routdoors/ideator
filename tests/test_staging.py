@@ -894,18 +894,28 @@ class StagingChecksTest(unittest.TestCase):
             self.assertIn("IDEA-001 has an open finding: F-1", out["error"])
 
     def test_target_finding_gates_a_confirming_merge(self):
+        """A target finding gates a merge that confirms only when it is on what the confirmed
+        conclusion depends on (idea-import.md, "Gates"); the rest are named as not blocking."""
         with temp_repo() as r:
-            setup(r)
-            out = stage(r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n", session=S1)
-            record_check(r, "IMPORT-001", out["review"]["check"], "RK-3 | a reader could not follow RK-3 | say more")
+            setup(r, target_idea(CN=["CN-1 — Retry in the job layer.\n*rests on:* I-1\n*confirmed by:* Devon · 2026-12-13"]))
+            out = stage(r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n*rests on:* CN-1\n", session=S1)
+            record_check(r, "IMPORT-001", out["review"]["check"],
+                         "RK-3 | a reader could not follow RK-3 | say more\nI-1 | a reader could not follow I-1 | say more")
+            self.assertEqual([f["item"] for f in r.run("findings", "IDEA-001", session=S1)[1]["findings"]], ["RK-3", "I-1"])
             full = r.run("review-bundle", "IMPORT-001", "--full", session=S1)[1]
+            self.assertEqual(full["review"]["gated"], ["I-1", "CN-1", "CN-new1"])
+            self.assertIn("## Gated entries\n\n", bundle(r, full["review"]))
             record_check(r, "IMPORT-001", full["review"]["check"])
             code, rf, _ = merge(r, session=S1)
             self.assertEqual(code, 1)
-            self.assertIn("IDEA-001 has an open finding: F-1", rf["error"])
-            r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "fine", session=S1)
+            self.assertEqual(rf["error"], "IDEA-001 has an open finding on what CN-new1 depends on: F-2 (I-1)")
+            self.assertEqual(rf["not_blocking"], {"findings": ["F-1"], "message": (
+                "1 more open finding does not block merging IMPORT-001: F-1. It blocks resolving IDEA-001.")})
+            r.run("findings", "IDEA-001", "--resolve", "F-2", "--how", "fine", session=S1)
             code, rc, _ = merge(r, session=S1)
             self.assertEqual(code, 0, rc)
+            self.assertEqual(rc["not_blocking"]["findings"], ["F-1"])
+            self.assertTrue(rc["not_blocking"]["message"].startswith("1 open finding does not block merging IMPORT-001"))
 
     def test_record_without_session_then_with(self):
         with temp_repo() as r:

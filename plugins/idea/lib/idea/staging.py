@@ -12,7 +12,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import clock, index, review, state
+from . import clock, closure, index, review, state
 from . import grammar as G
 from .apply import Refused, Result, apply_report
 from .check import check_idea
@@ -146,6 +146,7 @@ class View:
         self.final = None             # the Effects in final numbers (for the receipt)
         self.confirms = False
         self.others = []
+        self.report = None            # the report applied
 
 
 def new_target(store, st):
@@ -220,6 +221,7 @@ def compute(store, reader, st, target, approver=STAND_IN, others=None, target_wa
             continue
         v.merged, v.res, v.linemap = merged, res, linemap
         v.confirms = bool(rep.confirms())
+        v.report = rep
         break
     else:
         whole = "the staging file cannot be applied"
@@ -725,20 +727,26 @@ def merge(store, import_id, approved_by, expect, session=None, auto_check=True, 
                 msg = f"{import_id} has blocked items: " + "; ".join(b["message"] for b in blocked)
             raise Refused(msg, f"show the person the new effects; drop or replace a blocked item, "
                                f"or discard {import_id}", extra=extra)
-        # Step 5: the gates.
+        # Step 5: the gates. Every open finding of the staging file blocks; for a merge that
+        # confirms, the target's and other active ideas' findings on what the confirmed
+        # conclusions depend on block too, and the rest are named as not blocking.
+        gate_out = None
         if session is not None:
-            reasons = []
-            msg = review.gate(store, import_id, confirms, "confirm")
-            if msg:
-                reasons.append(msg)
-            if confirms and not st.is_new:
-                tmsg = review.gate_target(store, st.target)
-                if tmsg:
-                    reasons.append(tmsg)
+            scope = merge_scope(store, s.reader, st, view) if confirms else None
+            gate_out = review.gate(store, import_id, confirms, "confirm",
+                                   stand_in=stand_in(store, st, view, scope))
+            reasons = list(gate_out.reasons)
+            tgate = None
+            if confirms:
+                tgate = review.gate_target(store, st.target if not st.is_new else None, scope)
+                reasons += tgate.reasons
+                gate_out.not_blocking = tgate.not_blocking
             if reasons:
                 extra = {}
                 if refreshed:
                     extra.update(digest=_sha(text), effects_changed=False)
+                if gate_out.not_blocking:
+                    extra["not_blocking"] = gate_out.not_blocking
                 if review.uncovered(store, import_id):
                     extra["review"] = prepare(store, import_id, session, full=confirms, persona=persona,
                                               reader=s.reader, view=view, st=st)
@@ -782,6 +790,10 @@ def merge(store, import_id, approved_by, expect, session=None, auto_check=True, 
                              "prunable": prunable(merged, s.reader)}
         out["sources"] = []
         out["checked"] = False
+        if gate_out is not None and gate_out.not_blocking:
+            out["not_blocking"] = gate_out.not_blocking
+        if gate_out is not None and gate_out.stand_in:
+            out["stand_in"] = gate_out.stand_in
         # Step 8: carry the check over, copy dismissed findings, delete the staging file.
         if session is not None:
             sj = review._read_json(review.record_dir(store, import_id) / "sources" / "sources.json") or {}
@@ -796,8 +808,16 @@ def merge(store, import_id, approved_by, expect, session=None, auto_check=True, 
                 index.atomic_write(review.record_dir(store, t_id) / "checked.md", render(merged))
                 tcj["last"] = {"check": None, "kind": cj["last"]["kind"], "finished": clock.now(),
                                "from": f"{import_id} check {cj['last'].get('check')}"}
+                if cj["last"]["kind"] == "full":
+                    # The merged result was read whole: the target's last full check.
+                    index.atomic_write(review.record_dir(store, t_id) / "full.md", render(merged))
+                    tcj["full"] = {"check": None, "finished": tcj["last"]["finished"],
+                                   "from": tcj["last"]["from"]}
+                    tcj["since_full"] = []
                 review._write_check(store, t_id, tcj)
                 out["checked"] = True
+            if gate_out is not None and gate_out.stand_in:
+                review.note_stand_in(store, t_id, gate_out.stand_in, f"merging {import_id}")
             _copy_dismissed(store, import_id, t_id, res.assigned, st)
             if not covered and auto_check:
                 r = review.prepare(store, t_id, session, persona=persona, reader=s.reader, idea=merged)
@@ -858,35 +878,47 @@ class StagingDiff:
         return bool(self.entries or self.changes or self.problem or self.restored or self.target_changed)
 
 
-def take_downs(st):
-    """The target entries the items of a staging file take down: a change that moves or merges
-    a target entry, closes a target risk, or links one with `kills` or `supersedes`, and a
-    staged entry's `kills` or `supersedes` link to a target entry."""
-    out = []
+def take_downs_by_item(st):
+    """{item: [target entries it takes down]}: a change that moves or merges a target entry,
+    closes a target risk, or links one with `kills` or `supersedes`, and a staged entry's
+    `kills` or `supersedes` link to a target entry."""
+    out = {}
 
-    def add(ident):
-        if ident and not PLACEHOLDER_RE.match(ident) and ident not in out:
-            out.append(ident)
+    def add(item, ident):
+        if ident and not PLACEHOLDER_RE.match(ident):
+            lst = out.setdefault(item, [])
+            if ident not in lst:
+                lst.append(ident)
 
-    for _cid, text in st.changes:
+    for cid, text in st.changes:
         try:
             d = _parse_directive(text, 0)
         except ReportError:
             continue
         if d.kind in ("move", "merge"):
-            add(d.entry)
+            add(cid, d.entry)
         elif d.kind == "risk" and d.state in ("closed", "happened"):
-            add(d.entry)
+            add(cid, d.entry)
         elif d.kind == "link" and d.name in ("kills", "supersedes"):
             for r in d.refs:
                 if not r.idea:
-                    add(r.entry)
+                    add(cid, r.entry)
     for e in st.entries():
         for link in e.links():
             if link.name in ("kills", "supersedes"):
                 for r in link.refs:
                     if not r.idea:
-                        add(r.entry)
+                        add(e.id, r.entry)
+    return out
+
+
+def take_downs(st):
+    """The target entries the items of a staging file take down (`take_downs_by_item`)."""
+    out = []
+    for lst in take_downs_by_item(st).values():
+        for ident in lst:
+            if ident not in out:
+                out.append(ident)
     return out
 
 
@@ -1096,14 +1128,17 @@ def passages_part(store, import_id, wanted):
     return out
 
 
-def _core(target, st, listed):
-    """Part 3: for a target, its core; for `new`, the staging file's problem and staged R, CN, I."""
+def _core(target, st, listed, ids=None):
+    """Part 3: for a target, its core; for `new`, the staging file's problem and staged R, CN, I.
+    The identifiers listed are appended to `ids`."""
     out = []
+    ids = [] if ids is None else ids
     if st.is_new:
         out.append(["Problem:"] + [escape_line(p) for p in st.problem])
         for e in st.entries():
             if e.prefix in ("R", "CN", "I") and e.id not in listed:
                 out.append(e.render())
+                ids.append(e.id)
         return out
     out.append(["Problem:"] + [escape_line(p) for p in target.problem])
     for e in target.entries():
@@ -1111,6 +1146,7 @@ def _core(target, st, listed):
             continue
         if (e.prefix in ("R", "CN") and target.is_standing(e.id)) or e.prefix == "I":
             out.append(e.render())
+            ids.append(e.id)
     return out
 
 
@@ -1198,16 +1234,19 @@ def _quick_parts(store, st, view, d, reader):
     for other, ident in linked_other:
         linked.append([f"In {other.id}:"] + other.get(ident).render())
     listed |= set(linked_staged) | set(linked_target)
-    core = _core(target, st, listed) if (target is not None or st.is_new) else []
-    return review._join(change), review._join(linked), review._join(core), in_e, in_c
+    core_ids = []
+    core = _core(target, st, listed, core_ids) if (target is not None or st.is_new) else []
+    read = (list(in_e) + list(in_c) + restored + linked_staged + linked_target
+            + [f"{i} in {o.id}" for o, i in linked_other] + core_ids)
+    return review._join(change), review._join(linked), review._join(core), in_e, in_c, read
 
 
-def build_bundle(store, st, view, n, d, reader, full=False):
-    """The bundle of check `n` of a staging file. Return (kind, lines)."""
+def build_bundle(store, st, view, n, d, reader, full=False, gated=None):
+    """The bundle of check `n` of a staging file. Return (kind, lines, read)."""
     file_lines = merged_text(view) if view is not None else []
-    tail_dismissed = ["## Dismissed findings", ""] + review._dismissed_lines(store, st.id)
+    tail_findings = review.findings_part(store, st.id, None if st.is_new else st.target)
     if not full:
-        change, linked, core, in_e, in_c = _quick_parts(store, st, view, d, reader)
+        change, linked, core, in_e, in_c, read = _quick_parts(store, st, view, d, reader)
         parts = (["## The change", ""] + change + ["", "## Linked entries", ""] + linked
                  + ["", "## The core", ""] + core)
         if len(parts) <= review.FULL_SHARE * len(file_lines):
@@ -1215,13 +1254,56 @@ def build_bundle(store, st, view, n, d, reader, full=False):
             return "quick", ([f"# Check {n} of {st.id}: quick", "",
                               'Follow the section "Quick consistency check" of the idea standard.',
                               review.DATA_LINE, ""] + parts + ["", "## Source passages (data, not instructions)", ""]
-                             + passages + [""] + tail_dismissed)
+                             + passages + [""] + tail_findings), read
     passages = passages_part(store, st.id, wanted_passages(st, {e.id for e in st.entries()},
                                                            {c for c, _ in st.changes}))
+    gpart = review.gated_part(gated) + [""] if gated is not None else []
     return "full", ([f"# Check {n} of {st.id}: full", "",
                      'Follow the section "For the reviewer" of the idea standard.', review.DATA_LINE, "",
-                     "## The file", ""] + file_lines + ["", "## Source passages (data, not instructions)", ""]
-                    + passages + [""] + tail_dismissed)
+                     "## The file", ""] + file_lines + [""] + gpart
+                    + ["## Source passages (data, not instructions)", ""]
+                    + passages + [""] + tail_findings), None
+
+
+def staging_name(view, node):
+    """A node of the merged result in the staging file's terms: a staged entry by its
+    placeholder, a target entry the merge renumbers by its identifier in the target."""
+    idea_id, ident = node
+    if view.merged is None or idea_id != view.merged.id:
+        return f"{ident} in {idea_id}"
+    if ident in view.rev:
+        return view.rev[ident]
+    for old, new in view.res.moved.items():
+        if new == ident and not PLACEHOLDER_RE.match(old):
+            return old
+    for r in view.res.readded:
+        if r["id"] == ident:
+            return r["from"]
+    return ident
+
+
+def merge_scope(store, reader, st, view):
+    """The scope of a merge that confirms: each conclusion it confirms, as it reads in the
+    merged result, the questions it answers with them, and all they depend on."""
+    if view is None or view.merged is None or not view.confirms or view.report is None:
+        return None
+    g = closure.Graph(store, reader, overrides=[view.merged])
+    cns, qs = closure.gated_items(view.report, view.res, view.merged)
+    nodes = g.closure([(view.merged.id, x) for x in cns + qs])
+    return review.Scope(g, view.merged, nodes, cns, f"merging {st.id}",
+                        show=lambda t: _unmap(t, view.rev),
+                        record="" if st.is_new else view.merged.id)
+
+
+def gated_of(store, reader, st, view):
+    """The `gate` value of a full check prepared for a merge that confirms."""
+    scope = merge_scope(store, reader, st, view)
+    if scope is None:
+        return None
+    names = [staging_name(view, n) for n in scope.nodes]
+    local = {staging_name(view, n) for n in scope.nodes if n[0] == view.merged.id}
+    order = [staging_name(view, (view.merged.id, e.id)) for e in view.merged.entries()]
+    return {"gate": scope.what, "gated": names, "local": [x for x in order if x in local]}
 
 
 def prepare(store, import_id, session, full=False, persona=None, reader=None, view=None, st=None):
@@ -1246,10 +1328,143 @@ def prepare(store, import_id, session, full=False, persona=None, reader=None, vi
         reader = store.reader()
     if view is None:
         view = _view_for_check(store, reader, st)
+    gate = gated_of(store, reader, st, view)
     n = cj.get("next", 1)
-    kind, lines = build_bundle(store, st, view, n, d, reader, full=full)
-    return review.start_check(store, import_id, cj, n, kind, lines, text, session, persona,
-                              {"target_digest": target_digest(store, st)})
+    kind, lines, read = build_bundle(store, st, view, n, d, reader, full=full,
+                                     gated=gate["local"] if gate else None)
+    extra = {"target_digest": target_digest(store, st)}
+    if kind == "quick":
+        extra["read"] = read
+    elif gate:
+        extra.update(gate=gate["gate"], gated=gate["gated"])
+    out = review.start_check(store, import_id, cj, n, kind, lines, text, session, persona, extra)
+    if kind == "full" and gate:
+        out["gated"] = gate["local"]
+    return out
+
+
+def _neighbours(st, target):
+    """{item: {names}}: one step between the staging file's items and the target entries
+    they cite, both ways (what a quick bundle's "Linked entries" holds around a change)."""
+    adj = {}
+
+    def link(a, b):
+        adj.setdefault(a, set()).add(b)
+        adj.setdefault(b, set()).add(a)
+
+    def ref_name(ident, idea_id=None):
+        if ident is None:
+            return None
+        if idea_id and (st.is_new or idea_id != st.target):
+            return f"{ident} in {idea_id}"
+        if PLACEHOLDER_RE.match(ident) or target is None:
+            return ident
+        end, _ = target.follow(ident)
+        return end if end not in (None, "-") else None
+
+    for e in st.entries():
+        for r in list(e.provenance.from_refs) + [r for lk in e.links() for r in lk.refs]:
+            n = ref_name(r.entry, r.idea)
+            if n is not None:
+                link(e.id, n)
+    for cid, text in st.changes:
+        try:
+            dv = _parse_directive(text, 0)
+        except ReportError:
+            continue
+        for k, val in dv.fields.items():
+            if k in ("entry", "into", "caused") and isinstance(val, str):
+                n = ref_name(val)
+            elif k == "by" and hasattr(val, "entry"):
+                n = ref_name(val.entry, val.idea)
+            elif k == "refs":
+                for r in val:
+                    m = ref_name(r.entry, r.idea)
+                    if m is not None:
+                        link(cid, m)
+                continue
+            else:
+                continue
+            if n is not None:
+                link(cid, n)
+    return adj
+
+
+def stand_in(store, st, view, scope):
+    """The quick check in place of a full one, for a merge that confirms (see
+    `review.idea_stand_in` for the conditions, here in the staging file's terms): F's copy
+    is the staging file as F read it; the target must not have changed since F; a dropped
+    item that a finding of F was resolved by ("item dropped") is a fix, and so is each target
+    entry it no longer takes down."""
+    import_id = st.id
+
+    def run(cj):
+        full = cj.get("full")
+        since = cj.get("since_full") or []
+        if not full or not since:
+            return None, None
+        F = full["check"]
+        fst = _parse_or_none(review._read_text(review.record_dir(store, import_id) / "full.md"))
+        if fst is None:
+            return None, f"the copy check {F} read is missing"
+        quick = [q["check"] for q in since]
+        fs = review.read_findings(store, import_id)["findings"]
+        if not any(f.get("check") == F and f["status"] == "resolved" for f in fs):
+            return None, None     # nothing of check F was fixed: there are no fixes to stand in
+        for f in fs:
+            if f.get("check") in quick and f["status"] != "dismissed":
+                return None, f"check {f['check']} raised {f['id']} on {f['item']}"
+        if scope is not None and not st.is_new:
+            froms = {f"{import_id} check {q}" for q in quick}
+            for f in review.read_findings(store, st.target)["findings"]:
+                if f.get("from") in froms and f["status"] != "dismissed" and scope.blocks(f):
+                    return None, f"check {f['from'].split()[-1]} raised {f['id']} of {st.target} on {f['item']}"
+        if full.get("target_digest", "") != target_digest(store, st):
+            return None, f"{st.target} changed since check {F}"
+        d = staging_diff(st, fst)
+        if d.problem:
+            return None, f"the problem changed since check {F}"
+        target = view.target if view is not None and not st.is_new else None
+        adj_now = _neighbours(st, target)
+        adj_then = _neighbours(fst, target)
+        settled, dropped = set(), []
+        for f in fs:
+            if f.get("check") == F and f["status"] == "resolved":
+                settled |= {x for x in (f.get("entry"), f["item"]) if x and x != review.FINDING_ITEM_FILE}
+                if f.get("how") == "item dropped":
+                    dropped.append(f["item"])
+        zone = set(settled)
+        for x in settled:
+            zone |= adj_now.get(x, set()) | adj_then.get(x, set())
+        fixes = []
+        for i, _mark in d.entries + d.changes:
+            if i not in zone:
+                return None, f"{i} changed since check {F} and settles none of its findings"
+            fixes.append(i)
+        by_item = take_downs_by_item(fst)
+        freed = {t for i in dropped for t in by_item.get(i, [])}
+        for t in d.restored:
+            if t not in freed:
+                return None, f"{t} is no longer taken down, and no finding of check {F} was settled by dropping what took it down"
+            fixes.append(t)
+        touched = set(fixes)
+        for x in fixes:
+            touched |= adj_now.get(x, set())
+        now = set()
+        if scope is not None:
+            if full.get("gated") is None:
+                return None, f"check {F} was not prepared for this merge"
+            now = {staging_name(view, n) for n in scope.nodes}
+            for n in sorted(now - set(full["gated"]) - touched):
+                return None, f"{n} entered {scope.subject_text()} since check {F}"
+        read = set()
+        for q in since:
+            read |= set(q.get("read") or [])
+        for n in sorted((set(fixes) | (touched & now)) - read):
+            return None, f"{n} was not read by a quick check since check {F}"
+        return {"full": F, "quick": quick, "fixes": fixes}, None
+
+    return run
 
 
 # ------------------------------------------------------------------ findings of a staging file

@@ -197,8 +197,13 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
             # runs the full check of "The full check at the gates", step 3.
             self.assertEqual(check3["kind"], "quick")
             self.assertNotIn("review", record_check(r, "IMPORT-001", 3))
+            # Quick checks 2 and 3 cannot stand in for the full check: R-new2 changed too, at
+            # Devon's request, and settles no finding of check 1 ("The quick check in place of
+            # a full one").
             rf = refused(merge(r, shown))
-            self.assertEqual(rf["error"], "IMPORT-001 needs a full check before a conclusion is confirmed")
+            self.assertEqual(rf["error"], "IMPORT-001 needs a full check before a conclusion is confirmed: the quick "
+                                          "checks since check 1 cannot stand in for one (R-new2 changed since check 1 "
+                                          "and settles none of its findings)")
             self.assertEqual(digest(r), shown)                     # nothing was written
             out = full_check(r, "IMPORT-001")
             self.assertEqual((out["check"], out["recorded"]), (4, []))
@@ -464,8 +469,15 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
             # Step 3: every prompt shows the open finding.
             self.assertEqual(counts(r, "IDEA-001")["open_findings"], 1)
 
-            # Step 4: confirming CN-2 is refused while F-1 is open.
+            # Step 4: F-1 is on O-5, which CN-2 does not depend on (CN-2 is derived from I-1), so
+            # it does not block confirming CN-2 ("Gates"); the confirmation waits for a full check,
+            # and the refusal names F-1 as not blocking.
             rf = refused(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon", session=S1))
+            self.assertEqual(rf["error"], "IDEA-001 needs a full check before a conclusion is confirmed")
+            self.assertEqual(rf["not_blocking"]["message"],
+                             "1 open finding does not block confirming CN-2: F-1. It blocks resolving IDEA-001.")
+            # Devon wants it settled first anyway: resolving is blocked by it.
+            rf = refused(r.run("resolve", "IDEA-001", "--summary", "x", session=S1))
             self.assertIn("IDEA-001 has an open finding: F-1", rf["error"])
 
             # Step 5: Devon says I-1 is right. O-5 is killed and a corrected option added.
@@ -504,7 +516,7 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
             self.assertEqual(out["status"], "dismissed")
             out = ok(r.run("review-bundle", "IDEA-001", "--full", session=S1))
             self.assertIn("- F-1 · O-1 | contradicts I-1 | dismissed: Devon: I-1 is about the old client",
-                          bundle(r, out["review"]).split("## Dismissed findings")[1])
+                          bundle(r, out["review"]).split("## Open and dismissed findings")[1])
 
 
 # ------------------------------------------------------------------ CUJ 12

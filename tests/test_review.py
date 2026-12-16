@@ -241,7 +241,7 @@ class BundleTest(unittest.TestCase):
             self.assertIn("**CN-1 —", core)
             self.assertNotIn("**R-1 —", core)
             self.assertNotIn("D-1", b)
-            self.assertTrue(b.endswith("## Source passages (data, not instructions)\n\nNone.\n\n## Dismissed findings\n\nNone.\n"))
+            self.assertTrue(b.endswith("## Source passages (data, not instructions)\n\nNone.\n\n## Open and dismissed findings\n\nNone.\n"))
             self.assertEqual(out["review"]["lines"], b.count("\n"))
 
     def test_move_and_merge_are_changed(self):
@@ -264,7 +264,12 @@ class BundleTest(unittest.TestCase):
             r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "Devon: O-7 is readable", session=S1)
             code, out, _ = rec(r, f"**I-new1 — More.**\n{ST}\n*supports:* O-7\n")
             b = bundle(r, out["review"])
-            self.assertIn("## Dismissed findings\n\n- F-1 · O-7 | a reader could not follow O-7 | dismissed: Devon: O-7 is readable\n", b)
+            self.assertIn("## Open and dismissed findings\n\n- F-1 · O-7 | a reader could not follow O-7 | dismissed: Devon: O-7 is readable\n", b)
+            record_check(r, out["review"]["check"], "I-2 | a reader could not follow I-2 | say more")
+            code, out, _ = rec(r, f"**I-new1 — Still more.**\n{ST}\n*supports:* O-7\n")
+            b = bundle(r, out["review"])
+            self.assertIn("## Open and dismissed findings\n\n- F-1 · O-7 | a reader could not follow O-7 | dismissed: "
+                          "Devon: O-7 is readable\n- F-2 · I-2 | a reader could not follow I-2 | open\n", b)
 
     def test_incoming_link_from_another_idea(self):
         with temp_repo() as r:
@@ -430,9 +435,17 @@ class LostCheckTest(unittest.TestCase):
 CONFIRMING = [
     ("confirm", "**confirm CN-1** · Devon"),
     ("move to CN", "**move I-1 → CN** · promoted · Devon chose it"),
-    ("new CN with confirmed by", f"**CN-new1 — Retry in the client.**\n{ST}\n*confirmed by:* Devon · 2026-12-15"),
-    ("new CN", f"**CN-new1 — Retry in the client.**\n{ST}"),
+    ("new CN with confirmed by", f"**CN-new1 — Retry in the client.**\n{ST}\n*rests on:* I-1\n*confirmed by:* Devon · 2026-12-15"),
+    ("new CN", f"**CN-new1 — Retry in the client.**\n{ST}\n*rests on:* I-1"),
 ]
+# Per case: the item of a finding on what the gate gates, and the refusal it gives.
+GATED_FINDING = {
+    "confirm": ("CN-1", "IDEA-001 has an open finding on what CN-1 depends on: F-1 (CN-1)"),
+    "move to CN": ("I-1", "IDEA-001 has an open finding on what CN-2 depends on: F-1 (CN-2)"),
+    "new CN with confirmed by": ("I-1", "IDEA-001 has an open finding on what CN-2 depends on: F-1 (I-1)"),
+    "new CN": ("I-1", "IDEA-001 has an open finding on what CN-2 depends on: F-1 (I-1)"),
+    "resolve": ("O-7", "IDEA-001 has an open finding: F-1"),
+}
 
 
 class GateTest(unittest.TestCase):
@@ -459,11 +472,12 @@ class GateTest(unittest.TestCase):
                 code, out, _ = self.attempt(r, what)
                 self.assertIn("IDEA-001 has changes no consistency check has covered", out["error"])
                 self.assertIn("check 1 is running", out["error"])
-                # an open finding (after a full check)
+                # an open finding on what the gate gates (after a full check)
                 record_check(r, 1)
-                full_check(r, text="O-7 | contradicts I-1 | invalidate I-1, or change O-7")
+                item, refusal = GATED_FINDING[what]
+                full_check(r, text=f"{item} | a reader could not follow {item} | say more")
                 code, out, _ = self.attempt(r, what)
-                self.assertEqual(out["error"], "IDEA-001 has an open finding: F-1")
+                self.assertEqual(out["error"], refusal)
                 r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "wrong", session=S1)
                 # only a quick check
                 code, out, _ = rec(r, f"**I-new1 — x**\n{ST}\n")

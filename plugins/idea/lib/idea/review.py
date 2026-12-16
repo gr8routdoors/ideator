@@ -143,8 +143,19 @@ def _baseline(store, file_id, text, cj=None):
     index.atomic_write(d / "checked.md", text)
     cj = cj or {"next": 1, "last": None, "running": None}
     cj["last"] = {"check": None, "kind": "baseline", "finished": clock.now()}
+    forget_full(store, file_id, cj)
     _write_check(store, file_id, cj)
     return cj
+
+
+def forget_full(store, file_id, cj):
+    """No quick check can stand in for a full check across a baseline ("The quick check in
+    place of a full one")."""
+    cj.pop("full", None)
+    cj.pop("since_full", None)
+    p = record_dir(store, file_id) / "full.md"
+    if p.exists():
+        p.unlink()
 
 
 def bring_up_to_date(store, file_id, checker=None):
@@ -298,12 +309,40 @@ def _join(blocks):
     return out or [NONE]
 
 
-def _dismissed_lines(store, file_id):
+FINDINGS_PART = "## Open and dismissed findings"
+
+
+def _finding_lines_of(store, file_id):
     out = []
     for f in read_findings(store, file_id)["findings"]:
         if f["status"] == "dismissed":
             out.append(f"- {f['id']} · {f['item']} | {f['problem']} | dismissed: {f['how']}")
-    return out or [NONE]
+        elif f["status"] == "open":
+            out.append(f"- {f['id']} · {f['item']} | {f['problem']} | open")
+    return out
+
+
+def findings_part(store, file_id, target=None):
+    """Part 5: every open and every dismissed finding of the file, so the reviewer raises
+    neither again (sub-question H); for a staging file, the target's after a line
+    `In <target>:`, since its full bundle holds the whole target."""
+    out = _finding_lines_of(store, file_id)
+    if target:
+        tl = _finding_lines_of(store, target)
+        if tl:
+            out += ([""] if out else []) + [f"In {target}:"] + tl
+    return [FINDINGS_PART, ""] + (out or [NONE])
+
+
+GATED_PART = "## Gated entries"
+
+
+def gated_part(ids):
+    """The entries a gate gates and all they depend on, in this file (sub-question G)."""
+    return [GATED_PART, "",
+            "What the person is asked to agree to, and every entry of this file it depends on. "
+            "When a finding concerns one of these entries and an entry not listed, name the listed "
+            "entry as its item.", "", ", ".join(ids) if ids else NONE]
 
 
 def _quick_parts(store, idea, d, reader):
@@ -329,23 +368,24 @@ def _quick_parts(store, idea, d, reader):
             seen_other.add((target_idea.id, ident))
             linked_other.append((target_idea, ident))
 
+    def cited(e):
+        return list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
+
     for cid in changed:
-        for link in idea.get(cid).links():
-            for r in link.refs:
-                if r.entry is None:
-                    continue
-                tidea, end = idea.resolve_ref(r, reader)
-                if tidea is not None and end not in (None, "-"):
-                    add(tidea, end)
+        for r in cited(idea.get(cid)):
+            if r.entry is None:
+                continue
+            tidea, end = idea.resolve_ref(r, reader)
+            if tidea is not None and end not in (None, "-"):
+                add(tidea, end)
     if in_change:
         for e in idea.entries():
-            for link in e.links():
-                for r in link.refs:
-                    if r.entry is None or (r.idea and r.idea != idea.id):
-                        continue
-                    end, _ = idea.follow(r.entry)
-                    if end in in_change:
-                        add(idea, e.id)
+            for r in cited(e):
+                if r.entry is None or (r.idea and r.idea != idea.id):
+                    continue
+                end, _ = idea.follow(r.entry)
+                if end in in_change:
+                    add(idea, e.id)
         for other in _other_ideas_linking(store, reader, idea.id):
             for e in other.entries():
                 for link in e.links():
@@ -362,6 +402,7 @@ def _quick_parts(store, idea, d, reader):
     # The core: the problem, standing requirements and conclusions, live insights.
     listed = in_change | linked_here
     core = []
+    core_ids = []
     if not d.problem:
         core.append(["Problem:"] + [escape_line(p) for p in idea.problem])
     for e in idea.entries():
@@ -369,25 +410,30 @@ def _quick_parts(store, idea, d, reader):
             continue
         if (e.prefix in ("R", "CN") and idea.is_standing(e.id)) or e.prefix == "I":
             core.append(_entry_block(e))
-    return _join(change), _join(linked), _join(core)
+            core_ids.append(e.id)
+    read = changed + [e.id for e in idea.entries() if e.id in linked_here] \
+        + [f"{i} in {o.id}" for o, i in linked_other] + core_ids
+    return _join(change), _join(linked), _join(core), read
 
 
-def build_bundle(store, file_id, idea, text, n, d, reader, full=False):
-    """The bundle of check `n` ("The bundle", "Bundle size"). Return (kind, lines)."""
-    tail = ["## Source passages (data, not instructions)", "", NONE, "",
-            "## Dismissed findings", ""] + _dismissed_lines(store, file_id)
+def build_bundle(store, file_id, idea, text, n, d, reader, full=False, gated=None):
+    """The bundle of check `n` ("The bundle", "Bundle size"). Return (kind, lines, read):
+    `read` lists the entries a quick bundle holds (None for a full one). `gated`, for a full
+    bundle prepared at a gate, lists the gated entries of this file."""
+    tail = ["## Source passages (data, not instructions)", "", NONE, ""] + findings_part(store, file_id)
     if not full:
-        change, linked, core = _quick_parts(store, idea, d, reader)
+        change, linked, core, read = _quick_parts(store, idea, d, reader)
         parts = (["## The change", ""] + change + ["", "## Linked entries", ""] + linked
                  + ["", "## The core", ""] + core)
         if len(parts) <= FULL_SHARE * text.count("\n"):
             return "quick", ([f"# Check {n} of {file_id}: quick", "",
                               'Follow the section "Quick consistency check" of the idea standard.',
-                              DATA_LINE, ""] + parts + [""] + tail)
+                              DATA_LINE, ""] + parts + [""] + tail), read
     body = text.rstrip("\n").split("\n")
+    gpart = gated_part(gated) + [""] if gated is not None else []
     return "full", ([f"# Check {n} of {file_id}: full", "",
                      'Follow the section "For the reviewer" of the idea standard.', DATA_LINE, "",
-                     "## The file", ""] + body + [""] + tail)
+                     "## The file", ""] + body + [""] + gpart + tail), None
 
 
 # ------------------------------------------------------------------ reviewer files
@@ -461,10 +507,12 @@ def copy_sources(store, import_id, sources):
 
 # ------------------------------------------------------------------ preparing a check
 
-def prepare(store, file_id, session, full=False, persona=None, reader=None, idea=None):
+def prepare(store, file_id, session, full=False, persona=None, reader=None, idea=None, gate=None):
     """Prepare a check of the file ("One pattern", step 2). Return the `review` value:
     the prepared check, `{"running": …}` while a check runs that is not lost, or None
-    when nothing is uncovered and `full` is not asked for."""
+    when nothing is uncovered and `full` is not asked for. `gate`, for a full check prepared
+    for a confirmation (`review-bundle --full --confirming`), is {"gate": label, "gated":
+    [the gated set, entries of other ideas as "X in IDEA-NNN"], "local": [this file's]}."""
     if is_staging(file_id):
         from . import staging
         return staging.prepare(store, file_id, session, full=full, persona=persona, reader=reader)
@@ -487,8 +535,17 @@ def prepare(store, file_id, session, full=False, persona=None, reader=None, idea
     if reader is None:
         reader = store.reader()
     n = cj.get("next", 1)
-    kind, lines = build_bundle(store, file_id, idea, text, n, d, reader, full=full)
-    return start_check(store, file_id, cj, n, kind, lines, text, session, persona)
+    kind, lines, read = build_bundle(store, file_id, idea, text, n, d, reader, full=full,
+                                     gated=gate["local"] if gate else None)
+    extra = {}
+    if kind == "quick":
+        extra["read"] = read
+    elif gate:
+        extra.update(gate=gate["gate"], gated=gate["gated"])
+    out = start_check(store, file_id, cj, n, kind, lines, text, session, persona, extra)
+    if kind == "full" and gate:
+        out["gated"] = gate["local"]
+    return out
 
 
 def start_check(store, file_id, cj, n, kind, lines, text, session, persona, running_extra=None):
@@ -656,6 +713,17 @@ def record_findings(store, file_id, check, text, incomplete=None, session=None, 
                     out["target_findings"].append(f)
                 _write_findings(store, st.target, tj)
                 write_counts(store, st.target)
+        if running["kind"] == "full":
+            # The last full check and the copy it read: what a quick check of its fixes
+            # may later stand in for ("The quick check in place of a full one").
+            index.atomic_write(rd / "full.md", (rd / "running.md").read_text(encoding="utf-8"))
+            cj["full"] = {"check": check, "finished": now}
+            for k in ("gate", "gated", "target_digest"):
+                if k in running:
+                    cj["full"][k] = running[k]
+            cj["since_full"] = []
+        elif cj.get("full"):
+            cj.setdefault("since_full", []).append({"check": check, "read": running.get("read", [])})
         os.replace(rd / "running.md", rd / "checked.md")
         for f in rd.glob("bundle-*.md"):
             f.unlink()
@@ -735,34 +803,275 @@ def open_finding_ids(store, file_id):
 
 # ------------------------------------------------------------------ gates
 
-def gate(store, file_id, needs_full, what="confirm", idea=None):
-    """The refusal message of "Gates" for the record conditions, or None."""
+class Scope:
+    """What a gate gates, as the writer computes it at the gate ("Gates", "The dependency
+    set"): the gated items (`subject`, their names for messages), the dependency set
+    (`nodes`, (idea ID, entry ID) pairs) in `home`, the idea as the command would leave it
+    (for a merge, the merged result), and the graph it was computed on. `all_own` (resolving)
+    makes every open finding of the home record block, `file` included; otherwise a `file`
+    finding never blocks (sub-question K). `show` turns a home identifier into the name the
+    person sees (a staged entry's placeholder at a merge)."""
+
+    def __init__(self, graph, home, nodes, subject, what, all_own=False, show=None, record=None):
+        self.graph = graph
+        self.home = home
+        self.nodes = list(nodes)
+        self.nodeset = set(self.nodes)
+        self.subject = list(subject)
+        self.what = what              # "confirming CN-2", "merging IMPORT-002", "resolving IDEA-001"
+        self.all_own = all_own
+        self.show = show or (lambda t: t)
+        # The record the home idea's findings are kept in ("" for none: a `new` import's).
+        self.record = home.id if record is None else record
+
+    def name(self, node):
+        from .closure import name
+        return self.show(name(node, self.home.id))
+
+    def subject_text(self):
+        from .closure import subject
+        if self.all_own:
+            return f"what {self.home.id}'s conclusions depend on"
+        names = [self.show(x) for x in self.subject]
+        return f"what {subject(names)} " + ("depends on" if len(names) == 1 else "depend on")
+
+    def blocks(self, f, idea=None):
+        """True when an open finding of the home record blocks this gate."""
+        from .closure import item_node
+        if self.all_own:
+            return True
+        return item_node(idea or self.home, f["item"]) in self.nodeset
+
+    def findings(self, store):
+        """(home blocking [(finding, node)], {other idea: [(finding, node)]}, home not blocking
+        [finding]). Other ideas' records are read only for active ideas in the set."""
+        from .closure import item_node
+        own, rest = [], []
+        for f in (read_findings(store, self.record)["findings"] if self.record else []):
+            if f["status"] != "open":
+                continue
+            if self.blocks(f):
+                own.append((f, item_node(self.home, f["item"])))
+            else:
+                rest.append(f)
+        others = {}
+        for idea_id in dict.fromkeys(i for i, _ in self.nodes):
+            if idea_id == self.home.id:
+                continue
+            other = self.graph.idea(idea_id)
+            if other is None or other.status != "active":
+                continue
+            for f in read_findings(store, idea_id)["findings"]:
+                if f["status"] != "open":
+                    continue
+                n = item_node(other, f["item"])
+                if n in self.nodeset:
+                    others.setdefault(idea_id, []).append((f, n))
+        return own, others, rest
+
+    def finding_reasons(self, store):
+        """The refusal's findings parts, and the not-blocking value (or None)."""
+        own, others, rest = self.findings(store)
+        reasons = []
+        if own:
+            ids = [f["id"] for f, _ in own]
+            if self.all_own:
+                reasons.append(f"{self.record} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
+                               + ", ".join(ids))
+            else:
+                reasons.append(f"{self.record} has " + ("an open finding on " if len(own) == 1 else "open findings on ")
+                               + self.subject_text() + ": "
+                               + ", ".join(f"{f['id']} ({self.name(n)})" for f, n in own))
+        for oid, lst in others.items():
+            reasons.append(f"{oid} has " + ("an open finding on " if len(lst) == 1 else "open findings on ")
+                           + self.subject_text() + ": "
+                           + ", ".join(f"{f['id']} ({self.name(n)})" for f, n in lst)
+                           + ("; settle it there" if len(lst) == 1 else "; settle them there"))
+        nb = None
+        if rest:
+            ids = [f["id"] for f in rest]
+            more = "more " if (own or others) else ""
+            one = len(ids) == 1
+            nb = {"findings": ids, "message": (
+                f"{len(ids)} {more}open finding{'' if one else 's'} "
+                f"{'does' if one else 'do'} not block {self.what}: {', '.join(ids)}. "
+                f"{'It blocks' if one else 'They block'} resolving {self.record}.")}
+        return reasons, nb
+
+
+class GateResult:
+    def __init__(self):
+        self.reasons = []
+        self.not_blocking = None
+        self.stand_in = None
+
+    @property
+    def message(self):
+        return "; ".join(self.reasons) or None
+
+
+def gate(store, file_id, needs_full, what="confirm", idea=None, scope=None, stand_in=None):
+    """The record conditions of "Gates" for an idea or a staging file. Return a GateResult:
+    its `message` is the refusal, or None. With `scope`, open findings block by the
+    dependency set's rule, and the home idea's other open findings are returned as
+    `not_blocking`; without it (a staging file's own record), every open finding blocks.
+    `stand_in(cj)` returns (value, None) when quick checks of the fixes stand in for a
+    full check, or (None, why)."""
+    out = GateResult()
     cj = read_check(store, file_id)
     if cj is None:
-        return None
-    reasons = []
-    ids = open_finding_ids(store, file_id)
-    if ids:
-        reasons.append(f"{file_id} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
-                       + ", ".join(ids))
+        return out
+    if scope is not None:
+        reasons, out.not_blocking = scope.finding_reasons(store)
+        out.reasons += reasons
+    else:
+        ids = open_finding_ids(store, file_id)
+        if ids:
+            out.reasons.append(f"{file_id} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
+                               + ", ".join(ids))
     unc = uncovered(store, file_id, idea)
     if unc:
         msg = f"{file_id} has changes no consistency check has covered"
         if getattr(unc, "target_changed", False):
             from . import staging
             msg += f": {staging._target_of(store, file_id)} changed since its last check"
-        reasons.append(msg)
+        out.reasons.append(msg)
     last = cj.get("last") or {}
     if needs_full and last.get("kind") != "full":
-        reasons.append(f"{file_id} needs a full check " + ("before it is resolved" if what == "resolve"
-                                                          else "before a conclusion is confirmed"))
-    if not reasons:
-        return None
+        value, why = (stand_in(cj) if stand_in is not None and not unc else (None, None))
+        if value is not None:
+            out.stand_in = value
+        else:
+            msg = f"{file_id} needs a full check " + ("before it is resolved" if what == "resolve"
+                                                      else "before a conclusion is confirmed")
+            if why:
+                full = (cj.get("full") or {}).get("check")
+                msg += f": the quick checks since check {full} cannot stand in for one ({why})"
+            out.reasons.append(msg)
+    if not out.reasons:
+        return out
     running = cj.get("running")
     if running and not is_lost(running):
-        reasons.append(f"check {running['check']} is running (session {running.get('session')}, "
-                       f"started {running['started']})")
-    return "; ".join(reasons)
+        out.reasons.append(f"check {running['check']} is running (session {running.get('session')}, "
+                           f"started {running['started']})")
+    return out
+
+
+def parse_node(text, home_id):
+    """`CN-2` (in `home_id`) or `R-3 in IDEA-004`, as a (idea ID, entry ID) pair."""
+    entry, sep, other = text.partition(" in ")
+    return (other, entry) if sep else (home_id, entry)
+
+
+def forward_node(graph, node, home):
+    """A node named at an earlier check, followed forward to the entry it is now."""
+    idea = home if node[0] == home.id else graph.idea(node[0])
+    if idea is None:
+        return None
+    end, _ = idea.follow(node[1])
+    return None if end in (None, "-") else (idea.id, end)
+
+
+def idea_stand_in(store, file_id, idea, scope, canon=None):
+    """The quick check in place of a full one, for an idea's gate ("The quick check in place
+    of a full one"). `idea` is the file as it stands, before the command; `scope` is the
+    gate's; `canon` turns a node of the scope's home (the idea as the command would leave
+    it) into `idea`'s terms, or None for an entry the command itself adds. Return a function
+    of check.json giving (value, None) when the quick checks since the last full check F
+    stand in for a new one, or (None, why) when they cannot. Conditions, all of which hold:
+
+    1. F was recorded, at least one of its findings was resolved by a change (a fix), and
+       every check finished since is quick (at least one);
+    2. no finding raised by those quick checks blocks this gate, unless it was dismissed;
+    3. every change since F (against the copy F read) is a fix: an entry that settles a
+       finding of F (its `--entry`), the item of such a finding, or one link or `derived`
+       step from either; and the problem is unchanged;
+    4. no entry entered the gate's set since F, other than the fixes and the entries one
+       step from them (for a confirmation, F must have been prepared with the gated set);
+    5. every fix, and every entry of the set one step from a fix, was in the bundle of a
+       quick check since F.
+    """
+    from .closure import Graph, item_node, name
+    canon = canon or (lambda n: n)
+
+    def run(cj):
+        full = cj.get("full")
+        since = cj.get("since_full") or []
+        if not full or not since:
+            return None, None
+        F = full["check"]
+        fcopy = _parse_or_none(_read_text(record_dir(store, file_id) / "full.md"))
+        if fcopy is None:
+            return None, f"the copy check {F} read is missing"
+        g = Graph(store, scope.graph.load, overrides=[idea])
+        fs = read_findings(store, scope.record)["findings"]
+        quick = [q["check"] for q in since]
+        if not any(f.get("check") == F and f["status"] == "resolved" for f in fs):
+            return None, None     # nothing of check F was fixed: there are no fixes to stand in
+        for f in fs:
+            if f.get("check") in quick and f["status"] != "dismissed" and scope.blocks(f):
+                return None, f"check {f['check']} raised {f['id']} on {scope.subject_text()}"
+        d = diff(idea, fcopy)
+        if d.problem:
+            return None, f"the problem changed since check {F}"
+        settled = set()
+        for f in fs:
+            if f.get("check") == F and f["status"] == "resolved":
+                for x in (f.get("entry"), f["item"]):
+                    n = item_node(idea, x)
+                    if n is not None:
+                        settled.add(n)
+        zone = set(settled)
+        for n in settled:
+            zone |= set(g.neighbours(n))
+        fixes = []
+        for eid, _mark in d.entries:
+            if (idea.id, eid) not in zone:
+                return None, f"{eid} changed since check {F} and settles none of its findings"
+            fixes.append(eid)
+        touched = {(idea.id, x) for x in fixes}
+        for x in fixes:
+            touched |= set(g.neighbours((idea.id, x)))
+        if scope.all_own:
+            before = {forward_node(g, (idea.id, e.id), idea) for e in fcopy.entries()}
+            now = {(idea.id, e.id) for e in idea.entries()}
+        else:
+            if full.get("gated") is None:
+                return None, (f"check {F} was not prepared for this confirmation "
+                              "(`review-bundle --full --confirming`)")
+            before = {forward_node(g, parse_node(t, idea.id), idea) for t in full["gated"]}
+            now = {canon(n) for n in scope.nodes} - {None}
+        for n in sorted(now - before - touched):
+            return None, f"{name(n, idea.id)} entered {scope.subject_text()} since check {F}"
+        read = set()
+        for q in since:
+            for t in q.get("read") or []:
+                n = forward_node(g, parse_node(t, idea.id), idea)
+                if n is not None:
+                    read.add(n)
+        must = {(idea.id, x) for x in fixes} | (touched & now)
+        for n in sorted(must - read):
+            return None, f"{name(n, idea.id)} was not read by a quick check since check {F}"
+        return {"full": F, "quick": quick, "fixes": fixes}, None
+
+    return run
+
+
+def _read_text(path):
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def note_stand_in(store, file_id, value, label):
+    """Keep, in check.json's `stand_ins`, a gate that went through on quick checks standing in
+    for a full one (how the check record shows it)."""
+    cj = read_check(store, file_id)
+    if cj is None:
+        return
+    cj.setdefault("stand_ins", []).append(dict(value, gate=label, when=clock.now()))
+    _write_check(store, file_id, cj)
 
 
 def gate_hint(file_id):
@@ -771,22 +1080,28 @@ def gate_hint(file_id):
             f"with `idea findings {file_id} --record N`")
 
 
-def gate_target(store, idea_id):
-    """For a merge that confirms: an open finding in the target's record, or a running check
-    there that is not lost (Phase 3)."""
-    cj = read_check(store, idea_id)
-    if cj is None:
-        return None
-    reasons = []
-    ids = open_finding_ids(store, idea_id)
-    if ids:
-        reasons.append(f"{idea_id} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
-                       + ", ".join(ids))
-    running = cj.get("running")
+def gate_target(store, idea_id, scope=None):
+    """For a merge that confirms: the target's open findings on the dependency set (and other
+    active ideas' findings on it), and a running check there that is not lost. Return a
+    GateResult."""
+    out = GateResult()
+    cj = read_check(store, idea_id) if idea_id else None
+    if scope is not None:
+        reasons, out.not_blocking = scope.finding_reasons(store)
+        if cj is None:
+            reasons = [r for r in reasons if not r.startswith(f"{idea_id} has ")]
+            out.not_blocking = None
+        out.reasons += reasons
+    elif cj is not None:
+        ids = open_finding_ids(store, idea_id)
+        if ids:
+            out.reasons.append(f"{idea_id} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
+                               + ", ".join(ids))
+    running = (cj or {}).get("running")
     if running and not is_lost(running):
-        reasons.append(f"check {running['check']} of {idea_id} is running (session {running.get('session')}, "
-                       f"started {running['started']})")
-    return "; ".join(reasons) or None
+        out.reasons.append(f"check {running['check']} of {idea_id} is running (session {running.get('session')}, "
+                           f"started {running['started']})")
+    return out
 
 
 def running_refusal(store, file_id):

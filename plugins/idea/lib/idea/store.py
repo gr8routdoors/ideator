@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 
-from . import clock, digests, gitutil, index, review, state
+from . import clock, closure, digests, gitutil, index, review, state
 from .apply import Refused, apply_report, conflict_message, prunable
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (HistoryRow, Link, Ref, SchemaError, free_text_error, idea_number,
@@ -191,12 +191,56 @@ def _before(store, s, session, *ids):
         review.bring_up_to_date(store, i, s.checker)
 
 
-def _gate(store, session, idea_id, what, idea=None):
-    if session is None:
-        return
-    msg = review.gate(store, idea_id, True, what, idea=idea)
-    if msg:
-        raise Refused(msg, review.gate_hint(idea_id))
+def _refuse_gate(g, idea_id):
+    if g.message:
+        raise Refused(g.message, review.gate_hint(idea_id),
+                      extra={"not_blocking": g.not_blocking} if g.not_blocking else None)
+
+
+def _canon(res, home_id):
+    """A node of the idea as a report leaves it, in the terms of the idea before the report:
+    an entry the report adds is None; one it moves, its identifier before."""
+    added = set(res.assigned.values()) if res is not None else set()
+    back = {v: k for k, v in res.moved.items()} if res is not None else {}
+
+    def c(node):
+        if node[0] != home_id:
+            return node
+        if node[1] in added:
+            return None
+        return (node[0], back.get(node[1], node[1]))
+    return c
+
+
+def confirm_scope(store, rep, res, new, load):
+    """The scope of a confirming report's gate: the conclusions it confirms and the questions
+    it answers with them, in `new`, the idea with the report applied (or, when it could not
+    be applied, the idea as it stands), and all they depend on."""
+    g = closure.Graph(store, load, overrides=[new])
+    cns, qs = closure.gated_items(rep, res, new)
+    nodes = g.closure([(new.id, x) for x in cns + qs])
+    names = cns or [ident for _l, ident in rep.confirms()]
+    return review.Scope(g, new, nodes, names, f"confirming {closure.subject(names)}")
+
+
+def _confirm_gate(store, idea_id, before, rep, res, new, load):
+    scope = confirm_scope(store, rep, res, new, load)
+    return review.gate(store, idea_id, True, "confirm", idea=before, scope=scope,
+                       stand_in=review.idea_stand_in(store, idea_id, before, scope, _canon(res, idea_id)))
+
+
+def g_subject(rep, res, new):
+    cns, _qs = closure.gated_items(rep, res, new)
+    return cns or [ident for _l, ident in rep.confirms()]
+
+
+def resolve_scope(store, idea, load):
+    """The scope of `resolve`: the idea as a whole; its standing conclusions' set reaches the
+    other ideas whose findings also block (sub-question E)."""
+    g = closure.Graph(store, load, overrides=[idea])
+    cns = [e.id for e in idea.sections["CN"] if idea.is_standing(e.id)]
+    nodes = g.closure([(idea.id, x) for x in cns])
+    return review.Scope(g, idea, nodes, cns, f"resolving {idea.id}", all_own=True)
 
 
 def _contradicts_targets(*ideas):
@@ -327,10 +371,22 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
             if d.idea != idea_id and d.idea not in olds and index.find(store.ideas_dir, d.idea) is not None:
                 olds[d.idea] = s.load(d.idea)
         _before(store, s, session, idea_id, *olds)
-        if rep.confirms():
-            _gate(store, session, idea_id, "confirm", idea)
         others = other_linking(store, s.reader, idea_id) if rep.confirms() else ()
-        new, res = apply_report(idea, rep, reconcile, s.reader, clock.today(), others)
+        # The record gates are applied to the idea as the report would leave it, before the
+        # open-conflict rule; a report that cannot be applied is gated as the idea stands.
+        gated = {}
+
+        def on_gate(new_idea, res_so_far, load):
+            gated["g"] = _confirm_gate(store, idea_id, idea, rep, res_so_far, new_idea, load)
+            _refuse_gate(gated["g"], idea_id)
+
+        hook = on_gate if session is not None and rep.confirms() else None
+        try:
+            new, res = apply_report(idea, rep, reconcile, s.reader, clock.today(), others, gate=hook)
+        except Refused:
+            if hook is not None and "g" not in gated:
+                _refuse_gate(_confirm_gate(store, idea_id, idea, rep, None, idea, s.reader), idea_id)
+            raise
         for td in res.taken_down:
             entry, _, old_id = td["entry"].partition(" in ")
             td["elsewhere"] = _elsewhere(store, s.reader, entry, olds[old_id][0], {idea_id, old_id})
@@ -345,6 +401,12 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
                               f"run `idea record --repair {res.others_written[0].id}`")
             raise
         checks = {}
+        g = gated.get("g")
+        if g is not None and g.stand_in:
+            review.note_stand_in(store, idea_id, g.stand_in, f"confirming {closure.subject(g_subject(rep, res, new))}")
+            checks["stand_in"] = g.stand_in
+        if g is not None and g.not_blocking:
+            checks["not_blocking"] = g.not_blocking
         _after(store, s, session, checks, [idea_id] + [o.id for o in res.others_written], [idea_id],
                auto_check, persona, _contradicts_targets(idea, new))
     lines = render(new).count("\n")
@@ -573,7 +635,12 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         idea, path = s.load(idea_id)
         _active(idea, "resolve")
         _before(store, s, session, idea_id)
-        _gate(store, session, idea_id, "resolve", idea)
+        g = None
+        if session is not None:
+            scope = resolve_scope(store, idea, s.reader)
+            g = review.gate(store, idea_id, True, "resolve", idea=idea, scope=scope,
+                            stand_in=review.idea_stand_in(store, idea_id, idea, scope))
+            _refuse_gate(g, idea_id)
         conflicts = idea.open_conflicts(s.reader, other_linking(store, s.reader, idea_id))
         if conflicts:
             raise Refused(conflict_message(idea_id, conflicts, s.reader))
@@ -590,10 +657,15 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         idea.header["status"] = "resolved"
         _touch(idea)
         s.save(idea, path)
+        if g is not None and g.stand_in:
+            review.note_stand_in(store, idea_id, g.stand_in, f"resolving {idea_id}")
         _after(store, s, session, {}, [idea_id])
-    return {"ok": True, "id": idea_id, "status": "resolved", "left_open": [q for q, _ in left],
-            "risks_not_closed": [{"id": r, "state": st} for r, st in risks],
-            "fails_must": [{"entry": c, "requirement": r} for c, r in fails]}
+    out = {"ok": True, "id": idea_id, "status": "resolved", "left_open": [q for q, _ in left],
+           "risks_not_closed": [{"id": r, "state": st} for r, st in risks],
+           "fails_must": [{"entry": c, "requirement": r} for c, r in fails]}
+    if g is not None and g.stand_in:
+        out["stand_in"] = g.stand_in
+    return out
 
 
 def archive(store, idea_id, status, reason, by=None, session=None, auto_check=True, persona=None):
@@ -687,8 +759,38 @@ def select(store, idea_id):
     return {"ok": True, "id": idea_id, "selected": True}
 
 
-def review_bundle(store, file_id, full=False, session=None, persona=None):
-    """Prepare a check by hand ("The commands"): with `full`, the full check of the gates."""
+def _confirming_gate(store, file_id, text, reader):
+    """For `review-bundle --full --confirming`: the gated set of the confirming report, as the
+    idea would read after it, named in the idea's terms before it ("Gated entries")."""
+    if review.is_staging(file_id):
+        raise Refused("--confirming goes only with an idea; a staging file's gated entries come from its merge")
+    try:
+        rep = parse_report(text)
+    except ReportError as ex:
+        raise Refused(f"the confirming report: {ex}", "fix that line of the report; nothing was prepared")
+    if not rep.confirms():
+        raise Refused("the report given with --confirming confirms no conclusion",
+                      "pass the report that confirms, as it will be sent")
+    idea = reader.load(file_id)
+    if idea is None:
+        raise Refused(f"{file_id} is not a valid idea file", f"run `idea check {file_id}`")
+    try:
+        new, res = apply_report(idea, rep, True, reader, clock.today(), conflicts=False)
+    except Refused as ex:
+        raise Refused(f"the confirming report cannot be applied: {ex.message}",
+                      "fix the report; nothing was prepared")
+    scope = confirm_scope(store, rep, res, new, reader)
+    canon = _canon(res, file_id)
+    nodes = [canon(n) for n in scope.nodes]
+    nodes = [n for n in nodes if n is not None]
+    local = {i for o, i in nodes if o == file_id}
+    return {"gate": scope.what, "gated": [closure.name(n, file_id) for n in nodes],
+            "local": [e.id for e in idea.entries() if e.id in local]}
+
+
+def review_bundle(store, file_id, full=False, session=None, persona=None, confirming=None):
+    """Prepare a check by hand ("The commands"): with `full`, the full check of the gates;
+    with `confirming` (the confirming report's text), one that lists the gated entries."""
     with review.locked(store):
         path = review.file_path(store, file_id)
         if path is None:
@@ -703,7 +805,8 @@ def review_bundle(store, file_id, full=False, session=None, persona=None):
         if busy is not None:
             raise busy
         reader = store.reader()
-        out = review.prepare(store, file_id, session, full=full, persona=persona, reader=reader)
+        gate = _confirming_gate(store, file_id, confirming, reader) if confirming is not None else None
+        out = review.prepare(store, file_id, session, full=full, persona=persona, reader=reader, gate=gate)
         review.write_counts(store, file_id, reader)
     if out is None:
         return {"ok": True, "nothing_to_check": True}
