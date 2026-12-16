@@ -1,0 +1,8 @@
+{"repo": "/tmp/claude-0/s/580851114619/scratchpad/p5/r1", "config_dir": "/tmp/claude-0/s/580851114619/scratchpad/cfg-mkt", "plugin_dirs": [],
+ "resume": "276774f1-7e92-4673-800d-e0a5580fe990",
+ "allowed": ["Bash(python3:*)", "Bash(rm:*)", "Glob", "Grep", "Agent", "Write"],
+ "timeout": 2700, "idle": 60,
+ "messages": [
+  {"text": "Go ahead with all six as you recommend: fix F-4 and F-6 your way, and dismiss F-1, F-2, F-3 and F-5 with your reasons. Leave the temp file, I'll delete it myself. Show me what changed.", "after_reply": 0},
+  {"text": "Yes, I approve IMPORT-001 as it stands now. Merge it.", "after_reply": 5}
+ ]}

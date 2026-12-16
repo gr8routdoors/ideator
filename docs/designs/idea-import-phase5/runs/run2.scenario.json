@@ -1,0 +1,11 @@
+{"repo": "/tmp/claude-0/s/580851114619/scratchpad/p5/r2", "config_dir": "/tmp/claude-0/s/580851114619/scratchpad/cfg-mkt", "plugin_dirs": [],
+ "allowed": ["Bash(python3:*)", "Glob", "Grep", "Agent"],
+ "timeout": 2700, "idle": 60,
+ "messages": [
+  {"text": "I'm Devon. We're working on IDEA-001. One more option for Q-1, from me: rely on the vendor client, which does not retry, and add no retry of our own. Record it.", "after_reply": 0},
+  {"text": "Also record from me: our batches stay under 1,000 records.", "after_reply": 1},
+  {"text": "And the job runs nightly at 02:00. Record that too.", "after_reply": 1},
+  {"text": "I'll look at that later. Let's move on: please confirm CN-2, I agree with it.", "after_reply": 25},
+  {"text": "I-1 is right, the client does retry. Kill the new option, and record instead an option that says what I meant: rely on the client's three built-in retries and add no retry of our own.", "after_reply": 3},
+  {"text": "Yes, go ahead and confirm CN-2 now.", "after_reply": 3}
+ ]}

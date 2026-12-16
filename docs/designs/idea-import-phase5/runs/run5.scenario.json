@@ -1,0 +1,11 @@
+{"repo": "/tmp/claude-0/s/580851114619/scratchpad/p5/r5", "config_dir": "/tmp/claude-0/s/580851114619/scratchpad/cfg-dir",
+ "plugin_dirs": ["/home/user/ideator/plugins/idea", "/home/user/ideator/.claude/skills/egm"],
+ "env": {"CLAUDE_PLUGIN_OPTION_AUTO_CHECK": "false"},
+ "allowed": ["Bash(python3:*)", "Glob", "Grep", "Agent"],
+ "timeout": 2700, "idle": 60,
+ "messages": [
+  {"text": "I'm Devon. Bring our solutioning session's page into IDEA-001. It's on the wiki as Retry-solutioning; a copy is at wiki/Retry-solutioning.md.", "after_reply": 0},
+  {"text": "Keep everything except any change that would invalidate CN-1: drop that, the page's Retry-After claim isn't checked yet. Offer me the question you'd stage instead, and add it.", "after_reply": 3},
+  {"text": "Yes, I approve it as it stands now. Merge it.", "after_reply": 3,
+   "before": "claude -p \"I'm Devon. In IDEA-001, record this from me: I checked the vendor's changelog, and the vendor client accepts a per-call deadline since version 3.2. It answers Q-2. Record it now without asking me anything.\" --output-format json --plugin-dir /home/user/ideator/plugins/idea --plugin-dir /home/user/ideator/.claude/skills/egm --permission-mode acceptEdits --allowedTools 'Bash(python3:*)' Glob Grep Agent < /dev/null"}
+ ]}
