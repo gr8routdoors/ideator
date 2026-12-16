@@ -3,7 +3,9 @@
 One nested `claude -p` session starts six reviewers at once, in the foreground, and returns.
 Each Agent tool result carries the subagent's usage (total_tokens, duration_ms), which leaves out
 the `claude -p` main-session overhead that run_reviewer.py's numbers include.
-Usage: subagent_tokens.py <out jsonl>
+Usage: subagent_tokens.py <out jsonl> [model]
+With a model (the Sonnet rerun, 2026-12-16), the jobs are all eight quick bundles and both full
+bundles, each once with that model.
 """
 import json
 import subprocess
@@ -16,13 +18,18 @@ STD = P0 / "standard-draft.md"
 JOBS = [("IDEA-001-quick-contra-insight.md", "opus"), ("IDEA-001-quick-contra-insight.md", "haiku"),
         ("IDEA-002-quick-contra-insight.md", "opus"), ("IDEA-002-quick-contra-insight.md", "haiku"),
         ("IDEA-001-full.md", "opus"), ("IDEA-002-full.md", "opus")]
+if len(sys.argv) > 2:
+    JOBS = [(f"{i}-quick-{k}.md", sys.argv[2]) for i in ("IDEA-001", "IDEA-002")
+            for k in ("clean", "contra-insight", "recorded-contra", "imported-overreach")]
+    JOBS += [("IDEA-001-full.md", sys.argv[2]), ("IDEA-002-full.md", sys.argv[2])]
+WORDS = {6: "six", 10: "ten"}
 parts = []
 for i, (b, m) in enumerate(JOBS, 1):
     sec = "Quick consistency check" if "-quick-" in b else "For the reviewer"
     parts.append(f"{i}. model \"{m}\", description \"review {i}\", prompt:\n"
                  f"Mode: REVIEW. Review the bundle against the standard. Follow the standard's section \"{sec}\".\n"
                  f"Bundle: {B / b}\nStandard: {STD}\n")
-prompt = ("Start these six reviewers now, all in one message, each with the Agent tool, subagent_type "
+prompt = (f"Start these {WORDS[len(JOBS)]} reviewers now, all in one message, each with the Agent tool, subagent_type "
           "\"egm:egm-comprehension\", in the foreground (not in the background), with exactly the model and prompt given. "
           "Do nothing else, and when they have all returned reply only \"done\".\n\n" + "\n".join(parts))
 cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",

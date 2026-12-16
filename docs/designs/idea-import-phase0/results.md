@@ -302,3 +302,94 @@ Three person messages were sent at 0, 20 and 40 s. Times are seconds from the fi
     Also decide whether the main session's cost of handling each check counts against the target.
 4.  **Staging long imports** (recommendation 3): a `--report <file>` option on the writer, or staging in several commands?
 5.  **Full check at every confirmation.** It is under 3 minutes: up to 136 s on the 1,000-line idea. No decision is needed by the rule, but its findings list is long: 15–26 findings per run on hand-built ideas. Every confirmation would show the person that list. Is that the intended experience, or should the gate count only some findings (for example contradictions and sources) and leave the rest as information?
+
+## Prototype 2 rerun on Sonnet (2026-12-16)
+
+The product owner chose Claude Sonnet as the default model for the consistency checks, so Prototype 2's reviewer runs were repeated with `--model sonnet` (`claude-sonnet-5-5`, Claude Code 2.1.348). Nothing else changed:
+
+*   the same bundles (`p2/bundles/`);
+*   the same prompt and the same `claude -p "<prompt>" --model sonnet --allowedTools Read --output-format json` (`scripts/run_reviewer.py`), in the same empty scratch git repository outside this one (`…/scratchpad/rv`), with `</dev/null`. No run used `--dangerously-skip-permissions`;
+*   the same scoring: `analyze_runs.py` and `stats.py`, with each finding line labelled by hand in `p2/classification.json`.
+
+Each quick bundle ran 3 times (24 runs, 6 at a time) and each full bundle 3 times (6 runs, 2 at a time). No runs were cut or repeated, and none had a permission denial or an error. The raw results are `p2/runs/*.sonnet.N.json`, and the per-bundle rows are in `p2/stats-table.md`. I also ran the reviewer as a real subagent on all ten bundles, once each, with `model: "sonnet"` (`subagent_tokens.py <out> sonnet`; `p2/subagent-tokens-sonnet.*`, log trimmed to 185 KB).
+
+**The prompt points at the original paths.** As in the first run, the prompt names the persona at `/home/user/ideator/.claude/skills/egm/agents/comprehension.md` and the standard at `docs/designs/idea-import-phase0/standard-draft.md`, by absolute path. The bundle is in `p2/bundles/`. The spec is changing so that the reviewer reads copies of the standard and the persona placed in the bundle folder. These runs did not do that. The copies hold the same text, so the findings and token counts should not change. What could change is permissions: the reviewer would read only from the bundle folder.
+
+### Every run
+
+"False" counts F labels; S (a finding induced by the draft rule "a claim from a document must be `imported`") is shown apart, as before. Tokens are `claude -p` totals: input (uncached + cache reads + cache writes) and output.
+
+| Run | Planted caught | False | Recorded contradiction reported | Other valid | Form kept (extractable / strict) | Tokens in | Tokens out | Wall s |
+|---|---|---|---|---|---|---|---|---|
+| IDEA-001 clean #1 | n/a | 0 | n/a | 0 | yes / yes | 58,471 | 1,035 | 9.1 |
+| IDEA-001 clean #2 | n/a | 0 | n/a | 0 | yes / yes | 58,471 | 875 | 8.1 |
+| IDEA-001 clean #3 | n/a | 0 | n/a | 0 | yes / yes | 58,471 | 1,098 | 10.2 |
+| IDEA-001 contra-insight #1 | 1/1 | 0 | n/a | 0 | yes / yes | 58,414 | 952 | 8.5 |
+| IDEA-001 contra-insight #2 | 1/1 | 0 | n/a | 0 | yes / yes | 58,414 | 778 | 7.0 |
+| IDEA-001 contra-insight #3 | 1/1 | 0 | n/a | 0 | yes / yes | 58,414 | 875 | 7.4 |
+| IDEA-001 recorded-contra #1 | n/a | 0 | 0 | 0 | yes / yes | 58,435 | 960 | 8.9 |
+| IDEA-001 recorded-contra #2 | n/a | 0 | 0 | 0 | yes / yes | 58,435 | 846 | 9.0 |
+| IDEA-001 recorded-contra #3 | n/a | 0 | 0 | 0 | yes / yes | 58,435 | 916 | 8.6 |
+| IDEA-001 imported-overreach #1 | 1/1 | 0 | n/a | 0 | yes / yes | 65,894 | 948 | 8.4 |
+| IDEA-001 imported-overreach #2 | 1/1 | 0 | n/a | 0 | yes / no | 65,894 | 1,136 | 11.0 |
+| IDEA-001 imported-overreach #3 | 1/1 | 0 | n/a | 0 | yes / yes | 65,894 | 957 | 8.2 |
+| IDEA-002 clean #1 | n/a | 0 | n/a | 0 | yes / yes | 63,615 | 1,037 | 9.1 |
+| IDEA-002 clean #2 | n/a | 0 | n/a | 0 | yes / yes | 63,615 | 955 | 8.4 |
+| IDEA-002 clean #3 | n/a | 0 | n/a | 0 | yes / yes | 63,615 | 930 | 8.0 |
+| IDEA-002 contra-insight #1 | 1/1 | 0 | n/a | 0 | yes / yes | 63,584 | 831 | 7.5 |
+| IDEA-002 contra-insight #2 | 1/1 | 0 | n/a | 0 | yes / yes | 63,584 | 878 | 7.2 |
+| IDEA-002 contra-insight #3 | 1/1 | 0 | n/a | 0 | yes / yes | 63,584 | 875 | 7.2 |
+| IDEA-002 recorded-contra #1 | n/a | 0 | 0 | 0 | yes / yes | 63,586 | 771 | 7.3 |
+| IDEA-002 recorded-contra #2 | n/a | 0 | 0 | 0 | yes / yes | 63,586 | 775 | 6.7 |
+| IDEA-002 recorded-contra #3 | n/a | 0 | 0 | 0 | yes / yes | 63,586 | 844 | 7.5 |
+| IDEA-002 imported-overreach #1 | 1/1 | 0 | n/a | 0 | yes / yes | 71,063 | 937 | 8.7 |
+| IDEA-002 imported-overreach #2 | 1/1 | 0 | n/a | 0 | yes / yes | 71,063 | 1,178 | 10.1 |
+| IDEA-002 imported-overreach #3 | 1/1 | 0 | n/a | 0 | yes / yes | 71,063 | 828 | 6.7 |
+| IDEA-001 full #1 | 2/2 | 0 | n/a | 7 | yes / no | 61,678 | 6,080 | 45.3 |
+| IDEA-001 full #2 | 2/2 | 1 | n/a | 7 | yes / no | 61,678 | 7,025 | 52.1 |
+| IDEA-001 full #3 | 2/2 | 3 (+1 S) | n/a | 7 | yes / no | 61,678 | 9,294 | 68.0 |
+| IDEA-002 full #1 | 3/3 | 0 | n/a | 12 | yes / no | 74,921 | 16,712 | 120.0 |
+| IDEA-002 full #2 | 3/3 | 1 | n/a | 15 | yes / yes | 74,921 | 23,194 | 160.5 |
+| IDEA-002 full #3 | 3/3 | 1 | n/a | 13 | yes / no | 74,921 | 14,935 | 108.2 |
+
+### Compared with Opus and Haiku
+
+Quick checks, over all 24 runs per model. Opus and Haiku are the 2026-12-15 runs above.
+
+| Model | Planted caught | Recorded contradiction reported | False findings | Form: extractable / strict | Tokens in / out per check (`claude -p`, mean) | Tokens per check as a subagent (mean, range) | Wall s (mean) | Cost per check (`claude -p`, mean) |
+|---|---|---|---|---|---|---|---|---|
+| Opus 5.5 | 12/12 | 0/6 | 0 | 24/24 / 8/24 | 64,526 / 1,344 | 17,271 (2 bundles: 14,969, 19,572) | 13.3 | $0.13 |
+| Haiku 5.5 | 12/12 | 0/6 | **6** | 24/24 / 22/24 | 65,051 / 3,570 | 19,114 (2 bundles: 16,718, 21,510) | 17.5 | $0.006 |
+| **Sonnet 5.5** | **12/12** | **0/6** | **0** | **24/24 / 23/24** | **62,883 / 926** | **19,038 (8 bundles: 14,543–27,263)** | **8.3** | **$0.076** |
+
+Full checks, 3 runs per idea:
+
+| Idea | Model | Planted caught (runs) | Findings per run | False (F) / draft-rule-induced (S), total | Tokens in / out (mean) | Wall s: runs (mean) | As a subagent | Cost (mean) |
+|---|---|---|---|---|---|---|---|---|
+| IDEA-001 (291 lines) | Opus | 3/3 | 17, 16, 15 | 0 / 5 | 73,013 / 7,763 | 72.5, 73.4, 66.0 (70.6) | 23,176 tokens, 54.6 s | $0.26 |
+| IDEA-001 (291 lines) | Sonnet | 3/3 | 9, 10, 13 | 4 / 1 | 61,678 / 7,466 | 45.3, 52.1, 68.0 (55.1) | 21,608 tokens, 33.5 s | $0.14 |
+| IDEA-002 (996 lines) | Opus | 3/3 | 16, 26, 22 | 3 / 0 | 75,509 / 12,066 | 95.9, 135.7, 93.7 (108.4) | 39,156 tokens, 79.0 s | $0.35 |
+| IDEA-002 (996 lines) | Sonnet | 3/3 | 15, 19, 17 | 2 / 0 | 74,921 / 18,280 | 120.0, 160.5, 108.2 (129.6) | 47,685 tokens, 118.8 s | $0.24 |
+
+Costs are the mean of each run's `total_cost_usd`. For Opus on IDEA-002 the run files give $0.35, not the $0.42 in the earlier full-check table.
+
+### What Sonnet reported
+
+*   **Quick checks: no false findings, and nothing beyond the planted problem.** Every quick run gave exactly one finding where a problem was planted and `No findings.` elsewhere. It never raised Haiku's "a `stated` entry says more than the person said", and it never reported the recorded `contradicts` pair. It also left out what both other models reported as "other valid": the fixture's unexplained "2026-12-14 upgrade" and "December budget cut". In IDEA-001's contra-insight bundle, run 3 named CN-1 in the same line as I-3; Opus had given CN-1 a line of its own in all 3 runs.
+*   **Form.** Sonnet kept the strict form in 23 of 24 quick runs: Opus managed 8, Haiku 22. The exception (IDEA-001 imported-overreach #2) added two sentences around the finding. Two quick runs and one full run said in a sentence that they had followed the standard's output rule instead of the persona's Output Format, which is the conflict in recommendation 5. Every full run kept the extractable form; five of the six wrote the persona's paraphrase or a fence, as Opus did.
+*   **Full checks: 6 false findings of two kinds, and 1 S.**
+    *   **"Links to retired IDs"** (2, both IDEA-001): RK-1 `threatens` O-2, which History moved to CN-3. This is Opus's false finding on IDEA-002; recommendation 6 covers it.
+    *   **"A `stated` entry says more than the person said"** (4): CN-1 and CN-3 in IDEA-001 #3, and O-63 in IDEA-002 #2 and #3. This is Haiku's kind of false finding. The standard's "Stated means only what was said" asks for it, but the fixtures have the person say these things. Recommendation 4 would rule it out. In the full check it is a closer call: O-63's "at most 15 minutes later" matches I-59's 15-minute schedule.
+    *   **S** (1): RK-3, `stated` with a newsletter as its source.
+
+    Sonnet's full checks were shorter than Opus's (9–19 findings against 15–26). They still caught every planted problem and the same fixture defects: missing `meets`/`fails`, unsourced figures in `derived` entries, the reversed `rests on`, and the re-entry test.
+*   **As a subagent.** In the subagent session, on IDEA-001's clean bundle, Sonnet raised one finding of the stated-body kind: O-16's body "Data platform owns the job; SRE owns the vendor's network path" "reads as the agent's explanation, not words Priya said". This is the text Haiku flagged in 2 of its 3 runs. None of Sonnet's 24 `claude -p` quick runs raised it, so the decision rule below is not affected. It does show the kind is not peculiar to Haiku, which supports recommendation 4. The other seven subagent quick checks matched the `claude -p` results.
+
+### Decision rule and targets
+
+| Rule | Measured (Sonnet) | Outcome |
+|---|---|---|
+| **P2.** Use the model if it catches every planted problem in all three runs, reports the recorded contradiction in none, and gives at most one false finding in total | Quick checks: 12/12 caught, 0/6 recorded contradictions reported, **0 false findings** | **Pass.** Opus also passed (0 false). Haiku failed on 6 false findings of one kind. Counting the 8 subagent quick checks too, Sonnet has 1 false finding in 32 quick checks, which is still within the rule. Sonnet was also the fastest (8.3 s mean) and about 60% of Opus's cost per `claude -p` check. In the full checks Sonnet gave 6 false findings in 6 runs against Opus's 3, but the rule is the quick check's, and both kinds are already covered by recommendations 4 and 6 |
+| **Cost target: 25K tokens per quick check** (question 3's absolute cap, measured as a subagent) | Mean 19,038; per bundle 14,656 / 14,543 / 14,570 / 22,314 (IDEA-001 clean, contra-insight, recorded-contra, imported-overreach) and 19,610 / 19,619 / 19,730 / **27,263** (IDEA-002, same order) | **Under 25K on average and for 7 of 8 bundles.** The exception is IDEA-002's imported-overreach bundle (33 KB, with the transcript whole), at 27,263. A quick check of a 1,000-line idea that imports a transcript can therefore exceed 25K. Sonnet's quick-check tokens are about Opus's (14,543 against 14,969 and 19,619 against 19,572 on the contra-insight bundles), because the fixed part (about 10K: system prompt, persona, standard) dominates and output is small. As `claude -p` every check is about 59–71K, because of `claude -p`'s own overhead of about 24.5K; that is not how the skill runs the reviewer |
+| **P2.** Full check on the 1,000-line idea under 3 minutes | `claude -p`: 108.2–160.5 s (mean 129.6 s); as a subagent 118.8 s | **Under 3 minutes in every run**, but with less margin than Opus: the slowest run used 89% of the limit (Opus 75%). Sonnet writes more on the large idea (18.3K output tokens against Opus's 12.1K), and the time follows the output. On the 291-line idea Sonnet is faster than Opus (55.1 s against 70.6 s) |
+| **P2.** Findings form broken in more than one run | Extractable: 24/24 quick, 6/6 full. Strict: 23/24 quick, 1/6 full | **Does not fire**, as before |

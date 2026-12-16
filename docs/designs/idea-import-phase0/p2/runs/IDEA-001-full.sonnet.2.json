@@ -1,0 +1,238 @@
+{
+ "duration_api_ms": 51234,
+ "stop_reason": "end_turn",
+ "session_id": "52f584f6-1f72-4bca-9af7-7a47a837ab26",
+ "total_cost_usd": 0.16318090000000002,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 22245,
+  "cache_read_input_tokens": 39429,
+  "output_tokens": 7025,
+  "output_tokens_details": {
+   "thinking_tokens": 5520
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 22245,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 6790,
+    "cache_read_input_tokens": 24334,
+    "cache_creation_input_tokens": 13006,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13006
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 7025,
+   "cacheReadInputTokens": 39429,
+   "cacheCreationInputTokens": 22245,
+   "webSearchRequests": 0,
+   "costUSD": 0.16318090000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 5520,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 22245,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "**What this proposes**\nThe nightly enrichment job calls a vendor lookup API. The vendor sometimes answers 429 between 02:00 and 02:10. The vendor client gives up after its own retries, and the job fails before finance's 02:30 pickup. The file proposes retrying inside the job, with exponential backoff and jitter, capped by the time left in the window. It also proposes turning the vendor client's own retries off, and retrying only 429 and 503. Still open: how to stay under 600 requests a minute, what to do if the window runs out, whether to keep a second pass, config versus code constants, and who gets paged.\n\n**How the existing system works, per this document**\nThe job runs 32 parallel workers (I-4). Alternatively it runs one record at a time in a single worker (I-14), and I can't reconcile the two. The vendor client retries a 429 three times with a fixed one-second delay and no jitter. The main pass takes 18 minutes at the median and 25 at the 95th percentile. common/retry.py already offers backoff, jitter and a deadline, and common/ratelimit.py has a per-process token bucket. Finance's import rejects a file whose record count is more than 5% off the manifest.\n\nVerdict: findings below.\n\n```text\nI-14 | contradicts I-4 (32 parallel workers) and, with it, I-13, O-15, Q-4 and O-6: I-14 says one record at a time in a single worker, with no contradicts link | invalidate I-4 or I-14 (check docs/enrich-job.md against jobs/enrich/config.yaml), or add a contradicts link if the conflict is to stay open\nCN-4 | discovered conclusion with no rests on and no confirmed by, so it is an unconfirmed conclusion; the run history it cites shows only main-pass times, and the only second-pass evidence is one replay (I-10), so \"every night\" is more than it shows | demote to an insight scoped to what the history shows (for example \"second pass took 3m40s in the 2026-12-03 replay\"), or have the person confirm it\nRK-1 | threatens O-2, an identifier that now lives on as CN-3 (see History), so the link points at nothing in the file | re-link the threat to CN-3 (or CN-1), or add a follow-up that records this\nRK-6 | the derived entry cites O-12 and I-1, but neither contains the \"5 MB per job per night\" quota, so the figure has no source | name where the quota was found (add a discovered insight and derive from it), or mark the figure as assumed\nO-14 | samples retry log lines, which breaks R-3 (each retry should appear), but has no fails link and no meets link, so it is not weighed | add *fails:* R-3 (or a note why not)\nO-8 | no meets or fails links, so it is not weighed against R-1 or the 5% rule in I-8 (RK-4) | add the links, for example *meets:* R-1 and the relevant risk\nO-9 | no meets or fails links, so it is not weighed (it fails R-1 only in the sense of delivering nothing, and it is unclear against Q-8) | add the links\nO-10 | no meets or fails links, so it is not weighed against any requirement | add the links, or note that it meets none\nfile | re-entry test: the open questions (Q-3, Q-5, Q-6, Q-7, Q-8) give no indication of which comes next or why, and CN-4 appears as a standing conclusion although it is unconfirmed | add a line saying which question is next and what it depends on (for example Q-3 depends on A-4 and I-8; Q-5 depends on O-5/O-15 and I-13)\nfile | re-entry test: History refers to \"the 2026-12-10 sync\", and R-1 refers to \"the agreement with finance\", neither of which is in the file | state in a line what the sync was and who attended it, and where the finance agreement lives\n```",
+ "ttft_ms": 959,
+ "type": "result",
+ "duration_ms": 51292,
+ "uuid": "a52acfaf-5784-40c8-bf46-e1e32821b198",
+ "ttft_stream_ms": 656,
+ "time_to_request_ms": 38,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 4,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 1,
+  "tool_pool_refresh": 1,
+  "init_message": 2,
+  "init_frame_send": 1,
+  "engine_pickup": 1,
+  "loop_entry": 5,
+  "message_prep": 0,
+  "model_config_wait": 1,
+  "autocompact": 1,
+  "request_announcements": 5,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 5,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 38,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 120,
+ "process_anon_mib_turn_start": 33,
+ "process_rss_mib_result": 130,
+ "process_anon_mib_result": 34,
+ "process_peak_rss_mib": 130,
+ "process_cpu_ms_turn": 343,
+ "process_wall_ms_turn": 51292,
+ "tool_pool_build_count": 5,
+ "tool_pool_build_lapsed_count": 1,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 233,
+ "process_wall_ms_streaming": 49967,
+ "main_stream_count": 2,
+ "main_stream_event_count": 334,
+ "main_stream_chunk_count": 176,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 233,
+   "wall_ms": 49967,
+   "entries": 2
+  },
+  "tool": {
+   "cpu_ms": 11,
+   "wall_ms": 11,
+   "entries": 1
+  },
+  "first_event_wait": {
+   "cpu_ms": 45,
+   "wall_ms": 1260,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 38,
+   "wall_ms": 38,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 12,
+   "wall_ms": 11,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 4,
+   "wall_ms": 5,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 3,
+  "cpu_ms": 4,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 2,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 1,
+  "placement_ms": 1,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 1,
+  "after_ms": 0,
+  "other_ms": 0,
+  "messages": 11,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 656,
+ "time_to_request_from_spawn_ms": 91758,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797430381699.1533,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-full.md",
+  "model": "sonnet",
+  "run": 2,
+  "wall_s": 52.1,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-full.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"For the reviewer\"."
+ }
+}

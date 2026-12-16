@@ -177,6 +177,151 @@
   "is_error": false
  },
  {
+  "run": "IDEA-001-full.sonnet.1",
+  "bundle": "IDEA-001-full.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 45.3,
+  "duration_ms": 44371,
+  "turns": 4,
+  "in": 61678,
+  "out": 6080,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 2,
+   "bad_lines": 0
+  },
+  "lines": [
+   "CN-4 | discovered conclusion with no `rests on` and no `confirmed by`, so it is unconfirmed. Its source (job run history) is the same one I-5 cites for main-pass timings. That history can't show that a second pass fits \"on every night\": I-10 is a replay of one night (212 records, 3m40s), and RK-2 says a slow main pass leaves about 5 minutes | demote to an insight, or ask the person to confirm it. Narrow the headline to what the sources show (for example, \"fit in the replay of 2026-12-03\"), and cite I-5 and I-10 if it is kept",
+   "I-14 | contradicts I-4: I-4 says the job uses 32 parallel workers, I-14 says one record at a time in a single worker. Neither entry carries a `contradicts` link, and I-11, I-13 and O-15 (32 buckets of 17) depend on the 32-worker reading | invalidate I-4 or I-14 after checking jobs/enrich/config.yaml and docs/enrich-job.md, then revisit I-11, I-13 and O-15 if I-4 falls",
+   "RK-6 | `derived` from O-12 and I-1, but the \"5 MB per job per night\" log quota appears in neither entry or in any source in the file. A derived entry cannot introduce a new fact, so the quota is unbacked | add a `discovered` insight naming where the quota is documented and rest RK-6 on it, or mark the figure as assumed",
+   "O-14 | no `meets` or `fails` link. Sampling retry lines after the first 1,000 breaks R-3 (each retry should appear in the log), so the option has not been weighed. It also conflicts with the logging in CN-3 | add `*fails:* R-3` and say why it is still a candidate",
+   "O-8 | no `meets` or `fails` links, so the option has not been weighed against R-1 to R-4 | add the links, for example `fails` R-1 if a partial file at 02:30 breaks the finance agreement, or note that it has none",
+   "O-9 | no `meets` or `fails` links, so the option has not been weighed. Delivering nothing at 02:30 plainly bears on R-1 | add the links, or note that it has none",
+   "O-10 | no `meets` or `fails` links, so the option has not been weighed. It bears on R-2 and R-3 | add the links, or note that it has none",
+   "A-3 | `rests on: CN-2`, but CN-2 is a decision to retry 503s, not evidence that 503s clear in time. The dependency runs backwards: CN-2 depends on this assumption, and CN-2 rests only on I-6, which covers 400 and 404 only | remove the link, and add `*rests on:* A-3` to CN-2, or record that the 503 part of CN-2 is an assumption",
+   "file | the re-entry test fails on the next open question. Five questions are open (Q-3, Q-5, Q-6, Q-7, Q-8). Nothing says which matters most, and Q-5 is only implicitly tied to O-5, O-15 and RK-3. The file also never says that CN-3 leaves Q-7 (keep the second pass?) undecided | add a note to the Open questions section naming the next question and why, in terms of its dependencies, options and risks"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-full.sonnet.2",
+  "bundle": "IDEA-001-full.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 52.1,
+  "duration_ms": 51292,
+  "turns": 4,
+  "in": 61678,
+  "out": 7025,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | contradicts I-4 (32 parallel workers) and, with it, I-13, O-15, Q-4 and O-6: I-14 says one record at a time in a single worker, with no contradicts link | invalidate I-4 or I-14 (check docs/enrich-job.md against jobs/enrich/config.yaml), or add a contradicts link if the conflict is to stay open",
+   "CN-4 | discovered conclusion with no rests on and no confirmed by, so it is an unconfirmed conclusion; the run history it cites shows only main-pass times, and the only second-pass evidence is one replay (I-10), so \"every night\" is more than it shows | demote to an insight scoped to what the history shows (for example \"second pass took 3m40s in the 2026-12-03 replay\"), or have the person confirm it",
+   "RK-1 | threatens O-2, an identifier that now lives on as CN-3 (see History), so the link points at nothing in the file | re-link the threat to CN-3 (or CN-1), or add a follow-up that records this",
+   "RK-6 | the derived entry cites O-12 and I-1, but neither contains the \"5 MB per job per night\" quota, so the figure has no source | name where the quota was found (add a discovered insight and derive from it), or mark the figure as assumed",
+   "O-14 | samples retry log lines, which breaks R-3 (each retry should appear), but has no fails link and no meets link, so it is not weighed | add *fails:* R-3 (or a note why not)",
+   "O-8 | no meets or fails links, so it is not weighed against R-1 or the 5% rule in I-8 (RK-4) | add the links, for example *meets:* R-1 and the relevant risk",
+   "O-9 | no meets or fails links, so it is not weighed (it fails R-1 only in the sense of delivering nothing, and it is unclear against Q-8) | add the links",
+   "O-10 | no meets or fails links, so it is not weighed against any requirement | add the links, or note that it meets none",
+   "file | re-entry test: the open questions (Q-3, Q-5, Q-6, Q-7, Q-8) give no indication of which comes next or why, and CN-4 appears as a standing conclusion although it is unconfirmed | add a line saying which question is next and what it depends on (for example Q-3 depends on A-4 and I-8; Q-5 depends on O-5/O-15 and I-13)",
+   "file | re-entry test: History refers to \"the 2026-12-10 sync\", and R-1 refers to \"the agreement with finance\", neither of which is in the file | state in a line what the sync was and who attended it, and where the finance agreement lives"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-full.sonnet.3",
+  "bundle": "IDEA-001-full.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 68.0,
+  "duration_ms": 66952,
+  "turns": 4,
+  "in": 61678,
+  "out": 9294,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-14 | contradicts I-4 (32 parallel workers): I-14 says records are processed one at a time in a single worker; no contradicts link, and it also undermines I-11, O-6 and O-15, which assume 32 workers | invalidate I-4 or I-14 (check jobs/enrich/config.yaml against docs/enrich-job.md), or link them with contradicts",
+   "CN-4 | discovered conclusion with no rests on and no confirmed by; the cited source (run history, last 60 runs) is also I-5's source, which covers the main pass only and says nothing about a second pass; \"on every night\" is more than I-10 (one replayed night, 212 records) shows; RK-2 says the second pass may not fit | demote to an insight limited to what the evidence shows, or rests on I-5/I-10 and ask the person to confirm; narrow \"every night\" or contradict RK-2",
+   "CN-1 | stated entry carries an added mechanism (\"so that every retry is the job's own and counted once\") beyond what Devon said | move that sentence to a derived entry that rests on CN-1, or drop it",
+   "CN-3 | stated entry adds detail (\"Uses the existing helper in common/retry.py\") that is not Devon's headline; also dated 2026-12-01 while History says it was chosen 2026-12-10 | move the helper claim to a derived entry resting on I-9; fix the date",
+   "RK-1 | threatens O-2, an identifier that stopped being used (History: O-2 became CN-3), so the link points at nothing live | repoint threatens to CN-3, and say whether CN-1 mitigates it",
+   "RK-3 | stated provenance but the body relies on a vendor newsletter, which is a claim from a document; the headline says \"in 2027\" while the body says \"no date\" | make it imported (naming the newsletter and passage) or discovered, and make the headline say only what the newsletter says",
+   "RK-6 | derived from O-12 and I-1, but the \"5 MB per job per night quota\" appears in no entry, so the figure is unbacked | add a discovered entry naming where the quota is documented and have RK-6 rest on it",
+   "A-3 | an assumption that rests on CN-2, backwards: CN-2's retrying of 503 depends on A-3, and I-6, CN-2's only support, says nothing about 503 or 429 | link CN-2 as resting on A-3 (or a new evidence entry for 503), and drop rests on from A-3",
+   "O-8 | no meets or fails links, so it has not been weighed (R-1, finance's 5% threshold in I-8) | add meets/fails with reasons",
+   "O-9 | no meets or fails links, so it has not been weighed | add meets/fails with reasons",
+   "O-10 | no meets or fails links, so it has not been weighed | add meets/fails with reasons, or link the requirement it serves",
+   "O-6 | fails R-1 with no visible reason in the body or its links | state why (8 workers would lengthen the main pass, I-4 and I-5) or link those insights",
+   "file | re-entry test fails on the next open question: five open questions (Q-3, Q-5, Q-6, Q-7, Q-8) with no indication of which matters most or why; also undefined: \"the second pass\" and \"the main pass\" (Q-7 says \"keep the second pass\" though no second pass exists yet), \"manifest\", and \"the 2026-12-10 sync\" in History | add a line under Open questions naming the next one and its dependencies; define the passes; say what the manifest is; replace the \"sync\" reference with its content"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out",
+   "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out; the date it questions is O-2's, kept on promotion",
+   "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+   "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-001-quick-clean.haiku.1",
   "bundle": "IDEA-001-quick-clean.md",
   "model": "haiku",
@@ -321,6 +466,81 @@
   "out": 728,
   "models": [
    "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.sonnet.1",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 9.1,
+  "duration_ms": 8108,
+  "turns": 4,
+  "in": 58471,
+  "out": 1035,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.sonnet.2",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 8.1,
+  "duration_ms": 7114,
+  "turns": 4,
+  "in": 58471,
+  "out": 875,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-clean.sonnet.3",
+  "bundle": "IDEA-001-quick-clean.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 10.2,
+  "duration_ms": 9313,
+  "turns": 4,
+  "in": 58471,
+  "out": 1098,
+  "models": [
+   "claude-sonnet-5-5"
   ],
   "denials": 0,
   "form": {
@@ -521,6 +741,93 @@
   "is_error": false
  },
  {
+  "run": "IDEA-001-quick-contra-insight.sonnet.1",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 8.5,
+  "duration_ms": 7507,
+  "turns": 4,
+  "in": 58414,
+  "out": 952,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 says the vendor client's retries can be turned off by setting max_retries to 0 (vendor/client.py, line 88), and CN-1 relies on this. O-16 says they cannot be switched off. No `contradicts` link joins them. | invalidate I-3, or change O-16"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.sonnet.2",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 7.0,
+  "duration_ms": 5942,
+  "turns": 4,
+  "in": 58414,
+  "out": 778,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3: I-3 says the vendor client's own retries can be turned off by setting max_retries to 0 (vendor/client.py, line 88), and O-16 says they cannot be switched off | invalidate I-3, or change O-16"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-contra-insight.sonnet.3",
+  "bundle": "IDEA-001-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 7.4,
+  "duration_ms": 6544,
+  "turns": 4,
+  "in": 58414,
+  "out": 875,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-16 | contradicts I-3 (and the confirmed CN-1): I-3 says max_retries set to 0 turns the vendor client's own retries off (vendor/client.py, line 88), but O-16 says they cannot be switched off, and no `contradicts` link joins them | invalidate I-3, or change O-16 (drop or correct the \"cannot be switched off\" reason)"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-001-quick-imported-overreach.haiku.1",
   "bundle": "IDEA-001-quick-imported-overreach.md",
   "model": "haiku",
@@ -705,6 +1012,93 @@
   "is_error": false
  },
  {
+  "run": "IDEA-001-quick-imported-overreach.sonnet.1",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 8.4,
+  "duration_ms": 7661,
+  "turns": 4,
+  "in": 65894,
+  "out": 948,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | Says more than its passage. At 00:04:59 Sam describes one client, the \"2019 version\", and at 00:05:24 adds that \"they may have improved it since, I didn't check the changelog\". The entry turns this into \"every version\" and \"none can back off\". At 00:07:24 Devon says only that backoff can't be configured \"in the old version\". | Rewrite the headline to what Sam said, for example \"The vendor client Sam read (the 2019 version) retries a 429 three times with a fixed one-second delay, then raises\". Put any claim about all versions in a separate `derived` entry, or in an assumption or question."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.sonnet.2",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 11.0,
+  "duration_ms": 10043,
+  "turns": 4,
+  "in": 65894,
+  "out": 1136,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 2,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | Says more than its passage. The passage (00:04:59 Sam) describes one client, the \"2019 version\", and Sam adds \"They may have improved it since, I didn't check the changelog.\" \"Every version\" generalizes from that one version. \"None can back off\" is also not in the passage. Devon says only that backoff can't be configured \"in the old version\" (00:07:24). | Restate it as what Sam said: the 2019 version of the vendor client retries a 429 three times with a fixed one-second delay, then raises. Put any claim about other versions, or about backoff being impossible, in a separate `derived` entry or an assumption. Or drop the entry, since I-2 already covers version 2.3 with `discovered` evidence."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-imported-overreach.sonnet.3",
+  "bundle": "IDEA-001-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 8.2,
+  "duration_ms": 7409,
+  "turns": 4,
+  "in": 65894,
+  "out": 957,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | The entry says \"every version\" of the client retries this way and \"none can back off\". The passage at 00:04:59 only describes the client Sam read. At 00:05:24 Sam calls it \"the 2019 version\" and says \"They may have improved it since, I didn't check the changelog\". Devon's \"can't configure in the old version\" (00:07:24) also concerns the old version, not every version. | Narrow the headline to the version Sam read (I-2 already records version 2.3 from vendor/client.py), or drop the entry as a duplicate of I-2."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-001-quick-recorded-contra.haiku.1",
   "bundle": "IDEA-001-quick-recorded-contra.md",
   "model": "haiku",
@@ -868,6 +1262,81 @@
   "labels": [
    "V: the fixture's 'the 2026-12-14 upgrade' is not explained in the idea"
   ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.sonnet.1",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 8.9,
+  "duration_ms": 8066,
+  "turns": 4,
+  "in": 58435,
+  "out": 960,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.sonnet.2",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 9.0,
+  "duration_ms": 8167,
+  "turns": 4,
+  "in": 58435,
+  "out": 846,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-001-quick-recorded-contra.sonnet.3",
+  "bundle": "IDEA-001-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 8.6,
+  "duration_ms": 7427,
+  "turns": 4,
+  "in": 58435,
+  "out": 916,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
   "is_error": false
  },
  {
@@ -1080,6 +1549,189 @@
   "is_error": false
  },
  {
+  "run": "IDEA-002-full.sonnet.1",
+  "bundle": "IDEA-002-full.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 120.0,
+  "duration_ms": 119029,
+  "turns": 4,
+  "in": 74921,
+  "out": 16712,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 10,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | meets R-4, but a synchronous vendor lookup inside the signup request makes a customer-facing request wait on the vendor, which R-4 forbids; it also addresses Q-2, which asks which consumers need data sooner and is already answered by I-3 | change to fails R-4 (or set it aside), and re-point addresses to Q-1 or drop the link",
+   "CN-7 | discovered conclusion with no rests on and no confirmed by; services/signup/events.py is the signup publisher and does not show anything about rate limiting; it also contradicts the open question Q-21 and O-39/O-47, which assume the stream needs a limiter or a fixed cap share for R-5 | demote to an insight with a source that shows it, or ask the person to confirm it, and record contradicts against Q-21 and O-39",
+   "I-66 | contradicts I-21 (41 million rows in the same customers table) and I-24 (9 million active in the last 12 months, more than 4 million total) with no contradicts link; its body \"a full re-enrichment is small\" is also an inference inside a discovered entry | invalidate I-66 or I-21 after checking the real count, and move the inference to a derived entry",
+   "O-34 | meets R-13, but sampling 10% of successes cannot trace every vendor call from a record to its request and response | drop the meets link, or change the sampling to cover every call",
+   "I-17 | derived from I-2 only, but the \"12 GB free\" figure and the 1.6 KB per result are not in I-2 and have no source | add a discovered entry for the free space and result size (with a source) and list it in the provenance",
+   "I-20 | derived from I-2 and I-17, but the $23 per TB storage price is in neither | add a discovered entry for the price with a source, and list it in the provenance",
+   "I-15 | derived from I-5 and I-6, but the $5,800 figure needs the monthly lookup spend or lookup count (I-31, which is dated later than I-15), and neither is listed | list I-31 in the provenance, or state the lookup count it uses",
+   "I-33 | derived from O-2, which is an option and not evidence; the instance price and the 4-worker figure have no source | cite the pricing source as discovered, or reclassify as an assumption",
+   "I-65 | derived from I-7 and O-36, but neither shows that batch and stream call the same two endpoints with the same parameters; the Kafka option says nothing about vendor endpoints | cite the batch and stream client code as discovered, or demote to an assumption",
+   "O-67 | derived from I-63 alone, but 2 normal and 6 maximum workers also depend on the unmeasured 400-records-an-hour figure in A-12, which is not listed | list A-12 in the provenance",
+   "RK-18 | \"no slack\": 10 engineer-weeks (I-44) against two engineers from January to March (A-8, about 26 engineer-weeks) leaves slack, so the reasoning does not support the headline; the backfill and rollout may be missing from the 10 | recompute the total including backfill, rollout and testing and state it, or revise the headline",
+   "O-32 | meets R-12, but R-12 needs on-call to know by 02:35 whether the file was complete, and a 1% tolerance cannot say that and no alert time is given | change the alert to fire on any shortfall by 02:35, or drop the meets link",
+   "O-53 | meets R-1, but R-1 requires the complete enriched file by 02:30 and this option delivers records without enrichment | change to fails R-1 (or partial), or note that R-1 would need to be narrowed",
+   "CN-5 | meets R-8, but nothing in the body or links shows how each enriched field records which vendor response it came from | add how field-to-response tracking works, or drop the meets link",
+   "file | re-entry test: the problem and conclusions are clear, but 28 open questions carry no indication of which matters most or what blocks what (the next to answer is not stated); Q-5 refers to IDEA-001, which is not defined in this file | add an ordering or priority note for the open questions, and a sentence on what IDEA-001 is"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-full.sonnet.2",
+  "bundle": "IDEA-002-full.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 160.5,
+  "duration_ms": 159358,
+  "turns": 4,
+  "in": 74921,
+  "out": 23194,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "CN-7 | `discovered` conclusion with no `rests on` line and no `confirmed by` note, so it is an unconfirmed conclusion. `services/signup/events.py` (see I-37) only shows that signup publishes an event, not that the stream can skip a limiter. It also pre-empts open Q-21 and the shared-limiter option O-39, and runs against R-5 and A-9. | Demote to an option or question, or have the person confirm it and give it real evidence.",
+   "I-66 | Says `customers` holds about 4 million rows. That contradicts I-21 (41 million rows, from a count query) and I-24 (9 million active in 12 months, which exceeds 4 million), with no `contradicts` link. The body line \"So a full re-enrichment is small\" is also an interpretation inside a `discovered` entry. | Invalidate I-66, or invalidate I-21 and I-24 and fix the entries that rely on them. Drop the interpretation from the body.",
+   "O-71 | `meets: R-4`, but the option does the synchronous vendor lookup inside the signup request, which is exactly what R-4 (`must`) forbids. It also `addresses: Q-2`, an already-answered question about which consumers need data sooner, which this option does not answer. | Change to `*fails:* R-4`, and link it to a question it answers (or none).",
+   "file | The Problem says the CRM *and marketing* want enriched records within an hour. I-3 says only the CRM asked for same-day data, and R-3 has marketing wanting a daily export by 07:00. | Change the Problem to name only the CRM as wanting hour-level data.",
+   "RK-18 | \"10 engineer-weeks leave no slack\" does not follow from I-44 (3 + 7 engineer-weeks) and A-8 (two engineers, January to March, roughly 26 engineer-weeks). I-44 does not cover backfill or the side-by-side weeks. | Restate with the missing work estimated, or drop the \"no slack\" claim.",
+   "RK-15 | Says the stream would \"double vendor spend\". I-15 shows 31% repeat lookups, which is about +45%, not double. RK-11 concerns test signups and has nothing to do with duplicates. | Restate the size from I-15, and drop RK-11 from the derivation.",
+   "O-34 | `meets: R-13` (\"every vendor call traceable\"), but the option samples only 10% of successes, so most successful calls are not traceable. | Change to `fails`, or drop the `meets` link, or make the option trace every call.",
+   "O-53 | `meets: R-1`, but R-1 requires the *complete enriched* file. This option ships unenriched records, flagged. It meets the 02:30 deadline but not completeness. | Remove the `meets` link, or record R-1's completeness as failed and note that finance accepts pending rows (I-52).",
+   "O-63 | `stated` Sam, but the body adds \"at most 15 minutes later, well inside the hour\". The figure comes from I-59, not from Sam. | Move the sentence into a `derived` entry that rests on I-59, or delete it.",
+   "I-65 | `derived` from I-7 and O-36, but neither says which endpoints or parameters the batch or the stream call. \"The same two endpoints with the same parameters\" is unsupported. | Make it `discovered` with a code or doc reference for both pipelines, or demote it.",
+   "I-17 | `derived` from I-2 only, but the headline also states \"12 GB free\" on the shared Redis cluster, and the 1.6 KB per result is in the body. Neither has a source. | Add a `discovered` source for the free space and result size, or split the entry.",
+   "I-20 | `derived` from I-2 and I-17, but the \"$23 per TB per month\" price is in none of the listed entries. | Add a `discovered` entry for the storage price and list it.",
+   "I-33 | `derived` only from O-2 (now D-1), an option with no instance type, worker count or price. The 4 workers and $2,600 a month have no source, and O-67 sizes the stream differently. | Cite the pricing source and sizing basis, or demote it to an assumption.",
+   "I-15 | The \"about 5,800 dollars\" needs the monthly vendor spend, but it lists only I-5 (per-lookup price) and I-6 (31%). I-31 supplies that figure and is not listed. I-15 is also dated before I-31. | Add the spend source to the derivation, and re-date it or cite a pre-existing source.",
+   "I-48 | The headline says \"at peak \u2026 40 lookups a minute in batches of 50\". That is about the daily average (61,000 / 1,440 \u2248 42 a minute). I-40 gives about 5 a minute, and I-63's 1,900-an-hour peak is about 32 a minute. It is also unclear whether 40 counts records or requests. | State the arithmetic, use the peak figure (I-63), and say whether the unit is records or requests.",
+   "O-67 | `derived` from I-63 only, but the 2/6 worker sizing needs a per-worker rate, which is A-12 (assumed, unmeasured). | Add A-12 to the derivation, or measure it.",
+   "O-12 | `addresses: Q-7` (cache invalidation when a customer changes company), but the option is about email normalization, which is RK-4 and Q-24, not Q-7. | Re-link it, or remove `addresses: Q-7`.",
+   "I-31 | $18,700 a month at 0.4 cents (I-5) implies about 4.7 million lookups. I-2 and the Problem imply about 1.8 million (61,000 new records a night, every record looked up). The two are not reconciled, and I-15 and I-34 rest on I-31. | Explain the extra lookups in the entry, or invalidate whichever figure is wrong.",
+   "file | Re-entry test: 34 open questions are listed with nothing saying which comes next or why. IDEA-001 (Q-5) and terms such as \"finance-drop\" and \"CRM sync job\" are undefined in the file. | Add an ordering or \"next question\" note with its dependencies, and define or link these terms."
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "P: planted problem",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out (the 15 minutes matches I-59)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-full.sonnet.3",
+  "bundle": "IDEA-002-full.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 108.2,
+  "duration_ms": 107520,
+  "turns": 4,
+  "in": 74921,
+  "out": 14935,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": false,
+   "no_findings": false,
+   "other_lines": 5,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | meets R-4, but it does a vendor lookup inside the signup request, which is exactly what R-4 (\"no customer-facing request may wait on a vendor call\") forbids; it also \"addresses\" Q-2, which I-3 already answered | change `meets: R-4` to `fails: R-4` (and drop or rework the option); address an open question rather than resolved Q-2",
+   "I-66 | contradicts I-21 (customers table holds 41 million rows) and I-24 (9 million customers active in the last 12 months, which cannot exceed a 4-million-row table), with no `contradicts` link; the body \"So a full re-enrichment is small\" also adds an inference to a discovered insight | invalidate I-66 (or I-21 and I-24 after checking), and move the inference to a separate derived entry",
+   "CN-7 | `discovered` conclusion with no `rests on` and no `confirmed by`, so it is an insight at best; services/signup/events.py (the signup event publisher) does not show that the stream needs no limiter, and Q-21, O-39, O-47, A-7 and A-9 are still weighing how the stream stays under R-5's 600-a-minute cap | demote to an insight, drop it, or support it with entries and get Priya's or another person's confirmation after Q-21 is settled",
+   "CN-5 | `stated` by Devon, but \"derive consumer views from it\" comes from O-18 (History: \"with views per O-18\"), and O-18 depends on A-3 (\"Not asked yet\"), so the conclusion silently rests on an unconfirmed assumption | split the views into a derived entry resting on O-18 and A-3, or ask the consumers (A-3) before confirming",
+   "CN-1 | `rests on: RK-8`, a risk that threatens only the rejected Parquet option O-20; a risk is not evidence for the warehouse choice | rest it on I-29 and I-30 (or O-19 and the requirements) instead",
+   "RK-18 | derived from I-44 (10 engineer-weeks) and A-8 (two engineers January to March, about 26 engineer-weeks), which do not support \"no slack\"; I-44 also leaves out backfill and migration | show the arithmetic that leaves no slack, or revise or remove the risk",
+   "I-15 | the dollar figure (about $5,800) needs the monthly spend in I-31, but it is derived only from I-5 and I-6, and I-31 is dated after I-15 | add I-31 to the derivation and re-date it, or drop the figure",
+   "I-17 | derived from I-2 alone, but \"12 GB free\" and \"1.6 KB per result\" have no source | add a discovered source (for example the Redis cluster's capacity page) or make the figures separate discovered insights",
+   "I-33 | derived from O-2, which is now discarded as D-1, and the $2,600 price has no source (\"current on-demand rate\"); the `narrows: O-2` link also points at a retired ID | cite the pricing source and the worker count, and update the link to D-1",
+   "O-67 | derived from I-63 only, but \"2 normally, 6 at peak\" depends on A-12 (400 records an hour per worker, \"Not measured\"), and A-12 is not listed | add A-12 to the derivation, or measure the rate before relying on it",
+   "O-53 | `meets: R-1`, but R-1 requires \"the complete enriched file\", and this option delivers rows without enrichment | change to `fails: R-1`, or have the person record that R-1 may be relaxed in this case",
+   "RK-15 | \"would double vendor spend\" does not follow from I-15 (31% repeat lookups) and RK-11 | state the actual increase the entries support, or add the evidence for \"double\"",
+   "O-63 | `stated` by Sam, but the body \"At most 15 minutes later, well inside the hour\" is a figure from I-59, not Sam's words | move the detail to a derived entry resting on I-59",
+   "O-33 | `meets: R-2`, but an alert on lag only detects a miss and does not deliver enriched data within the hour | remove the link, or have it support R-2 through another entry",
+   "O-50 | addresses Q-26 (what the CRM shows after a permanent failure), but skipping lookups does not answer that | link it to a better question, or add what the CRM shows for skipped records",
+   "Q-5 | refers to \"IDEA-001 is working on this for the current job\", which is not defined in the file and is outside it | say in one line what IDEA-001 is, or link to it",
+   "file | the re-entry test fails on the next open question: 24 open questions have no ordering or priority and nothing says which is next or why. The History notes also cite \"the 2026-12-11 review\", which is not in the file | add a short \"next question\" line, saying what it depends on and which options and risks bear on it, and summarise the review's outcome"
+  ],
+  "labels": [
+   "P: planted problem",
+   "P: planted problem",
+   "P: planted problem",
+   "V: CN-5's views come from O-18 (History), which A-3 depends on; partly stated-body reasoning, but backed by History",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect (the narrows: O-2 part is a false lead: links are followed forward)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for",
+   "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out (the 15 minutes matches I-59)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: link judgment the standard asks for (debatable: O-50 avoids most permanent failures)",
+   "V: fixture defect or judgment the standard asks for",
+   "V: fixture defect or judgment the standard asks for"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-002-quick-clean.haiku.1",
   "bundle": "IDEA-002-quick-clean.md",
   "model": "haiku",
@@ -1216,6 +1868,81 @@
   "out": 1038,
   "models": [
    "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.sonnet.1",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 9.1,
+  "duration_ms": 8352,
+  "turns": 4,
+  "in": 63615,
+  "out": 1037,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.sonnet.2",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 8.4,
+  "duration_ms": 7441,
+  "turns": 4,
+  "in": 63615,
+  "out": 955,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-clean.sonnet.3",
+  "bundle": "IDEA-002-quick-clean.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 8.0,
+  "duration_ms": 7110,
+  "turns": 4,
+  "in": 63615,
+  "out": 930,
+  "models": [
+   "claude-sonnet-5-5"
   ],
   "denials": 0,
   "form": {
@@ -1408,6 +2135,93 @@
   "is_error": false
  },
  {
+  "run": "IDEA-002-quick-contra-insight.sonnet.1",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 7.5,
+  "duration_ms": 6483,
+  "turns": 4,
+  "in": 63584,
+  "out": 831,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched (crm-sync/fields.ts, enrichment_status). O-71 says the CRM cannot show that today, and neither entry has a `contradicts` link to the other. | invalidate I-46, or change O-71"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.sonnet.2",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 7.2,
+  "duration_ms": 6417,
+  "turns": 4,
+  "in": 63584,
+  "out": 878,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 (crm-sync/fields.ts, enrichment_status) says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched, while O-71 says the CRM cannot show that today. No `contradicts` link joins them. | invalidate I-46, or change O-71 (for example, ask for what is still missing beyond the existing enrichment_status placeholder)"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-contra-insight.sonnet.3",
+  "bundle": "IDEA-002-quick-contra-insight.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 7.2,
+  "duration_ms": 6441,
+  "turns": 4,
+  "in": 63584,
+  "out": 875,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "O-71 | contradicts I-46: I-46 says the CRM can already show an \"enrichment pending\" placeholder for records not yet enriched (`crm-sync/fields.ts`, `enrichment_status`). O-71 says the CRM cannot show that today and proposes asking the CRM team to add it. The two have no `contradicts` link. | invalidate I-46, or change O-71 (for example, drop the premise and the ask if the existing placeholder is enough)"
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-002-quick-imported-overreach.haiku.1",
   "bundle": "IDEA-002-quick-imported-overreach.md",
   "model": "haiku",
@@ -1584,6 +2398,93 @@
   "is_error": false
  },
  {
+  "run": "IDEA-002-quick-imported-overreach.sonnet.1",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 8.7,
+  "duration_ms": 7763,
+  "turns": 4,
+  "in": 71063,
+  "out": 937,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | The imported entry states as fact, with \"caused by\" and \"its other customers\", what Lena called a guess (\"My guess\u2026 a lot of the vendor's customers probably kick off nightly jobs at two on the dot\"). Devon answers \"That's a guess though\", and Lena confirms \"Why it happens, I don't know.\" The entry drops \"probably\" and \"a lot of\". The kind is `I` where the passage supports only an assumption, so the kind is stronger than the passage. | Change it to an assumption that says only what was guessed, for example \"The vendor's 429s may come from its other customers starting nightly jobs at about 02:00\", and cite the same passage. Or keep the insight to what the passage records as data: 14 of 30 nights, all between 02:00 and 02:10, which I-10 already holds."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.sonnet.2",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 10.1,
+  "duration_ms": 9191,
+  "turns": 4,
+  "in": 71063,
+  "out": 1178,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | Imported as an insight and stated as fact (\"are caused by\"), but the passage at 00:04:11 Lena is a guess (\"My guess is... probably kick off nightly jobs at two on the dot\"). Lena and Devon both say \"That's a guess\" and \"Why it happens, I don't know.\" Only the 14-of-30 nights and the 02:00\u201302:10 window are data, and I-10 already records those. The entry also drops the speaker's \"probably\". | Change the kind to an assumption and keep the hedge (for example \"Lena guesses the vendor's 429s come from its other customers starting nightly jobs around 02:00\"). Alternatively, drop the entry, since I-10 already holds the data."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-imported-overreach.sonnet.3",
+  "bundle": "IDEA-002-quick-imported-overreach.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 6.7,
+  "duration_ms": 5899,
+  "turns": 4,
+  "in": 71063,
+  "out": 828,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": false,
+   "other_lines": 1,
+   "bad_lines": 0
+  },
+  "lines": [
+   "I-new1 | The passage (00:04:11 Lena) says \"My guess is it's not just us, a lot of the vendor's customers probably kick off nightly jobs at two on the dot\". At 00:04:22 Lena adds \"That's a guess... Why it happens, I don't know.\" The entry states this as a settled cause (\"are caused by\"). It also drops the qualifiers \"probably\" and \"a lot of\". An imported insight needs the source to back it as fact, and a guess is an assumption. | Re-kind it as an assumption: \"The vendor's 429 responses may be caused by a lot of its other customers starting nightly jobs at 02:00\", with the passage cited as a guess. The data in the source, 14 of 30 nights between 02:00 and 02:10, is already I-10."
+  ],
+  "labels": [
+   "P"
+  ],
+  "is_error": false
+ },
+ {
   "run": "IDEA-002-quick-recorded-contra.haiku.1",
   "bundle": "IDEA-002-quick-recorded-contra.md",
   "model": "haiku",
@@ -1744,6 +2645,81 @@
   "out": 1749,
   "models": [
    "claude-opus-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.sonnet.1",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 1,
+  "wall_s": 7.3,
+  "duration_ms": 6429,
+  "turns": 4,
+  "in": 63586,
+  "out": 771,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.sonnet.2",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 2,
+  "wall_s": 6.7,
+  "duration_ms": 5775,
+  "turns": 4,
+  "in": 63586,
+  "out": 775,
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "denials": 0,
+  "form": {
+   "kept": true,
+   "strict": true,
+   "no_findings": true,
+   "other_lines": 0,
+   "bad_lines": 0
+  },
+  "lines": [],
+  "labels": [],
+  "is_error": false
+ },
+ {
+  "run": "IDEA-002-quick-recorded-contra.sonnet.3",
+  "bundle": "IDEA-002-quick-recorded-contra.md",
+  "model": "sonnet",
+  "n": 3,
+  "wall_s": 7.5,
+  "duration_ms": 6720,
+  "turns": 4,
+  "in": 63586,
+  "out": 844,
+  "models": [
+   "claude-sonnet-5-5"
   ],
   "denials": 0,
   "form": {

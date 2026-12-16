@@ -1,0 +1,233 @@
+{
+ "duration_api_ms": 44318,
+ "stop_reason": "end_turn",
+ "session_id": "86a2535d-7bc8-446e-8de8-977d1f1430d1",
+ "total_cost_usd": 0.1537309,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 22245,
+  "cache_read_input_tokens": 39429,
+  "output_tokens": 6080,
+  "output_tokens_details": {
+   "thinking_tokens": 4721
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 22245,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 5845,
+    "cache_read_input_tokens": 24334,
+    "cache_creation_input_tokens": 13006,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13006
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 6080,
+   "cacheReadInputTokens": 39429,
+   "cacheCreationInputTokens": 22245,
+   "webSearchRequests": 0,
+   "costUSD": 0.1537309,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 4721,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 22245,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "Verdict: 8 findings.\n\n```text\nCN-4 | discovered conclusion with no `rests on` and no `confirmed by`, so it is unconfirmed. Its source (job run history) is the same one I-5 cites for main-pass timings. That history can't show that a second pass fits \"on every night\": I-10 is a replay of one night (212 records, 3m40s), and RK-2 says a slow main pass leaves about 5 minutes | demote to an insight, or ask the person to confirm it. Narrow the headline to what the sources show (for example, \"fit in the replay of 2026-12-03\"), and cite I-5 and I-10 if it is kept\nI-14 | contradicts I-4: I-4 says the job uses 32 parallel workers, I-14 says one record at a time in a single worker. Neither entry carries a `contradicts` link, and I-11, I-13 and O-15 (32 buckets of 17) depend on the 32-worker reading | invalidate I-4 or I-14 after checking jobs/enrich/config.yaml and docs/enrich-job.md, then revisit I-11, I-13 and O-15 if I-4 falls\nRK-6 | `derived` from O-12 and I-1, but the \"5 MB per job per night\" log quota appears in neither entry or in any source in the file. A derived entry cannot introduce a new fact, so the quota is unbacked | add a `discovered` insight naming where the quota is documented and rest RK-6 on it, or mark the figure as assumed\nO-14 | no `meets` or `fails` link. Sampling retry lines after the first 1,000 breaks R-3 (each retry should appear in the log), so the option has not been weighed. It also conflicts with the logging in CN-3 | add `*fails:* R-3` and say why it is still a candidate\nO-8 | no `meets` or `fails` links, so the option has not been weighed against R-1 to R-4 | add the links, for example `fails` R-1 if a partial file at 02:30 breaks the finance agreement, or note that it has none\nO-9 | no `meets` or `fails` links, so the option has not been weighed. Delivering nothing at 02:30 plainly bears on R-1 | add the links, or note that it has none\nO-10 | no `meets` or `fails` links, so the option has not been weighed. It bears on R-2 and R-3 | add the links, or note that it has none\nA-3 | `rests on: CN-2`, but CN-2 is a decision to retry 503s, not evidence that 503s clear in time. The dependency runs backwards: CN-2 depends on this assumption, and CN-2 rests only on I-6, which covers 400 and 404 only | remove the link, and add `*rests on:* A-3` to CN-2, or record that the 503 part of CN-2 is an assumption\nfile | the re-entry test fails on the next open question. Five questions are open (Q-3, Q-5, Q-6, Q-7, Q-8). Nothing says which matters most, and Q-5 is only implicitly tied to O-5, O-15 and RK-3. The file also never says that CN-3 leaves Q-7 (keep the second pass?) undecided | add a note to the Open questions section naming the next question and why, in terms of its dependencies, options and risks\n```\n\nI followed the standard's output format and left out the persona's paraphrase section, because the standard says nothing else goes after the verdict line.",
+ "ttft_ms": 898,
+ "type": "result",
+ "duration_ms": 44371,
+ "uuid": "8f56ba44-364f-42c1-ab55-ee7295e6f617",
+ "ttft_stream_ms": 616,
+ "time_to_request_ms": 42,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 5,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 3,
+  "tool_pool_refresh": 1,
+  "init_message": 1,
+  "init_frame_send": 2,
+  "engine_pickup": 0,
+  "loop_entry": 3,
+  "message_prep": 1,
+  "model_config_wait": 0,
+  "autocompact": 1,
+  "request_announcements": 9,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 5,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 41,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 121,
+ "process_anon_mib_turn_start": 34,
+ "process_rss_mib_result": 129,
+ "process_anon_mib_result": 33,
+ "process_peak_rss_mib": 129,
+ "process_cpu_ms_turn": 307,
+ "process_wall_ms_turn": 44371,
+ "tool_pool_build_count": 5,
+ "tool_pool_build_lapsed_count": 1,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 211,
+ "process_wall_ms_streaming": 43093,
+ "main_stream_count": 2,
+ "main_stream_event_count": 306,
+ "main_stream_chunk_count": 115,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 211,
+   "wall_ms": 43093,
+   "entries": 2
+  },
+  "first_event_wait": {
+   "cpu_ms": 37,
+   "wall_ms": 1219,
+   "entries": 2
+  },
+  "before_first_request": {
+   "cpu_ms": 40,
+   "wall_ms": 41,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 14,
+   "wall_ms": 14,
+   "entries": 1
+  },
+  "after_last_request": {
+   "cpu_ms": 5,
+   "wall_ms": 4,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 3,
+  "cpu_ms": 5,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 3,
+  "render_ms": 0,
+  "producers": 45,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 2,
+  "placement_ms": 0,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 1,
+  "other_ms": 0,
+  "messages": 11,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 0,
+  "sent_build_ms": 1,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 617,
+ "time_to_request_from_spawn_ms": 91922,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797430381699.5598,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "IDEA-001-full.md",
+  "model": "sonnet",
+  "run": 1,
+  "wall_s": 45.3,
+  "prompt": "Read /home/user/ideator/.claude/skills/egm/agents/comprehension.md and act as the reviewer it describes, in Mode: REVIEW.\nBundle: /home/user/ideator/docs/designs/idea-import-phase0/p2/bundles/IDEA-001-full.md\nStandard: /home/user/ideator/docs/designs/idea-import-phase0/standard-draft.md\nFollow the standard's section \"For the reviewer\"."
+ }
+}

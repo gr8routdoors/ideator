@@ -243,5 +243,136 @@
   "19": "V: fixture defect or judgment the standard asks for",
   "20": "P: planted problem",
   "21": "P: planted problem"
+ },
+ "IDEA-001-full.sonnet.1": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "V: fixture defect or judgment the standard asks for",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-001-full.sonnet.2": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-001-full.sonnet.3": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out",
+  "3": "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out; the date it questions is O-2's, kept on promotion",
+  "4": "F: links to moved IDs are followed forward through History (G\u00a74); not a defect",
+  "5": "S: induced by the draft rule \"a claim from a document must be imported, not discovered\"",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-001-quick-contra-insight.sonnet.1": {
+  "0": "P"
+ },
+ "IDEA-001-quick-contra-insight.sonnet.2": {
+  "0": "P"
+ },
+ "IDEA-001-quick-contra-insight.sonnet.3": {
+  "0": "P"
+ },
+ "IDEA-001-quick-imported-overreach.sonnet.1": {
+  "0": "P"
+ },
+ "IDEA-001-quick-imported-overreach.sonnet.2": {
+  "0": "P"
+ },
+ "IDEA-001-quick-imported-overreach.sonnet.3": {
+  "0": "P"
+ },
+ "IDEA-002-full.sonnet.1": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "P: planted problem",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect or judgment the standard asks for",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-full.sonnet.2": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "P: planted problem",
+  "3": "V: fixture defect or judgment the standard asks for",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out (the 15 minutes matches I-59)",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "V: fixture defect or judgment the standard asks for",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: fixture defect or judgment the standard asks for",
+  "15": "V: fixture defect or judgment the standard asks for",
+  "16": "V: fixture defect or judgment the standard asks for",
+  "17": "V: fixture defect or judgment the standard asks for",
+  "18": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-full.sonnet.3": {
+  "0": "P: planted problem",
+  "1": "P: planted problem",
+  "2": "P: planted problem",
+  "3": "V: CN-5's views come from O-18 (History), which A-3 depends on; partly stated-body reasoning, but backed by History",
+  "4": "V: fixture defect or judgment the standard asks for",
+  "5": "V: fixture defect or judgment the standard asks for",
+  "6": "V: fixture defect or judgment the standard asks for",
+  "7": "V: fixture defect or judgment the standard asks for",
+  "8": "V: fixture defect (the narrows: O-2 part is a false lead: links are followed forward)",
+  "9": "V: fixture defect or judgment the standard asks for",
+  "10": "V: fixture defect or judgment the standard asks for",
+  "11": "V: fixture defect or judgment the standard asks for",
+  "12": "F: speculates that a stated entry says more than the person said (the fixture has the person say it); the kind recommendation 4 would rule out (the 15 minutes matches I-59)",
+  "13": "V: fixture defect or judgment the standard asks for",
+  "14": "V: link judgment the standard asks for (debatable: O-50 avoids most permanent failures)",
+  "15": "V: fixture defect or judgment the standard asks for",
+  "16": "V: fixture defect or judgment the standard asks for"
+ },
+ "IDEA-002-quick-contra-insight.sonnet.1": {
+  "0": "P"
+ },
+ "IDEA-002-quick-contra-insight.sonnet.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-contra-insight.sonnet.3": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.sonnet.1": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.sonnet.2": {
+  "0": "P"
+ },
+ "IDEA-002-quick-imported-overreach.sonnet.3": {
+  "0": "P"
  }
 }
