@@ -26,6 +26,15 @@ def refusal(text, report, reconcile=True, others=None):
     raise AssertionError("not refused")
 
 
+def refusal_parse(report):
+    from idea.report import ReportError
+    try:
+        parse_report(report)
+    except ReportError as ex:
+        return ex.message
+    raise AssertionError("not refused")
+
+
 BASE = make_idea(
     R=["R-1 — Must be fast.", "R-2 — Should log.\n*priority:* should · 2026-12-13 · nice"],
     A=["A-1 — Assumed thing."],
@@ -336,11 +345,20 @@ class LinksTest(unittest.TestCase):
 
 
 class ProvenanceTest(unittest.TestCase):
-    def test_imported_only_insight_or_assumption(self):
+    def test_imported_kinds(self):
         new, _ = rec(BASE, "**I-new1 — doc says**\n`imported` · spec.md, §3 · 2026-12-15")
         self.assertEqual(new.get("I-2").provenance.render(), "`imported` · spec.md, §3 · 2026-12-15")
-        with self.assertRaises(Exception):
-            rec(BASE, "**Q-new1 — doc asks?**\n`imported` · spec.md, §3 · 2026-12-15")
+        P = "`imported` · spec.md, §3 · 2026-12-15"
+        report = "\n".join([
+            f"**R-new1 — must r**\n{P}\n*priority:* must · 2026-12-15 · the source says must",
+            f"**A-new1 — a**\n{P}", f"**Q-new1 — q?**\n{P}", f"**O-new1 — o**\n{P}", f"**I-new1 — i**\n{P}",
+            f"**RK-new1 — rk**\n{P}\n*threatens:* O-new1",
+            f"**CN-new1 — cn**\n{P}\n*confirmed by:* Devon · 2026-12-15"])
+        new, res = rec(BASE, report)
+        for ph, ident in res.assigned.items():
+            self.assertEqual(new.get(ident).provenance.kind, "imported", ph)
+        self.assertEqual(new.priority(res.assigned["R-new1"]), "must")
+        self.assertIn("needs a priority note", refusal_parse(f"**R-new1 — r**\n{P}"))
 
 
 class ReconcileTest(unittest.TestCase):

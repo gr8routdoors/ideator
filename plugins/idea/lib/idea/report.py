@@ -3,19 +3,17 @@
 import re
 
 from . import grammar as G
-from .document import (IDEA_ID, Link, Note, Provenance, Ref, SchemaError, free_text_error,
-                       headline_error, parse_tail, unescape_line)
+from .document import (IDEA_ID, PLACEHOLDER_RE, Fakes, Link, Note, Provenance, Ref,
+                       SchemaError, free_text_error, headline_error, parse_tail, unescape_line)
 
 NUM = r"[1-9][0-9]*"
 PREFIX = r"(?:CN|RK|R|A|Q|O|I|D)"
 RID = rf"{PREFIX}-(?:new)?{NUM}"
 RREF = rf"{RID}(?: in {IDEA_ID})?"
 ARROW = r" (?:→|->) "
-PLACEHOLDER_RE = re.compile(r"\b(CN|RK|R|A|Q|O|I|D)-new([1-9][0-9]*)\b")
 NEW_HEADING_RE = re.compile(r"^\*\*(CN|RK|R|A|Q|O|I|D)-new([1-9][0-9]*) — (.*)\*\*$")
 REAL_HEADING_RE = re.compile(rf"^\*\*{PREFIX}-{NUM} — ")
-DIRECTIVE_START_RE = re.compile(r"^\*\*(move|merge|answer|link|confirm|prioritize|risk) ")
-FAKE_BASE = 900000000
+DIRECTIVE_START_RE = re.compile(r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close) ")
 
 
 class ReportError(ValueError):
@@ -65,6 +63,28 @@ class Report:
     def directives(self):
         return [i for i in self.items if isinstance(i, Directive)]
 
+    def imports(self):
+        """True when any new entry has `imported` provenance or any directive is a `cite`."""
+        return (any(e.provenance.kind == "imported" for e in self.new_entries)
+                or any(d.kind == "cite" for d in self.directives))
+
+    def confirms(self):
+        """[(line, entry)] for each conclusion the report confirms: a `confirm`, a move to CN,
+        or a new conclusion, with or without `confirmed by` (idea-import.md, Terms)."""
+        out = []
+        for item in self.items:
+            if isinstance(item, NewEntry):
+                if item.prefix == "CN":
+                    out.append((item.line, item.placeholder))
+            elif item.kind == "confirm":
+                out.append((item.line, item.entry))
+            elif item.kind == "move" and item.target == "CN":
+                out.append((item.line, item.entry))
+        return out
+
+    def take_downs(self):
+        return [d for d in self.directives if d.kind in G.TAKE_DOWNS]
+
     def reconciling(self):
         """[(line, what)] for everything G§10 accepts only in a reconciling report."""
         out = []
@@ -98,7 +118,8 @@ class Report:
             if isinstance(item, Link):
                 return Link(item.name, [r(x) for x in item.refs])
             n = Note(item.kind, item.date, s(item.person), item.value, s(item.reason),
-                     r(item.ref) if item.ref else None, item.by_op, s(item.by))
+                     r(item.ref) if item.ref else None, item.by_op, s(item.by),
+                     s(item.document), s(item.passage), item.by_idea)
             return n
 
         items = []
@@ -125,34 +146,6 @@ class Report:
 
 
 # ------------------------------------------------------------------ parsing
-
-class _Fakes:
-    """Swap placeholders for parseable identifiers while checking tail lines."""
-
-    def __init__(self):
-        self.to_fake = {}
-        self.from_fake = {}
-
-    def hide(self, text):
-        def rep(m):
-            ph = m.group(0)
-            if ph not in self.to_fake:
-                fake = f"{m.group(1)}-{FAKE_BASE + len(self.to_fake) + 1}"
-                self.to_fake[ph] = fake
-                self.from_fake[fake] = ph
-            return self.to_fake[ph]
-        return PLACEHOLDER_RE.sub(rep, text)
-
-    def show_ref(self, ref):
-        return Ref(self.from_fake.get(ref.entry, ref.entry), ref.idea)
-
-    def show(self, item):
-        if isinstance(item, Link):
-            return Link(item.name, [self.show_ref(r) for r in item.refs])
-        if item.ref is not None:
-            item.ref = self.show_ref(item.ref)
-        return item
-
 
 def _ref(text, line):
     m = re.match(rf"^({RID})(?: in ({IDEA_ID}))?$", text.strip())
@@ -202,6 +195,8 @@ def _parse_directive(line, n):
         if not m:
             raise ReportError(n, "a link must be '**link <entry>** · <link> · <entries>'")
         name = m.group(2)
+        if name == "invalidates":
+            raise ReportError(n, "invalidates is written by **invalidate**")
         if name not in G.REPORT_LINKS:
             raise ReportError(n, f"unknown link '{name}'")
         refs = []
@@ -224,6 +219,25 @@ def _parse_directive(line, n):
         if m.group(2) not in G.PRIORITIES:
             raise ReportError(n, f"unknown priority '{m.group(2)}' (must, should, could or won't)")
         return Directive(n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n))
+    if kind == "cite":
+        m = re.match(rf"^\*\*cite ({RID})\*\* · (.*)$", line)
+        if not m:
+            raise ReportError(n, "a cite must be '**cite <entry>** · <document>, <passage>'")
+        doc, sep, passage = m.group(2).partition(", ")
+        if not sep:
+            raise ReportError(n, "cite needs a document and a passage, separated by ', '")
+        return Directive(n, "cite", entry=m.group(1), document=_free(doc, "a document", n, comma=False),
+                         passage=_free(passage, "a passage", n))
+    if kind in G.TAKE_DOWNS:
+        m = re.match(rf"^\*\*{kind} ({RID}) in ({IDEA_ID}) by ({RID})\*\* · (.*)$", line)
+        if not m:
+            raise ReportError(n, f"a take-down must be '**{kind} <entry> in <idea> by <entry>** · <reason>'")
+        if PLACEHOLDER_RE.match(m.group(1)):
+            raise ReportError(n, "a placeholder names a new entry in this idea, not in another idea")
+        if PLACEHOLDER_RE.match(m.group(3)):
+            raise ReportError(n, "the entry that takes down must already be in the idea; record it first")
+        return Directive(n, kind, entry=m.group(1), idea=m.group(2), by=m.group(3),
+                         reason=_free(m.group(4), "a reason", n))
     # risk
     m = re.match(rf"^\*\*risk ({RID}){ARROW}(open|mitigated|closed)\*\* · (.*)$", line)
     if m:
@@ -245,8 +259,11 @@ def _parse_directive(line, n):
     raise ReportError(n, "a risk directive must be '**risk <risk> → <state>** · <reason>'")
 
 
-def parse_report(text):
-    """Parse and check a report's form (G§10 step 1). Raise ReportError naming the line and rule."""
+def parse_report(text, known=frozenset()):
+    """Parse and check a report's form (G§10 step 1). Raise ReportError naming the line and rule.
+
+    A placeholder in `known` (already staged) may be cited without being defined here.
+    """
     lines = text.replace("\r\n", "\n").split("\n")
     items = []
     cur = None          # [line, placeholder, headline, raw lines]
@@ -296,11 +313,11 @@ def parse_report(text):
         defined[e[1]] = e[0]
     for n, line in enumerate(lines, start=1):
         for m in PLACEHOLDER_RE.finditer(line):
-            if m.group(0) not in defined:
+            if m.group(0) not in defined and m.group(0) not in known:
                 raise ReportError(n, f"placeholder {m.group(0)} is used but no new entry defines it")
 
     # Build new entries.
-    fakes = _Fakes()
+    fakes = Fakes()
     out = []
     for it in items:
         if isinstance(it, Directive):
@@ -318,9 +335,9 @@ def parse_report(text):
         except SchemaError as ex:
             raise ReportError(pn, str(ex))
         prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
-        if prov.kind == "imported" and prefix not in ("I", "A"):
-            raise ReportError(pn, "an imported claim enters as an insight or an assumption, never as "
-                                  f"a {G.KIND_NAMES[prefix]}")
+        prov.source = fakes.show_text(prov.source)
+        if prov.kind == "imported" and prefix not in G.IMPORTED_KINDS:
+            raise ReportError(pn, f"an imported claim cannot enter as a {G.KIND_NAMES[prefix]}")
         body, tail = [], []
         in_tail = False
         for ln, line in raw[1:]:
@@ -334,6 +351,8 @@ def parse_report(text):
                 except SchemaError as ex:
                     raise ReportError(ln, str(ex))
                 if isinstance(t, Link):
+                    if t.name == "invalidates":
+                        raise ReportError(ln, "invalidates is written by **invalidate**")
                     if t.name not in G.REPORT_LINKS:
                         raise ReportError(ln, f"'{t.name}' is written by the writer, not in a report")
                     rule = G.LINKS[t.name]
@@ -343,6 +362,8 @@ def parse_report(text):
                         if r.idea and PLACEHOLDER_RE.match(r.entry or ""):
                             raise ReportError(ln, "a placeholder names a new entry in this idea")
                 else:
+                    if t.kind == "also in":
+                        raise ReportError(ln, "use **cite** on the entry")
                     if t.kind not in G.RECONCILING["new_entry_notes"]:
                         raise ReportError(ln, f"a '{t.kind}' note is written by the writer, not in a report")
                     if G.NOTES[t.kind] != prefix:
@@ -350,6 +371,10 @@ def parse_report(text):
                 tail.append((ln, t))
             else:
                 body.append(unescape_line(line))
+        if prov.kind == "imported" and prefix == "R" and not any(
+                isinstance(t, Note) and t.kind == "priority" for _, t in tail):
+            raise ReportError(pn, "an imported requirement needs a priority note; stage the source's "
+                                  "priority for the person to approve")
         out.append(NewEntry(n, ph, headline, prov, body, tail))
     if not out:
         raise ReportError(1, "the report is empty")

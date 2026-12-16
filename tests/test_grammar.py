@@ -22,7 +22,8 @@ def grammar_table(heading, header_in_heading=False):
     return rows if header_in_heading else rows[1:]
 
 
-KIND_WORDS = {"requirements": "R", "requirement": "R", "questions": "Q", "question": "Q",
+KIND_WORDS = {"requirements": "R", "requirement": "R", "assumptions": "A", "assumption": "A",
+              "questions": "Q", "question": "Q",
               "options": "O", "option": "O", "insights": "I", "insight": "I",
               "conclusions": "CN", "conclusion": "CN", "risks": "RK", "risk": "RK"}
 

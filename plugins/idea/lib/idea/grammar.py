@@ -13,6 +13,14 @@ SECTION_TITLES = {
     "CN": "## Conclusions", "RK": "## Risks", "D": "## Discarded",
 }
 NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]   # no D: discarding is a move
+# G§3: the kinds a new entry with `imported` provenance may have (every new kind).
+IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}
+# G§13: the entry sections of an import staging file, in order (no Resolved, no Discarded).
+STAGING_SECTION_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK"]
+STAGING_INTRO = {
+    "target": "Nothing in this file is in {target} yet. It is merged when the person approves it.",
+    "new": "Nothing in this file is an idea yet. It becomes one when the person approves it.",
+}
 MOVE_TARGETS = ["A", "Q", "O", "I", "CN", "D"]
 
 # G§5 legal moves: operation -> set of (from, to).
@@ -55,6 +63,8 @@ LINKS = {
     "mitigates": LinkRule(ANY, {"RK"}, True),
     "answered by": LinkRule({"Q"}, {"I", "CN"}, True),
     "forked to": LinkRule({"Q"}, ANY, False),
+    # Written only by a take-down from another idea (G§5), never by a report link.
+    "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, True),
 }
 # Links a report may write (on new entries or by a `link` directive).
 REPORT_LINKS = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
@@ -69,13 +79,17 @@ NOTES = {
     "reopened": "Q",
     "state": "RK",
     "set aside": None,
+    "also in": None,
+    "invalidated by": None,
 }
+# Notes where every one counts, not only the latest (G§3); `merge` carries them over.
+CUMULATIVE_NOTES = {"also in"}
 PRIORITIES = ["must", "should", "could", "won't"]
 RISK_STATES = ["open", "mitigated", "accepted"]
 
 # G§10 "Who may send what": accepted only in a reconciling report.
 RECONCILING = {
-    "directives": {"move", "merge", "answer", "confirm", "prioritize"},
+    "directives": {"move", "merge", "answer", "confirm", "prioritize", "invalidate", "kill", "close"},
     "risk_states": {"closed", "happened", "accepted"},
     "links": {"kills", "supersedes"},
     "new_entry_notes": {"confirmed by", "priority"},
@@ -93,7 +107,11 @@ KIND_SPECIFIC = {
     "answered by": {"Q"},
     "forked to": {"Q"},
     "reopened": {"Q"},
+    "invalidates": {"I", "A"},
 }
+
+# G§5 take-downs from another idea: verb -> the kinds of entry it takes down.
+TAKE_DOWNS = {"invalidate": {"R", "A", "I", "CN"}, "kill": {"Q", "O", "I"}, "close": {"RK"}}
 
 CONTRACT = ("Reading this file makes you current. If you cannot answer "
             "'what is the next open question?' from this file alone, the file has failed.")
