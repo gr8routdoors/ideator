@@ -10,10 +10,11 @@ from .report import PLACEHOLDER_RE, Report
 
 
 class Refused(Exception):
-    def __init__(self, message, hint=None, line=None, problem=None):
+    def __init__(self, message, hint=None, line=None, problem=None, extra=None):
         super().__init__(message)
         self.message = message
         self.hint = hint
+        self.extra = extra or {}  # more fields for the refusal's JSON (a running check)
         if line is None:
             m = re.match(r"^report line (\d+):", message)
             line = int(m.group(1)) if m else None
