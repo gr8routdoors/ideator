@@ -1,6 +1,6 @@
 import unittest
 
-from tests.helpers import make_idea, temp_repo
+from tests.helpers import make_idea, set_now, temp_repo
 
 
 def stalled(r):
@@ -70,6 +70,22 @@ class StatusTest(unittest.TestCase):
             self.assertEqual((i["open_questions"], i["open_risks"], i["movements"], i["path"]), (1, 1, 2, ".ideas/IDEA-001.md"))
             r.write_raw("IDEA-001", r.read("IDEA-001").replace("a?", "edited?"))
             self.assertEqual(r.run("status")[1]["outside"], ["IDEA-001"])
+
+
+class CheckFieldsTest(unittest.TestCase):
+    def test_status_fields(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(Q=["Q-1 — q?"], CN=["CN-1 — c"], I=["I-1 — The vendor client retries.\n*contradicts:* CN-1"]))
+            r.adopt_all()
+            set_now("2026-12-15T10:00:00Z")
+            r.run("record", "IDEA-001", stdin="**O-new1 — o**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-1", session="S1")
+            idea = r.run("status")[1]["ideas"][0]
+            self.assertEqual((idea["open_findings"], idea["open_conflicts"], idea["uncovered"], idea["check"]),
+                             (0, 1, True, {"check": 1, "started": "2026-12-15T10:00:00Z", "session": "S1"}))
+            r.run("findings", "IDEA-001", "--record", "1", stdin="O-1 | x | y", session="S1")
+            idea = r.run("status")[1]["ideas"][0]
+            self.assertEqual((idea["open_findings"], idea["open_conflicts"], idea["uncovered"], idea["check"]),
+                             (1, 1, False, None))
 
 
 if __name__ == "__main__":

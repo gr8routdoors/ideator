@@ -22,3 +22,23 @@ def populate(repo, ideas=100, files=100_000):
     subprocess.run(["git", "-C", str(repo.root), "commit", "-q", "-m", "perf"], check=True)
     code, out, _ = repo.run("select", "IDEA-050")
     assert code == 0, out
+
+
+def big_idea(repo, lines=1000, idea_id="IDEA-001"):
+    """One idea of about `lines` lines: questions, options, insights, requirements and risks,
+    linked to each other, written by hand and adopted."""
+    n = max(1, lines // 25)
+    text = make_idea(
+        id=idea_id, title="A large idea", update_count=4,
+        R=[f"R-{i} — Requirement {i} says the jobs must finish within window {i}" for i in range(1, n + 1)],
+        A=[f"A-{i} — Assumption {i} about the vendor\n`assumed` · - · 2026-12-13" for i in range(1, n + 1)],
+        Q=[f"Q-{i} — Which layer handles case {i}?" for i in range(1, n + 1)],
+        O=[f"O-{i} — Option {i} retries in the job layer\n*addresses:* Q-{i}\n*meets:* R-{i}" for i in range(1, n + 1)],
+        I=[f"I-{i} — Insight {i} from the logs\n`discovered` · logs/{i}.txt · 2026-12-13\n"
+           f"The body explains insight {i} in a sentence or two.\n*narrows:* A-{i}" for i in range(1, n + 1)],
+        CN=[f"CN-{i} — Conclusion {i}\n*rests on:* I-{i}" for i in range(1, n // 4 + 1)],
+        RK=[f"RK-{i} — Risk {i}\n*threatens:* O-{i}" for i in range(1, n + 1)])
+    repo.write_raw(idea_id, text)
+    code, out, _ = repo.run("adopt", idea_id)
+    assert code == 0, out
+    return text.count("\n")

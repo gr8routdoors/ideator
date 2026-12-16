@@ -130,6 +130,113 @@ class HooksTest(unittest.TestCase):
             shutil.rmtree(bindir)
 
 
+class CheckHooksTest(unittest.TestCase):
+    """Release 2: --session in the prefix, check settings, counts at session start and on every prompt."""
+
+    def env(self, r, **extra):
+        e = {"CLAUDE_PLUGIN_DATA": str(r.state), "CLAUDE_CONFIG_DIR": str(r.root.parent / "claude-config")}
+        e.update(extra)
+        return e
+
+    def fake_egm(self, r):
+        conf = r.root.parent / "claude-config"
+        install = r.root.parent / "egm-install" / "1.0.0"
+        (install / "agents").mkdir(parents=True)
+        (install / "agents" / "comprehension.md").write_text("# persona\n")
+        (conf / "plugins").mkdir(parents=True)
+        (conf / "plugins" / "installed_plugins.json").write_text(json.dumps(
+            {"version": 2, "plugins": {"egm@egm": [{"scope": "user", "installPath": str(install)}]}}))
+        return install / "agents" / "comprehension.md"
+
+    def test_check_settings(self):
+        self.assertEqual(hooks.check_settings({}), {"check_model": "sonnet", "auto_check": True})
+        self.assertEqual(hooks.check_settings({"CLAUDE_PLUGIN_OPTION_CHECK_MODEL": "gpt", "CLAUDE_PLUGIN_OPTION_AUTO_CHECK": "no"}),
+                         {"check_model": "sonnet", "auto_check": True})
+        self.assertEqual(hooks.check_settings({"CLAUDE_PLUGIN_OPTION_CHECK_MODEL": "inherit", "CLAUDE_PLUGIN_OPTION_AUTO_CHECK": "False"}),
+                         {"check_model": "inherit", "auto_check": False})
+
+    def test_prefix_with_session(self):
+        with temp_repo() as r:
+            base = f"--dir {r.ideas.resolve()} --state {r.state.resolve()} --default-budget 1000"
+            ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
+            self.assertIn(base + "\n", ctx)
+            self.assertIn("Settings: creation=suggest, summaries=true. Checks: check_model=sonnet, auto_check=true.", ctx)
+            ctx = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"},
+                       self.env(r))["hookSpecificOutput"]["additionalContext"]
+            self.assertIn(base + " --session abc-1\n", ctx)
+            persona = self.fake_egm(r)
+            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"},
+                       self.env(r, CLAUDE_PLUGIN_OPTION_AUTO_CHECK="false", CLAUDE_PLUGIN_OPTION_CHECK_MODEL="haiku"))
+            ctx = out["hookSpecificOutput"]["additionalContext"]
+            self.assertIn(base + f" --session abc-1 --persona {persona} --no-auto-check\n", ctx)
+            self.assertIn("Checks: check_model=haiku, auto_check=false.", ctx)
+            ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r, CLAUDE_PLUGIN_OPTION_AUTO_CHECK="false"))
+            self.assertIn(base + "\n", ctx["hookSpecificOutput"]["additionalContext"])
+
+    def test_session_start_counts(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(title="Retry policy", I=["I-1 — The client retries.\n*contradicts:* CN-1"],
+                                              CN=["CN-1 — c"], Q=[f"Q-{i} — q{i}?" for i in range(1, 9)]))
+            r.write_raw("IDEA-002", make_idea(id="IDEA-002", title="Other", CN=["CN-1 — d"]))
+            r.write_raw("IDEA-003", make_idea(id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]))
+            r.adopt_all()
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
+            self.assertEqual(out["systemMessage"], "idea: 3 active, 0 stalled, 0 changed outside the writer, 2 open conflicts")
+            os.environ["IDEA_NOW"] = "2026-12-15T10:00:00Z"
+            try:
+                code, res, _ = r.run("record", "IDEA-001", stdin="**O-new1 — o**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-1",
+                                     session="S")
+                r.run("findings", "IDEA-001", "--record", str(res["review"]["check"]), stdin="O-1 | x | y", session="S")
+                r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15", session="S")
+                out = hook("session-start", {"cwd": str(r.root)}, self.env(r, CLAUDE_PLUGIN_OPTION_AUTO_CHECK="false"))
+                self.assertEqual(out["systemMessage"], "idea: 3 active, 1 stalled, 0 changed outside the writer, "
+                                                       "1 open finding, 2 open conflicts · automatic checks off")
+                ctx = out["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("  checks: 1 open finding (F-1), 1 open conflict (I-1 contradicts CN-1), changes not yet checked", ctx)
+                self.assertIn("  checks: 1 open conflict (I-1 in IDEA-003 contradicts CN-1)", ctx)
+                os.environ["IDEA_NOW"] = "2026-12-15T10:30:00Z"
+                ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
+                self.assertNotIn("a check was lost", ctx)
+                os.environ["IDEA_NOW"] = "2026-12-15T10:31:00Z"
+                ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("1 open conflict (I-1 contradicts CN-1), a check was lost", ctx)
+            finally:
+                os.environ.pop("IDEA_NOW", None)
+
+    def test_context_cap_with_check_lines(self):
+        with temp_repo() as r:
+            for n in range(1, 16):
+                r.write_raw(f"IDEA-{n:03d}", make_idea(id=f"IDEA-{n:03d}", title=("A rather long title " * 6).strip(),
+                                                       I=["I-1 — x\n*contradicts:* CN-1", "I-2 — y\n*contradicts:* CN-2"],
+                                                       CN=["CN-1 — c", "CN-2 — d"], update_count=4, reports_since_progress=3))
+            r.adopt_all()
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
+            self.assertIn("30 open conflicts", out["systemMessage"])
+            ctx = out["hookSpecificOutput"]["additionalContext"]
+            self.assertLessEqual(len(ctx), 2000)
+            listed = [l for l in ctx.split("Stalled")[0].splitlines() if l.startswith("- IDEA")]
+            checks = [l for l in ctx.splitlines() if l.startswith("  checks:")]
+            self.assertEqual(len(listed), len(checks))
+            self.assertGreater(len(checks), 0)
+
+    def test_prompt_counts(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(title="Retry policy", I=["I-1 — x\n*contradicts:* CN-1"], CN=["CN-1 — c"],
+                                              Q=[f"Q-{i} — q{i}?" for i in range(1, 9)]))
+            r.adopt_all()
+            r.run("select", "IDEA-001")
+            self.assertEqual(hook("prompt", {"cwd": str(r.root)}, self.env(r)),
+                             {"systemMessage": "Active idea: IDEA-001 — Retry policy"})
+            code, res, _ = r.run("record", "IDEA-001", stdin="**O-new1 — o**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-1",
+                                 session="S")
+            r.run("findings", "IDEA-001", "--record", str(res["review"]["check"]), stdin="O-1 | x | y", session="S")
+            self.assertEqual(hook("prompt", {"cwd": str(r.root)}, self.env(r)),
+                             {"systemMessage": "Active idea: IDEA-001 — Retry policy · 1 open finding · 1 open conflict"})
+            r.run("record", "IDEA-001", stdin="**O-new1 — p**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-2")
+            self.assertEqual(hook("prompt", {"cwd": str(r.root)}, self.env(r)),
+                             {"systemMessage": "Active idea: IDEA-001 — Retry policy"})
+
+
 @unittest.skipUnless(os.environ.get("IDEA_PERF") == "1", "set IDEA_PERF=1 to run the timing tests")
 class TimingTest(unittest.TestCase):
     def test_timings(self):
@@ -144,6 +251,25 @@ class TimingTest(unittest.TestCase):
             hook("session-start", {"cwd": str(r.root)}, env)
             start_s = time.monotonic() - t
             print(f"\nprompt hook {prompt_s * 1000:.0f} ms, session-start hook {start_s * 1000:.0f} ms")
+            self.assertLess(prompt_s, 0.2)
+            self.assertLess(start_s, 2.0)
+
+    def test_prompt_with_counts(self):
+        from tests import perf
+        with temp_repo() as r:
+            perf.populate(r)
+            env = {"CLAUDE_PLUGIN_DATA": str(r.state)}
+            code, out, _ = r.run("record", "IDEA-050", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15\n"
+                                                             "*contradicts:* I-1", session="S")
+            assert code == 0, out
+            t = time.monotonic()
+            shown = hook("prompt", {"cwd": str(r.root)}, env)
+            prompt_s = time.monotonic() - t
+            t = time.monotonic()
+            hook("session-start", {"cwd": str(r.root), "session_id": "S"}, env)
+            start_s = time.monotonic() - t
+            print(f"\nwith counts: prompt hook {prompt_s * 1000:.0f} ms, session-start hook {start_s * 1000:.0f} ms")
+            self.assertIn("1 open conflict", shown["systemMessage"])
             self.assertLess(prompt_s, 0.2)
             self.assertLess(start_s, 2.0)
 

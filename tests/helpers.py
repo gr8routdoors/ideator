@@ -26,6 +26,14 @@ def set_today(date):
     os.environ["IDEA_TODAY"] = date
 
 
+def set_now(stamp):
+    """Set the writer's clock (`clock.now()`), or let it run again with None."""
+    if stamp is None:
+        os.environ.pop("IDEA_NOW", None)
+    else:
+        os.environ["IDEA_NOW"] = stamp
+
+
 class Repo:
     """A temporary git repository with an ideas folder and a state folder."""
 
@@ -34,11 +42,14 @@ class Repo:
         self.ideas = self.root / ".ideas"
         self.state = self.root.parent / "state"
 
-    def prefix(self, budget=1000):
-        return ["--dir", str(self.ideas), "--state", str(self.state), "--default-budget", str(budget)]
+    def prefix(self, budget=1000, session=None):
+        out = ["--dir", str(self.ideas), "--state", str(self.state), "--default-budget", str(budget)]
+        if session is not None:
+            out += ["--session", session]
+        return out
 
-    def run(self, *args, stdin="", env=None):
-        return run_cli(list(self.prefix()) + list(args), stdin=stdin, env=env)
+    def run(self, *args, stdin="", env=None, session=None):
+        return run_cli(list(self.prefix(session=session)) + list(args), stdin=stdin, env=env)
 
     def path(self, idea_id):
         p = self.ideas / f"{idea_id}.md"
@@ -73,6 +84,7 @@ class Repo:
 @contextlib.contextmanager
 def temp_repo(today="2026-12-15"):
     old = os.environ.get("IDEA_TODAY")
+    old_now = os.environ.get("IDEA_NOW")
     base = tempfile.mkdtemp(prefix="idea-test-")
     root = Path(base) / "repo"
     root.mkdir()
@@ -88,6 +100,7 @@ def temp_repo(today="2026-12-15"):
             os.environ.pop("IDEA_TODAY", None)
         else:
             os.environ["IDEA_TODAY"] = old
+        set_now(old_now)
         shutil.rmtree(base, ignore_errors=True)
 
 
