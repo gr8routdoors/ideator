@@ -3,6 +3,7 @@
 Every hook exits 0, so a failure never stops the user's session.
 """
 
+import hashlib
 import json
 import os
 import shlex
@@ -16,6 +17,8 @@ CONTEXT_CAP = 2000
 MAX_ACTIVE = 10
 MAX_STALLED = 5
 DEFAULTS = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
+CHECK_DEFAULTS = {"check_model": "sonnet", "auto_check": True}
+CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
 GUARD_REASON = ("Idea files are written only by the idea writer. Use `idea record` (or another idea "
                 "subcommand) with the command prefix from the session-start context instead.")
 
@@ -43,6 +46,43 @@ def settings(env=None):
     return out
 
 
+def check_settings(env=None):
+    """Release 2's two settings (idea-import.md, "Settings"), defaulted the same way."""
+    env = os.environ if env is None else env
+    out = dict(CHECK_DEFAULTS)
+    v = env.get("CLAUDE_PLUGIN_OPTION_CHECK_MODEL", "").strip()
+    if v in CHECK_MODELS:
+        out["check_model"] = v
+    v = env.get("CLAUDE_PLUGIN_OPTION_AUTO_CHECK", "").strip().lower()
+    if v in ("true", "false"):
+        out["auto_check"] = v == "true"
+    return out
+
+
+def egm_persona(env=None):
+    """EGM's persona file, `agents/comprehension.md` in the install folder Claude Code records
+    for the `egm` plugin (`plugins/installed_plugins.json` in Claude Code's configuration
+    folder), or None when it is not there."""
+    env = os.environ if env is None else env
+    conf = Path(env.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")).expanduser()
+    try:
+        data = json.loads((conf / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    if not isinstance(plugins, dict):
+        return None
+    for key, recs in plugins.items():
+        if key != "egm" and not key.startswith("egm@"):
+            continue
+        for rec in (recs if isinstance(recs, list) else [recs]):
+            if isinstance(rec, dict) and isinstance(rec.get("installPath"), str):
+                p = Path(rec["installPath"]).expanduser() / "agents" / "comprehension.md"
+                if p.is_file():
+                    return str(p)
+    return None
+
+
 def locate(hook_input, env=None):
     """(repository root, ideas folder, state folder, settings) for a hook's input."""
     env = os.environ if env is None else env
@@ -55,9 +95,19 @@ def locate(hook_input, env=None):
     return root, ideas, Path(data).resolve(), cfg
 
 
-def prefix(ideas, data, cfg):
-    return " ".join(["python3", shlex.quote(str(BIN)), "--dir", shlex.quote(str(ideas)),
-                     "--state", shlex.quote(str(data)), "--default-budget", str(cfg["budget_lines"])])
+def prefix(ideas, data, cfg, session_id=None, persona=None):
+    """The writer's command prefix. With a session ID, the agent's commands keep check records:
+    `--session`, then `--persona` when EGM's persona file was found, then `--no-auto-check`
+    when `auto_check` is off (idea-import.md, "The hooks")."""
+    parts = ["python3", shlex.quote(str(BIN)), "--dir", shlex.quote(str(ideas)),
+             "--state", shlex.quote(str(data)), "--default-budget", str(cfg["budget_lines"])]
+    if session_id:
+        parts += ["--session", shlex.quote(str(session_id))]
+        if persona:
+            parts += ["--persona", shlex.quote(str(persona))]
+        if not cfg.get("auto_check", True):
+            parts.append("--no-auto-check")
+    return " ".join(parts)
 
 
 def _plural(n, word):
@@ -68,13 +118,43 @@ def _short(text, n):
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+def _check_line(i):
+    """The context line of an active idea's checks, or None when there is nothing to say."""
+    parts = []
+    if i.get("finding_ids"):
+        parts.append(f"{_plural(len(i['finding_ids']), 'open finding')} ({', '.join(i['finding_ids'])})")
+    if i.get("conflicts"):
+        parts.append(f"{_plural(len(i['conflicts']), 'open conflict')} ({'; '.join(i['conflicts'])})")
+    if i.get("lost_check"):
+        parts.append("a check was lost")
+    elif i.get("uncovered"):
+        parts.append("changes not yet checked")
+    return ("  checks: " + ", ".join(parts)) if parts else None
+
+
+def _distinct_conflicts(ideas):
+    """Open conflicts across the active ideas, a pair between two of them counted once."""
+    seen = set()
+    for i in ideas:
+        for c in i.get("conflicts", []):
+            sides = []
+            for side in c.split(" contradicts "):
+                entry, _, other = side.partition(" in ")
+                sides.append((entry, other or i["id"]))
+            seen.add(frozenset(sides))
+    return len(seen)
+
+
 def session_start(hook_input, env=None):
     root, ideas, data, cfg = locate(hook_input, env)
+    cfg = dict(cfg, **check_settings(env))
+    session_id = hook_input.get("session_id")
     head = [
         "The idea plugin keeps the reasoning behind decisions in idea files (use the idea skill).",
         "Run every idea command with this prefix, and never edit an idea file directly:",
-        prefix(ideas, data, cfg),
-        f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}.",
+        prefix(ideas, data, cfg, session_id, egm_persona(env) if session_id else None),
+        f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
+        f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}.",
     ]
     if not ideas.is_dir():
         ctx = "\n".join(head + ["No ideas yet."])
@@ -109,6 +189,9 @@ def session_start(hook_input, env=None):
                 out.append(f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
                            f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
                            f"{_plural(i['warnings'], 'warning')}")
+                cl = _check_line(i)
+                if cl:
+                    out.append(cl)
         stl = st["stalled"][:n_stalled]
         if stl:
             out.append(f"Stalled ({len(st['stalled'])}):")
@@ -124,6 +207,14 @@ def session_start(hook_input, env=None):
     ctx = ctx[:CONTEXT_CAP]
     msg = (f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
            f"{len(st['outside'])} changed outside the writer")
+    n_findings = sum(i["open_findings"] for i in st["ideas"])
+    n_conflicts = _distinct_conflicts(st["ideas"])
+    if n_findings:
+        msg += ", " + _plural(n_findings, "open finding")
+    if n_conflicts:
+        msg += ", " + _plural(n_conflicts, "open conflict")
+    if not cfg["auto_check"]:
+        msg += " · automatic checks off"
     return {"systemMessage": msg,
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 
@@ -133,7 +224,18 @@ def prompt(hook_input, env=None):
     sel = state.get_active(data, ideas)
     if not sel:
         return None
-    return {"systemMessage": f"Active idea: {sel[0]} — {sel[1]}"}
+    msg = f"Active idea: {sel[0]} — {sel[1]}"
+    # Counts from counts.json, shown only when they were made from the file as it is.
+    try:
+        counts = json.loads((ideas / ".review" / sel[0] / "counts.json").read_text(encoding="utf-8"))
+        if counts.get("digest") == hashlib.sha256(Path(sel[2]).read_bytes()).hexdigest():
+            if counts.get("open_findings"):
+                msg += " · " + _plural(counts["open_findings"], "open finding")
+            if counts.get("open_conflicts"):
+                msg += " · " + _plural(counts["open_conflicts"], "open conflict")
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return {"systemMessage": msg}
 
 
 def pre_tool(hook_input, env=None):

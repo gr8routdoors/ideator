@@ -2,12 +2,19 @@
 
 from pathlib import Path
 
-from . import clock, digests, gitutil, index, state
+from . import clock, digests, gitutil, index, review, state
 from .check import check_idea
 
 
-def _summary(store, idea, path, reader):
+def _summary(store, idea, path, reader, others=(), now=None):
     problems = check_idea(idea, reader)
+    conflicts = idea.open_conflicts(reader, others)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        text = None
+    rec = review.summary(store, idea.id, text, now) or {"open_findings": [], "uncovered": False,
+                                                        "check": None, "lost": False}
     return {
         "id": idea.id,
         "title": idea.title,
@@ -19,6 +26,14 @@ def _summary(store, idea, path, reader):
         "warnings": sum(1 for p in problems if p.severity == "warning"),
         "movements": idea.header["movements"],
         "thrash": idea.thrash(),
+        "open_findings": len(rec["open_findings"]),
+        "open_conflicts": len(conflicts),
+        "uncovered": rec["uncovered"],
+        "check": rec["check"],
+        # for session start: finding numbers, conflicts as pairs, a lost check
+        "finding_ids": rec["open_findings"],
+        "conflicts": conflicts,
+        "lost_check": rec["lost"],
     }
 
 
@@ -58,13 +73,25 @@ def status(store):
     ideas, stalled, outside = [], [], []
     mentioned = None
     files = index.idea_files(store.ideas_dir)
+    loaded = []
     for idea_id, path in files:
         if checker.changed(path):
             outside.append(idea_id)
-        idea = reader.load(idea_id)
+        loaded.append((idea_id, path, reader.load(idea_id)))
+    # Open conflicts: links in active and resolved ideas count, read from the ideas loaded here.
+    into = {}
+    for i, _p, idea in loaded:
+        if idea is not None and idea.status in ("active", "resolved"):
+            for e in idea.entries():
+                for link in e.links("contradicts"):
+                    for r in link.refs:
+                        if r.idea and r.idea != i:
+                            into.setdefault(r.idea, []).append(i)
+    now = clock.now()
+    for idea_id, path, idea in loaded:
         if idea is None or idea.status != "active":
             continue
-        s = _summary(store, idea, path, reader)
+        s = _summary(store, idea, path, reader, sorted(set(into.get(idea_id, []))), now)
         ideas.append(s)
         if idea.header["update_count"] >= 3 and mentioned is None:
             mentioned = mentioned_ids(store)
