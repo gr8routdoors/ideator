@@ -15,6 +15,10 @@ Built from [`designs/idea-import.md`](designs/idea-import.md).
 *   **An EGM reviewer or standard made for idea files**, run through EGM's review loop (moved from release 2, which covers importing and consistency checking).
 *   **A reviewer of the plugin's own**, only if EGM no longer fits.
 
+## Release 4
+
+*   **The plugin's own lightweight reviewer agents, to cut the quick check's fixed cost.** Agents the plugin defines for the consistency checks, with only `Read`, pointed at the copies of the standard and EGM's persona that the writer keeps inside the project (`.ideas/.review/reviewer/`), in place of the general-purpose subagent release 2 runs. They still follow EGM's persona; a reviewer persona of the plugin's own stays as Release 3 says. The reason is Phase 5's numbers: a quick check as shipped costs about 34,500 tokens on a 1,000-line idea, against release 2's target of 25,000, and 27,330 on an empty bundle. About 27,000 is fixed, and about 17,000 of that is the general-purpose agent's own system prompt and tool definitions, before it reads anything; Phase 0 measured about 4,300 for EGM's own reviewer agent. Release 2 accepts the cost as a known limit ([`designs/idea-import.md`](designs/idea-import.md), OQ22 and "Phase 5 results").
+
 ## Release 5 (planned): Team Mind integration
 
 How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); which release integrates it is still to be decided.

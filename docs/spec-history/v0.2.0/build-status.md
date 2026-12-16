@@ -1,6 +1,6 @@
 # Idea plugin release 2: build status (2026-12-16)
 
-Branch `claude/vigilant-davinci-7eedzn`, built from `docs/designs/idea-import.md`, `idea-grammar.md` and `idea-plugin.md` as reconciled at `9ab6578`, then corrected by Phase 5. Phases 0 to 5 are done; the copies in this folder are the specs as they stood at the end of Phase 5.
+Branch `claude/vigilant-davinci-7eedzn`, built from `docs/designs/idea-import.md`, `idea-grammar.md` and `idea-plugin.md` as reconciled at `9ab6578`, then corrected by Phase 5 and by Devon's decisions on it. Phases 0 to 5 are done; the copies in this folder are the final specs of the release, as they stood after those decisions.
 
 ## Each phase's exit test
 
@@ -11,7 +11,7 @@ Branch `claude/vigilant-davinci-7eedzn`, built from `docs/designs/idea-import.md
 | 2 | Consistency checking: check records, bundles, findings, gates, lost checks, `--session`, `--persona`, `--no-auto-check`, `review-bundle`, `findings`, the hooks' counts | The full suite passes | 262 tests, 3 skipped without `IDEA_PERF`, all passing (at `4484484`) |
 | 3 | Staging and merging: `stage`, `drop`, `replace`, `merge`, `discard`, Effects, blocked items, `--report`; the reviewer brief for a missing persona | The full suite passes | 322 tests, 5 skipped without `IDEA_PERF`, all passing with it (at `d603c5e`) |
 | 4 | The skill, the standard, the CUJ tests, `plugin.json` 0.2.0 with `check_model` and `auto_check`, README and roadmap | The full suite passes; `claude plugin validate plugins/idea` and `claude plugin validate .` pass | 330 tests, 5 skipped without `IDEA_PERF`, all passing with it, on Python 3.13 and 3.9; both validations passed on Claude Code 2.1.348 with one warning (no icon) (at `293c0db`) |
-| 5 | End-to-end runs with real Claude Code: CUJs 6–12, the checks the plan lists, reads outside the project, both ways of loading EGM, the targets | Each journey run at least once, and the results recorded | Every journey ran once (CUJ 11 also headless); results in the spec's "Phase 5 results". Three fixes, with 2 new tests: 332 tests, 5 skipped without `IDEA_PERF`, all passing with it, on Python 3.13 and 3.9 |
+| 5 | End-to-end runs with real Claude Code: CUJs 6–12, the checks the plan lists, reads outside the project, both ways of loading EGM, the targets | Each journey run at least once, and the results recorded | Every journey ran once (CUJ 11 also headless); results in the spec's "Phase 5 results". Three fixes, with 2 new tests: 332 tests, 5 skipped without `IDEA_PERF`, all passing with it, on Python 3.13 and 3.9. After Devon's decisions, one more change (below) with 3 new tests: 335 tests, 5 skipped without `IDEA_PERF`, all passing, on Python 3.13 and 3.9 |
 
 ## What works
 
@@ -21,13 +21,18 @@ Branch `claude/vigilant-davinci-7eedzn`, built from `docs/designs/idea-import.md
 *   **The reviewer** read only files inside the project in every Phase 5 check (126 reads, 42 reviewers), with no permission prompt. The hook found EGM's persona through `installed_plugins.json` when EGM was installed from a marketplace; with `--plugin-dir` it warned that the persona was missing and checks used the built-in brief.
 *   **Headless runs** completed their checks and stopped before a confirmation, saying it waits for a person.
 
-## Blockers and decisions for Devon
+## Decisions and what stays open
 
-*   **OQ22, the quick check's cost.** As shipped it takes about 34,500 tokens on a 1,000-line idea, against the 25,000 target; 27,000 of that is fixed, mostly the `general-purpose` agent's own system prompt. Options are in the spec.
-*   **OQ23, gate rounds.** A merge or confirmation took three or four full checks, each raising new findings that all gate. Phase 5 removed the two findings that recurred; whether every finding of a full check should gate is the open question.
-*   **The lead's Phase 5 decisions**, both reversible: the reviewer does not judge the person's recorded decisions against a source, and a gate finding that the confirmation itself settles is resolved by it.
-*   **Reads outside the project by the main session.** The skill asks the agent to read the standard in the plugin's folder; Claude Code asks permission for it, and refuses it in print mode. The agent managed without it in every run.
-*   **Not run end to end:** resolving an idea; archiving one with an open conflict; the writer's `effects_changed` refusal at merge (the gate's full check saw each outside change first); macOS; `check_model` other than `sonnet`. Automated tests cover the first three.
+Devon decided on Phase 5's questions on 2026-12-16:
+
+*   **OQ22, the quick check's cost: a known limit of this release.** As shipped it takes about 34,500 tokens on a 1,000-line idea, against the 25,000 target; 27,000 of that is fixed, mostly the `general-purpose` agent's own system prompt. Release 2 keeps that agent; the plugin's own lightweight reviewer agents are on the roadmap for Release 4.
+*   **The lead's two Phase 5 judgment calls are kept:** the reviewer does not judge the person's recorded decisions against a source, and the gate's full check does not hold the conclusion being confirmed against it as unconfirmed.
+*   **The main agent reads and deletes nothing outside the project.** The skill no longer asks it to read the standard in the plugin's folder (it carries the writing rules), and its temporary files go in the ideas folder's `.scratch/`, which the edit guard allows, git ignores and the writer clears. Built with tests; not rerun end to end.
+
+Still open:
+
+*   **OQ23, gate rounds.** A merge or confirmation took three or four full checks, each raising new findings that all gate. The spec holds a proposal, not adopted and not built, that a gate waits only on findings about what it gates and everything those items depend on, followed transitively, with eleven sub-questions for Devon. On Phase 5's runs it would halve the findings answered at a confirmation but not remove a round.
+*   **Not run end to end:** resolving an idea; archiving one with an open conflict; the writer's `effects_changed` refusal at merge (the gate's full check saw each outside change first); macOS; `check_model` other than `sonnet`; the agent's use of `.scratch/`. Automated tests cover all but macOS and the model.
 *   **Permissions in the end-to-end runs:** `--permission-mode acceptEdits` with `--allowedTools "Bash(python3:*)" Glob Grep Agent`, no `--dangerously-skip-permissions`; interactive permission prompts were not seen.
 
 ## Links in this folder
