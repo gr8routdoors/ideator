@@ -707,7 +707,9 @@ class StagingChecksTest(unittest.TestCase):
                    f"**I-new3 — Lines.**\n{imp('lines 3–4', 'long.md')}\n\n"
                    f"**I-new4 — Missing.**\n{imp('No such heading', 'long.md')}\n\n"
                    f"**I-new5 — No copy.**\n{imp('Anything', 'other.md')}\n\n"
-                   f"**I-new6 — Small.**\n{imp('Options')}\n")
+                   f"**I-new6 — Small.**\n{imp('Options')}\n\n"
+                   f"**I-new7 — Lines and speaker.**\n{imp('lines 3–4 Priya', 'long.md')}\n\n"
+                   f"**I-new8 — Not in the small one.**\n{imp('lines 40–41 Marco')}\n")
             out = stage(r, "IDEA-001", rep, session=S1,
                         extra=["--source", "long.md", source(r, long_src, "long.txt"), "--source", W, source(r)])
             b = bundle(r, out["review"])
@@ -719,7 +721,12 @@ class StagingChecksTest(unittest.TestCase):
             self.assertIn("### long.md, lines 3–4 (for I-new3)\n\n~~~text\nLine 1 of filler.", part)
             self.assertIn("### long.md, No such heading (for I-new4)\n\nPassage not found.", part)
             self.assertIn("### other.md, Anything (for I-new5)\n\nPassage not found.", part)
-            self.assertIn("### wiki/Retry, the whole document (for I-new6)\n\n~~~text\n# Retry solutioning", part)
+            # A line range may be followed by the speaker, as a timestamp may (Phase 5).
+            self.assertIn("### long.md, lines 3–4 Priya (for I-new7)\n\n~~~text\nLine 1 of filler.", part)
+            # A document held whole still names the passages the writer cannot find in it (Phase 5).
+            self.assertIn("### wiki/Retry, the whole document (for I-new6, I-new8)\n\n~~~text\n# Retry solutioning", part)
+            self.assertIn("~~~\n\nPassage not found: lines 40–41 Marco (for I-new8).", part)
+            self.assertNotIn("Passage not found: Options", part)
             sj = json.loads((r.ideas / ".review" / "IMPORT-001" / "sources" / "sources.json").read_text())
             self.assertEqual(sj["1"]["name"], "long.md")
             self.assertEqual(sj["2"], {"name": W, "sha256": hashlib.sha256(SOURCE.encode()).hexdigest()})

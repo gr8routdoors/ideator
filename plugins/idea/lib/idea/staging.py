@@ -984,7 +984,7 @@ def _passage(lines, passage):
             b += 1
         return lines[a:b + 1]
 
-    m = re.match(r"^lines? (\d+)(?:\s*[–-]\s*(\d+))?$", passage.strip())
+    m = re.match(r"^lines? (\d+)(?:\s*[–-]\s*(\d+))?(?: .*)?$", passage.strip())
     if m:
         a = int(m.group(1))
         b = int(m.group(2) or a)
@@ -1062,19 +1062,22 @@ def passages_part(store, import_id, wanted):
         if item not in by_doc[doc]:
             by_doc[doc].append(item)
     blocks = []
-    whole_done = set()
+    whole = {}          # document -> its block, when the bundle holds the document whole
     body_lines = 0
     for (doc, passage), items in groups.items():
         src = texts.get(doc)
         if src is not None and len(src) < SOURCE_LIMIT:
-            if doc in whole_done:
-                continue
-            whole_done.add(doc)
-            blocks.append((f"### {doc}, the whole document (for {', '.join(by_doc[doc])})", src))
-            body_lines += len(src)
+            if doc not in whole:
+                whole[doc] = [f"### {doc}, the whole document (for {', '.join(by_doc[doc])})", src, []]
+                blocks.append(whole[doc])
+                body_lines += len(src)
+            if _passage(src, passage) is None:
+                # the writer cannot find it either: say so under the document
+                whole[doc][2].append(f"Passage not found: {passage} (for {', '.join(items)}).")
+                body_lines += 1
             continue
         found = _passage(src, passage) if src is not None else None
-        blocks.append((f"### {doc}, {passage} (for {', '.join(items)})", found))
+        blocks.append([f"### {doc}, {passage} (for {', '.join(items)})", found, []])
         body_lines += len(found) if found else 1
     if body_lines > SOURCE_LIMIT:
         out = ["The passages come to more than 400 lines. Read the ones you need from these copies:"]
@@ -1083,11 +1086,13 @@ def passages_part(store, import_id, wanted):
                 out.append(f"- {doc}: {store.rel(copies[doc])}")
         return out
     out = []
-    for heading, found in blocks:
+    for heading, found, notes in blocks:
         if out:
             out.append("")
         out += [heading, ""]
         out += _fence(found) if found is not None else ["Passage not found."]
+        if notes:
+            out += [""] + notes
     return out
 
 
