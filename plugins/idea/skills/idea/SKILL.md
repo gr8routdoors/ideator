@@ -5,15 +5,16 @@ description: Track a hard problem and the reasoning through it in an idea file (
 
 # Ideas
 
-An **idea** is one Markdown file per problem, written only by the idea writer. You decide what goes in it; the writer does all the numbering, dating, History, counters and the index. The grammar is `docs/designs/idea-grammar.md` in the plugin's repository; the judgments are in `${CLAUDE_PLUGIN_ROOT}/standards/idea-standard.md`. Read the standard before writing your first report in a session, and its section "Importing" before your first import.
+An **idea** is one Markdown file per problem, written only by the idea writer. You decide what goes in it; the writer does all the numbering, dating, History, counters and the index. The grammar is `docs/designs/idea-grammar.md` in the plugin's repository. The judgments are the idea standard's; the rules you need while writing are in this skill ("Judging what you write", and "Importing a source" for imports), so you do not need to read the standard. The reviewer reads its copy inside the project, `.review/reviewer/idea-standard.md` in the ideas folder, which you may read too when a check's `review.standard` names it.
 
 ## Ground rules
 
 *   Run every writer command with the **command prefix from the session-start context** (`python3 …/bin/idea --dir … --state … --default-budget … --session …`). Below, `idea <command>` means that prefix followed by the command. Without the prefix the writer exits 2. Write the prefix out in full in each command; do not put it in a shell variable, because the permission check refuses a command it cannot read.
-*   **Never edit an idea file, a staging file (`.imports/IMPORT-NNN.md`), anything under `.review/`, or `index.yml` directly**, not with Edit/Write and not with shell commands. Edits to the ideas folder are refused; shell edits are detected and block the next write.
+*   **Never edit an idea file, a staging file (`.imports/IMPORT-NNN.md`), anything under `.review/`, or `index.yml` directly**, not with Edit/Write and not with shell commands. Edits to the ideas folder are refused, except new files in its `.scratch/` folder (below); shell edits are detected and block the next write.
 *   The writer prints one JSON object. `"ok": false` means nothing was written: read `error` and `hint`, fix the report, and send it again.
 *   Read **only the selected idea's file**, and the staging files of an import you are working on. Read another idea only to follow a citation (`CN-3 in IDEA-004`).
 *   Subagents never call the writer. They return findings to you; you send one report.
+*   **Stay inside the project.** Never read or delete files in the plugin's folder, the session's scratch space or the system's temporary folder: Claude Code asks permission for them, and refuses them in print mode. Write a temporary file (a long report, a pasted source) only in the ideas folder's `.scratch/` folder (`<the --dir of the prefix>/.scratch/<name>`), with the Write tool and a name not used yet (`report-1.md`, `report-2.md`, …). It is the one place in the ideas folder you may write; it is never committed, and the writer deletes your files there itself, so never delete them.
 *   Whenever a result has `review` with a `bundle`, start the consistency check it names ("Consistency checks").
 
 ## When to open an idea
@@ -46,7 +47,7 @@ The retry happens inside the client library, before our code sees the error.
 REPORT
 ```
 
-A report with **imported claims** (`imported` provenance or a `cite` directive) is refused by `record` on an idea: it is staged and approved first ("Importing a source"). A report of more than about 8,000 characters goes in a temporary file passed with `--report PATH` (see step 5 there); Claude Code refuses a longer command.
+A report with **imported claims** (`imported` provenance or a `cite` directive) is refused by `record` on an idea: it is staged and approved first ("Importing a source"). A report of more than about 8,000 characters goes in a file in `.scratch/` passed with `--report PATH` ("Ground rules"); Claude Code refuses a longer command. The writer deletes that file once the command has run, whatever its result, so to send a corrected report write a new file.
 
 ### New entries
 
@@ -116,10 +117,24 @@ Pass `--reconcile` only after reading the **whole** idea file in this session. I
 
 *   **Requirements:** what any answer must respect. Default priority `must`. To drop one from scope use `won't`; invalidate only when it turns out not to apply. Two requirements that cannot both hold, of any priority, `won't` included, conflict like any other entries.
 *   **Options:** record alternatives as options that `address` a question (or the idea's ID). Weigh them with `meets`/`fails`. Choose one by promoting it to a conclusion and answering its question in the same report; reject one by killing it; put a choice back with `CN → O`.
-*   **Insights and conclusions:** claim only the kind the entry has earned (see the standard). An unconfirmed conclusion is an insight.
+*   **Insights and conclusions:** claim only the kind the entry has earned ("Judging what you write"). An unconfirmed conclusion is an insight.
 *   **Risks:** attach with `threatens`; set `mitigated` with a reason, `accepted` only with the person's word; close as `closed` or `happened as <entry it caused>`.
 *   **Forked questions** can be answered by the conclusion of the idea they were forked to: `answer Q-7 by CN-2 in IDEA-002`.
 *   `contradicts` records a conflict. A pair of standing entries joined by it is an **open conflict**, which blocks confirming any conclusion and resolving the idea until one side is settled ("Open conflicts").
+
+## Judging what you write
+
+The idea standard's rules for content, which the checks apply:
+
+*   **An insight needs evidence:** `discovered` naming a place a reader could check, with a headline that says no more than that place shows; `stated` with only what the person said; or `derived` from entries that have evidence themselves, by a step a reader can follow. Otherwise it is an assumption or a question.
+*   **A conclusion needs confirmation:** a person agreed (ideally a `confirmed by` note naming them), or it rests on standing insights or conclusions so decisive that agreeing is a formality, with nothing standing contradicting it. Only the person confirms.
+*   **`stated` is only what the person said.** Detail you add beneath their headline (a number, a mechanism, a scope) is a separate `derived` entry that rests on it.
+*   **`discovered` names the place precisely enough to look again** (`src/retry.py`, `git log -S retry`, a URL), not "the code". **`derived`** lists every entry it was reasoned from. **`assumed`** is fine on the bottom rung, as long as no conclusion rests on it unnoticed.
+*   **Requirements:** a source (a person, or a contract, SLA, law or platform limit); a `must` only if an answer failing it is really not an answer; a reason for every priority change; out of scope is `won't`, not invalidated.
+*   **Options** are real candidates someone would choose, not straw men or restatements. Each `meets` and `fails` link has a reason a reader can see in the entries.
+*   **Risks:** `mitigated` names what reduces the risk (a cap, a fallback, a test), not "handled"; `accepted` names the person who decided.
+*   **Links make sense:** no `rests on` an unrelated entry, no `meets` a requirement the option does not touch, no `contradicts` between entries that do not conflict.
+*   **The re-entry test:** a reader with only the file can state the problem, the current conclusions and the next open question and why: no undefined terms, no "the earlier discussion", no entry whose meaning depends on its author.
 
 ## After each report
 
@@ -166,12 +181,12 @@ A **source** is a meeting transcript, a wiki page, a discussion thread, a docume
     *   A proposal agreed "in principle, not decided" or "not tested" is an option, not a conclusion.
     *   A guess ("my guess is…") is an assumption at most, never an insight.
     *   A speaker in the source is named in the passage with `imported` provenance, never as `stated` with the document in brackets.
-5.  **Stage** with `idea stage IDEA-NNN` or `idea stage --new --title "<t>" --problem "<p>"` (with `--resolves-into` and `--budget` as for `open`), passing each source with `--source <document name> <path>`, so the reviewer can see the passages. If the source is not a file, first save the text you read to a file in the session's scratch space (or the system's temporary folder), and delete it once staged.
+5.  **Stage** with `idea stage IDEA-NNN` or `idea stage --new --title "<t>" --problem "<p>"` (with `--resolves-into` and `--budget` as for `open`), passing each source with `--source <document name> <path>`, so the reviewer can see the passages. If the source is not a file, first save the text you read to a file in `.scratch/` ("Ground rules"); the writer deletes it once a command that names it succeeds, so after a refusal pass the same file again.
     *   Every new entry has `imported` provenance with today's date and a passage, apart from questions you derive yourself (`derived`) and insights recording the person's own words in the session (`stated`). Write the passage in one of three forms, so the writer can find it: a line range (`lines 10–20`, `line 12`), a timestamp with the speaker (`00:14:20 Priya`), or a heading's text without its `#` marks (`Vendor behaviour`). Add a short quoted phrase in the body where the source may be edited later.
     *   An imported entry says only what its passage says. Anything you infer goes in a separate `derived` entry.
     *   Every imported requirement has a `priority` note: the priority the source states, or `should` for a preference, with the passage as the reason; `must` only when the source says so.
     *   A staged conclusion carries no `confirmed by` note, and a staged `confirm` or `risk … accepted` may name anyone: the merge writes the approver's name. A take-down cannot be staged; record it in the target after the merge.
-    *   A report of more than about 8,000 characters goes in a temporary file: write it in the session's scratch space (or the system's temporary folder, never the ideas folder), pass `--report <path>`, and delete the file once the command has run, whatever its result.
+    *   A report of more than about 8,000 characters goes in a file in `.scratch/` ("Ground rules"), passed with `--report <path>`. The writer deletes it once the command has run, whatever its result; do not delete it yourself.
     *   If the writer refuses, fix the report yourself and stage again. Then start the check in `review` ("Consistency checks"), and write the summary while it runs.
 6.  **Show the staging file.** Give its path, and a numbered summary in chat, in five groups:
     *   **New entries:** each with its placeholder, kind, headline and passage, and the number it would get (`numbers`).

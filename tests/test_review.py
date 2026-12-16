@@ -600,6 +600,24 @@ class ReviewerRulesTest(unittest.TestCase):
         self.assertIn('--how "settled by the confirmation: <person> confirmed <CN-n>" --entry <CN-n>', gates)
 
 
+class SkillStaysInsideTheProjectTest(unittest.TestCase):
+    """Devon's decision after Phase 5: the main agent reads and deletes nothing outside the project.
+    The skill carries the writing rules instead of sending the agent to the standard in the plugin's
+    folder, and temporary files go in the ideas folder's `.scratch/`, which the writer clears."""
+
+    def test_skill(self):
+        from idea import review
+        skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertNotIn("${CLAUDE_PLUGIN_ROOT}/standards", skill)
+        self.assertNotIn("Read the standard", skill)
+        for outside in ("in the session's scratch space", "system's temporary folder (", "delete it once staged",
+                        "delete the file once"):
+            self.assertNotIn(outside, skill)
+        self.assertIn("## Judging what you write", skill)
+        self.assertIn("`.scratch/`", skill)
+        self.assertIn("never delete them", skill)
+
+
 class PersonaMissingTest(unittest.TestCase):
     """Devon's decision (build notes, Phase 3): without EGM's persona the plain reviewer reads
     the built-in brief, and the record, findings and status say "persona missing"."""

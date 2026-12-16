@@ -23,7 +23,9 @@ PERSONA_WARNING = ("Warning: EGM's persona file (agents/comprehension.md of the 
                    "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
                    "\"persona missing\". Tell the person, so the egm plugin can be installed or repaired.")
 GUARD_REASON = ("Idea files are written only by the idea writer. Use `idea record` (or another idea "
-                "subcommand) with the command prefix from the session-start context instead.")
+                "subcommand) with the command prefix from the session-start context instead. Temporary "
+                "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder.")
+SCRATCH = ".scratch"   # the agent's temporary files; the one place in the ideas folder it may write
 
 
 def settings(env=None):
@@ -282,9 +284,25 @@ def pre_tool(hook_input, env=None):
         p = Path(hook_input.get("cwd") or os.getcwd()) / p
     p = Path(os.path.realpath(p))
     if p == ideas or ideas in p.parents:
+        scratch = ideas / SCRATCH
+        if scratch in p.parents and Path(os.path.realpath(scratch)) == scratch:
+            _ignore_scratch(scratch)
+            return None
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": GUARD_REASON}}
     return None
+
+
+def _ignore_scratch(scratch):
+    """The scratch folder ignores itself, so the agent's temporary files are never committed
+    (idea-import.md, "Data"). Done before the agent's first write there."""
+    try:
+        scratch.mkdir(parents=True, exist_ok=True)
+        gi = scratch / ".gitignore"
+        if not gi.exists():
+            gi.write_text("*\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 HANDLERS = {"session-start": session_start, "prompt": prompt, "pre-tool": pre_tool}

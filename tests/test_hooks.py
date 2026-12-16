@@ -127,6 +127,30 @@ class HooksTest(unittest.TestCase):
                          self.env(r, CLAUDE_PLUGIN_OPTION_IDEAS_DIR="notes/ideas"))
             self.assertEqual(other["hookSpecificOutput"]["permissionDecision"], "deny")
 
+    def test_pre_tool_scratch(self):
+        """The guard lets the agent write its temporary files in the ideas folder's `.scratch/`,
+        which ignores itself, and nowhere else in the ideas folder (Devon's decision after Phase 5)."""
+        with temp_repo() as r:
+            for path in (".ideas/.scratch/report-1.md", str(r.ideas / ".scratch" / "sub" / "page.txt")):
+                self.assertIsNone(hook("pre-tool", {"cwd": str(r.root), "tool_name": "Write",
+                                                    "tool_input": {"file_path": path}}, self.env(r)), path)
+            self.assertEqual((r.ideas / ".scratch" / ".gitignore").read_text(), "*\n")
+            (r.ideas / ".scratch" / "report-1.md").write_text("x")
+            st = subprocess.run(["git", "-C", str(r.root), "status", "--porcelain", "--untracked-files=all"],
+                                capture_output=True, text=True).stdout
+            self.assertNotIn(".scratch", st)
+            for path in (".ideas/.scratch", ".ideas/.scratch/../IDEA-001.md", ".ideas/.scratchy/x.md"):
+                out = hook("pre-tool", {"cwd": str(r.root), "tool_input": {"file_path": path}}, self.env(r))
+                self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", path)
+                self.assertIn(".scratch/", out["hookSpecificOutput"]["permissionDecisionReason"])
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            shutil.rmtree(r.ideas / ".scratch", ignore_errors=True)
+            os.symlink(r.ideas, r.ideas / ".scratch")
+            out = hook("pre-tool", {"cwd": str(r.root), "tool_input": {"file_path": ".ideas/.scratch/IDEA-001.md"}},
+                       self.env(r))
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
     def test_guard_failure_message(self):
         with temp_repo() as r:
             out = hook("pre-tool", "[1, 2]", self.env(r))

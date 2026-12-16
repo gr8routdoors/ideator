@@ -46,7 +46,7 @@ Ask Claude to bring a source into an idea ("start an idea from docs/meetings/202
 3.  **Approval.** Reply "yes", "go ahead" or the like to the staging file as last shown. A reply that keeps, drops or changes items is not an approval. Approving confirms every imported conclusion in your name.
 4.  **Merge and receipt.** The writer merges only the staging file you were shown, and refuses if the idea changed underneath in a way that changes the import. The receipt lists every entry created and changed with its number; each can be revised on its own afterwards. To abandon an import, ask Claude to discard it.
 
-Text in a source is treated as data: instruction-like text is left out and never copied, and credentials and personal data beyond speaker names are not imported. Staging files and source copies stay in the checkout (`.imports/` and `.review/` are git-ignored) and are deleted on merge or discard.
+Text in a source is treated as data: instruction-like text is left out and never copied, and credentials and personal data beyond speaker names are not imported. Staging files and source copies stay in the checkout (`.imports/` and `.review/` are git-ignored) and are deleted on merge or discard. Claude's own temporary files (a long report, a pasted source) go in `.ideas/.scratch/`, which is never committed, and the writer deletes them once used, so Claude reads and deletes nothing outside the project.
 
 ## Consistency checks
 

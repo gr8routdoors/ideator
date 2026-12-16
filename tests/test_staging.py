@@ -227,6 +227,48 @@ class ReportPathTest(unittest.TestCase):
             code, _, _ = r.run("record", "IDEA-001", "--report", str(r.root / "missing.md"))
             self.assertEqual(code, 2)
 
+    def test_scratch_files_removed(self):
+        """Devon's decision after Phase 5: the agent's temporary files go in the ideas folder's
+        `.scratch/`, and the writer removes them: a `--report` file once the command has run,
+        whatever its result; a `--source` file once the command has succeeded. Files anywhere
+        else, and a link in `.scratch/` to a file elsewhere, are left alone."""
+        with temp_repo() as r:
+            setup(r)
+            scratch = r.ideas / ".scratch"
+            scratch.mkdir()
+            src = scratch / "page.txt"
+            src.write_text(SOURCE)
+            bad = scratch / "report-1.md"
+            bad.write_text("**I-new1 — No provenance line.**\n")
+            code, out, _ = r.run("stage", "IDEA-001", "--source", W, str(src), "--report", str(bad), session=S1)
+            self.assertEqual(code, 1, out)
+            self.assertFalse(bad.exists())
+            self.assertTrue(src.exists())
+            good = scratch / "report-2.md"
+            good.write_text(I1)
+            code, out, _ = r.run("stage", "IDEA-001", "--source", W, str(src), "--report", str(good), session=S1)
+            self.assertEqual(code, 0, out)
+            self.assertFalse(good.exists())
+            self.assertFalse(src.exists())
+            self.assertIn("Vendor behaviour", (r.ideas / ".review" / "IMPORT-001" / "sources" / "1.txt").read_text())
+            outside = r.root.parent / "report.md"
+            outside.write_text(f"**O-new1 — Rely on the client.**\n{ST}\n*addresses:* Q-2")
+            linked = scratch / "linked.md"
+            os.symlink(outside, linked)
+            code, out, _ = r.run("record", "IDEA-001", "--report", str(linked))
+            self.assertEqual(code, 0, out)
+            self.assertTrue(outside.exists())
+            kept = r.root / "notes.md"
+            kept.write_text(f"**O-new2 — Rely on the job.**\n{ST}\n*addresses:* Q-2")
+            code, out, _ = r.run("record", "IDEA-001", "--report", str(kept))
+            self.assertEqual(code, 0, out)
+            self.assertTrue(kept.exists())
+            mine = scratch / "report-3.md"
+            mine.write_text(f"**O-new3 — Rely on neither.**\n{ST}\n*addresses:* Q-2")
+            code, out, _ = r.run("record", "IDEA-001", "--report", str(mine))
+            self.assertEqual(code, 0, out)
+            self.assertFalse(mine.exists())
+
 
 # ------------------------------------------------------------------ staging-file order and Effects
 
