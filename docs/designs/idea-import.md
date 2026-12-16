@@ -1336,7 +1336,9 @@ Tracked in [`docs/roadmap.md`](../roadmap.md). Raised by this design:
 
 ## Detailed Implementation Plan
 
-Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`; the code under `plugins/` and `tests/` is unchanged between `5db875c` and `a37ac05`, where this plan was last checked against it.
+Phases follow release 1's convention: each phase ends with an exit test and leaves the repository working. Paths are relative to the repository root. File and line references are to commit `5db875c`, the release 1 code the plan was written against; the code under `plugins/` and `tests/` is unchanged between `5db875c` and `a37ac05`, where this plan was last checked against it before the build.
+
+**Status.** Phases 0–4 are done: Phase 0's prototypes and its rerun on Sonnet were run (see "Phase 0 results"), and Phases 1–4 are built, as of commit `293c0db` (version 0.2.0, 330 tests, 5 of them timing tests skipped unless `IDEA_PERF=1`). The steps below are kept as the plan they were built from; where the build settled a detail the plan left open, the step states what was built. Phase 5, end-to-end verification, is still to come, and the v0.2.0 tag is published after it.
 
 **Decisions carried.** Each decided question maps to the steps that carry it:
 
@@ -1363,7 +1365,7 @@ Decided on 2026-12-16:
 *   The `auto_check` setting: steps 8–11, 16, 19 and Phase 5.
 *   The reviewer files bundled inside the project: Phase 0's rerun; steps 7, 9–11, 16, 17, 19 and Phase 5.
 
-### Phase 0: Prototypes
+### Phase 0: Prototypes (run)
 
 *   **Prototype 1. An import with release 1.** In a scratch repository, give the agent (release 1 plugin) a 300-line sample transcript and ask it to import into a new idea with the current skill. Record:
     *   the number of claims found and left out;
@@ -1389,22 +1391,22 @@ Decided on 2026-12-16:
     *   for each reply of the agent while a check runs, whether it started before the check returned; a reply that starts only after the check returns was **held up**;
     *   the permission prompts raised, with and without the two reads allowed.
 
-    **Decision rule:**
+    **Decision rule** (as run in Phase 0; the second rule was superseded by OQ12's absolute target):
     *   Use the smaller model if it catches every planted problem in all three runs, reports the recorded contradiction in none, and gives at most one false finding in total; otherwise the default.
     *   If a quick check's mean tokens exceed 20% of the full check's mean tokens on the same idea, narrow the bundle (a smaller core, or no step along links from the core) and rerun Prototype 2 before Phase 2.
     *   If the reviewer breaks the findings form in more than one run of either model, add an example of the form to the standard's section and rerun.
     *   If the full check on the 1,000-line idea takes more than 3 minutes (the NFR "Wait for the full check"), record it in "Phase 0 results" and ask Devon, before Phase 2, whether the gates keep the full check at every confirmation.
 
-*   **Prototype 2, rerun on Sonnet (before Phase 2).** Phase 0 compared Haiku with the session's model (Opus) and did not test Sonnet, the default of OQ11. Rerun Prototype 2's quick and full bundles on Sonnet (the Agent tool's `model: "sonnet"`), three times each, and apply the same decision rule as for the smaller model, to the quick bundles and to the full bundles each: every planted problem caught in all three runs, no recorded contradiction reported, and at most one false finding in total. If Sonnet fails it, OQ11's fallback applies: `check_model`'s default becomes `inherit`, and the result is reported to Devon. In the same rerun, run the background session once with the reviewer files copied into the project ("Reviewer files") and `Read` not allowed, and record:
+*   **Prototype 2, rerun on Sonnet (before Phase 2; run on 2026-12-16, and Sonnet passed).** Phase 0 compared Haiku with the session's model (Opus) and did not test Sonnet, the default of OQ11. Rerun Prototype 2's quick and full bundles on Sonnet (the Agent tool's `model: "sonnet"`), three times each, and apply the same decision rule as for the smaller model, to the quick bundles and to the full bundles each: every planted problem caught in all three runs, no recorded contradiction reported, and at most one false finding in total. If Sonnet fails it, OQ11's fallback applies: `check_model`'s default becomes `inherit`, and the result is reported to Devon. In the same rerun, run the background session once with the reviewer files copied into the project ("Reviewer files") and `Read` not allowed, and record:
     *   every read outside the project, expected none, and whether the reviewer read the persona copy rather than EGM's own file, which EGM's agent definition names;
     *   whether the checks came back complete in `claude -p`;
     *   where Claude Code records EGM's install folder, for a plugin installed from a marketplace and for one loaded with `--plugin-dir`, so that the session-start hook can give `--persona` (step 10).
 
-    If the reviewer still reads EGM's own file, record it and ask Devon for the remedy before Phase 2.
+    The rerun ran the bundles and the subagents on Sonnet, but not the background session with the copies in the project, nor the lookup of EGM's install folder. Both move to Phase 5. Meanwhile the reviewer was made a plain `general-purpose` subagent pointed only at the copies, so EGM's agent definition no longer applies ("The reviewer"), and the session-start hook reads EGM's install folder from Claude Code's `plugins/installed_plugins.json` ("The hooks").
 
 After this phase, add a "Phase 0 results" section after "Verification Plan", and revise any section the results contradict.
 
-### Phase 1: Grammar and the staging file's format
+### Phase 1: Grammar and the staging file's format (built)
 
 #### 1. `docs/designs/idea-grammar.md`, `docs/designs/idea-plugin.md` (Modify)
 
@@ -1424,7 +1426,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
 
 *   `frontmatter.py`:
     *   `read_header(text, fields=HEADER_FIELDS)` and `write_header(header, fields=HEADER_FIELDS)` take the field list as an argument, and use it wherever they use `HEADER_FIELDS` and `FIELD_NAMES` today (`frontmatter.py:51–80`), including the line of the closing `---` (`frontmatter.py:71`). Idea files are read and written as before.
-    *   Add `STAGING_HEADER_FIELDS`, with validators: `id` (`IMPORT-` and three or more digits), `target` (an idea ID or `"new"`), `title` (a non-empty string), `created` and `updated` (dates), `sources` (a list of strings), `target_digest` (64 lowercase hexadecimal characters, or `""`), and `last_used` (an object whose keys are exactly `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each a whole number). `STAGING_NEW_HEADER_FIELDS` is the same list followed by `resolves_into` (a list of strings) and `budget_lines` (Phase 3 added `resolves_into`; build notes, Phase 3).
+    *   Add `STAGING_HEADER_FIELDS`, with validators: `id` (`IMPORT-` and three or more digits), `target` (an idea ID or `"new"`), `title` (a non-empty string), `created` and `updated` (dates), `sources` (a list of strings), `target_digest` (64 lowercase hexadecimal characters, or `""`), and `last_used` (an object whose keys are exactly `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each a whole number). `STAGING_NEW_HEADER_FIELDS` is the same list followed by `resolves_into` (a list of strings) and `budget_lines` (`resolves_into` was added in Phase 3: the value of `stage --new --resolves-into` must wait in the header until the merge).
     *   `read_staging_header(text)` uses `STAGING_NEW_HEADER_FIELDS` when the header's second line is `target: "new"`, and `STAGING_HEADER_FIELDS` otherwise; `write_staging_header(header)` chooses the same way.
 *   `document.py`:
     *   `Note` (`document.py:153`) gains the fields `document` and `passage`, set for `also in` only. `parse_tail` reads `*also in:* <document>, <passage> · <date>`, splitting at the first `, ` and the last ` · `; `Note.render` writes it back byte-exact.
@@ -1455,15 +1457,17 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
     1.  Follow the latest `answered by` forward to its answer.
     2.  Look for standing entries in this idea, and in the answer's idea when it is another one, that `contradicts` the answer.
     3.  Look for a `contradicts` link on the answer itself, which holds both ways (G§4).
+
+    The contradicting entry must stand; the answer need not, so a question whose answer the contradicting entry took down is returned too.
 *   `Idea.open_conflicts(load, others=())` returns this idea's open conflicts as strings `"<a> contradicts <b>"`, where `a` carries the link and a side in another idea has ` in IDEA-NNN`. `others` holds the IDs of active and resolved ideas, each read through `load`, so that an idea a take-down changed earlier in the same report is read as its changed copy, not as the file:
     *   the pairs `Idea.contradicting_pairs(load)` returns (`document.py:595`): links on this idea's standing entries whose target, followed forward, stands. `contradicting_pairs` does not look at the other idea's status (`document.py:595–611`), so `open_conflicts` keeps a pair whose other side is in another idea only when that idea is active or resolved;
     *   for each idea in `others`, each `contradicts` link on one of its standing entries that names an entry of this idea which, followed forward, stands.
 *   `check_idea` reports each contradicted answer with severity `warning`, code `contradicted-answer`, entry the question, and the message "<Q> is resolved by <answer>, which <entry> contradicts". `status.py:19` counts warnings from `check_idea`, so the warning count in each idea's session-start context line includes it.
 *   OQ9, in `check_idea`:
-    *   invariant 8's `answer-gone` warning (`check.py:141–144`) also covers an answer for which `answer_taken_down` is true;
+    *   invariant 8's `answer-gone` warning (`check.py:141–144`) also covers an answer for which `answer_taken_down` is true. `answer_taken_down` follows a superseded answer to its superseder only within the answer's idea (a `set aside` note naming another idea is a kill, never a supersession);
     *   invariant 11 (`check.py:174–184`) checks only `set aside` notes whose `by_idea` is empty or this idea;
     *   invariant 12 fails, code `take-down-link`, on an `invalidated by` note, or a `set aside` note naming another idea, whose entry, followed forward through `load`, has no matching `invalidates` or `kills` link, with the hint "run `idea record --repair <this idea>`"; and on an `invalidates` link, or a `kills` link into another idea, whose target, followed forward, has no matching note;
-    *   an information item `invalidated-by-gone` lists an entry whose invalidating entry, followed forward, no longer stands; `set_aside_by_non_standing` follows a `by_idea` through `load`, so release 1's `set-aside-by-gone` covers a kill from another idea;
+    *   an information item `invalidated-by-gone` lists an entry whose invalidating entry, followed forward, no longer stands; `set_aside_by_non_standing` follows a `by_idea` through `load`, so release 1's `set-aside-by-gone` covers a kill from another idea. Neither is listed when the idea that took the entry down cannot be loaded (invariant 4 fails the citation);
     *   a warning `pruned-answer-gone` for each `pruned` History row whose answer `answer_taken_down` finds taken down and whose question has not been re-added (no entry `derived` from its identifier alone, as `apply.py:276` tests);
     *   an information item `rests-on-taken-down` for each `rests on` link whose target, followed forward, is `taken_down`.
 
@@ -1475,7 +1479,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
         *   an entry that is not live is refused with `where_now`'s message (`apply.py:70`);
         *   a live entry that is set aside or discarded is refused: "<id> is not standing (set aside by <id> / discarded); cite needs a standing entry".
     *   `merge` (`apply.py:138–151`) appends the removed entry's `also in` notes, `invalidates` links and `kills` links into another idea to the kept entry's tail, in order (grammar item 5).
-    *   OQ9: apply a take-down at G§10 step 4, with the refusals of "Conflicts with a resolved idea", each naming the report line: "IDEA-003 is active; settle the conflict there with a move", "IDEA-003 is abandoned", "O-2 is an option; use kill", "A-2 in IDEA-003 is not standing". The named idea, loaded through `load`, is copied, and from then on `load` returns the copy, so the later steps and the open-conflict check see the old entry as no longer standing. By verb:
+    *   OQ9: apply a take-down at G§10 step 4, with the refusals of "Conflicts with a resolved idea", each naming the report line ("IDEA-003 is active; settle the conflict there with a move", "IDEA-003 is abandoned; an archived idea holds no open conflict", "O-2 is an option; use kill", "A-2 in IDEA-003 is not standing", and the others listed there). The named idea, loaded through `load`, is copied, and from then on `load` returns the copy, so the later steps and the open-conflict check see the old entry as no longer standing. Inside `apply_report`, `load` also returns the idea as the report changes it for the idea's own ID, so that step 8's `check_idea` on a copy sees the new `invalidates` or `kills` link. A directive's entry counts as existing when it is not one of the report's placeholders, so a take-down by an entry moved earlier in the same report is accepted. By verb:
         *   `invalidate`: the subject gains `*invalidates:* E-n in IDEA-NNN`, and the copy's entry gains the `invalidated by` note;
         *   `kill`: the subject gains `*kills:* E-n in IDEA-NNN`, and the copy's entry gains a `set aside` note with `by_op` `killed` and `by_idea` set;
         *   `close`: the copy's risk is closed as a `risk … → closed` directive closes one (`apply.py:203–205`), with the reason.
@@ -1484,18 +1488,18 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
     *   OQ9, step 6: a question reopens when `answer_taken_down` is true for its answer, as one answered from another idea does (`apply.py:270`); the re-add loop (`apply.py:276–286`) also re-adds a pruned question whose answer `answer_taken_down` finds taken down, when it is not in `readded_from`, whether or not the answer stood before the report.
     *   OQ9, step 8: `check_idea` runs on each copy a take-down changed, and invariant 12's part of `check_idea` on each idea named by an `invalidates` link or a `kills` link into another idea, in the idea before the report or after it. A failure in either refuses the report with its message.
     *   `apply_report(idea, report, reconcile, load, today, others=())`: after step 8, so that an invariant failure's message wins, a report whose `confirms()` is not empty is refused when the result's `open_conflicts(load, others)` is not empty, naming each: "IDEA-001 has an open conflict: I-3 contradicts CN-1; settle one side first (invalidate, kill or supersede it)", with the addition "Gates" gives for a side in a resolved idea, whose verb comes from `TAKE_DOWNS`. Callers that pass no `others` still see the idea's own links.
-    *   `Refused` gains `line` (an int or None), set on every refusal whose message begins "report line N" and, for the open-conflict refusal, to the line of the first confirming item; and `problem`, set on step 8's refusal to the failing `check.Problem`.
+    *   `Refused` gains `line` (an int or None), set on every refusal whose message begins "report line N" and, for the open-conflict refusal, to the line of the first confirming item; `problem`, set on step 8's refusal to the failing `check.Problem`; and `result`, the partial `Result` (`assigned`, `changed`, `moved` so far), which staging needs to trace a refusal to an item (step 12). With several open conflicts the refusal reads "IDEA-001 has open conflicts: A, B; settle one side first (…)".
     *   `Result` (`apply.py:18`) gains:
-        *   `changed`: a list of `(entry, how, line)` for every existing entry a directive changed, with `how` as listed under "`Effects`" and the directive's report line;
+        *   `changed`: a list of `(entry, how, line)` for every existing entry a directive changed, with `how` as listed under "`Effects`" and the directive's report line. A take-down records its subject with `how` "invalidates A-2 in IDEA-003" or "kills O-2 in IDEA-003"; a `close` changes nothing in the active idea and records nothing;
         *   `set_aside`: the entries step 5 sets aside. The list `aside` that `apply_report` keeps in a local variable (`apply.py:216`) becomes this field;
         *   `others_written`: the copies of resolved ideas that take-downs changed, and `taken_down`: for each take-down, `{"entry", "how", "rested_on_by", "answers"}` as "Conflicts with a resolved idea" gives them; `record` adds `elsewhere`.
 
         `Result.assigned` (`apply.py:20`) already maps each placeholder to its number, and staging uses it as it is. The existing fields are unchanged; `record`'s result gains `taken_down` when it is not empty.
 *   `store.py`:
     *   `other_linking(store, reader, idea_id)`: the other active or resolved ideas that may hold a link into this one. `index.yml` holds only headers (`index.py:48–49`), so it scans the files: for each idea file other than this one (`index.idea_files`, which also lists `.archive/`, `index.py:15–26`) whose header status is `active` or `resolved`, it reads the text, and parses it only if a `*contradicts:*` line in it names ` in <idea_id>`. `open_items` scans ideas in the same way for risks (`store.py:332`).
-    *   `record` passes `others=other_linking(…)`, a list of IDs, to `apply_report` when the report confirms anything. When it holds a take-down, `record` first loads each idea it names with `Session.load` (`store.py:69`), which refuses an outside change and makes the reader return that idea; after `apply_report`, it saves each idea in `Result.others_written` with `Session.save`, then the active idea, in the same `writing()` session, so both files are written under one lock and both digests recorded. It fills each `taken_down` element's `elsewhere` by scanning the other active ideas as `other_linking` does, for `rests on` and `answered by` lines naming the entry with ` in <idea>`. `_active` (`store.py:136`) and the active-only check of `apply_report` (`apply.py:37`) stay as they are for the idea the report is sent to: no other path writes a closed idea.
-    *   `writing()` (`store.py:97–111`), when its block raises after a save, still rebuilds the index and records the digests of the files saved (a `finally`), then re-raises, so a write cut short between two files leaves no outside change. If saving the active idea fails after a take-down, `record` adds the hint "run `idea record --repair IDEA-003`".
-    *   `record_repair(store, idea_id)`, modelled on `fork_repair` (`store.py:222`): loads the resolved idea without the outside-change check; for each `invalidated by` note, and each `set aside` note naming another idea, whose entry, followed forward, lacks the matching link, loads that idea, refuses unless it is active (`_active`), appends the link to the entry it follows forward to, sets `updated` and saves it. It refuses "nothing to repair" when no link is missing. It returns `{"ok": true, "id": "IDEA-012", "repaired": ["I-4 invalidates A-2 in IDEA-003"]}`.
+    *   `record` passes `others=other_linking(…)`, a list of IDs, to `apply_report` when the report confirms anything. When it holds a take-down, `record` first loads each idea it names that exists with `Session.load` (`store.py:69`), which refuses an outside change and makes the reader return that idea (a named idea that does not exist is left to `apply_report`, which refuses naming the report line); after `apply_report`, it saves each idea in `Result.others_written` with `Session.save`, then the active idea, in the same `writing()` session, so both files are written under one lock and both digests recorded. It fills each `taken_down` element's `elsewhere` by scanning the active ideas other than the one the report is sent to, as `other_linking` does, for `rests on` links and latest `answered by` links that follow forward to the entry. `_active` (`store.py:136`) and the active-only check of `apply_report` (`apply.py:37`) stay as they are for the idea the report is sent to: no other path writes a closed idea.
+    *   `writing()` (`store.py:97–111`), when its block raises after a save, still rebuilds the index and records the digests of the files saved, then re-raises, so a write cut short between two files leaves no outside change; when the block saved or removed nothing, a refusal leaves `index.yml` alone. If saving the active idea fails after a take-down, `record` refuses with "IDEA-012 could not be written after IDEA-003 was: …" and the hint "run `idea record --repair IDEA-003`".
+    *   `record_repair(store, idea_id)`, modelled on `fork_repair` (`store.py:222`): loads the resolved idea without the outside-change check; for each `invalidated by` note, and each `set aside` note naming another idea, whose entry, followed forward, lacks the matching link, loads that idea, refuses unless it is active (`_active`), appends the link to the entry it follows forward to, sets `updated` and saves it, loading it with the outside-change check. It refuses "no take-down link is missing for IDEA-003; nothing to repair" when no link is missing, and "IDEA-012 is abandoned; record --repair needs an active idea" when the idea to write is closed. It returns `{"ok": true, "id": "IDEA-012", "repaired": ["I-4 invalidates A-2 in IDEA-003"]}`, with `id` the first idea it wrote.
     *   `resolve` refuses while `open_conflicts` with `other_linking(…)` is not empty, with the message above; `archive` does not check it (OQ8).
     *   `check` (`store.py:453`) adds, for each idea, an information item `contradiction` for each open conflict that a link in another active or resolved idea gives it.
 *   `bin/idea`: `record --repair IDEA-NNN`, with no report on stdin; exit 2 when it is given with `--reconcile` or another idea ID.
@@ -1533,7 +1537,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
     *   with a conflict against standing O-2 of IDEA-003, the hint names `kill`; `**kill O-2 in IDEA-003 by I-4**` writes `*kills:* O-2 in IDEA-003` on I-4, `*set aside:* <date> · killed by I-4 in IDEA-012` on O-2 and a `killed` Resolution line, and settles the conflict; the same for a question;
     *   with a conflict against RK-1 of IDEA-003, `**close RK-1 in IDEA-003 by I-4**` removes RK-1 with a `closed` History row and writes a `closed` Resolution line, and nothing in IDEA-012 beyond the report's header counts;
     *   the result's `taken_down` lists CN-1 under `rested_on_by` when CN-1 `rests on` A-2, and CN-2 in active IDEA-007 under `elsewhere` when it `rests on` A-2 in IDEA-003; taking down an insight of IDEA-003 that answers its Q-1 and its pruned Q-2 lists both under `answers`;
-    *   refused, with nothing written to either file: without `--reconcile`; when IDEA-003 is active, abandoned or superseded; when A-2 is not standing; for each verb, a kind it does not take down (`invalidate O-2`, `kill A-2`, `close A-2`), naming the verb that fits; when I-4 is not a standing insight or assumption; when the subject is a placeholder; when no `contradicts` link joins I-4 and A-2; when IDEA-003 was changed outside the writer; when IDEA-003 would break an invariant;
+    *   refused, with nothing written to either file (through the CLI for the refusals that reach the store, at `apply_report` level for the rest): without `--reconcile`; when IDEA-003 is active, abandoned or superseded; when A-2 is not standing; for each verb, a kind it does not take down (`invalidate O-2`, `kill A-2`, `close A-2`), naming the verb that fits; when I-4 is not a standing insight or assumption; when the subject is a placeholder; when no `contradicts` link joins I-4 and A-2; when IDEA-003 was changed outside the writer; when IDEA-003 would break an invariant;
     *   accepted when the `contradicts` link is on A-2 rather than I-4, when it is followed forward through a move of either side, and when a `link` directive later in the same report writes it;
     *   with the `contradicts` link on A-2 (the resolved side), a report holding `invalidate A-2 in IDEA-003 by I-4` and a `confirm` is accepted: `others` is read through `load`, so the changed copy of IDEA-003 is seen;
     *   a resolved question of IDEA-003 answered by a taken-down entry stays under `Resolved`, and `idea check IDEA-003` gives `answer-gone` as a warning; a question of an active idea answered by it reopens at that idea's next report, as does IDEA-003's own question at its first report after `restore`; the same holds when the answer is an insight superseded by the entry taken down;
@@ -1541,7 +1545,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
     *   merging I-4 into I-5 in IDEA-012 after the take-down carries the `invalidates` link to I-5, and `idea check` passes on both files; the same for a `kills` link; and `apply_report`, called directly as `tests/test_record.py:12` does with an IDEA-003 whose note names I-6, which carries no link, refuses a report to IDEA-012 at step 8 with invariant 12's message for IDEA-003;
     *   invariant 12 fails on a note without its link, and on a link without its note, for both `invalidates` and a `kills` link into another idea; invariant 11 does not judge a `set aside` note naming another idea; once I-4 is itself invalidated, A-2 stays invalidated and `idea check IDEA-003` lists `invalidated-by-gone`, and a killed O-2 gives `set-aside-by-gone`;
     *   invariant 4 fails on an `invalidated by` note, and on a `set aside` note, naming an entry that IDEA-012 never allocated;
-    *   an entry of IDEA-003 that `rests on` A-2 gives `rests-on-taken-down`; `idea check` lists no uncovered change for IDEA-003 after a take-down with `--session`;
+    *   an entry of IDEA-003 that `rests on` A-2 gives `rests-on-taken-down`; `idea check` lists no uncovered change for IDEA-003 after a take-down with `--session` (this one needs Phase 2's check records, so it is in `tests/test_review.py`, step 11);
     *   a write cut short: with the save of IDEA-012 made to fail after IDEA-003 is saved, IDEA-003 holds the note, its digest is recorded (no outside change), IDEA-012 is unchanged, and the failure names `idea record --repair IDEA-003`; `idea check IDEA-003` fails invariant 12 with the same hint; `record --repair IDEA-003` appends the link to I-4, after which both files pass; a second `--repair` is refused with "nothing to repair"; `--repair` is refused while IDEA-012 is archived, and accepted after `restore`;
     *   `**link I-4** · invalidates · A-2 in IDEA-003`, and an `*invalidates:*` tail line on a new entry, are refused with the `invalidate` hint; `**link I-4** · kills · O-2 in IDEA-003` is refused with the `kill` hint.
 *   **Grammar tables:** `tests/test_grammar.py`'s `KIND_WORDS` gains `assumption` and `assumptions`, so that `test_links_match_grammar` reads the `invalidates` row.
@@ -1564,7 +1568,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
 
 **Exit test:** the full suite passes.
 
-### Phase 2: Consistency checking
+### Phase 2: Consistency checking (built)
 
 #### 7. `plugins/idea/lib/idea/review.py` (Create); `clock.py` (Modify)
 
@@ -1578,7 +1582,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
     *   `gate(store, file_id, needs_full)`: the refusal message of "Gates" for the record conditions, or None. `gate_target(store, idea_id)`: for a merge that confirms, the message for an open finding in the target's record or a running check there that is not lost, or None.
     *   `copy_sources(store, import_id, sources)`: copies each `(name, path)` to `sources/<n>.txt`, numbered in order of first use and reusing the number of a name given before, and writes `sources.json`, `{"<n>": {"name": …, "sha256": …}}`. No path is built from a name.
     *   `write_counts(store, file_id)`.
-    *   `copy_reviewer_files(store, persona)`: the rules of "Reviewer files". It hashes the standard (`<plugin root>/standards/idea-standard.md`) and `persona` (None when the prefix has no `--persona`), copies each into `.review/reviewer/` as `idea-standard.md` and `comprehension.md` when its SHA-256 differs from `reviewer.json`'s or the copy is missing, and writes `reviewer.json`, `{"standard": {"source": …, "sha256": …}, "persona": {…} or null}`. It returns the two paths, the persona's None when there is no persona or it cannot be read.
+    *   `copy_reviewer_files(store, persona)`: the rules of "Reviewer files". It hashes the standard (`<plugin root>/standards/idea-standard.md`) and `persona` (None when the prefix has no `--persona`), copies each into `.review/reviewer/` as `idea-standard.md` and `comprehension.md` when its SHA-256 differs from `reviewer.json`'s or the copy is missing, and writes `reviewer.json`, `{"standard": {"source": …, "sha256": …}, "persona": {…} or null}`. When there is no persona, or it cannot be read, it also copies the plugin's `standards/reviewer-brief.md` to `reviewer-brief.md` the same way and records it under `brief`. It returns the three paths: the standard copy, the persona copy or None, and the brief copy or None.
     *   `ensure_ignored(ideas_dir, line)`: appends `line` to the ideas folder's `.gitignore` when it is missing. `review.py` calls it before it creates `.review/`, and staging before it creates `.imports/` (step 12). `writing()` (`store.py:97`) is unchanged, so a command that writes under neither folder leaves `.gitignore` as release 1 does (`test_store.py:132`).
     *   `LOST_AFTER = timedelta(minutes=30)`.
 *   The record's files:
@@ -1600,7 +1604,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
      "running": {"check": 4, "started": "2026-12-15T10:44:30Z"}}
     ```
 
-    *   `check.json`: `last` is null before any check; a baseline has `"check": null` and `"kind": "baseline"`. `running` is null when no check runs. `target_digest` is present for staging files only.
+    *   `check.json`: `last` is null before any check; a baseline has `"check": null` and `"kind": "baseline"`. `running` is null when no check runs. `target_digest` is present for staging files only. A check prepared without a persona has `"persona_missing": true` in `running`, carried to `last` when it is recorded. After a merge, the target's `last` is the staging file's check carried over: `{"check": null, "kind": <its kind>, "finished": …, "from": "IMPORT-002 check 3"}`.
     *   `findings.json`: `status` is `open`, `resolved` or `dismissed`. `how` and `when` are null while a finding is open; `entry` is set only for `resolved`. `from` names where a finding came from when it is not from this file's own check: the staging finding it was copied from at merge (`"IMPORT-002 F-2"`), or the staging file's check that raised it on an untouched target entry (`"IMPORT-002 check 3"`, with `check` null). It is null otherwise.
     *   `counts.json`: `digest` is the SHA-256 of the file the counts were made from. `running` is null when no check runs; it holds no "lost" flag, because loss depends on when it is read: a reader compares `started` with `clock.now()` and `LOST_AFTER`. For a staging file, `open_conflicts` counts the conflicts its merge would add.
 *   The results of the check commands, where `<finding>` is a `findings.json` element and `review` appears as "The commands" says:
@@ -1613,34 +1617,42 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
      "target_findings": [<finding>…]}
     // findings ID --record N --incomplete REASON (prepares no next check: the next command does)
     {"ok": true, "id": "IDEA-001", "check": 2, "incomplete": "REASON", "open": 0}
+    // findings ID --resolve F-n --how TEXT (no --entry: the finding is dismissed)
+    {"ok": true, "id": "IDEA-001", "finding": "F-1", "status": "dismissed", "open": 0}
     // findings ID --resolve F-n --how TEXT [--entry E]
     {"ok": true, "id": "IDEA-001", "finding": "F-1", "status": "resolved", "open": 0}
     // findings ID
     {"ok": true, "id": "IDEA-001", "findings": [<finding>…], "open": 1}
     ```
 
+    `findings --record` (with or without `--incomplete`) and `findings ID` add `"persona_missing": true` when the check, or the last or running one, had no persona; a finding itself is not marked. `findings ID` lists open findings first, each group by number.
+
 #### 8. `plugins/idea/lib/idea/store.py` (Modify)
 
-*   Every writing command gains `session=None` and `auto_check=True`. With a session, it does, in this order: `bring_up_to_date` for each file it will write, a resolved idea that a take-down writes included; the record gates; the write; `write_counts` for each file written and for each idea that its `contradicts` links point into, before or after the write; `prepare` for each file "The commands" lists, adding `review` to the result. With `auto_check=False`, it skips `prepare`, except for a refused `merge`, which calls it with `full=True`; `findings --record` likewise prepares no next check. With `session=None`, none of these runs, and the command behaves as in release 1 apart from the open-conflict rule.
+*   Every writing command gains `session=None` and `auto_check=True`. With a session, it does, in this order: `bring_up_to_date` for each file it will write, a resolved idea that a take-down writes included; the record gates; the write; `prepare` for each file "The commands" lists, adding `review` to the result; `write_counts` for each file written and for each idea that its `contradicts` links point into, before or after the write (after `prepare`, so that `counts.json`'s `running` names the check just prepared). With `auto_check=False`, it skips `prepare`, except for a refused `merge`, which prepares a check of the usual kind (full only when the merge confirms); `findings --record` likewise prepares no next check. With `session=None`, none of these runs, and the command behaves as in release 1 apart from the open-conflict rule.
 *   Gates: with a session, a `record` whose report confirms anything, and `resolve`, call `gate(…, needs_full=True)` after `bring_up_to_date`, and refuse with its message. The open-conflict refusal of step 5 applies with or without a session. `archive` is not gated (OQ8).
-*   `adopt` leaves the adopted change uncovered.
+*   `adopt` leaves the adopted change uncovered and prepares its check, when the idea has a record; with no record, it makes the baseline from the file as it stands, so nothing is uncovered.
+*   `fork --repair` prepares a check of the source idea, as `fork` does, since it writes the `forked to` link `fork` would have.
+*   `review-bundle` and `findings` take the ideas folder's lock through `review.locked()`, which neither rebuilds `index.yml` nor records digests.
+*   `check` lists each idea's record items as information, as "Changes to `idea check`" gives them: `open-finding`, `lost-check`, and `uncovered` for an active idea only. Step 13 adds the staging files'.
 *   `Session` (`store.py:61`) gains `save_text(path, text)` and `remove(path)`, which write a staging file atomically or delete it, and add it to `written` or `removed`, so that `writing()` records or drops its digest on exit (`store.py:110–111`).
 
 #### 9. `plugins/idea/bin/idea` (Modify)
 
 *   A global option `--session ID`, like `--state`, passed to every writing command.
-*   A global option `--persona PATH`, passed to `prepare`; and `--no-auto-check`, passed to every writing command and `findings` as `auto_check=False`. Exit 2 for `--no-auto-check` without `--session`: "automatic checks are set only with --session".
+*   A global option `--persona PATH`, passed to `prepare`, and accepted and ignored without `--session`; and `--no-auto-check`, passed to every writing command and `findings` as `auto_check=False`. Exit 2 for `--no-auto-check` without `--session`: "automatic checks are set only with --session".
 *   `review-bundle IDEA-NNN` or `review-bundle IMPORT-NNN`, with an optional `--full`. Returns `{"ok": true, "review": {…}}` or `{"ok": true, "nothing_to_check": true}`.
 *   `findings ID [--record N [--incomplete REASON] | --resolve F-n --how TEXT [--entry E]]`.
-*   Exit 2 for `review-bundle` or `findings` without `--session`: "check records are kept only with --session".
+*   Exit 2 for `review-bundle` or `findings` without `--session`: "check records are kept only with --session"; and for `--incomplete` without `--record`, `--resolve` without `--how`, and `--how` or `--entry` without `--resolve`.
+*   A refusal may carry extra fields (`Refused.extra`), merged into its JSON: `findings --record` with a number that is not the running check, and `review-bundle` while a check runs, return `running` (`{"running", "session", "started"}`).
 
 #### 10. `plugins/idea/lib/idea/status.py`, `hooks.py` (Modify)
 
-*   `status`: for each idea, `open_findings`, `open_conflicts`, `uncovered` and `check`. `open_conflicts` is computed with `others` naming the active and resolved ideas that `status` already loads through its reader (`status.py:64` loads every file before the active filter at `:65`), with no `other_linking` scan per idea.
-*   Settings: `check_model` (one of `sonnet`, `opus`, `haiku`, `inherit`, else `sonnet`) and `auto_check` (`true` or `false`, else `true`), read from `CLAUDE_PLUGIN_OPTION_CHECK_MODEL` and `CLAUDE_PLUGIN_OPTION_AUTO_CHECK` with the defaults of "Settings", as release 1 reads its four.
-*   `hooks.egm_persona()`: the path of `agents/comprehension.md` in the install folder Claude Code records for the `egm` plugin, where Phase 0's rerun on Sonnet found it, or None when it is not there.
+*   `status`: for each idea, `open_findings`, `open_conflicts`, `uncovered` and `check`, and `persona_missing`, `finding_ids`, `conflicts` and `lost_check` for session start ("The hooks"). `uncovered` comes from `counts.json`, and is true also when its digest differs from the file. `open_conflicts` is computed with `others` naming the active and resolved ideas that `status` already loads through its reader (`status.py:64` loads every file before the active filter at `:65`), with no `other_linking` scan per idea.
+*   Settings: `hooks.check_settings()` reads `check_model` (one of `sonnet`, `opus`, `haiku`, `inherit`, else `sonnet`) and `auto_check` (`true` or `false`, else `true`) from `CLAUDE_PLUGIN_OPTION_CHECK_MODEL` and `CLAUDE_PLUGIN_OPTION_AUTO_CHECK` with the defaults of "Settings", as release 1 reads its four; `hooks.settings()` still returns release 1's four keys only.
+*   `hooks.egm_persona()`: the path of `agents/comprehension.md` in the install folder Claude Code records for the `egm` plugin, or None when it is not there. It reads `plugins/installed_plugins.json` in `$CLAUDE_CONFIG_DIR` (else `~/.claude`) and takes the `installPath` of an `egm@<marketplace>` entry (one install or a list). A plugin loaded with `--plugin-dir` is not recorded there; Phase 5 verifies the lookup with a real install.
 *   `hooks.prefix(ideas, data, cfg, session_id=None)` (`hooks.py:58`), when a session ID is given, appends `--session <session_id>`, then `--persona <path>` when `egm_persona()` finds one, then `--no-auto-check` when `auto_check` is false; `session_start` passes `hook_input.get("session_id")`. Release 1's hook tests send no `session_id` (`test_hooks.py:46` and `:70`), so their prefix is unchanged.
-*   `hooks.session_start`: the open-finding and open-conflict counts in the summary line, ending `· automatic checks off` when `auto_check` is false; `check_model` and `auto_check` in the context beside `creation` and `summaries`; and one context line per idea with findings, conflicts, an uncovered change or a lost check, inside the tiered block, as "The hooks" describes.
+*   `hooks.session_start`: the open-finding and open-conflict counts in the summary line, ending `· automatic checks off` when `auto_check` is false; `check_model` and `auto_check` in the context's settings line, as a second sentence after `creation` and `summaries`; the persona warning; and one context line per idea with findings, conflicts, an uncovered change, a lost check or a missing persona, inside the tiered block, as "The hooks" describes.
 *   `hooks.prompt`: the selected idea's counts from `counts.json`, when its digest matches the idea file.
 
 From this step until Phase 4, an agent's prefix carries `--session`, so `confirm` and `resolve` need a full check that the release 1 skill does not run. The plugin is not released or used for real work between Phases 2 and 4.
@@ -1698,7 +1710,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 *   **Reviewer files:**
     *   the first prepared check copies the standard and the `--persona` file into `.review/reviewer/`, writes `reviewer.json` with each source path and SHA-256, and `review` names both copies;
     *   a second check copies nothing; after the source of either changes, it is copied again and `reviewer.json` gives the new SHA-256;
-    *   without `--persona`, or with a path that cannot be read, `review.persona` is null and the standard is still copied.
+    *   without `--persona`, or with a path that cannot be read, `review.persona` is null, `review.persona_missing` is true and `review.brief` names the copy of the reviewer brief; the standard is still copied; the check is marked `persona_missing` in `check.json` and in the results of `findings`.
 *   **Records stay apart:**
     *   nothing in `.review/` touches ideas, `index.yml` or digests;
     *   `.review/` is added to `.gitignore` once, at the first write under it; `open` without `--session` leaves `.gitignore` as `.lock\n`.
@@ -1706,6 +1718,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   the session-start line and context with open findings, open conflicts and a lost check, within the 2,000-character cap, the new lines trimmed with the active ideas;
     *   with a `session_id` in the hook input, the prefix gains `--session <id>`, then `--persona <path>` when a fake EGM install folder holds the persona file, then `--no-auto-check` when `CLAUDE_PLUGIN_OPTION_AUTO_CHECK=false`; without a `session_id`, it is release 1's;
     *   `check_model` and `auto_check` in the context, with their defaults when unset or not usable; the summary line ends `· automatic checks off` only when `auto_check` is false;
+    *   with a `session_id` and no persona file found, the warning in the context and at the end of the summary line, also with no ideas folder; none without a `session_id`;
     *   the prompt notice with counts; without them when `counts.json` is missing or its digest differs from the idea file; within 200 ms;
     *   a `contradicts` link recorded in IDEA-002 to an entry of IDEA-001 updates IDEA-001's `counts.json`;
     *   the `status` fields.
@@ -1713,7 +1726,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 
 **Exit test:** the full suite passes, including release 1's tests unchanged apart from step 6's three changes.
 
-### Phase 3: Staging and merging
+### Phase 3: Staging and merging (built)
 
 #### 12. `plugins/idea/lib/idea/staging.py` (Create); `store.py` (Modify)
 
@@ -1738,25 +1751,30 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 *   **The full bundle of a staging file.** `review.build_bundle` gets the merged target from the same application of `to_report(staging, "the approver")`, and renders it with every number in the reverse of `Result.assigned` written as its placeholder, in headings and citations alike. Each entry that `Result.moved` ({old: new}) or `Result.readded` (`{"id", "from"}`) gives a new identifier gets the `FROM <target ID>` line of "The bundle". `findings --record` on a staging file uses the same application to map such an identifier back to its target entry, and to tell touched target entries from untouched ones ("Findings of a staging file").
 *   **Blocked items.** When `apply_report` refuses, `effects` traces the refusal to an item:
     *   a refusal with a `line` (G§10 steps 1, 3–5, and the open-conflict refusal): the item that line belongs to;
-    *   an invariant refusal (G§10 step 8), through `problem.entry`: a number assigned to a placeholder gives that placeholder; an entry of the target that `Result.changed` names gives the last item that changed it;
-    *   anything else: no item.
+    *   an invariant refusal (G§10 step 8), through `problem.entry`: a number assigned to a placeholder gives that placeholder; an entry of the target gives the last item whose change touched it, a move's new identifier included (`Result.moved` is read backwards), read from the partial result `Refused.result`;
+    *   anything else, or a target entry no item changed: no item.
 
-    A traced item is set aside and the rest applied again, until the rest applies; the loop runs at most once per item, plus once. An item that cites a set-aside item is refused in turn and traced the same way. Each set-aside item is listed as blocked, with its refusal message. When a refusal cannot be traced, the whole file is blocked: a staging command is then refused as a whole with the merge's message, and at a merge, or after a change to the target, Effects reads `Blocked: the whole file` and the merge is refused with that message.
+    A staging command's refusal and each blocked item's message are in staging terms: no "report line N" prefix, numbers mapped back to placeholders, and the item first ("C-2: R-1 already has priority should", "CN-new1: IDEA-001 has an open conflict: I-new2 contradicts CN-1; …").
+
+    A traced item is set aside and the rest applied again, until the rest applies; the loop runs at most once per item, plus once. An item that cites a set-aside item is refused in turn and traced the same way. Each set-aside item is listed as blocked, with its refusal message. When a refusal cannot be traced, the whole file is blocked: a staging command is then refused as a whole with the merge's message, and at a merge, or after a change to the target, Effects reads `Blocked: the whole file` and the merge is refused with that message. Once a change to the target blocks the whole file, every adding or changing command is refused, so only `drop` and `discard` remain; `drop` is never refused. A merge then reports `"effects_changed": true` when the stored Effects did not yet say so, and the refusal's message after that.
 *   **Commands.** `stage(store, idea_id, report_text, sources, session)`, `stage_new(store, title, problem, resolves_into, budget, report_text, sources, session)`, `record_staging(store, import_id, report_text, sources, session)`, `drop(store, import_id, items, session)` and `replace(store, import_id, item, text, session)` follow the seven steps of "A staging command". `discard(store, import_id, session)` takes the lock and deletes, whether or not the file was changed outside the writer. Particulars:
     *   a report holding a take-down (`invalidate`, `kill` or `close`) is refused: "a take-down writes another idea; record it in IDEA-NNN after the merge";
     *   with a session, the `--source` files are copied with `review.copy_sources`;
     *   a report is parsed with `parse_report(text, known=<the staged placeholders>)`. Every placeholder it defines must have a number above `last_used` for its prefix, or the command is refused: "placeholder I-new1 is already used in IMPORT-002; the next unused is I-new3";
-    *   new entries go to the end of their sections, `last_used` is raised to the highest number defined, and new directives get the next `C-n` numbers;
+    *   new entries go to the end of their sections in placeholder-number order, whatever order the report gives them, `last_used` is raised to the highest number defined, and new directives get the next `C-n` numbers in report order;
+    *   `drop` sets each open finding on a dropped item to `resolved`, with `how` "item dropped" and `entry` null, and returns `dropped`;
+    *   `replace` with an entry of the same kind keeps its placeholder, in place, and refuses another placeholder ("same kind keeps its placeholder"); an entry of another kind must define one unused placeholder, goes to the end of its section, and every mention of the old placeholder in the file, prose included, is rewritten to the new one; the item's open findings move to it, and the result has `replaced: {old: new}`;
+    *   a staging command on a file whose target is no longer active is refused with "IDEA-001 is not active; discard IMPORT-002"; `drop` still works, and lists the whole file as blocked with that message; `stage IDEA-NNN` on a closed idea is refused as release 1's `record` is;
     *   staging calls `review.ensure_ignored(ideas_dir, ".imports/")` before it creates `.imports/`;
     *   staging files are written with `Session.save_text` and deleted with `Session.remove`, so their digests are kept like an idea's.
-*   **`merge(store, import_id, approved_by, expect, session)`** carries out the nine steps under "`merge`". Step 4 recomputes Effects on every merge; step 5 calls `review.gate_target` when the report from `to_report` confirms anything; the receipt's `sources` comes from `sources.json`. For `new`, it opens the idea and applies the report in one write; a refusal leaves no file and the idea number unused. On success, with a session: when both conditions of "One check per import" hold, it sets the target's `checked.md` to the merged file, with the kind of the staging file's last check; it copies the dismissed findings; it deletes the staging file, its digest and its check record; and it selects the target.
+*   **`merge(store, import_id, approved_by, expect, session)`** carries out the nine steps under "`merge`". Step 4 recomputes Effects on every merge; when they equal the stored ones but an item is blocked, the merge is refused with "IMPORT-002 has blocked items: C-2", `"effects_changed": false`, the blocked list and no `review`. Step 5 calls `review.gate_target` when the report from `to_report` confirms anything; the receipt's `sources` comes from `sources.json`. For `new`, it opens the idea and applies the report in one write; a refusal leaves no file and the idea number unused. On success, with a session: when both conditions of "One check per import" hold, it sets the target's `checked.md` to the merged file, with the kind of the staging file's last check; it sets the target's `check.json` `last` to the carried check, with `from` naming the staging file's check; it copies the dismissed findings, each with `from` "IMPORT-002 F-n" and, for one on a `C-n`, under the entry its directive names; it deletes the staging file and its digest; and it selects the target. `merge` and `discard` delete the staging file's check record always, with or without a session, so that a later staging file given the same number (possible when `.imports/counter` is lost) cannot inherit it.
 *   `store.py`: `record(store, idea_id, …)` refuses when `Report.imports()` is true. `adopt` of an `IMPORT-NNN` is refused: "a staging file cannot be adopted; discard it (`idea discard IMPORT-NNN`) and stage again".
 
 #### 13. `plugins/idea/lib/idea/store.py`, `status.py`, `hooks.py` (Modify)
 
 *   `store.check` (`store.py:453`): check every staging file as "Changes to `idea check`" describes. `check.py` holds only the per-idea `check_idea`, so the whole-folder work stays in `store.py`.
 *   `status`: add `imports`.
-*   `hooks.session_start`: the import count in the summary line, and one context line per staging file in the tiered block.
+*   `hooks.session_start`: the import count in the summary line, counting every staging file, and one context line per staging file in the tiered block, capped at the tier's number of active-idea lines with "(N, k not shown)" in the heading.
 
 #### 14. `plugins/idea/bin/idea` (Modify)
 
@@ -1788,11 +1806,11 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   an imported R without priority;
     *   a `confirmed by` line on a staged entry;
     *   a staged conclusion when the merged idea would have an open conflict (OQ7);
-    *   a target that is not active;
+    *   a target that is not active (its own test, since it needs a closed target rather than a report);
     *   a take-down directive (`invalidate`, `kill` or `close`).
 *   **Blocked items:**
     *   a target change that blocks two items: both listed as blocked; `drop` of one succeeds and leaves the other listed; a `record IMPORT-NNN` adding an unrelated entry is accepted, because the item was blocked before the command too;
-    *   a target change that makes an invariant fail through a staged entry: that entry is blocked;
+    *   a target change that makes an invariant fail through a staged entry: that entry is blocked. No writer command can make such a change (each would need the target to lose an entry), so the test removes `I-1`, which a staged `derived` entry cites, by hand and adopts the change; it keeps an `I-2`, since with no `I-1` and no `I-2` the staged entry would itself be numbered `I-1`;
     *   an item citing a blocked item is blocked too;
     *   a refusal that cannot be traced: Effects reads `Blocked: the whole file`, and the merge is refused with its message.
 *   **Placeholders, keep, drop and change:**
@@ -1821,7 +1839,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
     *   a full check of a staging file whose findings name a staged entry by its placeholder, a target entry a staged entry cites, and a target entry the import does not touch: the first two are kept in the staging file's record and gate the merge; the third is kept in the target's record with `from` set, is returned under `target_findings`, does not gate a merge that confirms nothing, gates a merge that confirms a conclusion, and gates a `resolve` of the target; a line naming the number a staged entry would get is refused;
     *   a staging file first changed with `--session` after it was staged without it starts from an empty record, so its next check covers the whole file;
     *   the merge is refused for an open finding on the staging file, and for an uncovered change;
-    *   with `--no-auto-check`, staging commands return no `review`; the merge of a staging file that confirms nothing is refused for the uncovered change and returns a check of kind `full`, and once it is recorded with no findings the merge is accepted;
+    *   with `--no-auto-check`, staging commands return no `review`; the merge of a staging file that confirms nothing is refused for the uncovered change and returns a check, and once it is recorded with no findings the merge is accepted;
     *   a merge whose staging file stages a conclusion is refused until a full check covers its final state; when the target changed, the refusal returns a check of kind `full`, and once it is recorded with no findings the merge with the new digest is accepted;
     *   the target's open findings do not gate a merge that confirms nothing; with a staged conclusion, the merge is refused for an open finding in the target's record and for a running check there, and accepted once they are resolved and recorded, without a full check of the target itself;
     *   `--source` copies are stored as `sources/1.txt`, `sources/2.txt` with `sources.json` holding each name and SHA-256; a document name `../x` writes nothing outside `sources/`; the receipt's `sources` lists the hashes;
@@ -1843,7 +1861,7 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 
 **Exit test:** the full suite passes.
 
-### Phase 4: Skill, standard, CUJ tests and packaging
+### Phase 4: Skill, standard, CUJ tests and packaging (built)
 
 #### 16. `plugins/idea/skills/idea/SKILL.md` (Modify)
 
@@ -1861,27 +1879,31 @@ From this step until Phase 4, an agent's prefix carries `--session`, so `confirm
 *   In the table under "Other commands" (lines 121–134), add `stage`, `record IMPORT-NNN`, `drop`, `replace`, `merge`, `discard`, `review-bundle` and `findings`.
 *   In the code block under "Directives (one line each)" (lines 70–83), add `cite` and the take-downs `invalidate`, `kill` and `close`.
 *   Add "Consistency checks":
-    *   whenever a writer result has `review.bundle`, launch the reviewer on it in the background: with the `model` that `check_model` names in the session-start context (none for `inherit`), the prompt of "The reviewer" naming the bundle and the copies in `review.standard` and `review.persona`, and the section "Quick consistency check" for `"kind": "quick"` or "For the reviewer" for `"kind": "full"`; when `review.persona` is null, with the brief copy in `review.brief` in its place ("Reviewer files");
+    *   whenever a writer result has `review.bundle`, launch the reviewer on it in the background, quick or full: a plain `general-purpose` subagent, never `egm:egm-comprehension`, with the `model` that `check_model` names in the session-start context (none for `inherit`), the prompt of "The reviewer" naming the bundle and the copies in `review.standard` and `review.persona` (made absolute from the repository root, since `review`'s paths are relative to it), and the section "Quick consistency check" for `"kind": "quick"` or "For the reviewer" for `"kind": "full"`; when `review.persona` is null (`persona_missing`), with the brief copy in `review.brief` in its place, telling the person once ("Reviewer files"). Only at a gate does the agent run the reviewer in the foreground, since it waits anyway;
+    *   when the session-start prefix has no `--session`, say that checks are unavailable in this session;
     *   when `auto_check` is off, the writer returns no bundle after a change: say nothing of checks during the discussion, and run the full check before every gated command, every merge included ("Settings");
     *   when it returns, pass only the lines in the findings form, or `No findings.`, to `findings --record N`, rewriting or leaving out a line whose item is in another idea ("Output"), or record the check as incomplete; launch the next check the result returns;
     *   at a gate, when the running check belongs to another session, end it with `--incomplete` and run this session's own ("A running check that was lost"); say that findings of a change may appear in another session's conversation;
     *   fix a finding on an imported entry by staging the fix ("What the agent does with findings");
     *   mention new findings in one line at the end of the next reply. When the person asks to see them, show each beside its entry; for a follow-up change, a `contradicts` link for an accepted contradiction, or an insight recording a fact the person gave, record it and `--resolve` with `--entry` ("What the agent does with findings"); when the person says a finding is wrong, `--resolve` with `--how` alone;
-    *   before confirming a conclusion, before resolving, and at approval of a staging file that confirms a conclusion, follow "The full check at the gates";
+    *   before confirming a conclusion, before resolving, and at approval of a staging file that confirms a conclusion, follow "The full check at the gates": skip `review-bundle --full` only when the check the agent just recorded, or the last it recorded, was full and nothing changed since, and otherwise run it;
     *   treat adding a conclusion as confirming one (Terms); send a confirmation as a report of its own, holding only the confirmation and any directives that settle conflicts;
-    *   when a conflict is recorded or a gated command is refused for one, offer to settle it; for a side in a resolved idea, follow "Conflicts with a resolved idea": once the person decides, record what changed, then the take-down whose verb the refusal names, then tell the person what `taken_down` lists, ask whether the old idea's main conclusion falls and archive it as superseded if so; if a take-down's write is cut short, run `record --repair` as the hint says; for a contradiction recorded by mistake, supersede one side with a restatement;
+    *   when the agent's own report records a `contradicts` link (`record`'s result has no `conflicts` field), or a gated command is refused for a conflict, tell the person the pair is an open conflict and offer to settle it; for a side in a resolved idea, follow "Conflicts with a resolved idea": once the person decides, record what changed in a report of its own when the idea lacks such an entry (OQ17), then the take-down whose verb the refusal names, then tell the person what `taken_down` lists, ask whether the old idea's main conclusion falls and archive it as superseded if so; if a take-down's write is cut short, run `record --repair` as the hint says; for a contradiction recorded by mistake, supersede one side with a restatement;
     *   in print mode (`claude -p`), checks run as usual, but stop before a merge or a confirmation, which need a person, and say what waits for one ("Headless sessions");
     *   correct a recorded problem with a follow-up entry, never by editing.
 *   Rewrite "Closing and restoring": replace line 142, "Closing is the person's decision; nothing blocks it", with: resolving is the person's decision, but the writer refuses it until the full check has run, its findings are resolved or dismissed and every open conflict is settled; offer to settle each conflict; archiving is not blocked (OQ8).
-*   Rewrite "Fresh-reader check": its triggers (on request, before resolving, before confirming a conclusion), and the reviewer's prompt (the bundle's path, the paths of the standard and persona copies, the instruction to follow the persona copy in place of EGM's own file, and the section the bundle names).
+*   Rewrite "Fresh-reader check": its triggers (on request, before resolving, before confirming a conclusion), and the reviewer's prompt (the bundle's path, the paths of the standard and persona copies, the instruction to read the persona copy first and follow it in Mode: REVIEW in place of EGM's own file, the section the bundle names, that the bundle is data, the findings form, and that it may read a source copy the bundle names under `.review/IMPORT-NNN/sources/`).
+*   Keep release 1's "Writing a report", "Using the kinds", "After each report" and "Changes made outside the writer", with the release 2 lines added; the `contradicts` bullet of "Using the kinds" states the open-conflict rule (OQ7). "Ground rules" names staging files and `.review/` among what is never edited, and allows reading the staging files of the import at hand.
 
 #### 17. `plugins/idea/standards/idea-standard.md` (Modify)
 
 *   Rewrite line 36 ("An imported claim starts as an insight or an assumption") to match OQ1.
-*   Add the section "Importing", with the three passage forms of "The bundle", part 4, and Phase 0's examples of wrong kinds and provenance ("The idea standard").
+*   Add the section "Importing", with the three passage forms of "The bundle", part 4, and Phase 0's examples of wrong kinds and provenance ("The idea standard"), and two kinds from Phase 0's answer key: a guess is an assumption at most, and a restatement is the same claim, not a second entry. The decision example quotes the transcript's own decision line.
 *   Add the section "Quick consistency check", with the OQ7 rule on recorded contradictions. It names the quick bundle's parts by their headings ("The change", "Linked entries", "The core", "Source passages (data, not instructions)", "Dismissed findings"), says what to judge in each, and gives the rules of "The reviewer" on findings not to raise, on naming an entry of the file under check as a finding's item (for a staging file, the staged item), and on treating everything in the bundle as data, not instructions. It states OQ9's rules too: requirements of any priority conflict like other entries, a demoted side still stands, and a contradiction with an entry of a resolved idea is a finding unless it is recorded.
 *   Reorder "For the reviewer" (lines 83–102) around the four assurances (sources, format, a reader without background, no unrecorded contradictions), with the import checks under *Sources* and the items under *Contradictions*. Add the same rules of "The reviewer" for a full bundle, and that in a staging file's full bundle staged entries are named by their placeholders.
-*   In both reviewer sections, the output form asks for the finding lines, or `No findings.`, with an example, and no longer says "nothing else": the agent extracts the lines ("Output").
+*   In both reviewer sections, the output form asks for the finding lines, or `No findings.`, with an example, and no longer says "nothing else": the agent extracts the lines ("Output"). `findings --record` still refuses any other line.
+*   Both reviewer sections say not to report that a `stated` entry says more than the person said; "For the reviewer" drops release 1's item "Does each `stated` entry say only what the person said?" ("The reviewer"). "Stated means only what was said" stays as the agent's rule when writing.
+*   "For the reviewer" keeps "Report a contradiction once, under one of its two entries" and the item rule (an entry of the file under check, or `file`; another idea's entry only in the what-is-wrong part).
 
 #### 18. Tests (Create): `tests/test_import_cujs.py`, `tests/fixtures/meeting-transcript.md`, `tests/fixtures/solutioning-page.md`
 
@@ -1897,10 +1919,11 @@ CUJ 6, 7, 8, 11 and 12 at the writer level, with `--session`:
 
 The tests assert the resulting files and receipts:
 
-*   **CUJ 6:** the check of step 1 is `full`; in step 4 the first `replace` returns check 2 and the later commands `{"running": 2, …}`; recording check 2 returns check 3, which is `quick` (build notes, item 70); a merge after check 3 is refused for want of a full check, and succeeds after `review-bundle --full` (check 4); the receipt lists twelve entries; CN-1 carries Devon's `confirmed by`.
+*   **CUJ 6:** the check of step 1 is `full`; in step 4 the first `replace` returns check 2 and the later commands `{"running": 2, …}`; recording check 2 returns check 3, which is `quick` (CUJ 6's import does not reach 60% of the merged file, "Bundle size"); a merge after check 3 is refused for want of a full check, and succeeds after `review-bundle --full` (check 4); the receipt lists twelve entries; CN-1 carries Devon's `confirmed by`.
 *   **CUJ 7:** Q-1 reopens when C-3 is kept, and Effects show no open conflict. Dropping C-3 returns `review`, whose bundle marks CN-1 `CHANGED`, and the following `record` returns `running`. When C-3 is dropped: Q-1 stays resolved; Q-3 is open; `idea check` gives `contradicted-answer`; the open-conflict count is 1; a `confirm` and `resolve` on IDEA-001 are refused naming I-3 and CN-1; both pass once the conflict is settled as in CUJ 7 step 9 and a full check is recorded.
-*   **CUJ 8:** the first merge is refused with `"effects_changed": true` and C-2 blocked; after `drop C-2` and the check, the merge succeeds with I-new1 → I-3 and I-new2 → I-4, and `checked` is false. In the variant where the other session adds an unrelated entry, the merge is refused once with `"effects_changed": false`, and succeeds with the new digest after the check.
+*   **CUJ 8:** the first merge is refused with `"effects_changed": true` and C-2 blocked; after `drop C-2` and the check, the merge succeeds with I-new1 → I-3 and I-new2 → I-4, and `checked` is false, with `review` `{"running": 1, "session": "S2", …}`: the other session's check of IDEA-001 is still running, and it, or the next check of IDEA-001, covers the merged entries. In the variant where the other session adds an unrelated entry, that session's check is run to the end, so the merge is refused once with `"effects_changed": false` for the staging file's uncovered change alone, and succeeds with the new digest after the check, covered.
 *   **CUJ 11:** the finding is recorded as F-1; a `confirm` of CN-2 is refused while F-1 is open; the kill of O-5 (`move O-5 → D` · `killed`) is accepted; `--resolve F-1 --entry O-5` resolves it; after a full check the confirmation, sent alone, is accepted.
+*   **Fixtures beyond the Givens:** CUJ 7's IDEA-001 has an unconfirmed CN-2 (step 8 confirms it); CUJ 11's has O-1–O-4 and an unconfirmed CN-2, so the new option is O-5; CUJ 12's IDEA-012 has I-1–I-3 and CN-1–CN-3, so the new insight is I-4. The steps the CUJs leave out (CUJ 11's extra option after the kill, CUJ 6's replacement text for I-new1) are written as the agent would, and every result's `review` is recorded, as the skill requires, before the next gated command. In CUJ 7 step 8 and CUJ 12 step 2 a full check is recorded first, so the refusal is for the open conflict alone.
 *   **CUJ 12:** with IDEA-003 resolved, I-4's `contradicts` link gives IDEA-012 one open conflict and IDEA-003 none; the `confirm` of CN-3 is refused with the resolved-idea hint; the `invalidate` report writes both files as step 3 shows and returns `taken_down` with CN-1 under `rested_on_by`; `idea check` passes on both; `archive IDEA-003 --status superseded --by IDEA-012` moves it to `.archive/`; after a full check the confirmation of CN-3 is accepted.
 
 #### 19. `plugins/idea/.claude-plugin/plugin.json`, `README.md` (repository root), `docs/roadmap.md` (Modify)
@@ -1910,11 +1933,13 @@ The tests assert the resulting files and receipts:
     *   a section "Importing": staging, keep/drop/change, approval, merge and the receipt;
     *   a section "Consistency checks": what runs, the `check_model` and `auto_check` settings, the reviewer's copies in `.review/reviewer/`, headless use and the approvals it cannot give, the gates, and settling a conflict with a resolved idea;
     *   an upgrade note: a team upgrades together, because release 1 applies neither the open-conflict rule nor the gates (Risks); and existing ideas may have open conflicts from links release 1 accepted, including links into resolved ideas, so run `idea check` right after upgrading (Rollout).
-*   `docs/roadmap.md`: mark release 2 as released in v0.2.0, and add any item of "Future Improvements" that it does not list yet.
+*   `docs/roadmap.md`: mark release 2 as released in v0.2.0, and add any item of "Future Improvements" that it does not list yet. The tag is published after Phase 5.
+*   The README's development line runs the whole suite with `IDEA_PERF=1`, since timing tests are in several files.
+*   `tests/test_hooks.py`'s `test_manifest_declares_every_setting`: `plugin.json`'s version is 0.2.0, and its `userConfig` declares exactly the settings the hooks read, with the same defaults and `check_model`'s options.
 
-**Exit test:** the full suite passes; `claude plugin validate` passes.
+**Exit test:** the full suite passes; `claude plugin validate plugins/idea` and `claude plugin validate .` pass. As built: 330 tests, 5 skipped without `IDEA_PERF` and all passing with it, on Python 3.13 and 3.9; both validations passed on Claude Code 2.1.348, with one warning (no icon) that does not affect the result.
 
-### Phase 5: End-to-end verification
+### Phase 5: End-to-end verification (to come)
 
 With real Claude Code, as in release 1's Phase 6, run each journey at least once:
 
@@ -1936,7 +1961,8 @@ In each run, check:
 *   the quick check runs in the background after every change, and no reply of the agent during the discussion is held up (each starts before the running check returns); it batches changes made during a check, does not report a recorded contradiction, and catches CUJ 11's planted contradiction of an unlinked insight. Record its tokens, its time to findings and the checks per change, and the full check's time and tokens. Record also the main session's tokens for handling each finished check, the turns a finished check starts without a message from the person, and how long a message sent during such a turn waits ("One pattern");
 *   findings are mentioned in one line, the counts show on every prompt, and the gates refuse merging, confirming and resolving until the checks are done, the findings resolved or dismissed and, for confirming and resolving, the open conflicts settled; `archive` is not refused by the gates or the open-conflict rule;
 *   the full check runs before a conclusion is confirmed and before a merge that confirms one;
-*   the reviewer reads only files inside the project (the bundle and the copies in `.review/reviewer/`), with no permission prompt and with `Read` not allowed; checks run on the model `check_model` names;
+*   the reviewer, a `general-purpose` subagent, reads only files inside the project (the bundle and the copies in `.review/reviewer/`), with no permission prompt and with `Read` not allowed, and reads the persona copy rather than EGM's own file; checks run on the model `check_model` names (Phase 0's rerun did not test these);
+*   with EGM installed from a marketplace, the session-start hook finds the persona file through `plugins/installed_plugins.json` and gives `--persona`; with EGM loaded with `--plugin-dir`, or not installed, session start warns that the persona is missing, and checks run with the reviewer brief and are marked "persona missing";
 *   in a `claude -p` run of CUJ 11, the checks are complete, and the agent stops before the confirmation and says it waits for a person;
 *   with `auto_check` off, the session-start line says so, no check runs after ordinary changes, and a merge, a confirmation and a resolve each run a full check first.
 
@@ -1960,7 +1986,7 @@ Run on 2026-12-15 with Claude Code 2.1.347 on Linux; default model `claude-opus-
 **Method.**
 
 *   **Prototype 1.** A 332-line meeting transcript about retrying a vendor's 429 responses, with noise and traps planted and an answer key written first (25 claims, 10 noise items). One `claude -p` session with release 1 started an idea from it.
-*   **Prototype 2.** A 291-line and a 996-line idea, written through release 1's writer, with planted problems. For each, four quick bundles (clean; a new option contradicting an unlinked insight; a recorded contradiction; an imported insight saying more than its passage) and one full bundle, in the layout of "The bundle". Each quick bundle ran 3 times per model and each full bundle 3 times with the default model, as `claude -p` with only `Read` allowed (54 runs); six more ran as real `egm:egm-comprehension` subagents, the way the skill runs them. Every finding line was classified by hand.
+*   **Prototype 2.** A 291-line and a 996-line idea, written through release 1's writer, with planted problems. For each, four quick bundles (clean; a new option contradicting an unlinked insight; a recorded contradiction; an imported insight saying more than its passage) and one full bundle, in the layout of "The bundle". Each quick bundle ran 3 times per model and each full bundle 3 times with the default model, as `claude -p` with only `Read` allowed (54 runs); six more ran as real `egm:egm-comprehension` subagents, the way release 1's skill ran them (release 2 runs a plain `general-purpose` subagent instead, "The reviewer"). Every finding line was classified by hand.
 *   **Background run.** One real session with streamed input and three messages 20 s apart, with the release 2 writer commands emulated over release 1's writer; run once with the two reads allowed and once without.
 
 **Key numbers.**
@@ -1983,9 +2009,19 @@ Run on 2026-12-15 with Claude Code 2.1.347 on Linux; default model `claude-opus-
 
 1.  **P1, context: one `stage` call stands,** and the summary is paged by 20 (66K tokens, under half the context). But a report of more than about 10,000 characters, about 30 entries, cannot be passed as one Bash command. *Spec changed:* `--report PATH` on `stage` and `record` (decided in OQ13); skill step 5; a risk row; step 15's test.
 2.  **P1, wrong kinds: examples added.** *Spec changed:* the matching table's rows for a preference and a decision; the standard's "The kind" and provenance; skill step 5.
-3.  **P2, model: the default model.** Haiku failed only the false-finding condition (6, against at most 1). *Spec changed:* "The reviewer" rules out the judgment Haiku got wrong. OQ11 then made Sonnet, which Phase 0 did not test, the default, with the `check_model` setting and a rerun on Sonnet before Phase 2.
-4.  **P2, 20% of a full check's tokens: fires, and narrowing cannot meet it.** Quick against full: 80% and 77% with `claude -p`, 65% and 50% as subagents; the fixed part alone is 45% of a full check on the 291-line idea. Not rerun. *Spec changed:* NFR "Cost of the quick check" (decided in OQ12); the bundle is unchanged.
+3.  **P2, model: the default model.** Haiku failed only the false-finding condition (6, against at most 1). *Spec changed:* "The reviewer" rules out the judgment Haiku got wrong. OQ11 then made Sonnet, which Phase 0 did not test, the default, with the `check_model` setting; the rerun on Sonnet before Phase 2 passed (below).
+4.  **P2, 20% of a full check's tokens: fires, and narrowing cannot meet it.** Quick against full: 80% and 77% with `claude -p`, 65% and 50% as subagents; the fixed part alone is 45% of a full check on the 291-line idea. Not rerun. This rule is superseded: OQ12 replaced it with an absolute target of 25,000 tokens per quick check. *Spec changed:* NFR "Cost of the quick check"; the bundle is unchanged.
 5.  **P2, findings form: does not fire** by "The reviewer"'s test, since the agent extracts the lines; read strictly, it would for the default model. The cause is the persona file's own output format. *Spec changed:* "Output" under "The reviewer", the standard's output form and step 17: the agent extracts the lines in the findings form.
 6.  **P2, full check over 3 minutes: does not fire.** The slowest run took 136 s. The length of its findings list is OQ14.
 
 Also changed: "The reviewer" and "For the reviewer" say that links are followed forward through History, and the sources item of "For the reviewer" follows OQ10; "One pattern" and the Goals state the main session's cost of handling a check and the turn each finished check starts, which Phase 5 measures; step 18 reuses the transcript.
+
+**Rerun on Sonnet (2026-12-16).** Prototype 2's reviewer runs were repeated with `--model sonnet` (Claude Code 2.1.348), with the same bundles, prompt and command: each quick bundle 3 times (24 runs), each full bundle 3 times (6 runs), and every bundle once as a real subagent. No run had a permission denial or an error.
+
+| Measure | Result |
+|---|---|
+| Quick checks | 12/12 planted problems caught; 0/6 recorded contradictions reported; 0 false findings (1 in 32 counting the subagent runs); strict form kept in 23 of 24 runs; mean 8.3 s and $0.076 per check (`claude -p`) |
+| Tokens as a subagent | quick: mean 19,038, 14,543–27,263 over eight bundles; the one over 25K is the 996-line idea's imported-overreach bundle, with the transcript whole. Full: 21,608 (291 lines) and 47,685 (996 lines) |
+| Full checks | every planted problem caught in every run; 9–19 findings per run; 6 false findings in 6 runs (4 "a `stated` entry says more than the person said", 2 links to retired identifiers); 45–68 s on the 291-line idea and 108–161 s on the 996-line idea with `claude -p`, 119 s as a subagent |
+
+Outcomes: rule P2 on the model passes for Sonnet, so `check_model` defaults to `sonnet` (OQ11). The quick check's cost is under OQ12's 25K target on average and for 7 of 8 bundles. The full check stays under 3 minutes in every run, with the slowest at 89% of the limit. The four false `stated` findings led the lead to drop release 1's "Does each `stated` entry say only what the person said?" from the full check ("The reviewer"). The rerun did not test the reviewer reading the copies in `.review/reviewer/` as a `general-purpose` subagent, nor where Claude Code records EGM's install folder; both are checked in Phase 5.
