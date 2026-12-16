@@ -9,6 +9,7 @@ from pathlib import Path
 
 from idea import hooks
 from tests.helpers import PLUGIN, make_idea, temp_repo
+from tests.test_staging import CUJ7, I1, setup, stage, target_idea
 
 RUN = PLUGIN / "hooks" / "run.sh"
 
@@ -296,6 +297,46 @@ class TimingTest(unittest.TestCase):
             self.assertIn("1 open conflict", shown["systemMessage"])
             self.assertLess(prompt_s, 0.2)
             self.assertLess(start_s, 2.0)
+
+
+class StagingHooksTest(unittest.TestCase):
+    def env(self, r):
+        return {"CLAUDE_PLUGIN_DATA": str(r.state), "CLAUDE_CONFIG_DIR": str(r.root.parent / "claude-config")}
+
+    def test_session_start(self):
+        with temp_repo() as r:
+            setup(r)
+            stage(r, "IDEA-001", CUJ7)
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
+            self.assertIn("1 import waiting", out["systemMessage"])
+            self.assertTrue(out["systemMessage"].startswith("idea: 1 active, "))
+            ctx = out["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("Imports waiting (1):\n- IMPORT-001 → IDEA-001, 6 items", ctx)
+            for _ in range(9):
+                stage(r, "IDEA-001", I1)
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
+            self.assertIn("10 imports waiting", out["systemMessage"])
+            ctx = out["hookSpecificOutput"]["additionalContext"]
+            self.assertLessEqual(len(ctx), 2000)
+            self.assertIn("Imports waiting (10", ctx)
+
+    def test_session_start_many_ideas_cap(self):
+        with temp_repo() as r:
+            setup(r)
+            for n in range(2, 13):
+                r.write_raw(f"IDEA-{n:03d}", make_idea(id=f"IDEA-{n:03d}", title=("A long title " * 6).strip()))
+            r.adopt_all()
+            for _ in range(10):
+                stage(r, "IDEA-001", I1)
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
+            self.assertLessEqual(len(out["hookSpecificOutput"]["additionalContext"]), 2000)
+            self.assertIn("10 imports waiting", out["systemMessage"])
+
+    def test_contradicted_answer_counted(self):
+        with temp_repo() as r:
+            setup(r, target_idea(I=["I-1 — The client retries.\n`discovered` · x · 2026-12-13\n*contradicts:* CN-1"]))
+            ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("1 warning", ctx)
 
 
 if __name__ == "__main__":

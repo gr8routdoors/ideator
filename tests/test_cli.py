@@ -1,6 +1,7 @@
 import unittest
 
 from tests.helpers import run_cli, temp_repo
+from tests.test_staging import I1, setup, source, stage
 
 A = "`assumed` · - · 2026-12-15"
 
@@ -63,6 +64,35 @@ class CliTest(unittest.TestCase):
             code, out, _ = r.run("select", "IDEA-001")
             self.assertIn("only an active idea", out["error"])
             self.assertEqual(r.run("select")[0], 2)
+
+
+# ------------------------------------------------------------------ CLI
+
+class StagingCliTest(unittest.TestCase):
+    def test_usage_errors(self):
+        with temp_repo() as r:
+            setup(r)
+            src = source(r)
+            cases = [
+                (["stage", "IDEA-001", "--new", "--title", "T", "--problem", "P"], "not both"),
+                (["stage", "--new", "--title", "T"], "--title and --problem"),
+                (["stage", "--new", "--problem", "P"], "--title and --problem"),
+                (["stage", "IDEA-001", "--source", "a", src, "--source", "a", src], "twice"),
+                (["record", "IMPORT-001", "--reconcile"], "needs no --reconcile"),
+                (["record", "IDEA-001", "--source", "a", src], "--source"),
+                (["merge", "IMPORT-001", "--approved-by", "D"], "--expect"),
+                (["merge", "IMPORT-001", "--expect", "x"], "--approved-by"),
+                (["drop", "IDEA-001", "--items", "C-1"], "IMPORT-NNN"),
+            ]
+            for args, msg in cases:
+                code, _, err = r.run(*args, stdin=I1)
+                self.assertEqual(code, 2, args)
+                self.assertIn(msg, err, args)
+            from tests.helpers import run_cli
+            code, _, err = run_cli(["--dir", str(r.ideas), "--state", str(r.state), "stage", "--new", "--title", "T",
+                                    "--problem", "P"], stdin=I1)
+            self.assertEqual(code, 2)
+            self.assertIn("--default-budget", err)
 
 
 if __name__ == "__main__":

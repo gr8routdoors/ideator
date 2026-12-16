@@ -42,3 +42,19 @@ def big_idea(repo, lines=1000, idea_id="IDEA-001"):
     code, out, _ = repo.run("adopt", idea_id)
     assert code == 0, out
     return text.count("\n")
+
+
+def big_staging(items=50):
+    """A report of `items` imported entries and changes for a target from `big_idea`:
+    insights, options, questions and a few `cite` changes."""
+    prov = "`imported` · docs/source.md, lines {a}-{b} · 2026-12-15"
+    out = []
+    for i in range(1, items - 3):
+        kind = ("I", "O", "Q")[i % 3]
+        j = (i - 1) % 30 + 1
+        tail = {"I": f"*supports:* A-{j}", "O": f"*addresses:* Q-{j}", "Q": f"*narrows:* R-{j}"}[kind]
+        out.append(f"**{kind}-new{i} — Imported claim number {i} about the vendor and the jobs**\n"
+                   f"{prov.format(a=i * 3, b=i * 3 + 2)}\n{tail}\n")
+    for i in range(1, 5):
+        out.append(f"**cite R-{i}** · docs/source.md, lines {i}-{i + 1}\n")
+    return "\n".join(out)

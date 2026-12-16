@@ -185,3 +185,31 @@ def grammar_blocks():
     text = GRAMMAR.read_text(encoding="utf-8")
     ex = text.split("\n## Example\n", 1)[1]
     return re.findall(r"```markdown\n(.*?)```", ex, re.S)
+
+
+# ------------------------------------------------------------------ staging (release 2, Phase 3)
+
+def stage(repo, target, report, session=None, extra=()):
+    """`idea stage <target>` with the report on stdin; return the staging result (asserting success)."""
+    args = ["stage"] + (["--new"] if target == "new" else [target]) + list(extra)
+    code, out, err = repo.run(*args, stdin=report, session=session)
+    assert code == 0, (out, err)
+    return out
+
+
+# Reports that would make a staging file unmergeable (idea-import.md, Phase 3, step 15,
+# "Mergeable"): (name, report, text the refusal holds). Each runs against tests/test_staging's
+# target, with I-new1 and I-new2 staged first (`STAGED` there).
+REFUSAL_CASES = [
+    ("parse error", "**I-new3 — no provenance**\n", "has no provenance line"),
+    ("dropped entry still cited", "**link O-1** · supports · I-new9\n", "placeholder I-new9 is used"),
+    ("invariant failure", "**I-new3 — derived from nothing**\n`derived` · from Q-99 · 2026-12-15\n",
+     "invariant 4"),
+    ("imported R without priority", "**R-new1 — r**\n`imported` · wiki/Retry, Constraints · 2026-12-15\n",
+     "needs a priority note"),
+    ("confirmed by on a staged entry", "**CN-new1 — c**\n`imported` · wiki/Retry, Options · 2026-12-15\n"
+     "*confirmed by:* Priya · 2026-12-15\n", "carries no 'confirmed by' note"),
+    ("staged conclusion with an open conflict", "**CN-new1 — Retry in the vendor client.**\n"
+     "`imported` · wiki/Retry, Options · 2026-12-15\n", "has an open conflict"),
+    ("take-down", "**invalidate A-1 in IDEA-002 by I-1** · gone\n", "a take-down writes another idea"),
+]

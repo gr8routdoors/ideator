@@ -1,6 +1,7 @@
 import unittest
 
 from tests.helpers import make_idea, set_now, temp_repo
+from tests.test_staging import CUJ7, setup, stage
 
 
 def stalled(r):
@@ -86,6 +87,15 @@ class CheckFieldsTest(unittest.TestCase):
             idea = r.run("status")[1]["ideas"][0]
             self.assertEqual((idea["open_findings"], idea["open_conflicts"], idea["uncovered"], idea["check"]),
                              (1, 1, False, None))
+
+
+class StagingStatusTest(unittest.TestCase):
+    def test_status_imports(self):
+        with temp_repo() as r:
+            setup(r)
+            stage(r, "IDEA-001", CUJ7)
+            out = r.run("status")[1]
+            self.assertEqual(out["imports"], [{"id": "IMPORT-001", "target": "IDEA-001", "items": 6, "blocked": []}])
 
 
 if __name__ == "__main__":

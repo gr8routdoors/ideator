@@ -2,7 +2,8 @@ import unittest
 
 from idea.check import check_idea
 from idea.document import parse
-from tests.helpers import make_idea, temp_repo
+from tests.helpers import make_idea, set_now, temp_repo
+from tests.test_staging import imp, record_check, S1, setup, stage, STAGED
 
 
 def problems(text, others=None):
@@ -271,6 +272,34 @@ class FolderCheckTest(unittest.TestCase):
             self.assertEqual((code, [p["severity"] for p in out["problems"]]), (0, ["warning"]))
             code, out, _ = r.run("check", "IDEA-009")
             self.assertEqual(code, 1)
+
+
+# Release 2, Phase 3: staging files in `idea check` (idea-import.md, step 15).
+
+class StagingCheckTest(unittest.TestCase):
+    def test_idea_check(self):
+        with temp_repo() as r:
+            setup(r)
+            out = stage(r, "IDEA-001", STAGED, session=S1)
+            record_check(r, "IMPORT-001", out["review"]["check"], "I-new1 | x | y")
+            stage(r, "IDEA-001", f"**Q-new1 — q?**\n{imp()}", session=S1)
+            code, out, _ = r.run("check")
+            probs = [(p["idea"], p["severity"], p["code"]) for p in out["problems"]]
+            self.assertIn(("IMPORT-001", "info", "open-finding"), probs)
+            self.assertIn(("IMPORT-002", "info", "uncovered"), probs)
+            set_now("2030-01-01T00:00:00Z")
+            try:
+                out = r.run("check", "IMPORT-002")[1]
+                self.assertIn("lost-check", [p["code"] for p in out["problems"]])
+            finally:
+                set_now(None)
+            # A form error, and a closed target.
+            (r.ideas / ".imports" / "IMPORT-009.md").write_text("---\nid: \"IMPORT-009\"\n---\n")
+            r.run("resolve", "IDEA-001", "--summary", "x")
+            code, out, _ = r.run("check")
+            probs = [(p["idea"], p["severity"], p["code"]) for p in out["problems"]]
+            self.assertIn(("IMPORT-009", "failure", "format"), probs)
+            self.assertIn(("IMPORT-001", "warning", "staging-target"), probs)
 
 
 if __name__ == "__main__":
