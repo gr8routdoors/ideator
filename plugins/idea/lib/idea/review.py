@@ -535,7 +535,8 @@ def write_counts(store, file_id, reader=None, idea=None):
         reader = store.reader()
     if not is_staging(file_id):
         conflicts = 0
-    if idea is not None and not is_staging(file_id):
+    if idea is not None and not is_staging(file_id) and idea.status == "active":
+        # An open conflict belongs only to a side's idea that is active (G§4).
         from .store import other_linking
         conflicts = len(idea.open_conflicts(reader, other_linking(store, reader, file_id)))
     cj = read_check(store, file_id) or {}

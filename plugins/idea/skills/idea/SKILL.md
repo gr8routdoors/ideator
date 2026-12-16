@@ -125,7 +125,7 @@ Pass `--reconcile` only after reading the **whole** idea file in this session. I
 
 *   If `reopened` or `readded` lists questions, tell the person: an answer they relied on no longer stands.
 *   Tell the person every entry in `warnings` (for example a conclusion that fails a `must` requirement).
-*   If `conflicts` lists open conflicts, tell the person and offer to settle each ("Open conflicts").
+*   If the report recorded a `contradicts` link, tell the person the pair is now an open conflict, which blocks confirming and resolving, and offer to settle it ("Open conflicts"). A merge's receipt lists the conflicts it added in `conflicts`.
 *   If `taken_down` is present, follow "Open conflicts", conflicts with a resolved idea.
 *   If `review` has a `bundle`, start the check ("Consistency checks"). If it has `running`, a check is already running and this change waits for the next one: do nothing.
 *   If `budget` is not null, the file is over its size budget: offer `idea prune IDEA-NNN --entries <the prunable questions>`, or, if `prunable` is empty, forking a sub-problem or closing.
