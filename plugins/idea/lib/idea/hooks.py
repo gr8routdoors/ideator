@@ -19,6 +19,9 @@ MAX_STALLED = 5
 DEFAULTS = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
 CHECK_DEFAULTS = {"check_model": "sonnet", "auto_check": True}
 CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
+PERSONA_WARNING = ("Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
+                   "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
+                   "\"persona missing\". Tell the person, so the egm plugin can be installed or repaired.")
 GUARD_REASON = ("Idea files are written only by the idea writer. Use `idea record` (or another idea "
                 "subcommand) with the command prefix from the session-start context instead.")
 
@@ -129,6 +132,8 @@ def _check_line(i):
         parts.append("a check was lost")
     elif i.get("uncovered"):
         parts.append("changes not yet checked")
+    if i.get("persona_missing"):
+        parts.append("persona missing")
     return ("  checks: " + ", ".join(parts)) if parts else None
 
 
@@ -149,16 +154,23 @@ def session_start(hook_input, env=None):
     root, ideas, data, cfg = locate(hook_input, env)
     cfg = dict(cfg, **check_settings(env))
     session_id = hook_input.get("session_id")
+    persona = egm_persona(env) if session_id else None
+    persona_missing = bool(session_id) and persona is None
     head = [
         "The idea plugin keeps the reasoning behind decisions in idea files (use the idea skill).",
         "Run every idea command with this prefix, and never edit an idea file directly:",
-        prefix(ideas, data, cfg, session_id, egm_persona(env) if session_id else None),
+        prefix(ideas, data, cfg, session_id, persona),
         f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
         f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}.",
     ]
+    if persona_missing:
+        head.append(PERSONA_WARNING)
     if not ideas.is_dir():
         ctx = "\n".join(head + ["No ideas yet."])
-        return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+        out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+        if persona_missing:
+            out["systemMessage"] = "idea: EGM persona not found; checks use the built-in reviewer brief"
+        return out
 
     from .status import status
     from .store import Store
@@ -215,6 +227,8 @@ def session_start(hook_input, env=None):
         msg += ", " + _plural(n_conflicts, "open conflict")
     if not cfg["auto_check"]:
         msg += " · automatic checks off"
+    if persona_missing:
+        msg += " · EGM persona not found; checks use the built-in reviewer brief"
     return {"systemMessage": msg,
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 

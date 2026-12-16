@@ -14,7 +14,7 @@ def _summary(store, idea, path, reader, others=(), now=None):
     except OSError:
         text = None
     rec = review.summary(store, idea.id, text, now) or {"open_findings": [], "uncovered": False,
-                                                        "check": None, "lost": False}
+                                                        "check": None, "lost": False, "persona_missing": False}
     return {
         "id": idea.id,
         "title": idea.title,
@@ -30,6 +30,7 @@ def _summary(store, idea, path, reader, others=(), now=None):
         "open_conflicts": len(conflicts),
         "uncovered": rec["uncovered"],
         "check": rec["check"],
+        "persona_missing": rec["persona_missing"],
         # for session start: finding numbers, conflicts as pairs, a lost check
         "finding_ids": rec["open_findings"],
         "conflicts": conflicts,

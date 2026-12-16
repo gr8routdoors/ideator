@@ -310,7 +310,9 @@ class FindingsTest(unittest.TestCase):
             self.assertFalse((rdir(r) / "running.md").exists())
             self.assertEqual((rdir(r) / "checked.md").read_text(), running)
             cj = jread(r, "check.json")
-            self.assertEqual(cj, {"next": 2, "last": {"check": 1, "kind": "quick", "finished": "2026-12-16T09:10:00Z"},
+            # No --persona: the check is marked "persona missing" (Phase 3, Devon's decision).
+            self.assertEqual(cj, {"next": 2, "last": {"check": 1, "kind": "quick", "finished": "2026-12-16T09:10:00Z",
+                                                      "persona_missing": True},
                                   "running": None})
             self.assertEqual(jread(r, "findings.json")["next"], 3)
             counts = jread(r, "counts.json")
@@ -358,7 +360,8 @@ class FindingsTest(unittest.TestCase):
             self.assertEqual(out["running"]["running"], 1)
             self.assertEqual(out["running"]["session"], "A")
             code, out, _ = r.run("findings", "IDEA-001", "--record", "1", "--incomplete", "reads refused", session=S1)
-            self.assertEqual(out, {"ok": True, "id": "IDEA-001", "check": 1, "incomplete": "reads refused", "open": 0})
+            self.assertEqual(out, {"ok": True, "id": "IDEA-001", "check": 1, "incomplete": "reads refused", "open": 0,
+                                   "persona_missing": True})
             self.assertTrue(jread(r, "counts.json")["uncovered"])
             self.assertIsNone(jread(r, "check.json")["running"])
             self.assertEqual(jread(r, "check.json")["last"]["kind"], "baseline")
@@ -571,6 +574,48 @@ class ReviewerFilesTest(unittest.TestCase):
                 record_check(r, out["review"]["check"])
                 rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
                 self.assertIsNone(rj["persona"])
+
+
+class PersonaMissingTest(unittest.TestCase):
+    """Devon's decision (build notes, Phase 3): without EGM's persona the plain reviewer reads
+    the built-in brief, and the record, findings and status say "persona missing"."""
+
+    def test_brief_and_marks(self):
+        from idea import review
+        with temp_repo() as r:
+            setup(r)
+            code, out, _ = r.run("record", "IDEA-001", stdin=opt(), session=S1)
+            rv = out["review"]
+            self.assertIsNone(rv["persona"])
+            self.assertTrue(rv["persona_missing"])
+            self.assertEqual(rv["brief"], ".ideas/.review/reviewer/reviewer-brief.md")
+            self.assertEqual((r.root / rv["brief"]).read_bytes(), review.BRIEF.read_bytes())
+            rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
+            self.assertEqual(rj["brief"]["sha256"], hashlib.sha256(review.BRIEF.read_bytes()).hexdigest())
+            self.assertTrue(jread(r, "check.json")["running"]["persona_missing"])
+            st = r.run("status")[1]["ideas"][0]
+            self.assertTrue(st["persona_missing"])
+            out = record_check(r, rv["check"], "O-7 | unclear | say more")
+            self.assertTrue(out["persona_missing"])
+            self.assertTrue(jread(r, "check.json")["last"]["persona_missing"])
+            code, out, _ = r.run("findings", "IDEA-001", session=S1)
+            self.assertTrue(out["persona_missing"])
+
+    def test_with_persona_no_marks(self):
+        with temp_repo() as r:
+            setup(r)
+            persona = r.root.parent / "egm-comprehension.md"
+            persona.write_text("# Persona\n")
+            code, out, _ = r.run("--session", S1, "--persona", str(persona), "record", "IDEA-001", stdin=opt())
+            self.assertNotIn("persona_missing", out["review"])
+            self.assertNotIn("brief", out["review"])
+            out = record_check(r, out["review"]["check"])
+            self.assertNotIn("persona_missing", out)
+            self.assertNotIn("persona_missing", jread(r, "check.json")["last"])
+            self.assertFalse(r.run("status")[1]["ideas"][0]["persona_missing"])
+            self.assertNotIn("persona_missing", r.run("findings", "IDEA-001", session=S1)[1])
+            rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
+            self.assertNotIn("brief", rj)
 
 
 class RecordsApartTest(unittest.TestCase):

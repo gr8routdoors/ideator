@@ -148,6 +148,30 @@ class CheckHooksTest(unittest.TestCase):
             {"version": 2, "plugins": {"egm@egm": [{"scope": "user", "installPath": str(install)}]}}))
         return install / "agents" / "comprehension.md"
 
+    def test_persona_missing_warning(self):
+        with temp_repo() as r:
+            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
+            self.assertIn("persona file", out["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("EGM persona not found", out["systemMessage"])
+            r.run("open", "--title", "T", "--problem", "P")
+            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
+            self.assertIn("built-in reviewer brief", out["hookSpecificOutput"]["additionalContext"])
+            self.assertTrue(out["systemMessage"].endswith(" · EGM persona not found; checks use the built-in reviewer brief"))
+            self.fake_egm(r)
+            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
+            self.assertNotIn("persona", out["systemMessage"])
+            self.assertNotIn("Warning: EGM", out["hookSpecificOutput"]["additionalContext"])
+            # Without a session the agent keeps no records, so there is nothing to warn about.
+            out = hook("session-start", {"cwd": str(r.root)}, self.env(r, CLAUDE_CONFIG_DIR=str(r.root / "none")))
+            self.assertNotIn("persona", out["systemMessage"])
+
+    def test_persona_missing_in_check_line(self):
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15", session="S")
+            ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("  checks: changes not yet checked, persona missing", ctx)
+
     def test_check_settings(self):
         self.assertEqual(hooks.check_settings({}), {"check_model": "sonnet", "auto_check": True})
         self.assertEqual(hooks.check_settings({"CLAUDE_PLUGIN_OPTION_CHECK_MODEL": "gpt", "CLAUDE_PLUGIN_OPTION_AUTO_CHECK": "no"}),
