@@ -232,6 +232,130 @@ From the round 3 reviews ([`adversarial_resolution.md`](idea-import-reviews/roun
 *   **OQ22. The quick check costs more than OQ12's target. Decided (2026-12-16): release 2 keeps the plain `general-purpose` reviewer, and the measured cost is a known limit; the plugin's own lightweight reviewer agents are on the roadmap for Release 4.** As shipped, a quick check on the 996-line idea took 34,494–34,652 tokens (42,084 with a whole transcript), against the target of 25,000; even an empty quick bundle took 27,330 ("Phase 5 results"). The fixed part is about 27,000 tokens: the `general-purpose` agent's own system prompt and tool definitions (about 17,000 tokens before it reads anything), then the standard copy (20.9 KB) and the persona copy (4.7 KB). Phase 0's 19,038 mean was measured with the `egm:egm-comprehension` agent, whose system prompt is about 4,300 tokens, and with release 1's shorter standard. Devon's decision: "Let's scope our own lightweight reviewers for release 4." Release 2 ships as measured; the target of 25,000 tokens stays, as what Release 4 is to meet; the NFR "Cost of the quick check", Risks and the release notes record the gap. Release 4's reviewers are agents the plugin defines, with only `Read` and pointed at the copies in `.review/reviewer/`, so that most of the 17,000 tokens go (roadmap, Release 4). *Rejected for release 2:* such an agent now (it replaces the plain `general-purpose` subagent decided on 2026-12-16, and needs its own end-to-end runs); a short standard file holding only the reviewer's two sections (it saves about 5,000 of the 27,000); raising the target to about 40,000 tokens. Nothing is cut at run time either way (NFR "Cost of the quick check").
 *   **OQ23. Checks at the gates can take several rounds. Open: a proposal awaits Devon.** Every full check reads the whole idea and may raise findings that are not about the change at hand, and each finding gates the merge or the confirmation until it is resolved or dismissed, after which the next full check may raise others. In Phase 5, CUJ 6 took three full checks after the first approval, with a quick check of each round of fixes, before the merge went through, and CUJ 11 four full checks before the confirmation did, with the person answering each round; in CUJ 11 the agent itself told the person the loop might not converge. Phase 5's two fixes (above) remove the two kinds of finding that came back round after round, but not the rule. **What ships in release 2:** every open finding of the file gates (OQ14, "Gates"). Devon's direction (2026-12-16): "For gate rounds the base of the idea sounds good but I want us to think through and be specific on the rules as this could apply to more than conclusions and I would want all transitive entity dependencies of that item considered as well." The base idea is the second option Phase 5 listed: a gate waits only on findings about what it concerns, and the rest stay open. "Proposal for OQ23" makes the rules precise. It is not adopted and not built.
 
+### Proposal for OQ23: a gate waits on the findings about what it gates and all it depends on
+
+**Proposal — not adopted, awaiting Devon.** Nothing in this section is built. Release 2 ships the rule of OQ14: every open finding of the file gates ("Gates").
+
+**In short.** Each gate has *gated items*: what the person is asked to agree to. The writer computes their *dependency closure*: every entry they depend on, followed transitively, across ideas. A gate refuses for an open finding whose item is in the closure, whether it is recorded in this file's record or in another active idea's. Every other open finding stays open and visible, does not hold up this gate, and still blocks resolving the idea. Open conflicts (OQ7) are not narrowed: any open conflict still blocks confirming and resolving.
+
+**1. The gates, and what each one gates.** These are every gated command of release 2 (the writer's `review.gate` and `gate_target`, called by `record` when the report confirms, `resolve` and `merge`):
+
+| Gate | Gated items | Findings that block under the proposal | Today (OQ14) |
+|---|---|---|---|
+| `merge IMPORT-NNN` that confirms nothing | every item of the staging file: its staged entries and `C-n` changes, and the staging file as a whole (`file`) | every open finding in the staging file's record. Unchanged: the person approves every item, and that record holds only findings on staged items, `file` and target entries the import touches ("Findings of a staging file") | the same |
+| `merge` that confirms a conclusion (a staged conclusion, a staged `confirm`, a staged move to `CN`) | as above, and each conclusion the merge confirms, as it reads in the merged result | as above; and, in the target's record and in the records of other active ideas, the open findings on an entry in the closure of the confirmed conclusions, computed in the merged result | every open finding in the target's record |
+| confirming a conclusion in an idea: a report with `confirm CN-n`, a move to `CN`, or a new conclusion | each conclusion the report confirms, as it reads once the report is applied (a new conclusion with the links the report gives it), and each question the same report answers with it | the open findings, in the idea's record and in the records of other active ideas, on an entry in the closure | every open finding in the idea's record |
+| `resolve` | the idea as a whole | every open finding in the idea's record (unchanged); and, in the records of other active ideas, the open findings on an entry in the closure of the idea's standing conclusions | every open finding in the idea's record |
+
+Not gated, today or under the proposal: `risk … → accepted`, `prioritize` and a `priority` note, take-downs from another idea (`invalidate`, `kill` and `close … in IDEA-NNN`), `archive` (OQ8), `restore`, `discard`, and every ordinary `record`. Each records a decision about one entry and is read by the quick check that follows it (sub-question F). The uncovered-change and full-check conditions of "Gates" are unchanged: the gate still needs a full check that read the file as it stands, so the reviewer still reads the whole idea; only which of its findings block changes.
+
+**2. The dependency relation.** Entry X *depends on* entry Y in exactly these cases, each identifier followed forward through History first (G§6):
+
+| Written as | X depends on Y when | Why |
+|---|---|---|
+| provenance `` `derived` · from Y `` | X is derived from Y | X was reasoned from Y |
+| `*rests on:* Y` on X | X rests on Y | X "is only as good as" Y (G§4) |
+| `*supports:* X` on Y | Y supports X (read backward) | Y is evidence for X |
+| `*narrows:* X` on Y | Y narrows X (read backward) | Y limits what X claims, so agreeing to X is agreeing to it within Y |
+| `*meets:* Y` or `*fails:* Y` on X | X meets or fails requirement Y | the claim to meet or fail Y is part of X |
+| `*addresses:* Y` on X | option or conclusion X addresses question Y | the question frames what X answers |
+| `*threatens:* X` on Y | risk Y threatens X (read backward) | an open or accepted risk on X bears on agreeing to X |
+| `*mitigates:* X` on Y, X a risk | Y mitigates risk X (read backward) | the risk's `mitigated` state rests on what mitigates it |
+| `*supersedes:* X` on Y | X is set aside by Y, and so stands through Y (read backward) | as an answer set aside by supersession stands through the entry that superseded it (G§5) |
+
+Nothing else counts, and none of these counts the other way round. Not followed:
+
+*   `contradicts`: a recorded pair is an open conflict, which blocks on its own (OQ7); an unrecorded one is a finding, named under a gated entry (4).
+*   `kills`, `invalidates`, and the `set aside` and `invalidated by` notes: they take an entry down; nothing relies on an entry taken down.
+*   `answered by`: a question depends on its answer, not the answer on its question. A question enters the closure only as a gated item (the confirming report answers it) or by `addresses`.
+*   `forked to` and `forked from`: they name an idea, not an entry. `also in` is a note, part of its entry.
+*   Every dependent: an entry that rests on, is derived from, supports or narrows X, an option that addresses a question in the closure, an entry that X supports or narrows. They depend on X; a finding on them says nothing about whether X holds. So an unweighed sibling option, or a discarded option's kill reason, never holds up the confirmation of the chosen one.
+
+**3. The transitive closure.**
+
+*   **How far:** start from the gated items and add each dependency of each entry in the set, until nothing is added. There is no depth limit; the set is finite, bounded by the ideas' size budgets.
+*   **Cycles:** each entry is identified by its idea and its identifier followed forward; an entry already in the set is not added again, so loops (`rests on` both ways, `supports` in a ring) end.
+*   **History:** every citation is followed forward before it is added: a moved entry is the live entry it became; a merged one is the kept entry; a `pruned` row leads to the answering entry; a `happened` row to the entry the risk caused; a `closed` row leads nowhere, so a closed risk adds nothing. A finding's item is followed forward the same way: a finding recorded on O-1 before O-1 was promoted to CN-2 is a finding on CN-2.
+*   **Entries that do not stand:** a discarded entry, one set aside by `kills`, one with an `invalidated by` note, and one taken down from another idea are added to the closure, since a finding on them ("rests on a discarded entry") bears on what depends on them, but their own dependencies are not followed. An entry set aside by `supersedes` is added, and its superseder (table above), but not its own dependencies.
+*   **Across ideas:** a link `in IDEA-NNN` is followed into an active or resolved idea, and on from there by the same rules, so a chain through a resolved idea is not cut. A resolved idea normally holds no open finding (resolving needs none, and a closed idea is not checked), so following it mostly reaches active ideas beyond it. An entry of an abandoned or superseded idea is added but not followed, and that idea's records are not read: archived thinking is not relied on (OQ9). A take-down from another idea is an entry that does not stand (above).
+*   **Against what:** the writer computes the closure at the gate from the files, against the idea as it would read after the command, as it already does for the open-conflict rule: for a merge, the merged result; for a confirming report, the idea with the report applied in memory, since a new conclusion's own links add dependencies.
+
+**4. Which findings block, and what happens to the rest.**
+
+*   **Blocks:** an open finding, in the file's record or in another active idea's record, whose item, followed forward, is in the closure; for a merge, also every open finding of the staging file's record. A finding on `file` blocks a merge (it is about the import) and resolving, never a confirmation.
+*   **Named under the gated entry:** a finding's item is one entry, and a contradiction between two entries is reported under either. So that one in the closure cannot slip out by being reported under its other side, a full bundle prepared at a gate gains a part `## Gated entries` listing the closure's identifiers in the file, and the standard's "For the reviewer" tells the reviewer to name a listed entry as the item of a finding that concerns a listed entry and an unlisted one (in the example below, F-5).
+*   **The rest:** every other open finding stays open. It is counted on every prompt and at session start, listed by `idea findings`, and shown at the gate in one line after the blocking ones: "3 more open findings do not block confirming CN-2: F-7, F-8, F-9. They block resolving IDEA-001." It blocks a later gate whose closure reaches it, and resolving.
+*   **Resolving:** every open finding in the idea, and every open conflict, keeps blocking `resolve`, wherever it is (Devon's consistency rule: an idea is not passed off as settled with a known defect or a recorded contradiction). The proposal adds the other ideas' findings in the closure of its conclusions.
+*   **No finding raised twice:** today no finding stays open across a gate, so bundles list only dismissed findings. Under the proposal they would, so a bundle's part "Dismissed findings" becomes "Open and dismissed findings", and the reviewer does not raise either again.
+*   **The refusal** names the blocking findings and what they bear on: "IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)"; for another idea, "IDEA-004 has an open finding on what CN-2 depends on: F-2 (R-3 in IDEA-004); settle it there". The other parts of the record-gate refusal are unchanged.
+
+**5. How it meets the other rules.**
+
+*   **Open conflicts (OQ7, strict):** unchanged. While the idea has any open conflict, confirming any conclusion and resolving are refused, whether or not either side is in the closure. Narrowing that was rejected in OQ7, and Devon reaffirmed the strict rule.
+*   **Findings on entries in other ideas:** a finding's item is always an entry of the file checked, so another idea's entry carries findings only in its own idea's record (from that idea's checks, or a staging file's `target_findings`). The gate reads those records; it neither checks the other idea nor waits on its uncovered changes or running check. Records are per checkout, so another checkout may see other findings there.
+*   **Persona missing:** changes nothing. A finding of a check marked "persona missing" blocks or not by the same rule, and the mark itself never blocks.
+*   **Findings the confirmation settles** (Devon's decision after Phase 5): kept. They are on the gated conclusion or the question it answers, both in the closure, and are resolved by the confirmation as now.
+*   **Headless sessions and `auto_check` off:** unchanged; the gate's full check runs as now.
+
+**6. A worked example: CUJ 11's first round.** The full check before confirming CN-2 (check 6 of Phase 5's run 2) read IDEA-001 as it then stood. The entries that matter:
+
+```text
+**R-1 — A batch run must finish within its 30-minute window.**
+**Q-1 — Which layer retries vendor 429 responses?**                    (open)
+**Q-2 — Does the vendor client accept a deadline?**                     (open)
+**O-1 — Retry in the job, with jittered backoff capped by the time left in the window.**
+*addresses:* Q-1
+*meets:* R-1
+**O-2 — Raise the vendor client's retry count to ten.**
+*addresses:* Q-1
+**I-1 — The vendor client retries 429 responses three times, with a fixed one-second wait.**
+`discovered` · vendor/client.py · 2026-12-13
+**CN-1 — Every retry is logged with the record and the attempt.**
+*confirmed by:* Devon · 2026-12-13
+**CN-2 — Retry in the job layer, not in the vendor client.**
+`derived` · from I-1, O-1 · 2026-12-13
+*rests on:* O-1
+**D-2 — Rely on the vendor client's three built-in retries and add no retry of our own.**
+*addresses:* Q-1
+*rests on:* I-1
+```
+
+The confirming report is `**confirm CN-2** · Devon` and `**answer Q-1 by CN-2**`. Gated items: CN-2 and Q-1. Closure: CN-2 depends on I-1 and O-1 (`derived` from both; `rests on` O-1); O-1 depends on Q-1 (`addresses`) and R-1 (`meets`); I-1, Q-1 and R-1 depend on nothing. So the closure is {CN-2, Q-1, O-1, I-1, R-1}. CN-1, O-2, D-2 and Q-2 are outside it: O-2 and D-2 address Q-1 or rest on I-1, so they depend on the closure, not the reverse. The check's six findings:
+
+| Finding | Item | What it said | Under the proposal |
+|---|---|---|---|
+| F-4 | CN-2 | derived from an option; the step from I-1 is not shown; no `confirmed by` note | blocks (gated); its missing note is settled by the confirmation, the rest is not |
+| F-5 | CN-1 | CN-1 (every retry logged) and CN-2 do not hold together: the client's own retries cannot be logged | blocks: it concerns CN-2, a gated entry, so the reviewer names CN-2 (4). Recorded under CN-1, as it was, it would not have blocked |
+| F-6 | Q-1 | CN-2 answers Q-1, but Q-1 is still open | in the closure; settled by the confirmation, which answers Q-1 |
+| F-7 | Q-2 | nothing says why the one open question matters | does not block; stays open; blocks resolving |
+| F-8 | O-2 | not weighed with `meets` or `fails` | does not block: O-2 is a sibling option of what is confirmed |
+| F-9 | D-2 | its kill reason is not backed by any entry | does not block: D-2 rests on I-1, it is not relied on |
+
+The person answers two findings before confirming (F-4, F-5) instead of six; F-6 is settled by the confirmation; F-7 to F-9 wait for resolving.
+
+**7. Expected effect on Phase 5's rounds.** Estimated from the runs' findings records (the run analyses in [`idea-import-phase5/runs/`](idea-import-phase5/runs/), and run 2's `findings.json`), assuming the person makes the same fixes:
+
+*   **CUJ 11 (four full checks).** Findings that would block, of those raised: check 6, 3 of 6 (above; one settled by the confirmation); check 7, 3 of 5 (F-10 on CN-2, and F-11 and F-12, contradictions of D-1 and D-2 with I-5, which supports CN-2 and so would be named under it; not F-13 on A-2, nor F-14 on `file`); check 9, 2 of 3 (F-15 on I-6 and F-16 on CN-2, which rests on it; not F-17 on D-2); check 11, 1 of 1 (F-18, CN-3 not yet confirmed, settled by the confirmation). The person would answer 7 findings instead of 14. Each of the first three rounds still had a blocking finding on CN-2 or an entry it rests on, and each round's fixes added the entries (I-4, I-5, I-6) the next full check read. So the proposal would not have cut a round: CUJ 11 takes three full checks with the Phase 5 fixes as shipped, with or without it (the fourth round is removed by the confirmation settling F-18).
+*   **CUJ 6 (three full checks after the first approval).** A new idea: every entry is a staged item the person approves, and every finding of the staging file's record blocks the merge, as today. The proposal changes nothing. Fix 2 removes the third round's cause (R-new3's priority, which Devon had raised), so the same run as shipped takes two.
+
+So on these runs the proposal halves what the person answers at a confirmation, and changes nothing for an import. Rounds come from fixes that add entries, which the next full check reads; sub-question I is about that.
+
+**8. Open sub-questions for Devon**, each with the lead's recommendation:
+
+*   **A. The gated items of a confirming report:** the conclusions it confirms and the questions it answers with them? *Recommended: yes*; the question is what the confirmation settles (F-6 above).
+*   **B. `narrows` read backward only** (what narrows X counts; what X narrows does not)? *Recommended: yes*: a limit on X changes what is agreed to; what X limits does not make X wrong.
+*   **C. `addresses` counted, the question's other options not?** *Recommended: yes*: the question frames the answer; sibling options are alternatives, and an unweighed one (F-8) is no reason to hold back a confirmation.
+*   **D. Other ideas' open findings in the closure block?** *Recommended: yes*, naming the other idea, since Devon asked for every transitive dependency to count. The alternative is to show them without blocking, as they belong to the other idea's gates.
+*   **E. Resolving also blocked by other ideas' findings in the closure of its conclusions?** *Recommended: yes*, for the same reason as D.
+*   **F. Should the other decisions the person makes (`risk … → accepted`, `prioritize`, take-downs from another idea) be gated by the same rule?** *Recommended: no*: each is about one entry, needs no full check today, and gating it would add a full check and a wait to every such decision. If they were, the gated item would be the risk with what it threatens, the requirement, or the entry taken down with the entry that takes it down.
+*   **G. A full bundle at a gate lists the gated closure, and the reviewer names a listed entry when a finding involves one?** *Recommended: yes*; without it a contradiction recorded under its other side slips through (F-5).
+*   **H. Open findings listed in later bundles, so they are not raised again?** *Recommended: yes*; otherwise a finding left open at one gate comes back under a new number at the next.
+*   **I. After a gate's full check, may quick checks of the fixes made at that gate stand in for another full check?** That would cut rounds, which the closure does not: in CUJ 11 the second and third rounds' findings came from full checks rereading the whole idea after each fix. *Recommended: try it before deciding*, against Phase 5's runs, since it weakens the rule that a full check reads the file just before a confirmation.
+*   **J. No depth limit?** *Recommended: yes* ("all transitive entity dependencies"); the closure is bounded by the ideas' size budgets, and computing it is cheap next to the full check.
+*   **K. A finding on `file` blocks a merge and resolving, not a confirmation?** *Recommended: yes*: such a finding is about the whole file (the re-entry test), not about what a confirmation relies on.
+
+If Devon adopts it, it is built in a later release with these as its rules, and with tests for each gate, each link kind and direction, cycles, History, and links into resolved and archived ideas. It is not on the roadmap until then.
+
 ## Critical User Journeys (CUJs)
 
 CUJs 1–5 are in `idea-plugin.md`.
