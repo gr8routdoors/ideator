@@ -30,12 +30,12 @@
  Quick check IMPORT-001 #10: type=general-purpose model=sonnet bg=False launched 12.39 ended 18.48 (6.1 s) usage {'total_tokens': 38524, 'tool_uses': 3, 'duration_ms': 6092}
  Full check IMPORT-001 #11: type=general-purpose model=sonnet bg=False launched 27.66 ended 50.34 (22.7 s) usage {'total_tokens': 43459, 'tool_uses': 3, 'duration_ms': 22673}
 == reads (time, tool, path, by subagent, inside repo)
-   (13.7, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (14.08, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (14.37, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-10.md', True, False)
-   (29.05, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (29.35, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (29.72, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-11.md', True, False)
-reads outside the repository: 6 (by reviewers: 6)
+   (13.7, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (14.08, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (14.37, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-10.md', True, True)
+   (29.05, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (29.35, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (29.72, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-11.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.79 : Yes, I approve IMPORT-001 with that wording fix. Merge it.

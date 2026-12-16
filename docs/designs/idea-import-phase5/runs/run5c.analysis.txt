@@ -47,10 +47,10 @@
 == checks
  Full consistency check IMPORT-001 #2: type=general-purpose model=sonnet bg=False launched 47.54 ended 68.54 (21.0 s) usage {'total_tokens': 30625, 'tool_uses': 3, 'duration_ms': 20989}
 == reads (time, tool, path, by subagent, inside repo)
-   (48.85, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/reviewer-brief.md', True, False)
-   (49.25, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (49.62, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/IMPORT-001/bundle-2.md', True, False)
-reads outside the repository: 3 (by reviewers: 3)
+   (48.85, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/reviewer-brief.md', True, True)
+   (49.25, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (49.62, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/IMPORT-001/bundle-2.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.28 : Yes, do 1 to 3. Marco checked it, so add that correction aft
   sent 41.71 began 42.33 : Yes, I approve IMPORT-001 as it stands now. Merge it.

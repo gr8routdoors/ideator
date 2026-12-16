@@ -21,6 +21,6 @@
   ended 0: 11414 ms, main tokens in 110297 out 1122
 == checks
 == reads (time, tool, path, by subagent, inside repo)
-   (0, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r6/.ideas/IDEA-001.md', False, False)
-reads outside the repository: 1 (by reviewers: 0)
+   (0, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r6/.ideas/IDEA-001.md', False, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages

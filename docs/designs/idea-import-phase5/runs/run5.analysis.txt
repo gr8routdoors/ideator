@@ -58,10 +58,10 @@ idea: error: unrecognized arguments: --reconcile
 == reads (time, tool, path, by subagent, inside repo)
    (4.19, 'Grep', '/home/user/ideator/plugins/idea/standards/idea-standard.md', False, False)
    (5.39, 'Read', '/home/user/ideator/plugins/idea/standards/idea-standard.md', False, False)
-   (86.48, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/reviewer-brief.md', True, False)
-   (86.84, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (87.14, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/IMPORT-001/bundle-1.md', True, False)
-reads outside the repository: 5 (by reviewers: 3)
+   (86.48, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/reviewer-brief.md', True, True)
+   (86.84, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (87.14, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r5/.ideas/.review/IMPORT-001/bundle-1.md', True, True)
+reads outside the repository: 2 (by reviewers: 0)
 == messages
   sent 0.0 began 1.22 : I'm Devon. Bring our solutioning session's page into IDEA-00
   sent 47.52 began 48.14 : Keep everything except any change that would invalidate CN-1

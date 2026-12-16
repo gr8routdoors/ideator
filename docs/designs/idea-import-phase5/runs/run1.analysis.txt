@@ -62,18 +62,18 @@
  Quick check IMPORT-001 #2: type=general-purpose model=sonnet bg=True launched 152.12 ended 159.06 (6.9 s) usage {'total_tokens': 34439, 'tool_uses': 3, 'duration_ms': 6940}
  Quick check IMPORT-001 #3: type=general-purpose model=sonnet bg=True launched 172.47 ended 179.44 (7.0 s) usage {'total_tokens': 34581, 'tool_uses': 3, 'duration_ms': 6959}
 == reads (time, tool, path, by subagent, inside repo)
-   (5.96, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/docs/meetings/2026-12-10-retries.md', False, False)
+   (5.96, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/docs/meetings/2026-12-10-retries.md', False, True)
    (6.31, 'Read', '/home/user/ideator/plugins/idea/standards/idea-standard.md', False, False)
-   (100.31, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (100.68, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (100.92, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-1.md', True, False)
-   (153.49, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (153.84, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (154.11, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-2.md', True, False)
-   (173.89, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (174.23, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (174.5, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-3.md', True, False)
-reads outside the repository: 11 (by reviewers: 9)
+   (100.31, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (100.68, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (100.92, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-1.md', True, True)
+   (153.49, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (153.84, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (154.11, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-2.md', True, True)
+   (173.89, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (174.23, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (174.5, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-3.md', True, True)
+reads outside the repository: 1 (by reviewers: 0)
 == messages
   sent 0.0 began 1.6 : I'm Devon. Please start a new idea from our meeting transcri
   sent 130.08 began 132.62 : Make the requirement about logging every retry a must rather

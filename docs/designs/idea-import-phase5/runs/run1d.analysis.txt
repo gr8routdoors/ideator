@@ -51,16 +51,16 @@
  Quick check IMPORT-001 #7: type=general-purpose model=sonnet bg=False launched 55.5 ended 61.89 (6.4 s) usage {'total_tokens': 38793, 'tool_uses': 3, 'duration_ms': 6384}
  Full check IMPORT-001 #8: type=general-purpose model=sonnet bg=False launched 71.04 ended 90.94 (19.9 s) usage {'total_tokens': 42906, 'tool_uses': 3, 'duration_ms': 19891}
 == reads (time, tool, path, by subagent, inside repo)
-   (39.73, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (40.11, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (40.4, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-6.md', True, False)
-   (56.88, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (57.24, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (57.5, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-7.md', True, False)
-   (72.35, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (72.73, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (73.02, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-8.md', True, False)
-reads outside the repository: 9 (by reviewers: 9)
+   (39.73, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (40.11, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (40.4, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-6.md', True, True)
+   (56.88, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (57.24, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (57.5, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-7.md', True, True)
+   (72.35, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (72.73, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (73.02, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-8.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.76 : I agree with all four as you recommend. Make the changes and
   sent 49.02 began 50.53 : Yes, I approve IMPORT-001 as it stands now. Merge it.

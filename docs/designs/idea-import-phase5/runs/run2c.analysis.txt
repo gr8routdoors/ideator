@@ -34,10 +34,10 @@
 == checks
  Full consistency check IDEA-001 #7: type=general-purpose model=sonnet bg=False launched 34.75 ended 52.21 (17.5 s) usage {'total_tokens': 30910, 'tool_uses': 3, 'duration_ms': 17461}
 == reads (time, tool, path, by subagent, inside repo)
-   (9.09, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/IDEA-001.md', False, False)
-   (36.08, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, False)
-   (36.45, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (36.69, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-7.md', True, False)
-reads outside the repository: 4 (by reviewers: 3)
+   (9.09, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/IDEA-001.md', False, True)
+   (36.08, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, True)
+   (36.45, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (36.69, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-7.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.68 : F-4: yes, that's my reason. F-5: (a), switch the client's re

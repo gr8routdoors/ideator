@@ -102,3 +102,5 @@ python3 -m unittest discover -s tests -t .            # all tests
 IDEA_PERF=1 python3 -m unittest discover -s tests -t .   # with the timing tests
 claude --plugin-dir ./plugins/idea --plugin-dir .claude/skills/egm   # try it in a session
 ```
+
+With `--plugin-dir`, Claude Code does not record where EGM is, so session start warns that EGM's persona was not found and checks use the built-in brief. To try checks with the persona, install from marketplaces instead: add EGM's marketplace as under "Install", then this checkout as a local one (`claude plugin marketplace add <path to this checkout>`), and `claude plugin install idea@ideator`, which installs EGM with it.

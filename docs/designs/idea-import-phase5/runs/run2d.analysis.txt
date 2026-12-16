@@ -37,13 +37,13 @@
  Quick consistency check IDEA-001 #8: type=general-purpose model=sonnet bg=False launched 24.35 ended 31.22 (6.9 s) usage {'total_tokens': 28718, 'tool_uses': 3, 'duration_ms': 6867}
  Full consistency check IDEA-001 #9: type=general-purpose model=sonnet bg=False launched 40.45 ended 55.67 (15.2 s) usage {'total_tokens': 31263, 'tool_uses': 3, 'duration_ms': 15213}
 == reads (time, tool, path, by subagent, inside repo)
-   (2.57, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/IDEA-001.md', False, False)
-   (25.66, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, False)
-   (26.01, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (26.32, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-8.md', True, False)
-   (41.79, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, False)
-   (42.17, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (42.45, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-9.md', True, False)
-reads outside the repository: 7 (by reviewers: 6)
+   (2.57, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/IDEA-001.md', False, True)
+   (25.66, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, True)
+   (26.01, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (26.32, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-8.md', True, True)
+   (41.79, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/comprehension.md', True, True)
+   (42.17, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (42.45, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r2/.ideas/.review/IDEA-001/bundle-9.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.64 : Yes, all OK. Make those changes, run the full check and conf

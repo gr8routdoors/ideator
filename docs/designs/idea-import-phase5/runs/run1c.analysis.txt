@@ -23,9 +23,9 @@
 == checks
  Full check IMPORT-001 #5: type=general-purpose model=sonnet bg=False launched 11.07 ended 34.65 (23.6 s) usage {'total_tokens': 43282, 'tool_uses': 3, 'duration_ms': 23577}
 == reads (time, tool, path, by subagent, inside repo)
-   (12.43, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, False)
-   (12.78, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, False)
-   (13.1, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-5.md', True, False)
-reads outside the repository: 3 (by reviewers: 3)
+   (12.43, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/comprehension.md', True, True)
+   (12.78, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/reviewer/idea-standard.md', True, True)
+   (13.1, 'Read', '/tmp/claude-0/s/580851114619/scratchpad/p5/r1/.ideas/.review/IMPORT-001/bundle-5.md', True, True)
+reads outside the repository: 0 (by reviewers: 0)
 == messages
   sent 0.0 began 1.74 : A. I consider the limiter settled: keep CN-2 as my decision 
