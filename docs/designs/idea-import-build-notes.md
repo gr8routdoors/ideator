@@ -144,3 +144,5 @@ Append-only notes on building release 2 from [`idea-import.md`](idea-import.md):
 88. **The roadmap** marks release 2 "released in v0.2.0", as step 19 says, though the tag is published only after Phase 5. Every item of "Future Improvements" was already on it.
 89. **The README's development line** runs the whole suite with `IDEA_PERF=1`, since timing tests are now in several files.
 90. **Exit test.** `claude plugin validate plugins/idea` and `claude plugin validate .` pass (Claude Code 2.1.348; one directory warning, no icon, which does not affect the result). The full suite: 330 tests, 5 skipped without `IDEA_PERF`, all passing with it, on Python 3.13 and 3.9.
+
+The spec ([`idea-import.md`](idea-import.md), with [`idea-grammar.md`](idea-grammar.md) and [`idea-plugin.md`](idea-plugin.md)) is reconciled through item 90 at commit `48225e0`.
