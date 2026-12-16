@@ -101,6 +101,8 @@ def status(store):
             stalled.append(dict(s, signals=sig, reports_since_progress=idea.header["reports_since_progress"]))
     stalled.sort(key=lambda x: (-len(x["signals"]), -x["reports_since_progress"]))
     sel = state.get_active(store.state_dir, store.ideas_dir)
+    from .staging import summaries
     return {"ok": True, "ideas": ideas, "stalled": stalled, "outside": outside,
             "selected": sel[0] if sel else None,
-            "index_differs": bool(files) and index.differs(store.ideas_dir)}
+            "index_differs": bool(files) and index.differs(store.ideas_dir),
+            "imports": summaries(store)}

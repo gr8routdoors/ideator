@@ -137,6 +137,16 @@ def _check_line(i):
     return ("  checks: " + ", ".join(parts)) if parts else None
 
 
+def _import_line(m):
+    """`- IMPORT-002 → IDEA-001, 7 items, 1 blocked` (idea-import.md, "The hooks")."""
+    if m.get("invalid"):
+        return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
+    line = f"- {m['id']} → {m['target']}, {_plural(m['items'], 'item')}"
+    if m["blocked"]:
+        line += ", " + ("the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked")
+    return line
+
+
 def _distinct_conflicts(ideas):
     """Open conflicts across the active ideas, a pair between two of them counted once."""
     seen = set()
@@ -204,6 +214,12 @@ def session_start(hook_input, env=None):
                 cl = _check_line(i)
                 if cl:
                     out.append(cl)
+        imps = st.get("imports", [])[:n_active]
+        if imps:
+            more = len(st["imports"]) - len(imps)
+            out.append(f"Imports waiting ({len(st['imports'])}" + (f", {more} not shown" if more else "") + "):")
+            for m in imps:
+                out.append(_import_line(m))
         stl = st["stalled"][:n_stalled]
         if stl:
             out.append(f"Stalled ({len(st['stalled'])}):")
@@ -219,6 +235,9 @@ def session_start(hook_input, env=None):
     ctx = ctx[:CONTEXT_CAP]
     msg = (f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
            f"{len(st['outside'])} changed outside the writer")
+    n_imports = len(st.get("imports", []))
+    if n_imports:
+        msg += f", {n_imports} import" + (" waiting" if n_imports == 1 else "s waiting")
     n_findings = sum(i["open_findings"] for i in st["ideas"])
     n_conflicts = _distinct_conflicts(st["ideas"])
     if n_findings:
