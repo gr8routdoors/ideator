@@ -29,6 +29,9 @@ def build_parser():
     p.add_argument("--dir", help="the ideas folder (absolute)")
     p.add_argument("--state", help="the plugin data folder (absolute)")
     p.add_argument("--default-budget", type=int, help="size budget for new ideas")
+    p.add_argument("--session", help="the session ID: keep check records and apply their gates")
+    p.add_argument("--persona", help="EGM's persona file, copied for the reviewer")
+    p.add_argument("--no-auto-check", action="store_true", help="prepare no check after ordinary changes")
     sub = p.add_subparsers(dest="command", metavar="command", parser_class=Parser)
     sub.required = True
 
@@ -91,6 +94,19 @@ def build_parser():
     c = sub.add_parser("check", help="failures, warnings and information")
     c.add_argument("idea", nargs="?")
     sub.add_parser("reindex", help="rebuild index.yml")
+    rb = sub.add_parser("review-bundle", help="prepare a consistency check by hand")
+    rb.add_argument("idea")
+    rb.add_argument("--full", action="store_true")
+
+    fi = sub.add_parser("findings", help="record, resolve or list a check's findings")
+    fi.add_argument("idea")
+    fg = fi.add_mutually_exclusive_group()
+    fg.add_argument("--record", type=int, metavar="N")
+    fg.add_argument("--resolve", metavar="F-n")
+    fi.add_argument("--incomplete", metavar="REASON")
+    fi.add_argument("--how")
+    fi.add_argument("--entry")
+
     h = sub.add_parser("hook", help="hook entry points")
     h.add_argument("name", choices=["session-start", "prompt", "pre-tool"])
     return p
@@ -114,11 +130,25 @@ def main(argv):
         if not os.path.isabs(v):
             usage_exit(f"--{name} must be an absolute path")
 
+    if args.no_auto_check and not args.session:
+        usage_exit("automatic checks are set only with --session")
+    c = args.command
+    if c in ("review-bundle", "findings") and not args.session:
+        usage_exit("check records are kept only with --session")
+    if c == "findings":
+        if args.incomplete is not None and args.record is None:
+            usage_exit("--incomplete goes only with --record N")
+        if args.resolve is not None and not args.how:
+            usage_exit("--resolve needs --how TEXT")
+        if (args.how or args.entry) and args.resolve is None:
+            usage_exit("--how and --entry go only with --resolve F-n")
+
     from idea import store as S
     from idea.apply import Refused
 
     st = S.Store(args.dir, args.state)
-    c = args.command
+    # What --session, --no-auto-check and --persona change (idea-import.md, "What the writer keeps").
+    kw = {"session": args.session, "auto_check": not args.no_auto_check, "persona": args.persona}
 
     def budget(given):
         if given is not None:
@@ -129,41 +159,41 @@ def main(argv):
 
     try:
         if c == "open":
-            out = S.open_idea(st, args.title, args.problem, args.resolves_into, budget(args.budget))
+            out = S.open_idea(st, args.title, args.problem, args.resolves_into, budget(args.budget), **kw)
         elif c == "record":
             if args.repair:
                 if args.idea or args.reconcile:
                     usage_exit("record --repair takes only the resolved idea's ID")
-                out = S.record_repair(st, args.repair)
+                out = S.record_repair(st, args.repair, **kw)
             else:
                 if not args.idea:
                     usage_exit("record needs IDEA-NNN")
-                out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile)
+                out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile, **kw)
         elif c == "fork":
             if args.repair:
                 if args.idea or args.question or args.title:
                     usage_exit("fork --repair takes only the forked idea's ID")
-                out = S.fork_repair(st, args.repair)
+                out = S.fork_repair(st, args.repair, **kw)
             else:
                 if not (args.idea and args.question and args.title):
                     usage_exit("fork needs IDEA-NNN --from Q-n --title T")
-                out = S.fork(st, args.idea, args.question, args.title, args.problem, budget(args.budget))
+                out = S.fork(st, args.idea, args.question, args.title, args.problem, budget(args.budget), **kw)
         elif c == "resolves-into":
-            out = S.set_resolves_into(st, args.idea, add=args.add, drop=args.drop)
+            out = S.set_resolves_into(st, args.idea, add=args.add, drop=args.drop, **kw)
         elif c == "retitle":
-            out = S.retitle(st, args.idea, args.title, args.problem)
+            out = S.retitle(st, args.idea, args.title, args.problem, **kw)
         elif c == "budget":
-            out = S.set_budget(st, args.idea, args.lines)
+            out = S.set_budget(st, args.idea, args.lines, **kw)
         elif c == "prune":
-            out = S.prune(st, args.idea, [e.strip() for e in args.entries.split(",") if e.strip()])
+            out = S.prune(st, args.idea, [e.strip() for e in args.entries.split(",") if e.strip()], **kw)
         elif c == "resolve":
-            out = S.resolve(st, args.idea, args.summary)
+            out = S.resolve(st, args.idea, args.summary, **kw)
         elif c == "archive":
-            out = S.archive(st, args.idea, args.status, args.reason, args.by)
+            out = S.archive(st, args.idea, args.status, args.reason, args.by, **kw)
         elif c == "restore":
-            out = S.restore(st, args.idea)
+            out = S.restore(st, args.idea, **kw)
         elif c == "adopt":
-            out = S.adopt(st, args.idea)
+            out = S.adopt(st, args.idea, **kw)
         elif c == "select":
             if args.none == bool(args.idea):
                 usage_exit("select takes IDEA-NNN or --none")
@@ -175,12 +205,18 @@ def main(argv):
             problems = S.check(st, args.idea)
             failed = any(p.severity == "failure" for p in problems)
             emit({"ok": True, "problems": [p.to_dict() for p in problems]}, 1 if failed else 0)
+        elif c == "review-bundle":
+            out = S.review_bundle(st, args.idea, full=args.full, session=args.session, persona=args.persona)
+        elif c == "findings":
+            out = S.findings(st, args.idea, record=args.record,
+                             text=sys.stdin.read() if args.record is not None and args.incomplete is None else "",
+                             incomplete=args.incomplete, resolve=args.resolve, how=args.how, entry=args.entry, **kw)
         elif c == "reindex":
             out = S.reindex(st)
         else:
             usage_exit(f"unknown command {c}")
     except Refused as ex:
-        emit({"ok": False, "error": ex.message, "hint": ex.hint}, 1)
+        emit(dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra), 1)
     emit(out, 0)
 
 
