@@ -23,6 +23,7 @@ updated: "2026-12-15"
 sources: ["docs/meetings/retries.md"]
 target_digest: ""
 last_used: {LAST}
+resolves_into: ["docs/adr/"]
 budget_lines: 1000
 ---
 

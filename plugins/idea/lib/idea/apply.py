@@ -86,6 +86,19 @@ def _changed_how(d, local, idea):
 
 
 def apply_report(idea, report, reconcile, load, today, others=()):
+    """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
+    `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
+    file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
+    holder = []
+    try:
+        return _apply_report(holder, idea, report, reconcile, load, today, others)
+    except Refused as ex:
+        if getattr(ex, "result", None) is None:
+            ex.result = holder[0] if holder else Result()
+        raise
+
+
+def _apply_report(holder, idea, report, reconcile, load, today, others=()):
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
     Raise Refused naming the report line and the rule; nothing is changed on refusal.
@@ -106,6 +119,7 @@ def apply_report(idea, report, reconcile, load, today, others=()):
     before = idea
     idea = copy.deepcopy(idea)
     res = Result()
+    holder.append(res)
     orig_load = load
     copies = {}       # idea ID -> changed copy of a resolved idea
 

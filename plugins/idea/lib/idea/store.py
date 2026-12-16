@@ -85,6 +85,18 @@ class Session:
         self.reader.overrides[idea.id] = idea
         self.written.append(Path(path))
 
+    def save_text(self, path, text):
+        """Write a staging file atomically; its digest is recorded like an idea's."""
+        index.atomic_write(path, text)
+        self.written.append(Path(path))
+
+    def remove(self, path):
+        """Delete a staging file; its digest is dropped."""
+        if Path(path).exists():
+            os.unlink(path)
+        self.removed.append(Path(path))
+        self.written = [w for w in self.written if w.resolve() != Path(path).resolve()]
+
     def relocate(self, idea, old_path, new_path):
         Path(new_path).parent.mkdir(parents=True, exist_ok=True)
         self.save(idea, new_path)
@@ -301,6 +313,11 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
         rep = parse_report(report_text)
     except ReportError as ex:
         raise Refused(str(ex), "fix that line of the report; nothing was written")
+    if rep.imports():
+        line = next((e.line for e in rep.new_entries if e.provenance.kind == "imported"), None) \
+            or next(d.line for d in rep.directives if d.kind == "cite")
+        raise Refused(f"report line {line}: an imported claim cannot be recorded in {idea_id} directly",
+                      f"imported claims are staged first: run `idea stage {idea_id}`")
     with writing(store) as s:
         idea, path = s.load(idea_id)
         # A take-down writes into the resolved idea it names: load it now, which refuses
@@ -627,6 +644,9 @@ def restore(store, idea_id, session=None, auto_check=True, persona=None):
 
 
 def adopt(store, idea_id, session=None, auto_check=True, persona=None):
+    if review.is_staging(idea_id):
+        raise Refused(f"a staging file cannot be adopted; discard it (`idea discard {idea_id}`) and stage again",
+                      f"discard it (`idea discard {idea_id}`) and stage again")
     with writing(store) as s:
         p = index.find(store.ideas_dir, idea_id)
         if p is None:
@@ -675,7 +695,9 @@ def review_bundle(store, file_id, full=False, session=None, persona=None):
             raise Refused(f"{file_id} does not exist")
         checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
         if checker.changed(path):
-            raise Refused(f"{file_id} was changed outside the writer", OUTSIDE_HINT.format(id=file_id))
+            hint = (f"a staging file cannot be adopted; discard it (`idea discard {file_id}`) and stage again"
+                    if review.is_staging(file_id) else OUTSIDE_HINT.format(id=file_id))
+            raise Refused(f"{file_id} was changed outside the writer", hint)
         review.bring_up_to_date(store, file_id, checker)
         busy = review.running_refusal(store, file_id)
         if busy is not None:
@@ -734,7 +756,13 @@ def _record_problems(store, idea, path):
 
 
 def check(store, idea_id=None):
-    """Failures, warnings and information for one idea, or for every idea and the index."""
+    """Failures, warnings and information for one idea or staging file, or for every idea,
+    every staging file and the index."""
+    from . import staging
+    if idea_id is not None and review.is_staging(idea_id):
+        if not staging.staging_path(store, idea_id).is_file():
+            raise Refused(f"{idea_id} does not exist")
+        return staging.check_problems(store, idea_id)
     reader = store.reader()
     checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
     files = index.idea_files(store.ideas_dir)
@@ -786,4 +814,5 @@ def check(store, idea_id=None):
             if i not in by_id:
                 problems.append(Problem(i, None, "failure", "missing-file",
                                         f"index.yml lists {i}, but it has no file"))
+        problems += staging.check_problems(store)
     return problems

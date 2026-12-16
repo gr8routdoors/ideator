@@ -487,7 +487,8 @@ An **import staging file** holds an import the person has not yet approved: prop
 6.  `sources`: every document name used in the staged entries' provenance and in `cite` changes, in order of first use in the file.
 7.  `target_digest`: the SHA-256 (64 lowercase hexadecimal characters) of the target file when Effects were last computed; `""` for `new`.
 8.  `last_used`: an object with the keys `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each the highest number used so far in this file for that prefix, dropped and replaced items included.
-9.  `budget_lines`: for `new` only, the size budget of the idea the merge opens.
+9.  `resolves_into`: for `new` only, the `resolves_into` list of the idea the merge opens (§7), from `--resolves-into`.
+10. `budget_lines`: for `new` only, the size budget of the idea the merge opens.
 
 **Exact form.** After the header come, in order:
 

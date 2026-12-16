@@ -53,7 +53,7 @@ TARGET_HEADER = ("---\n"
                  "---\n\nbody\n")
 NEW_HEADER = ("---\n"
               'id: "IMPORT-001"\ntarget: "new"\ntitle: "Vendor limits"\ncreated: "2026-12-15"\n'
-              f'updated: "2026-12-15"\nsources: []\ntarget_digest: ""\nlast_used: {LAST}\nbudget_lines: 1000\n'
+              f'updated: "2026-12-15"\nsources: []\ntarget_digest: ""\nlast_used: {LAST}\nresolves_into: []\nbudget_lines: 1000\n'
               "---\n\nbody\n")
 
 
@@ -79,6 +79,7 @@ class StagingHeaderTest(unittest.TestCase):
         self.assertIn("unknown header field 'budget_lines'",
                       self.bad(TARGET_HEADER, "last_used", "budget_lines: 1000\nlast_used"))
         self.assertIn("'budget_lines' is missing", self.bad(NEW_HEADER, "budget_lines: 1000\n", ""))
+        self.assertIn("'resolves_into' is missing", self.bad(NEW_HEADER, "resolves_into: []\n", ""))
 
     def test_field_values(self):
         self.assertIn("'id' must be", self.bad(TARGET_HEADER, 'id: "IMPORT-002"', 'id: "IDEA-002"'))

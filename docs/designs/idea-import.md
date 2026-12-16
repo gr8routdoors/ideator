@@ -492,7 +492,8 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 6.  `sources`: every document name used in the staged entries' provenance and in `cite` changes, in order of first use in the file. It is computed from the file, not from `--source`.
 7.  `target_digest`: the SHA-256 (hex) of the target file when Effects were last computed; `""` for `new`.
 8.  `last_used`: for each prefix `R`, `A`, `Q`, `O`, `I`, `CN` and `RK`, and for `C`, the highest number used so far in this file, dropped and replaced items included.
-9.  `budget_lines`: for `new` only, the size budget of the idea the merge opens.
+9.  `resolves_into`: for `new` only, the `resolves_into` list of the idea the merge opens (G§7), from `--resolves-into`.
+10. `budget_lines`: for `new` only, the size budget of the idea the merge opens.
 
 **Exact form** (G§13). After the header come, in order:
 
@@ -1337,7 +1338,7 @@ In `idea-plugin.md`, the goal "Closing is the person's decision" (P"Goals", line
 
 *   `frontmatter.py`:
     *   `read_header(text, fields=HEADER_FIELDS)` and `write_header(header, fields=HEADER_FIELDS)` take the field list as an argument, and use it wherever they use `HEADER_FIELDS` and `FIELD_NAMES` today (`frontmatter.py:51–80`), including the line of the closing `---` (`frontmatter.py:71`). Idea files are read and written as before.
-    *   Add `STAGING_HEADER_FIELDS`, with validators: `id` (`IMPORT-` and three or more digits), `target` (an idea ID or `"new"`), `title` (a non-empty string), `created` and `updated` (dates), `sources` (a list of strings), `target_digest` (64 lowercase hexadecimal characters, or `""`), and `last_used` (an object whose keys are exactly `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each a whole number). `STAGING_NEW_HEADER_FIELDS` is the same list followed by `budget_lines`.
+    *   Add `STAGING_HEADER_FIELDS`, with validators: `id` (`IMPORT-` and three or more digits), `target` (an idea ID or `"new"`), `title` (a non-empty string), `created` and `updated` (dates), `sources` (a list of strings), `target_digest` (64 lowercase hexadecimal characters, or `""`), and `last_used` (an object whose keys are exactly `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each a whole number). `STAGING_NEW_HEADER_FIELDS` is the same list followed by `resolves_into` (a list of strings) and `budget_lines` (Phase 3 added `resolves_into`; build notes, Phase 3).
     *   `read_staging_header(text)` uses `STAGING_NEW_HEADER_FIELDS` when the header's second line is `target: "new"`, and `STAGING_HEADER_FIELDS` otherwise; `write_staging_header(header)` chooses the same way.
 *   `document.py`:
     *   `Note` (`document.py:153`) gains the fields `document` and `passage`, set for `also in` only. `parse_tail` reads `*also in:* <document>, <passage> · <date>`, splitting at the first `, ` and the last ` · `; `Note.render` writes it back byte-exact.

@@ -246,6 +246,9 @@ def diff(idea, checked):
 
 def uncovered(store, file_id, idea=None):
     """The uncovered changes of a file (a Diff); an empty Diff when it has no record."""
+    if is_staging(file_id):
+        from . import staging
+        return staging.uncovered(store, file_id, idea)
     if read_check(store, file_id) is None:
         return Diff([], False)
     if idea is None:
@@ -462,6 +465,9 @@ def prepare(store, file_id, session, full=False, persona=None, reader=None, idea
     """Prepare a check of the file ("One pattern", step 2). Return the `review` value:
     the prepared check, `{"running": …}` while a check runs that is not lost, or None
     when nothing is uncovered and `full` is not asked for."""
+    if is_staging(file_id):
+        from . import staging
+        return staging.prepare(store, file_id, session, full=full, persona=persona, reader=reader)
     cj = read_check(store, file_id)
     if cj is None:
         return None
@@ -482,6 +488,12 @@ def prepare(store, file_id, session, full=False, persona=None, reader=None, idea
         reader = store.reader()
     n = cj.get("next", 1)
     kind, lines = build_bundle(store, file_id, idea, text, n, d, reader, full=full)
+    return start_check(store, file_id, cj, n, kind, lines, text, session, persona)
+
+
+def start_check(store, file_id, cj, n, kind, lines, text, session, persona, running_extra=None):
+    """Write `running.md` and `bundle-N.md`, copy the reviewer files and record check N as
+    running. For a staging file, `running_extra` holds the target's digest."""
     rd = _make_dir(store, file_id)
     for old in rd.glob("bundle-*.md"):
         old.unlink()
@@ -491,6 +503,7 @@ def prepare(store, file_id, session, full=False, persona=None, reader=None, idea
     standard, pers, brief = copy_reviewer_files(store, persona)
     cj["next"] = n + 1
     cj["running"] = {"check": n, "kind": kind, "started": clock.now(), "session": session}
+    cj["running"].update(running_extra or {})
     if pers is None:
         cj["running"]["persona_missing"] = True
     _write_check(store, file_id, cj)
@@ -512,11 +525,16 @@ def write_counts(store, file_id, reader=None, idea=None):
     if path is None:
         return None
     text = path.read_text(encoding="utf-8")
-    if idea is None:
+    if is_staging(file_id):
+        from . import staging
+        idea = staging._parse_or_none(text)
+        conflicts = len(idea.effects["conflicts"]) if idea is not None else 0
+    elif idea is None:
         idea = _parse_or_none(text)
     if reader is None:
         reader = store.reader()
-    conflicts = 0
+    if not is_staging(file_id):
+        conflicts = 0
     if idea is not None and not is_staging(file_id):
         from .store import other_linking
         conflicts = len(idea.open_conflicts(reader, other_linking(store, reader, file_id)))
@@ -558,7 +576,7 @@ def _finding_lines(idea, file_id, text):
             raise Refused(f"finding line {n}: {item} is an entry of another idea; name the entry of "
                           f"{file_id} it concerns, and the other entry in what is wrong",
                           "rewrite that line, or leave it out; nothing was recorded")
-        if item != FINDING_ITEM_FILE and not (ENTRY_ID_RE.match(item) and idea.is_allocated(item)):
+        if idea is not None and item != FINDING_ITEM_FILE and not (ENTRY_ID_RE.match(item) and idea.is_allocated(item)):
             raise Refused(f"finding line {n}: {item} is not an entry of {file_id}",
                           "a finding's item is an identifier allocated in the file, or 'file'; nothing was recorded")
         out.append((item, problem, fix))
@@ -584,7 +602,8 @@ def record_findings(store, file_id, check, text, incomplete=None, session=None, 
         extra = {"running": _running_value(running) if running else None}
         raise Refused(msg, "record only the check that is running" if running else "no check is running", extra=extra)
     ftext = path.read_text(encoding="utf-8")
-    idea = _parse_or_none(ftext)
+    staged = is_staging(file_id)
+    idea = None if staged else _parse_or_none(ftext)
     rd = record_dir(store, file_id)
     fj = read_findings(store, file_id)
     out = {"ok": True, "id": file_id, "check": check}
@@ -601,9 +620,17 @@ def record_findings(store, file_id, check, text, incomplete=None, session=None, 
         _write_check(store, file_id, cj)
         out["incomplete"] = incomplete
     else:
-        if idea is None:
-            raise Refused(f"{file_id} is not a valid file", f"run `idea check {file_id}`")
-        lines = _finding_lines(idea, file_id, text)
+        target_lines = []
+        if staged:
+            from . import staging
+            lines = _finding_lines(None, file_id, text)
+            st, classified = staging.classify_findings(store, file_id, lines)
+            lines = [(i, p, f) for where, i, p, f in classified if where == "staging"]
+            target_lines = [(i, p, f) for where, i, p, f in classified if where == "target"]
+        else:
+            if idea is None:
+                raise Refused(f"{file_id} is not a valid file", f"run `idea check {file_id}`")
+            lines = _finding_lines(idea, file_id, text)
         now = clock.now()
         recorded = []
         for item, problem, fix in lines:
@@ -613,6 +640,21 @@ def record_findings(store, file_id, check, text, incomplete=None, session=None, 
             fj["findings"].append(f)
             recorded.append(f)
         _write_findings(store, file_id, fj)
+        if staged:
+            # Findings on target entries the import does not touch go to the target's record.
+            out["target_findings"] = []
+            if target_lines:
+                bring_up_to_date(store, st.target)
+                tj = read_findings(store, st.target)
+                for item, problem, fix in target_lines:
+                    f = {"id": f"F-{tj['next']}", "item": item, "problem": problem, "fix": fix, "check": None,
+                         "found": now, "status": "open", "how": None, "entry": None, "when": None,
+                         "from": f"{file_id} check {check}"}
+                    tj["next"] += 1
+                    tj["findings"].append(f)
+                    out["target_findings"].append(f)
+                _write_findings(store, st.target, tj)
+                write_counts(store, st.target)
         os.replace(rd / "running.md", rd / "checked.md")
         for f in rd.glob("bundle-*.md"):
             f.unlink()
@@ -625,7 +667,7 @@ def record_findings(store, file_id, check, text, incomplete=None, session=None, 
         _write_check(store, file_id, cj)
         out["recorded"] = recorded
     reader = store.reader()
-    if idea is not None and auto_check and incomplete is None:
+    if (idea is not None or staged) and auto_check and incomplete is None:
         review = prepare(store, file_id, session, persona=persona, reader=reader, idea=idea)
         if review is not None:
             out["review"] = review
@@ -647,8 +689,15 @@ def resolve_finding(store, file_id, finding, how, entry=None):
         raise Refused(f"{file_id} has no finding {finding}", f"run `idea findings {file_id}`")
     if f["status"] != "open":
         raise Refused(f"{finding} is already {f['status']}")
-    idea = _parse_or_none(path.read_text(encoding="utf-8"))
-    if entry is not None:
+    if is_staging(file_id):
+        from . import staging
+        idea = None
+        if entry is not None and not staging.is_item(store, file_id, entry):
+            raise Refused(f"{entry} is not an item of {file_id}",
+                          "--entry names the staged placeholder or C-n that settles the finding")
+    else:
+        idea = _parse_or_none(path.read_text(encoding="utf-8"))
+    if entry is not None and not is_staging(file_id):
         if idea is None or not (ENTRY_ID_RE.match(entry) and idea.is_allocated(entry)):
             raise Refused(f"{entry} is not an entry of {file_id}",
                           "--entry names the entry that settles the finding")
@@ -695,8 +744,13 @@ def gate(store, file_id, needs_full, what="confirm", idea=None):
     if ids:
         reasons.append(f"{file_id} has " + ("an open finding: " if len(ids) == 1 else "open findings: ")
                        + ", ".join(ids))
-    if uncovered(store, file_id, idea):
-        reasons.append(f"{file_id} has changes no consistency check has covered")
+    unc = uncovered(store, file_id, idea)
+    if unc:
+        msg = f"{file_id} has changes no consistency check has covered"
+        if getattr(unc, "target_changed", False):
+            from . import staging
+            msg += f": {staging._target_of(store, file_id)} changed since its last check"
+        reasons.append(msg)
     last = cj.get("last") or {}
     if needs_full and last.get("kind") != "full":
         reasons.append(f"{file_id} needs a full check " + ("before it is resolved" if what == "resolve"

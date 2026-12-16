@@ -54,7 +54,10 @@ STAGING_HEADER_FIELDS = [
      "64 lowercase hexadecimal characters, or \"\""),
     ("last_used", _is_last_used, "an object of whole numbers with the keys " + ", ".join(LAST_USED_KEYS)),
 ]
-STAGING_NEW_HEADER_FIELDS = STAGING_HEADER_FIELDS + [("budget_lines", _is_int, "a whole number")]
+STAGING_NEW_HEADER_FIELDS = STAGING_HEADER_FIELDS + [
+    ("resolves_into", lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "a list of strings"),
+    ("budget_lines", _is_int, "a whole number"),
+]
 
 
 def read_header(text, fields=HEADER_FIELDS):
