@@ -9,11 +9,11 @@
 
 This document defines what an idea is made of and the rules for how the parts fit together. It is a companion to the plugin design: the problem being solved, the goals, the non-goals and the plugin's risks are in [`idea-plugin.md`](idea-plugin.md) and are not repeated here.
 
-**Who owns what.** This document owns the *grammar*: the kinds of entry, links and notes, which changes are legal, the exact text of an idea file and of a report, how a report is applied, and the invariants a valid file satisfies. The plugin design owns the *machinery*: the commands and their flags, the hooks, the index, the settings and the skill. Each rule lives in one of the two documents only; the other points to it.
+**Who owns what.** This document owns the *grammar*: the kinds of entry, links and notes, which changes are legal, the exact text of an idea file, of a report and of an import staging file, how a report is applied, and the invariants a valid file satisfies. The plugin design owns the *machinery*: the commands and their flags, the hooks, the index, the settings and the skill. Each rule lives in one of the two documents only; the other points to it.
 
 **Words from the plugin design used here.** The *writer* is the plugin's script (`bin/idea`), which makes every change to an idea file. `idea check` is its command that verifies the invariants in §11. A *report* is what the agent sends the writer for one turn (§10). The *person* is the human working on the idea; the *agent* is Claude, following the plugin's skill. The *ideas folder* is where idea files live (`.ideas/` by default). The *idea standard* is the plugin's written guide to the judgments in §12, which a fresh-context reviewer (the *fresh-reader check*) applies.
 
-Release 1 implements all of this document.
+Release 1 implements all of this document as it stood before release 2. Release 2 ([`idea-import.md`](idea-import.md)) adds: imported entries of every kind a new entry can have, the `also in` note and the `cite` directive, open conflicts, take-downs from another idea, and import staging files (§13).
 
 ## Part 1: The model
 
@@ -46,7 +46,7 @@ An **idea** is one problem being thought through. It lives in one file and is re
 | `abandoned` | Stopped without an answer, with a reason | `<ideas folder>/.archive/IDEA-NNN.md` |
 | `superseded` | Replaced by another idea, which is named | `<ideas folder>/.archive/IDEA-NNN.md` |
 
-Only an `active` idea can change. A closed idea (any other status) can only be restored to `active`, with one exception: a `resolved` idea can be marked `superseded` directly when newer thinking replaces it. Resolved ideas stay beside active ones, so their path never changes; only ideas given up on or replaced move to `.archive/`.
+Only an `active` idea can change, except that an entry of a resolved idea can be taken down from an active idea (§5). A closed idea (any other status) can only be restored to `active`, with one exception: a `resolved` idea can be marked `superseded` directly when newer thinking replaces it. Resolved ideas stay beside active ones, so their path never changes; only ideas given up on or replaced move to `.archive/`.
 
 ```mermaid
 stateDiagram-v2
@@ -56,12 +56,13 @@ stateDiagram-v2
     active --> abandoned: archive (reason)
     active --> superseded: archive (reason, replacing idea)
     resolved --> superseded: archive (reason, replacing idea)
+    resolved --> resolved: take-down from another idea
     resolved --> active: restore
     abandoned --> active: restore
     superseded --> active: restore
 ```
 
-**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed (including risks in other ideas that threaten this one's entries), and conclusions that fail a `must` requirement. None of these blocks closing. Every entry stays where it is.
+**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed (including risks in other ideas that threaten this one's entries), and conclusions that fail a `must` requirement. None of these blocks closing; an open conflict (§4) blocks resolving, not archiving (§8). Every entry stays where it is.
 
 ### 3. Entries
 
@@ -80,7 +81,7 @@ An entry is one claim. Each has an **identifier** (a kind prefix and a number, s
 | `RK` | Risk | Something that could go wrong, attached to the entries it threatens | A source, like any entry. Has a state (below) instead of a rung |
 | `D` | Discarded | Something no longer held | Arrives only by a move (§5); keeps its original provenance and gains the reason it was discarded |
 
-An identifier is **live** while it heads an entry, wherever that entry is, including under `Discarded`. An entry is **standing** if it is live, not discarded and not set aside (below). A question is **open** while it is standing and under `Open questions`.
+An identifier is **live** while it heads an entry, wherever that entry is, including under `Discarded`. An entry is **standing** if it is live, not discarded, not set aside, and has no `invalidated by` note. An entry with an `invalidated by` note, or a `set aside` note naming an entry of another idea, is **taken down from another idea**. A question is **open** while it is standing and under `Open questions`.
 
 **The maturity ladder.** Assumptions, questions and options sit at the bottom, insights above them, conclusions at the top. An entry claims the kind it has earned, no more: an unconfirmed conclusion is an insight; an unevidenced insight is an assumption or a question. Leaving an entry on a lower rung costs nothing, and promoting it early costs a lot, because other entries come to rest on it. Whether an entry has earned its kind is a **judgment** (§12); the writer does not decide it.
 
@@ -119,11 +120,11 @@ When every entry a risk threatens is **gone** (followed forward, it ends at a di
 | `discovered` | Found by looking | The file, command or place |
 | `derived` | Reasoned from other entries | `from` and the entries it was reasoned from |
 | `assumed` | Taken as true for now | none |
-| `imported` | Taken from another document | The document and passage |
+| `imported` | Taken from another document | The document and passage: a timestamp and speaker, a heading or a line range |
 
-An imported claim enters as an insight or an assumption, never as a conclusion. It can earn its way up, but a conclusion with `imported` provenance must carry a `confirmed by` note: a person has to have agreed to it.
+A new entry with `imported` provenance may be of any kind a new entry can have (`D` entries are never new, §5). A conclusion with `imported` provenance, new or reached by a move, must carry a `confirmed by` note naming the person who agreed to it (§11, invariant 10); for an import, that is the person who approved it. A claim taken from a person speaking in a recorded source is `imported`, not `stated`: `stated` is for what a person says in the session, and the passage of an imported entry names the speaker. A new imported requirement always carries a `priority` note, even for `must`.
 
-**Notes** are dated facts about an entry, appended to its tail. Each note kind on an entry is a history of its own: the latest one counts, and earlier ones stay as a record.
+**Notes** are dated facts about an entry, appended to its tail. Each note kind on an entry is a history of its own: the latest one counts (except `also in`, where each note counts), and earlier ones stay as a record.
 
 | Note | On | Meaning |
 |---|---|---|
@@ -131,7 +132,9 @@ An imported claim enters as an insight or an assumption, never as a conclusion. 
 | `priority` | requirements | The requirement's priority, and when and why it was set. No note means `must` |
 | `reopened` | questions | Written by the writer when the question's answer stopped standing (§5) |
 | `state` | risks | The risk's state (`open`, `mitigated` or `accepted`), when, why, and for `accepted` who |
-| `set aside` | any kind | Written by the writer when a `kills` or `supersedes` link to the entry is recorded (§4): when, and by which entry. A set-aside entry stays where it is but is no longer standing |
+| `set aside` | any kind | Written by the writer when a `kills` or `supersedes` link to the entry is recorded (§4): when, and by which entry. A set-aside entry stays where it is but is no longer standing. In a resolved idea, it is also written when an entry of an active idea kills this one (§5), and then names that entry with its idea |
+| `also in` | any kind | Another source says the same as this entry: the document and passage, and the date it was noted. Unlike other notes, every `also in` note counts, not only the latest; none replaces the provenance |
+| `invalidated by` | any kind | Written by the writer, only in a resolved idea, when an entry of an active idea invalidates this one (§5): when, and by which entry. The entry stays where it is but is no longer standing. The `invalidates` link limits which kinds can carry it |
 
 ### 4. Links
 
@@ -153,19 +156,20 @@ A link is a typed pointer from one entry to others. Links make the reasoning tra
 | `answered by` | This question was answered by that entry (added by *answer*) | questions | one standing insight or conclusion, in this idea or another |
 | `forked to` | This question became its own idea (added by *fork*) | questions | one idea ID |
 | `forked from` | This idea started as that question (added by *fork*) | the idea itself, under its title | one question in another idea |
+| `invalidates` | This entry shows that one no longer holds (added by *take-down from another idea*, §5) | insights and assumptions | one standing requirement, assumption, insight or conclusion in another idea that is resolved |
 
 Links are only ever added, never edited or removed. "Allowed on" and "Points to" are checked when the link is written, against the kinds at that moment; a link to an entry in another idea is checked against that idea's file. Later, a link to an entry that moved still holds: it is followed forward through History (§6). A link or note that was allowed when written stays allowed when its entry is moved (§11, invariant 7).
 
-**Links that set aside.** A `kills` or `supersedes` link changes its targets: the writer adds a `set aside` note to each, and they stop standing. A set-aside question no longer counts as open. Because this changes what is already in the file, these two links are accepted only in a reconciling report (§10). A link cannot set aside its own entry. A set-aside entry can still be moved, for example killed into `Discarded`; nothing un-sets it.
+**Links that set aside.** A `kills` or `supersedes` link changes its targets: the writer adds a `set aside` note to each, and they stop standing. A set-aside question no longer counts as open. Because this changes what is already in the file, these two links are accepted only in a reconciling report (§10). A link cannot set aside its own entry. A set-aside entry can still be moved, for example killed into `Discarded`; nothing un-sets it. A *take-down from another idea* (§5) also writes a `kills` link to an entry of a resolved idea, whose `set aside` note then names the killing entry with its idea; no report writes one otherwise.
 
-**Contradictions** are recorded, not resolved. A `contradicts` link is written on one side and read as holding both ways. Settling one is ordinary reasoning: a move, a new entry that supersedes one side, or a decision by the person.
+**Contradictions** are recorded with a `contradicts` link, written on one side and read as holding both ways. A pair of standing entries joined by one, followed forward, is an *open conflict*. A pair within one idea belongs to it. A pair across two ideas belongs to each side's idea that is active, whichever side carries the link, and counts while the other side's idea is active or resolved; a pair with an abandoned or superseded idea is not an open conflict. While an idea has one, no conclusion can be confirmed in it and it cannot be resolved (§5, §8). A conflict is settled when one side stops standing: it is invalidated, killed or superseded, a risk is closed, or a side in a resolved idea is taken down from the active idea (§5). Every kind of entry has such a way out. Demoting a side does not settle it: the demoted entry still stands. The person's decision is recorded as one of these changes. Requirements of any priority, `won't` included, conflict like any other entries.
 
 **What `idea check` reports beyond the invariants** (it never fails on these):
 
-*   **warning:** a standing conclusion that `fails` a standing `must` requirement; a resolved question answered from another idea whose answer no longer stands;
-*   information: a risk in another idea, not closed, that threatens an entry here; an entry set aside by an entry that no longer stands; an entry that `rests on` an entry now discarded; each pair of standing entries that contradict each other; a risk whose threatened entries are all gone.
+*   **warning:** a standing conclusion that `fails` a standing `must` requirement; a resolved question answered from another idea whose answer no longer stands; a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward); a pruned question whose answer was taken down from another idea, and that has not been re-added (§5);
+*   information: a risk in another idea, not closed, that threatens an entry here; an entry set aside by an entry that no longer stands (this covers a kill from another idea); an entry invalidated by an entry that no longer stands, which stays invalidated; an entry that `rests on` an entry now discarded; an entry that `rests on` an entry taken down from another idea; each pair of standing entries that contradict each other; a risk whose threatened entries are all gone.
 
-**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, the identifier in a `set aside` note, and the *Old* and *New* columns of History. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
+**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, the identifier in a `set aside` note, the identifier in an `invalidated by` note, and the *Old* and *New* columns of History. The identifier in a `set aside` note may name another idea. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
 
 ### 5. Changes to entries
 
@@ -176,7 +180,7 @@ Every change to an idea is one of these, applied by the writer, which also updat
 | **add** | A new entry is filed at the end of its kind's section with the next number for its prefix. `D` entries cannot be added, only reached by a move | none | no |
 | **link** | A link line is appended to a live entry's tail | none | no |
 | **move** | A live entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
-| **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
+| **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped, except that the removed entry's `also in` notes, and its `invalidates` links and `kills` links into another idea, are appended to the kept entry, in order; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
 | **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link, to an entry in this idea or another | none | no |
 | **prune** | An answered question is removed to save space | removed → answering entry, `pruned`, note is exactly its headline | no |
 | **fork** | An open question becomes a new idea; both sides gain a fork link | none | no |
@@ -187,6 +191,8 @@ Every change to an idea is one of these, applied by the writer, which also updat
 | **set aside** | Done by the writer, never asked for: each target of a new `kills` or `supersedes` link gains a `set aside` note | none | no |
 | **reopen** | Done by the writer, never asked for: a resolved question whose answer no longer stands goes back to `Open questions` with its number and gains a `reopened` note (below) | none | no |
 | **re-add** | Done by the writer, never asked for: a pruned question whose answer no longer stands comes back as a new question (below) | none | no |
+| **cite** | A standing entry gains an `also in` note | none | no |
+| **take-down from another idea** | An entry of this idea takes down an entry of a resolved idea, in the way the legal moves allow for that entry's kind, but without moving it. `invalidate`, for a requirement, assumption, insight or conclusion: this entry gains an `invalidates` link to it, and it gains an `invalidated by` note. `kill`, for a question, option or insight: this entry gains a `kills` link to it, and it gains a `set aside` note naming this entry with its idea. `close`, for a risk: the risk is closed, as *close risk* closes one. In the same write, the resolved idea's Resolution gains a line with the reason. Nothing else in the resolved idea changes | none in this idea; for `close`, the resolved idea's `closed` row | no |
 
 **Legal moves.** A move records one of five operations, and only these pairs are allowed:
 
@@ -200,11 +206,11 @@ Every change to an idea is one of these, applied by the writer, which also updat
 
 A question is never promoted: it is settled only by *answer*, with an insight or conclusion recorded as its own entry, so every settled question shows what settled it. A requirement can only be invalidated; to drop one from scope, set its priority to `won't`, which keeps it visible. A resolved question cannot be moved or forked. Risks and discarded entries cannot be moved. A move to `Q` should give the entry a question headline.
 
-**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion, in this idea or another; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk, and for `happened` a standing entry in this idea that it caused; a `kills` or `supersedes` link needs standing targets. Anything else is refused.
+**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion, in this idea or another; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk, and for `happened` a standing entry in this idea that it caused; a `kills` or `supersedes` link needs standing targets. *cite* needs a standing entry. *Take-down from another idea* needs a standing insight or assumption here that was in the file before the report; a standing entry of a resolved idea, of a kind the directive takes down; and a `contradicts` link between the two, followed forward, on either of them, written before or in the same report. Confirming a conclusion is a *confirm*, a move to `CN`, or adding a conclusion, with or without a `confirmed by` note. It needs an idea with no open conflict once the report is applied (§4), so a report may settle a conflict and confirm in one write. Anything else is refused.
 
-**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. An answer set aside by a `supersedes` link stands if the entry that superseded it stands. An answer in another idea can change without this idea being written: the writer checks such answers on each report to this idea and reopens the question then, and `idea check` warns in between. If the question is answered again, it gains a second `answered by` line, and the latest one counts.
+**When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. An answer set aside by a `supersedes` link stands if the entry that superseded it stands. An answer in another idea can change without this idea being written: the writer checks such answers on each report to this idea and reopens the question then, and `idea check` warns in between. If the question is answered again, it gains a second `answered by` line, and the latest one counts. An answer is **taken down from another idea** when it does not stand because an entry on its chain (the answer followed forward and, for an answer set aside by `supersedes`, the entry that superseded it, in turn) is taken down from another idea (§3). It is handled like an answer in another idea: the next report to the question's idea reopens the question, and `idea check` warns until then. A resolved idea receives no reports, so its question stays under `Resolved`, with the warning, until the idea is restored.
 
-**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands, and only if it was answered from this idea. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it.
+**Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands, and only if it was answered from this idea. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it. A pruned question whose answer was taken down from another idea is re-added at the next report to its idea, although its answer did not stand before that report, unless it was re-added already. `idea check` warns until then.
 
 **Forking.** Only an open question that has not been forked already can be forked. The new idea's `Problem` is the question's headline unless the person words it differently. A forked question stays open in its idea and can be answered like any other, including by a conclusion in the idea it was forked to (`answer Q-7 by CN-2 in IDEA-002`).
 
@@ -245,6 +251,7 @@ How counters change:
 | Any other change to an active idea (prune, fork, retitle, budget, `resolves_into`) | today | unchanged | unchanged | unchanged | unchanged |
 | Opening an idea, or the new idea of a fork | today | 0 | 0 | today | 0 |
 | Resolve, archive, restore | today | unchanged | unchanged | unchanged | unchanged |
+| An entry of a resolved idea taken down from another idea | today | unchanged | unchanged | unchanged | unchanged |
 
 Reopening and re-adding happen inside a report and add nothing beyond what that report adds.
 
@@ -255,7 +262,10 @@ The `Resolution` section is the idea's closing record, one line per event, oldes
 *   **resolved**: the date and the person's summary, then one line for each of these that applies: questions left open (each with the idea it was forked to, if it was); risks not closed, in this idea or in another idea that threatens this one's entries (each with its state); conclusions that fail a `must` requirement;
 *   **abandoned**: the date and the reason;
 *   **superseded**: the date, the replacing idea and the reason;
-*   **restored**: the date.
+*   **restored**: the date;
+*   **invalidated**, **killed** or **closed**: the date, the entry, the entry in another idea that took it down, and the reason (§5). The idea keeps its status; if its main conclusion fell, the person also archives it as superseded.
+
+An idea with an open conflict cannot be resolved; it can be archived.
 
 ## Part 2: The written form
 
@@ -320,7 +330,8 @@ provenance     = "`stated` · " person " · " date
 link-line      = "*" link-name ":* " refs
                | "*addresses:* " address { ", " address }
                | "*answered by:* " entry-ref
-               | "*forked to:* " idea-id ;
+               | "*forked to:* " idea-id
+               | "*invalidates:* " entry-id " in " idea-id ;  (* only by a take-down, §5 *)
 link-name      = "rests on" | "supports" | "narrows" | "kills" | "supersedes" | "contradicts"
                | "meets" | "fails" | "threatens" | "mitigates" ;
 address        = entry-id | idea-id ;            (* a question here, or this idea's own ID *)
@@ -328,9 +339,11 @@ address        = entry-id | idea-id ;            (* a question here, or this ide
 note-line      = "*confirmed by:* " person " · " date
                | "*priority:* " priority " · " date " · " reason
                | "*reopened:* " date " · answer now " entry-ref
-               | "*set aside:* " date " · " ( "killed by " | "superseded by " ) entry-id
+               | "*set aside:* " date " · " ( "killed by " | "superseded by " ) entry-id [ " in " idea-id ]
                | "*state:* " ( "open" | "mitigated" ) " · " date " · " reason
-               | "*state:* accepted · " date " · " person " · " reason ;
+               | "*state:* accepted · " date " · " person " · " reason
+               | "*also in:* " document ", " passage " · " date
+               | "*invalidated by:* " date " · " entry-id " in " idea-id ;
 priority       = "must" | "should" | "could" | "won't" ;
 
 refs           = entry-ref { ", " entry-ref } ;
@@ -345,7 +358,9 @@ resolution-line = "- " date " · resolved · " summary NL
                 | "- " date " · fails a must · " failure { ", " failure } NL
                 | "- " date " · abandoned · " reason NL
                 | "- " date " · superseded by " idea-id " · " reason NL
-                | "- " date " · restored" NL ;
+                | "- " date " · restored" NL
+                | "- " date " · " ( "invalidated" | "killed" | "closed" ) " · " entry-id
+                  " by " entry-id " in " idea-id " · " reason NL ;
 open-item      = entry-id [ " (forked to " idea-id ")" ] ;
 risk-item      = entry-ref " (" ( "open" | "mitigated" | "accepted" ) ")" ;
 failure        = entry-id " fails " entry-id ;
@@ -361,6 +376,8 @@ date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* 
 ```
 
 **Free text.** `person`, `location`, `document`, `passage`, `reason`, `summary`, `note` and `title` are single lines of text. None may contain ` · `; `person` and `document` may not contain `, `. The writer refuses text that breaks this rather than escaping it.
+
+`link-name` does not include `invalidates`, so no report writes it except through a take-down (§10); a `link` directive or a new entry may not write a `kills` link into another idea either. The `also in` note is not a citation (§4): its document and passage are prose, like a provenance's.
 
 **Order.** Within each section, and within `Resolved`, entries are in number order. A new or moved entry has the highest number of its prefix, so it goes last; a reopened question goes back to its number's place.
 
@@ -381,10 +398,13 @@ new-prefix     = "R" | "A" | "Q" | "O" | "I" | "CN" | "RK" ;   (* no D: discardi
 new-tail-line  = "*" link-name ":* " refs
                | "*addresses:* " address { ", " address }
                | "*confirmed by:* " person " · " date            (* on a new CN *)
-               | "*priority:* " priority " · " date " · " reason ; (* on a new R; omit for must *)
+               | "*priority:* " priority " · " date " · " reason ; (* on a new R; omit for must
+                                                                    (except on an imported requirement,
+                                                                    which always carries one) *)
 placeholder    = new-prefix "-new" number ;                     (* I-new1, RK-new2 … *)
 
-directive      = move | merge | answer | link | confirm | prioritize | risk-state | close-risk ;
+directive      = move | merge | answer | link | confirm | prioritize | risk-state | close-risk
+               | cite | take-down ;
 move           = "**move " entry-id arrow move-target [ " as \"" headline "\"" ] "** · "
                  operation " · " reason ;
 move-target    = "A" | "Q" | "O" | "I" | "CN" | "D" ;
@@ -398,27 +418,33 @@ risk-state     = "**risk " entry-id arrow ( "open" | "mitigated" ) "** · " reas
                | "**risk " entry-id arrow "accepted** · " person " · " reason ;
 close-risk     = "**risk " entry-id arrow "closed** · " reason
                | "**risk " entry-id arrow "happened as " entry-id "** · " reason ;
+cite           = "**cite " entry-id "** · " document ", " passage ;
+take-down      = "**" ( "invalidate" | "kill" | "close" ) " " entry-id " in " idea-id
+                 " by " entry-id "** · " reason ;    (* the second entry-id: no placeholder *)
 arrow          = " → " | " -> " ;
 ```
 
-Anywhere in a report, an `entry-id` may be a placeholder. The writer adds today's date to every note and History row a directive creates.
+Anywhere in a report, an `entry-id` may be a placeholder, except the subject of a take-down (after `by`), which must already be in the idea. The writer adds today's date to every note and History row a directive creates. `cite` only adds, so it is accepted without a reconciling report. A take-down changes another idea and records the person's decision, so it is accepted only in a reconciling report.
+
+A new imported requirement must carry a `priority` tail line. A new imported conclusion in a report sent to the writer for staging (§13) needs no `confirmed by` line, and may not carry one: the merge adds it.
 
 **How a report is applied.** The writer applies a report in these steps, under the lock, and writes nothing if any step fails:
 
 1.  **Parse** the whole report and check its form, the free-text rules and that every placeholder used is defined. A heading with a real number is refused: a report cannot rewrite an existing entry. A correction is a new entry that `supersedes` the old one, or a move.
 2.  **Number placeholders** in order of first appearance, per prefix, each one more than the highest allocated number of its prefix. Then replace each placeholder everywhere in the report, prose included, with its number.
 3.  **File new entries** at the end of their sections, in report order.
-4.  **Apply directives** in report order. Every identifier in the report means the entry as it stood when the report began, or a new entry; the writer follows it through moves made earlier in the same report. A move takes the next allocated number of its target prefix when it is applied.
+4.  **Apply directives** in report order. Every identifier in the report means the entry as it stood when the report began, or a new entry; the writer follows it through moves made earlier in the same report. A move takes the next allocated number of its target prefix when it is applied. A take-down changes a copy of the resolved idea, which the later steps read.
 5.  **Rewrite this report's links, and set aside.** Links written by this report (on new entries or by `link` directives) that name an entry this report moved are stored under the entry's new identifier. Links written by earlier reports are never rewritten; they resolve through History. Then each target of a `kills` or `supersedes` link this report wrote gains a `set aside` note.
-6.  **Reopen and re-add** questions whose answer stood before this report and does not after it, and questions answered from another idea whose answer no longer stands (§5), in number order.
+6.  **Reopen and re-add** questions whose answer stood before this report and does not after it, questions answered from another idea whose answer no longer stands, and questions whose answer was taken down from another idea (§5), in number order.
 7.  **Update the header** (§7).
-8.  **Check** that the result satisfies every invariant in §11 for this idea. If not, refuse the whole report and name the broken invariant.
+8.  **Check** that the result satisfies every invariant in §11 for this idea, and for each idea a take-down changed, and invariant 12 for each idea named by a take-down link (an `invalidates` link, or a `kills` link into another idea) that this idea held before the report or holds after it. If not, refuse the whole report and name the broken invariant.
 
 **Who may send what.** These are accepted only in a *reconciling* report, sent by the agent that has read the whole file, because they change what is already in the file or record a person's decision:
 
 *   `move`, `merge`, `answer`, and `risk … → closed` or `→ happened`;
 *   `kills` and `supersedes` links, on new entries or by `link`, because they set entries aside;
-*   `confirm`, `prioritize` and `risk … → accepted`, and on new entries a `confirmed by` note or a `priority` note.
+*   `confirm`, `prioritize` and `risk … → accepted`, and on new entries a `confirmed by` note or a `priority` note;
+*   a take-down from another idea (`invalidate`, `kill` or `close`), because it changes another idea and records the person's decision.
 
 Everything else only adds, and is always accepted. (The plugin marks a reconciling report with a flag; see `idea-plugin.md`.)
 
@@ -434,17 +460,172 @@ Everything else only adds, and is always accepted. (The plugin marks a reconcili
 4.  Every citation names an allocated identifier: in this idea, or in the named idea for `in IDEA-NNN`.
 5.  Every History row's *Old* is not live; its *New* is allocated, or `-` on a `closed` row. The *Old* of every `closed` and `happened` row is a risk.
 6.  Every row with operation `promoted`, `demoted`, `invalidated`, `killed` or `reframed` is a legal pair from §5; every `merged` row joins two identifiers of the same prefix; `movements` equals the number of rows with those five operations.
-7.  Each kind-specific link and note sits on an entry whose lineage includes a kind §3 or §4 allows: `addresses` on options; `meets` and `fails` on options or conclusions; `threatens` and `state` notes on risks; `priority` on requirements; `confirmed by` on conclusions; `answered by`, `forked to` and `reopened` on questions.
-8.  A question is in `Resolved` exactly when the last of its `answered by` and `reopened` lines is an `answered by`, and then its answer stands (for an answer in another idea, a failure here is a warning instead, §4).
+7.  Each kind-specific link and note sits on an entry whose lineage includes a kind §3 or §4 allows: `addresses` on options; `invalidates` on insights and assumptions; `meets` and `fails` on options or conclusions; `threatens` and `state` notes on risks; `priority` on requirements; `confirmed by` on conclusions; `answered by`, `forked to` and `reopened` on questions.
+8.  A question is in `Resolved` exactly when the last of its `answered by` and `reopened` lines is an `answered by`, and then its answer stands (for an answer in another idea, or for an answer taken down from another idea (§5), a failure here is a warning instead, §4).
 9.  Every `forked to` has a matching `forked from` in the named idea, and the reverse.
 10. Every conclusion with `imported` provenance carries a `confirmed by` note. (So promoting an imported insight needs a `confirm` in the same report.)
-11. Every `set aside` note names an entry that, followed forward, carries a `kills` or `supersedes` link to this entry.
+11. Every `set aside` note that names an entry of this idea names an entry that, followed forward, carries a `kills` or `supersedes` link to this entry.
+12. Every `invalidated by` note, and every `set aside` note naming an entry of another idea, names an entry that, followed forward, carries the matching link to this entry (`invalidates` or `kills`); and every `invalidates` link, and every `kills` link into another idea, names an entry that, followed forward, carries the matching note naming this one.
 
 The plugin adds its own checks on the index and on changes made outside the writer; see `idea-plugin.md`.
 
 ### 12. Judgments: not in the grammar
 
-These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said; whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test.
+These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said; whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test. For imports: whether an imported entry says only what its passage says; whether its passage lets a reader find the words; whether an `also in` source really says the same; and whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made).
+
+### 13. Import staging files
+
+An **import staging file** holds an import the person has not yet approved: proposed new entries, proposed changes to entries already in the **target** idea (or `new`, for an import that opens an idea), and the effects the merge would have. The plugin design says where it is kept and which commands change it ([`idea-import.md`](idea-import.md)). It is written in an idea file's notation, so the person reads it like an idea, but it is not an idea file: its header, title line, intro line and last two sections differ, and its headings and citations use placeholders (§10), which an idea file may not hold. Nothing in it has a history: an item can be dropped or replaced without a trace, because nothing in it is live yet.
+
+**Header.** `key: <JSON value>` lines between two `---` lines, in this order:
+
+1.  `id`: `"IMPORT-NNN"` (three or more digits).
+2.  `target`: an idea ID, or `"new"`.
+3.  `title`: for a target, the target's title; for `new`, the proposed title.
+4.  `created`: a date.
+5.  `updated`: a date.
+6.  `sources`: every document name used in the staged entries' provenance and in `cite` changes, in order of first use in the file.
+7.  `target_digest`: the SHA-256 (64 lowercase hexadecimal characters) of the target file when Effects were last computed; `""` for `new`.
+8.  `last_used`: an object with the keys `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each the highest number used so far in this file for that prefix, dropped and replaced items included.
+9.  `budget_lines`: for `new` only, the size budget of the idea the merge opens.
+
+**Exact form.** After the header come, in order:
+
+1.  a blank line;
+2.  the title line, with the header's whole title: `# IMPORT-NNN — Import into IDEA-NNN: <title>` for a target, `# IMPORT-NNN — New idea: <title>` for `new`;
+3.  a blank line;
+4.  the intro line, verbatim: for a target, `Nothing in this file is in IDEA-NNN yet. It is merged when the person approves it.`; for `new`, `Nothing in this file is an idea yet. It becomes one when the person approves it.`;
+5.  a blank line;
+6.  for `new` only: `## Problem`, a blank line, the problem's lines (escaped as in an idea file, §9), a blank line;
+7.  the sections `## Requirements`, `## Assumptions`, `## Open questions`, `## Options`, `## Insights`, `## Conclusions` and `## Risks`, each written as in an idea file: the heading, a blank line, then each entry followed by a blank line, or `*(none yet)*` and a blank line. There is no `### Resolved`: a staged question can be answered only by a change, which takes effect at merge. There is no `Discarded`, `Resolution` or `History` section: nothing in a staging file has a history;
+8.  `## Changes to IDEA-NNN` (for `new`, `## Changes`), a blank line, one line per change in `C-n` order or `*(none yet)*`, and a blank line;
+9.  `## Effects`, a blank line, and the effects lines. The file ends with a line break after the last one.
+
+```ebnf
+change-line    = "- C-" number " · " directive ;        (* a G§10 directive, one line *)
+effects        = new-line changes-line reopens-line readds-line aside-line
+                 conflicts-line blocked-line { warning-line } size-line ;
+new-line       = "- New entries: " ( "none" | number-map { ", " number-map } ) ;
+number-map     = placeholder " → " entry-id ;
+changes-line   = "- Changes: " ( "none" | change { "; " change } ) ;
+change         = id ": " how " (C-" number ")" ;
+reopens-line   = "- Reopens: " ( "none" | id { ", " id } ) ;
+readds-line    = "- Re-adds: " ( "none" | id " (from " id ")" { ", " id " (from " id ")" } ) ;
+aside-line     = "- Set aside: " ( "none" | id { ", " id } ) ;
+conflicts-line = "- Open conflicts added: " ( "none" | conflict { "; " conflict } ) ;
+conflict       = entry-ref " contradicts " entry-ref ;
+blocked-line   = "- Blocked: " ( "none" | "the whole file" | item { ", " item } ) ;
+warning-line   = "- Warning: " text ;                  (* one line per warning *)
+size-line      = "- Size after merge: " number " of " number " lines" ;
+```
+
+Here `id` is a staged entry's placeholder or an identifier of the target, `item` is a placeholder or `C-n`, and `how` is one of the phrases under **Effects** below. The new-line lists the staged entries in staging-file order (below).
+
+A staged entry is written as a new entry of a report is (§10), with its placeholder in place of an identifier. It may not carry a `confirmed by` note: the merge adds the approver's.
+
+**Placeholders.** Each staged entry is headed by a placeholder (§10), which is its item ID for as long as it is staged: `I-new1`, `RK-new2`. The prefix fixes the kind. A new placeholder takes the number after `last_used` for its prefix, so placeholders are numbered per prefix in order of addition and never reused after a drop or a replace. A staged entry is added at the end of its section, so within a section entries are in placeholder order. Links between staged entries, and from staged entries to the target's entries, use placeholders and the target's real IDs; a staged entry may cite a placeholder staged after it.
+
+**Staging-file order.** Where staged entries are numbered (in Effects, and at merge), they are taken in section order (`R`, `A`, `Q`, `O`, `I`, `CN`, `RK`), then by position within the section. A citation never changes that order: in the example below, `Q-new1` cites `I-new2`, and `I-new1` still becomes I-2. Final numbers appear only in Effects, as they would be if merged now. Because nothing else in a staging file uses final numbers, a change to the target never renumbers it.
+
+**Changes** lists proposed changes to entries already in the target. Each is a line `- C-n · ` followed by one report directive of §10: `cite`, `link`, `move`, `merge`, `answer`, `confirm`, `prioritize` or `risk`. A take-down from another idea is not allowed in a staging file, because a merge writes only its target. Directives may name staged entries and existing entries. `C-n` numbers are the staging file's own, taken after `last_used`'s `C`, so they are not reused after a drop. For `new`, the section holds only directives between staged entries (an `answer`, a `link` or a `move` of a staged entry). The name in a staged `confirm` or `risk … accepted` directive may be any name: the merge replaces it with the approver's.
+
+**Effects** is written by the writer only. It is what applying the staging file to the target as it is now would do, with each number the merge would give a staged entry written as its placeholder. It lists:
+
+*   new entries, each placeholder with the number it would get;
+*   changes to existing entries, each with what happens to it (`how`) and the change that does it:
+    *   `cite`: `also in`;
+    *   `answer Q by X`: `answered by X`;
+    *   `move`: `<operation> to <new ID>`, for example `demoted to O-3`;
+    *   `merge X → Y`: on X, `merged into Y`;
+    *   `link`: `<link name> <targets>`, for example `contradicts CN-1`;
+    *   `confirm`: `confirmed`;
+    *   `prioritize`: `priority <priority>`;
+    *   `risk`: the new state (`open`, `mitigated`, `accepted`, `closed`, or `happened as <entry>`);
+*   questions reopened, and questions re-added with the pruned question each comes from (§5);
+*   entries set aside;
+*   open conflicts the merge would add (§4);
+*   blocked items: items the merge would refuse, or `the whole file` when a refusal belongs to no item;
+*   warnings the merge would add: those the result has and the target does not;
+*   the size after the merge against the budget.
+
+**Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm` and `risk … accepted` directive. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
+
+This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change:
+
+```text
+---
+id: "IMPORT-002"
+target: "IDEA-001"
+title: "Retry policy for batch jobs"
+created: "2026-12-15"
+updated: "2026-12-15"
+sources: ["wiki/Retry-solutioning"]
+target_digest: "9c1e4b7a0d2f6e8c3b5a7d9f1e0c2b4a6d8f0e1c3b5a7d9f2e4c6b8a0d1f3e5c"
+last_used: {"R": 0, "A": 0, "Q": 1, "O": 2, "I": 2, "CN": 0, "RK": 0, "C": 3}
+---
+
+# IMPORT-002 — Import into IDEA-001: Retry policy for batch jobs
+
+Nothing in this file is in IDEA-001 yet. It is merged when the person approves it.
+
+## Requirements
+
+*(none yet)*
+
+## Assumptions
+
+*(none yet)*
+
+## Open questions
+
+**Q-new1 — Does CN-1 still hold, given I-new2?**
+`derived` · from I-new2, CN-1 · 2026-12-15
+
+## Options
+
+**O-new1 — Honour Retry-After in the job and cap the wait at the remaining window.**
+`imported` · wiki/Retry-solutioning, Options · 2026-12-15
+*addresses:* Q-1
+
+**O-new2 — Pass the remaining window to the vendor client as a deadline.**
+`imported` · wiki/Retry-solutioning, Options · 2026-12-15
+*addresses:* Q-1
+
+## Insights
+
+**I-new1 — The vendor client accepts a per-call deadline since version 3.2.**
+`imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
+*supports:* A-1
+
+**I-new2 — The vendor now sends Retry-After on every 429.**
+`imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
+*contradicts:* CN-1
+
+## Conclusions
+
+*(none yet)*
+
+## Risks
+
+*(none yet)*
+
+## Changes to IDEA-001
+
+- C-1 · **cite R-1** · wiki/Retry-solutioning, Constraints
+- C-2 · **answer Q-2 by I-new1**
+
+## Effects
+
+- New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3
+- Changes: R-1: also in (C-1); Q-2: answered by I-new1 (C-2)
+- Reopens: none
+- Re-adds: none
+- Set aside: none
+- Open conflicts added: I-new2 contradicts CN-1
+- Blocked: none
+- Warning: Q-1 is resolved by CN-1, which I-new2 contradicts
+- Size after merge: 214 of 1000 lines
+```
 
 ## Choices made in this grammar
 
@@ -611,7 +792,7 @@ Devon's decisions on this grammar, 2026-12-15:
 2.  Conclusions may carry an optional `confirmed by` note (§3).
 3.  A question whose answer falls below insight reopens on its own (§5); an answer demoted from conclusion to insight still stands.
 4.  Resolved ideas stay in the ideas folder; only abandoned and superseded ideas move to `.archive/` (§2).
-5.  A `contradicts` link records a conflict between entries (§4); resolving conflicts is out of scope.
+5.  A `contradicts` link records a conflict between entries (§4); resolving conflicts is out of scope until release 2, where an open conflict blocks confirming and resolving (§4).
 6.  A demoted conclusion keeps its `confirmed by` note (§3); a resolved idea can be superseded directly (§2).
 7.  Constraints are renamed **Requirements**, with an optional MoSCoW priority; there is no separate Criterion kind (§3).
 8.  **Options** are on the bottom rung and address a question or the whole idea; chosen means promoted to a conclusion, rejected means killed (§3, §5).
@@ -630,3 +811,10 @@ Devon's decisions on this grammar, 2026-12-15:
 Decisions 14–18 came from the adversarial review, 2026-12-15.
 
 Made in the round-2 review, within those decisions: a pruned question whose answer stops standing is re-added to the file rather than only named (§5); a move can give the entry a new headline (§5); merges are not counted as moves (§5); risk states are one `state` note kind, and risk directives are written `risk RK-n → state` so that "close" and "reopen" keep one meaning each (§10); a report is applied in a fixed order (§10).
+
+Devon's decisions for release 2 ([`idea-import.md`](idea-import.md), 2026-12-15):
+
+19. An import may create every kind a new entry can have, conclusions included; an imported conclusion is confirmed by the person who approves the import (§3; OQ1).
+20. Another source that says the same as an entry is recorded with an `also in` note, added by a `cite` directive (§3, §10; OQ2).
+21. A recorded contradiction is not an inconsistency, but while an idea has an open conflict no conclusion can be confirmed in it and it cannot be resolved; archiving is not blocked (§4, §5, §8; OQ7).
+22. Competing requirements, `won't` included, conflict like any other entries. A contradiction with an entry of a resolved idea is an open conflict of the active idea, settled there by a take-down from another idea that leaves the old idea resolved. Adding a conclusion is confirming one (§4, §5; OQ9).
