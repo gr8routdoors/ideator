@@ -4,7 +4,7 @@ Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each rele
 
 ## Release 2
 
-*   **Keep every idea consistent:** a quick consistency check in the background after every change and every import, with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea, and recorded contradictions between standing entries block confirming and resolving until one side is settled; a contradiction with a resolved idea is settled from the active idea by taking the old entry down (invalidating, killing or closing it, by its kind) ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
+*   **Keep every idea consistent:** a quick consistency check in the background after every change and every import (on Sonnet by default; a setting turns it off, and the gates then check in full), with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea, and recorded contradictions between standing entries block confirming and resolving until one side is settled; a contradiction with a resolved idea is settled from the active idea by taking the old entry down (invalidating, killing or closing it, by its kind) ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
 *   **Import existing documents into an idea** ([`designs/idea-import.md`](designs/idea-import.md)). An import is staged in a file the person reviews item by item and approves before it is merged. Imports may create any kind of entry, conclusions included; an imported conclusion is confirmed by the person who approved the import.
 
 ## Release 3
@@ -12,6 +12,12 @@ Where the `idea` plugin is going after release 0.1 (v0.1.0). The specs each rele
 *   **Revise or undo a merged import as one unit.** Release 2's receipt lists the entries an import created or changed, for revising them one at a time.
 *   **An EGM reviewer or standard made for idea files**, run through EGM's review loop (moved from release 2, which covers importing and consistency checking).
 *   **A reviewer of the plugin's own**, only if EGM no longer fits.
+
+## Release 5 (planned): Team Mind integration
+
+How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); which release integrates it is still to be decided.
+
+*   **A review queue in Team Mind for approvals that need a person** (merging an import, confirming a conclusion) when the plugin runs headless (`claude -p`). Release 2's checks run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions").
 
 ## Backlog
 
@@ -29,7 +35,7 @@ Not prioritized.
 *   A claude.ai build. claude.ai refuses plugins with a `bin/` folder (Claude Code is fine), so the writer would have to move out of `bin/`. Not a blocker while the plugin is installed into Claude Code from a trusted repository.
 *   Auto-approval of imports: an import the person approves before it is staged, merged without showing it. Possibly release 3, once staged imports work well.
 *   Review context tailored to each kind of entry for the quick consistency check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Revisit once use shows where the general check misses contradictions or wastes tokens.
-*   Choosing whether a change waits for its consistency check or is checked in the background, by kind of entry or change, and a setting for it. Goes with tailored review context above. Release 2 checks every change in the background.
+*   Choosing whether a change waits for its consistency check or is checked in the background, by kind of entry or change, and a setting for it. Goes with tailored review context above. Release 2 checks every change in the background, unless the person turns that off with the `auto_check` setting.
 *   **Sources with their own identifiers.** A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:
     *   a URL or other address that identifies the source;
     *   the kind of source (meeting transcript, wiki page, local file, pasted text) and the type of information it holds;

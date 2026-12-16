@@ -35,10 +35,11 @@ Devon's direction (2026-12-15):
 | **Consistency** | Release 2's background consistency check records findings that stay open until a person resolves them. | The Curator's conflict detection tombstones a fact or marks it for review. | Keep findings in a form that a Curator strategy, and its review queue, could produce or consume: the entry, what is wrong, a proposed fix, and the decision. |
 | **Publishing ideas** | An idea is a file of typed entries with provenance and links. | Structured Ingestion Contracts accept pre-structured facts. | An idea would be published as a contract: entries as facts, links as relations, provenance as source. |
 | **Reliability** | Conclusions confirmed by a person, and insights that were discovered or derived. | The initial score is seeded per item and decays per record type. | Confirmed conclusions and stated requirements could start more reliable than derived or assumed entries. |
+| **Approvals in headless runs** | Merging an import and confirming a conclusion need a person's approval, which a headless (`claude -p`) session cannot ask for; release 2's checks themselves run complete there. | The Curator's review queue holds items for a person to consider. | A review queue in Team Mind for these approvals, so a headless run can leave them for a person (roadmap, release 5, planned). |
 | **Importing from Team Mind** | Release 2 imports any source the agent can read. | Team Mind answers queries through MCP tools. | Team Mind is a source like any other; its URIs and hashes would fill a source entry directly. |
 
 ## Open
 
-*   **When integration comes.** Which release integrates with Team Mind (release 4 or 5) is to be decided after release 2, with releases 3 and 4.
+*   **When integration comes.** The roadmap holds it as release 5 (planned); whether it is release 4 or 5 is to be decided after release 2, with releases 3 and 4.
 *   **Devon's architecture tool.** It is to be added to this repository's view, and fitted into the roadmap and this brief.
 *   **Team Mind's specs** beyond the ones listed at the top are still to be read, especially SPEC-012 and the Curator's design when it exists.

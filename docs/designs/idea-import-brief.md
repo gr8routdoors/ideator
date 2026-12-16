@@ -2,7 +2,7 @@
 
 *   **Author:** Devon
 *   **Date:** 2026-12-15
-*   **Status:** Aligned with Devon on 2026-12-15; the design is [`idea-import.md`](idea-import.md)
+*   **Status:** Aligned with Devon on 2026-12-15; Devon decided the design's open questions OQ10–OQ21 on 2026-12-16. The design is [`idea-import.md`](idea-import.md)
 
 ## What release 2 is for
 
@@ -34,6 +34,7 @@ Importing makes the plugin useful beyond one person typing into it: the reasonin
 *   **Recorded contradictions block confirming and resolving** (decided 2026-12-15, OQ7). A contradiction recorded with a `contradicts` link is not a finding, but while an idea has one between standing entries (an open conflict), no conclusion can be confirmed in it and it cannot be resolved; one side must be invalidated, killed or superseded. Devon: "I do not want people to try to pass off ideas that have contradictions in them." Archiving is not blocked (OQ8).
 *   **Conflicts between requirements and with resolved ideas** (decided 2026-12-15, OQ9). Competing requirements, `won't` included, conflict like any other entries. A contradiction with a resolved idea is an open conflict of the active idea; it is settled by recording, in the active idea, what changed, which takes the old entry down in the way its kind allows (invalidated, killed, or for a risk closed) and adds a line saying what and why to the old idea's record. The old idea stays resolved if only part of it is overturned, and is superseded if its main conclusion falls. Adding a conclusion counts as confirming one, with or without a `confirmed by` note.
 *   **Speaker names in passages** (decided 2026-12-15): yes, for finer-grained provenance.
+*   **OQ10–OQ21** (decided 2026-12-16): the design's recommendations, plus checks on Sonnet by default (`check_model` setting; the session's model if a rerun shows Sonnet gives false findings), an `auto_check` setting to turn off background checks (the gates still check in full), `--report PATH` as a temporary file, a 25K-token target that testing measures but never enforces, and the standard and EGM's persona copied into the project so checks need no permission and run headless.
 
 ## Out of scope
 
