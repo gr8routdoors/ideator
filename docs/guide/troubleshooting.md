@@ -79,7 +79,7 @@ Both need a person. Finish them in an interactive session.
 The next write replaces it. To fix it now, ask Claude to reindex.
 
 **`idea check` reports two files with one ID, or two entries with one identifier.**
-Two branches were merged ([Branches](reference.md#files-and-folders)). Fix the file by hand, then have Claude run `idea adopt`.
+Two branches were merged. Renumber in your own editor, then have Claude run `idea adopt` ([steps](reference.md#files-and-folders)).
 
 **Claude says the idea is over its budget.**
 Prune, fork or close ([Keeping an idea small](working-with-ideas.md#keeping-an-idea-small)).

@@ -4,7 +4,7 @@ You work with ideas by talking to Claude. Claude decides what goes in an idea, a
 
 ## Opening an idea
 
-Ask in your own words: "open an idea for the retry policy", "track this as an idea". Claude opens it with a title and the problem in your words, and selects it. If the thinking is for something, such as a design doc or a ticket, say so: Claude records it in the idea's `resolves_into` list, which is how the plugin tells whether anything has come of the idea.
+Ask in your own words: "open an idea for the retry policy", "track this as an idea". Claude opens it with a title and the problem in your words, and selects it. If the thinking is for something, such as a design doc or a ticket, say so: Claude records it in the idea's `resolves_into` list, which is how the plugin tells whether anything has come of the idea. When work comes of an idea, name it there, or mention the idea's ID in a file you commit (a design doc, a code comment); otherwise the idea is eventually reported as [stalled](#picking-work-back-up).
 
 Whether Claude also offers to open ideas on its own depends on the `creation` setting ([reference](reference.md#settings)). By default it proposes one in a line when a problem looks worth tracking, and waits for your yes.
 
@@ -18,6 +18,8 @@ After each turn that changes the idea, Claude sends the writer one report, as in
 *   about any **warning**, such as a conclusion that fails a `must` requirement;
 *   when the idea is over its **size budget** ([below](#keeping-an-idea-small));
 *   about anything the background [consistency check](consistency-checks.md) finds, in one line.
+
+That check is a fresh reviewer reading each change for contradictions. What it finds are **findings**, which you settle or dismiss; a contradiction you choose to keep is an **open conflict**. Both are explained on the [next page](consistency-checks.md); for now, know that confirming and resolving wait for them.
 
 ## Your decisions stay yours
 
@@ -57,7 +59,7 @@ Claude reads only the selected idea's file, and other ideas only when following 
 
 Each new idea gets a size budget, 1,000 lines by default (`budget_lines`). Files only grow: History, discarded entries and notes all count. When a report takes the file past its budget, Claude tells you and offers to:
 
-*   **prune** answered questions into History (only questions whose answer stands and comes from this idea);
+*   **prune** answered questions: each is removed, leaving a History row pointing to its answer (only questions whose answer stands and comes from this idea);
 *   **fork** a sub-problem into its own idea, when nothing can be pruned;
 *   **close** the idea.
 
@@ -67,7 +69,7 @@ You can also ask Claude to change an idea's budget (at least 100 lines).
 
 Ask Claude to "check the idea" or "check all ideas". `idea check` checks the file's structure and reports three levels:
 
-*   **Failures:** the file breaks one of the grammar's rules, the index differs from the files, or a file was changed outside the writer. Only failures make the check fail.
+*   **Failures:** the file breaks one of the grammar's rules, the index (`index.yml`, one line per idea) differs from the files, or a file was changed outside the writer. Only failures make the check fail.
 *   **Warnings:** for example, a conclusion that fails a `must` requirement, or an answer in another idea that no longer stands.
 *   **Information:** for example, an entry that rests on a discarded entry, or a risk whose targets are all gone.
 
@@ -119,6 +121,6 @@ A change made by other means, such as a shell command or your editor, is detecte
 *   **Yes:** Claude runs `idea adopt`, which accepts the file if it still follows the grammar.
 *   **No:** undo it, for example with `git checkout -- <file>`.
 
-A change that arrives from a teammate through `git pull` or a merge matches the committed version and is not reported.
+A change that arrives from a teammate through `git pull` or a merge matches the committed version and is not reported, even if the teammate edited it by hand; `idea check` still checks that it follows the grammar.
 
-**Next:** [Importing sources](importing.md).
+**Next:** [Consistency checks](consistency-checks.md).

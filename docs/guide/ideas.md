@@ -105,14 +105,15 @@ Killed: Would retry on top of the client (RK-1).
 
 Reading it from the top:
 
-*   **The header** is kept by the writer: status, dates, and counters such as how many reports changed the idea (`update_count`). `resolves_into` would name what the thinking is for, such as a design doc.
+*   **The header** is kept by the writer: status, dates, and counters (how many reports changed the idea, how many moved entries, how many reports since the last progress) that feed the [stall signals](working-with-ideas.md#picking-work-back-up). `budget_lines` is the [size budget](working-with-ideas.md#keeping-an-idea-small); `resolves_into` would name what the thinking is for, such as a design doc.
+*   **Every section is always there.** *(none yet)* means it is empty now.
 *   **The problem** is in Devon's words.
 *   **Each entry** has an identifier (`R-1`), a one-line headline, and a line saying where it came from and when. Some have body text, then links and notes in *italics*.
 *   **Q-1 is resolved.** CN-1 answers it.
 *   **CN-1 was an option.** On day 2, Devon chose O-2. The writer promoted it to a conclusion, numbered CN-1, and added Devon's `confirmed by` note.
 *   **O-1 was rejected.** It was killed into Discarded with its reason, and kept its links.
-*   **History** records both changes. So O-2 and O-1 still lead somewhere: I-1 `supports: O-2`, which is followed forward to CN-1.
-*   **RK-1** threatens only an option that was dropped. `idea check` points this out so someone can decide whether the risk still matters.
+*   **History** records both changes. Because History maps O-2 to CN-1, I-1's `supports: O-2` link still works: it is read as pointing at CN-1.
+*   **RK-1** threatens only an option that was dropped. `idea check`, the writer's structural check, points this out so someone can decide whether the risk still matters.
 
 What Claude sent the writer on day 2 was a **report** of four one-line changes:
 
@@ -123,7 +124,7 @@ What Claude sent the writer on day 2 was a **report** of four one-line changes:
 **move O-1 → D** · killed · Would retry on top of the client (RK-1).
 ```
 
-Claude decides what goes in a report. The writer does the rest: it numbers new entries, writes the dates, History rows and counters, and applies all of the report or none of it.
+Claude decides what goes in a report. `confirm CN-1` can name the conclusion the move creates because Claude reads the file and knows the next number; the writer refuses the report if it is wrong. The writer does the rest: it numbers new entries, writes the dates, History rows and counters, and applies all of the report or none of it.
 
 ## Entries
 
@@ -140,12 +141,12 @@ Every entry is one claim of one kind:
 | `RK` | Risk | Something that could go wrong with the entries it threatens |
 | `D` | Discarded | Something no longer held, with the reason |
 
-**An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion nobody agreed to is really an insight, and an insight with no evidence is an assumption. Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
+**An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion needs a person's agreement, or evidence so decisive that agreeing would be a formality; without that it is really an insight. An insight with no evidence is an assumption. These are judgments, not rules the writer can enforce: a conclusion stays unconfirmed until someone [confirms it](working-with-ideas.md#your-decisions-stay-yours). Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
 
 Requirements, risks and discarded entries are off the ladder:
 
 *   **A requirement** has a priority: `must` (the default), `should`, `could`, or `won't`, which marks something out of scope.
-*   **A risk** has a state: `open`, `mitigated` or `accepted`. When it stops mattering it is closed, or it is recorded as having happened.
+*   **A risk** has a state: `open`, `mitigated` or `accepted`. When it stops mattering it is closed ("close RK-1, we dropped that option"), or recorded as having happened, naming the entry it caused.
 *   **A discarded entry** gets there only by being moved.
 
 Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused or renumbered, so `CN-3 in IDEA-004` always names the same claim.
@@ -168,6 +169,8 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 
 *   `kills` rules an entry out;
 *   `supersedes` replaces it with a better-worded entry of the same kind.
+
+A set-aside entry stays where it is, with a `set aside` note saying by which entry; a **killed** move, below, instead moves an entry to Discarded with a new number. A link is the way to record that another entry is what rules this one out or replaces it.
 
 Links are only ever added, never edited or removed.
 

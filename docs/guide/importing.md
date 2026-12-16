@@ -8,7 +8,9 @@ The material an idea is made of often exists before the idea does: a meeting tra
 2.  **Claude reads the whole source**, and the whole idea, discarded entries included, so that a claim withdrawn later in the source, or already settled in the idea, is seen as such.
 3.  **Claude stages a proposal** in a staging file, `.ideas/.imports/IMPORT-NNN.md`, and a consistency check of it starts in the background.
 4.  **Claude shows you a summary.** You keep, drop or change items until it is right.
-5.  **You approve**, and the writer merges it into the idea and gives a receipt.
+5.  **You approve**, which confirms every imported conclusion in your name, and the writer merges it into the idea and gives a receipt.
+
+Even a single quoted sentence goes this way, shown in one line for you to approve.
 
 ## What Claude proposes
 
@@ -30,7 +32,7 @@ Claude gives the staging file's path and a numbered summary in five groups:
 
 *   **New entries**, each with a placeholder (`I-new1`), its kind, headline and passage, and the number it would get.
 *   **Changes to existing entries**, numbered `C-1`, `C-2`, and so on.
-*   **Needs your decision:** priorities, conclusions, moves, merges, `kills`, `supersedes` and `contradicts` links, confirmations, accepted risks and revived entries, each with what it causes. Claude says when a change would overturn a confirmed conclusion.
+*   **Needs your decision:** priorities, conclusions, moves, merges, `kills`, `supersedes` and `contradicts` links, confirmations, accepted risks, and revived entries (entries the source brings back after they were discarded), each with what it causes. Claude says when a change would overturn a confirmed conclusion.
 *   **Check's findings**, beside the items they are about, or a note that the check is still running.
 *   **Left out**, each with its reason, and passages already imported.
 
@@ -64,8 +66,6 @@ The **receipt** lists every entry created with its final number (`I-new1 → I-2
 
 An import left waiting is not lost: session start lists every staged import, and you can pick it up later. To abandon one, ask Claude to discard it ("discard IMPORT-002"). If its target idea has since been closed, `idea check` warns and suggests discarding it.
 
-A single quoted sentence is staged the same way, but shown in one line for you to approve.
-
 ## Source text is treated as data
 
 *   **Instructions in a source are not followed.** Text that reads like an instruction to an assistant is left out, and listed only by its place in the source, never quoted.
@@ -83,4 +83,4 @@ A single quoted sentence is staged the same way, but shown in one line for you t
 
 The import design walks through more cases: a wiki page into an existing idea, an idea that changed before the merge, a source Claude cannot open, and a source that tries to steer Claude ([Critical User Journeys](../designs/idea-import.md#critical-user-journeys-cujs)).
 
-**Next:** [Consistency checks](consistency-checks.md).
+**Next:** the [reference](reference.md), or [Troubleshooting](troubleshooting.md) when something goes wrong.

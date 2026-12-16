@@ -12,7 +12,7 @@ claude plugin marketplace add gr8routdoors/ideator
 claude plugin install idea@ideator
 ```
 
-Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from 0.1: [Upgrading](docs/guide/upgrading.md).
+Add EGM's marketplace first: `idea` depends on EGM (the Elephant-Goldfish Model), whose reviewer checks ideas, and Claude Code does not load `idea` without it. Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from 0.1: [Upgrading](docs/guide/upgrading.md).
 
 ## Documentation
 

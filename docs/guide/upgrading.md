@@ -4,7 +4,7 @@ Release 0.2 adds [importing](importing.md) and [consistency checks](consistency-
 
 ## Upgrade the whole team together
 
-Release 0.1 cannot read every file 0.2 writes (it refuses the new `also in`, `invalidates` and `invalidated by` lines), and it applies none of 0.2's rules, so a teammate on 0.1 could confirm a conclusion 0.2 would refuse. Every file 0.1 wrote is valid in 0.2 as it stands.
+Release 0.1 cannot read every file 0.2 writes (it refuses the new `also in`, `invalidates` and `invalidated by` lines; see [grammar §4](../designs/idea-grammar.md#4-links)), and it applies none of 0.2's rules, so a teammate on 0.1 could confirm a conclusion 0.2 would refuse. Every file 0.1 wrote is valid in 0.2 as it stands.
 
 ## Upgrade
 

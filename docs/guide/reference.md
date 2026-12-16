@@ -34,11 +34,11 @@ Because `.imports/` and `.review/` are not committed, imports waiting and findin
 
 Outside the repository, in Claude Code's per-user data folder for the plugin, the plugin keeps the selected idea for each repository and a hash of each file as the writer last wrote it, to notice changes made outside the writer. A plugin loaded with `--plugin-dir` uses a different data folder from an installed copy.
 
-**Branches.** Numbers are allocated within one checkout, and an idea is meant to be worked by one session at a time. If two branches both add an idea, or entries to one idea, merging them can give two files one ID, or two entries one identifier. `idea check` reports it. Fix the file by hand, then run `idea adopt`.
+**Branches.** Numbers are allocated within one checkout, and an idea is meant to be worked by one session at a time. If two branches both add an idea, or entries to one idea, merging them can give two files one ID, or two entries one identifier. `idea check` reports it. Fix it in your own editor: give the later idea or entry the next free number, and change the citations of it (links, `from` lists, History rows) that came from the same branch. Then ask Claude to run `idea adopt` on each idea you changed and `idea reindex`. Automatic renumbering is not built yet.
 
 ## Running the writer yourself
 
-Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, use the command prefix Claude is given at session start:
+Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, use the command prefix Claude is given at session start. Ask Claude to show it to you ("show me the idea writer's command prefix"); it has this form:
 
 ```text
 python3 <plugin root>/bin/idea --dir <ideas folder> --state <plugin data folder> --default-budget <budget_lines> [--session <id>] [--persona <path>] [--no-auto-check]
