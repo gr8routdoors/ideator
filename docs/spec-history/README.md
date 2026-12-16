@@ -7,3 +7,4 @@ Each release folder mirrors the layout of `docs/` at the time, so the links insi
 | Release | Tag | Contents |
 |---|---|---|
 | [0.1](v0.1.0/) | `v0.1.0` | The plugin design (`designs/idea-plugin.md`) with its Phase 0 and Phase 6 results, the grammar (`designs/idea-grammar.md`), the brief, the EGM review reports for both specs, the roadmap as it stood, and the build status written at the end of the build (`build-status.md`) |
+| [0.2](v0.2.0/) | `v0.2.0` | The import design (`designs/idea-import.md`) with its Phase 0 and Phase 5 results, its brief, the build notes, and its EGM review reports (rounds 1–3); the grammar (`designs/idea-grammar.md`) and the release 1 design (`designs/idea-plugin.md`) as release 2 changed them; the roadmap as it stood; and the build status (`build-status.md`) |
