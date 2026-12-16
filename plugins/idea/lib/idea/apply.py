@@ -1,18 +1,24 @@
 """Applying a report to an idea: the eight steps of G§10."""
 
 import copy
+import re
 
 from . import grammar as G
-from .check import check_idea, failures
+from .check import check_idea, failures, take_down_problems
 from .document import Entry, HistoryRow, Link, Note, Ref, prefix_of
 from .report import PLACEHOLDER_RE, Report
 
 
 class Refused(Exception):
-    def __init__(self, message, hint=None):
+    def __init__(self, message, hint=None, line=None, problem=None):
         super().__init__(message)
         self.message = message
         self.hint = hint
+        if line is None:
+            m = re.match(r"^report line (\d+):", message)
+            line = int(m.group(1)) if m else None
+        self.line = line          # the report line refused, or None
+        self.problem = problem    # step 8: the failing check.Problem
 
 
 class Result:
@@ -23,16 +29,69 @@ class Result:
         self.readded = []
         self.progress = False
         self.warnings = []
+        self.changed = []         # (entry, how, report line) for existing entries a directive changed
+        self.set_aside = []       # entries step 5 set aside
+        self.others_written = []  # copies of resolved ideas that take-downs changed
+        self.taken_down = []      # {"entry", "how", "rested_on_by", "answers"} per take-down
 
 
 def _kind(p):
     return G.KIND_NAMES[p]
 
 
-def apply_report(idea, report, reconcile, load, today):
+def _a(kind_name):
+    return ("an " if kind_name[0] in "aeiou" else "a ") + kind_name
+
+
+def take_down_verbs(prefix):
+    """The verbs that take down an entry of this kind: "invalidate", "kill", "invalidate or kill"…"""
+    return " or ".join(v for v in ("invalidate", "kill", "close") if prefix in G.TAKE_DOWNS[v])
+
+
+def conflict_message(idea_id, conflicts, load):
+    """The open-conflict refusal (idea-import.md, "Gates")."""
+    msg = (f"{idea_id} has an open conflict: " if len(conflicts) == 1 else f"{idea_id} has open conflicts: ") \
+        + ", ".join(conflicts) + "; settle one side first (invalidate, kill or supersede it)"
+    for c in conflicts:
+        for side in c.split(" contradicts "):
+            m = re.match(r"^(\S+) in (IDEA-\d{3,})$", side)
+            if not m:
+                continue
+            other = load(m.group(2)) if load else None
+            if other is not None and other.status == "resolved":
+                msg += (f"; {side} is in a resolved idea: take it down from here with "
+                        f"{take_down_verbs(prefix_of(m.group(1)))}")
+    return msg
+
+
+def _changed_how(d, local, idea):
+    """What a directive does to an existing entry, in the terms of Effects (idea-import.md)."""
+    k = d.kind
+    if k == "cite":
+        return "also in"
+    if k == "answer":
+        return f"answered by {d.by if d.by.idea and d.by.idea != idea.id else local(d.by.entry)}"
+    if k == "merge":
+        return f"merged into {local(d.into)}"
+    if k == "link":
+        return f"{d.name} " + ", ".join(str(r) for r in d.refs)
+    if k == "confirm":
+        return "confirmed"
+    if k == "prioritize":
+        return f"priority {d.priority}"
+    if k == "risk":
+        return f"happened as {local(d.caused)}" if d.state == "happened" else d.state
+    return None
+
+
+def apply_report(idea, report, reconcile, load, today, others=()):
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
     Raise Refused naming the report line and the rule; nothing is changed on refusal.
+    A take-down from another idea changes a copy of the resolved idea it names; from then
+    on `load` returns the copy, and `Result.others_written` lists it. `others` names the
+    active and resolved ideas whose `contradicts` links into this idea count for the
+    open-conflict rule (OQ7).
     """
     if idea.status != "active":
         raise Refused(f"{idea.id} is {idea.status}; only an active idea can change",
@@ -46,6 +105,15 @@ def apply_report(idea, report, reconcile, load, today):
     before = idea
     idea = copy.deepcopy(idea)
     res = Result()
+    orig_load = load
+    copies = {}       # idea ID -> changed copy of a resolved idea
+
+    def load(idea_id):
+        if idea_id in copies:
+            return copies[idea_id]
+        if idea_id == idea.id:
+            return idea       # the idea as this report changes it
+        return orig_load(idea_id) if orig_load else None
 
     # Step 2: number placeholders in order of first appearance, per prefix.
     mapping = {}
@@ -82,6 +150,9 @@ def apply_report(idea, report, reconcile, load, today):
             raise Refused(f"report line {d.line}: {where_now(cur)}")
         return e
 
+    new_ids = set(mapping.values())
+    pending = []   # take-downs whose `contradicts` precondition is checked after step 5
+
     # Step 3: file new entries.
     for ne in rep.new_entries:
         e = Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [])
@@ -98,7 +169,23 @@ def apply_report(idea, report, reconcile, load, today):
     # Step 4: directives in report order.
     for d in rep.directives:
         k = d.kind
-        if k == "move":
+        existing = getattr(d, "entry", None) not in new_ids
+        if k in G.TAKE_DOWNS:
+            _take_down(d, idea, before, load, orig_load, copies, local, live_subject, today, res, pending)
+            continue
+        if existing:
+            how = _changed_how(d, local, idea)
+            if how is not None:
+                res.changed.append((d.entry, how, d.line))
+        if k == "cite":
+            e = live_subject(d, d.entry)
+            if not idea.is_standing(e.id):
+                aside = e.latest_note("set aside")
+                why = ("discarded" if e.prefix == "D" else
+                       f"set aside by {aside.by}" if aside else "taken down")
+                raise Refused(f"report line {d.line}: {e.id} is not standing ({why}); cite needs a standing entry")
+            e.tail.append(Note("also in", today, document=d.document, passage=d.passage))
+        elif k == "move":
             e = live_subject(d, d.entry)
             frm, to = e.prefix, d.target
             if frm == "RK":
@@ -133,6 +220,8 @@ def apply_report(idea, report, reconcile, load, today):
             idea.add_entry(e)
             moved_map[old_id] = new_id
             res.moved[old_id] = new_id
+            if existing:
+                res.changed.append((d.entry, f"{d.op} to {new_id}", d.line))
             if to == "CN" and d.op == "promoted":
                 res.progress = True
         elif k == "merge":
@@ -149,6 +238,13 @@ def apply_report(idea, report, reconcile, load, today):
                     raise Refused(f"report line {d.line}: {x.id} is a resolved question and cannot be merged")
             idea.remove_entry(a)
             idea.history.append(HistoryRow(a.id, b.id, "merged", today, f'{d.reason} (was: "{a.headline}")'))
+            # G§5: notes that count each, and take-down links, go to the kept entry, in order.
+            for t in a.tail:
+                if isinstance(t, Note) and t.kind in G.CUMULATIVE_NOTES:
+                    b.tail.append(t)
+                elif isinstance(t, Link) and (t.name == "invalidates" or (
+                        t.name == "kills" and any(r.idea and r.idea != idea.id for r in t.refs))):
+                    b.tail.append(t)
         elif k == "answer":
             q = live_subject(d, d.entry)
             if q.prefix != "Q" or q.resolved or not idea.is_standing(q.id):
@@ -225,7 +321,8 @@ def apply_report(idea, report, reconcile, load, today):
                 continue
             if r.idea and r.idea != idea.id:
                 if not rule.cross:
-                    raise Refused(f"report line {ln}: '{link.name}' must point into this idea, not {r.idea}")
+                    raise Refused(f"report line {ln}: '{link.name}' must point into this idea, not {r.idea}"
+                                  + ("; a resolved idea's entry is killed with **kill**" if link.name == "kills" else ""))
                 other = load(r.idea)
                 if other is None:
                     raise Refused(f"report line {ln}: {r.idea} does not exist")
@@ -260,14 +357,27 @@ def apply_report(idea, report, reconcile, load, today):
         if not idea.is_standing(target):
             raise Refused(f"report line {ln}: {target} is already set aside")
         t.tail.append(Note("set aside", today, by_op=op, by=by))
+    res.set_aside = [target for _, target, _, _ in aside]
+
+    # The take-downs' `contradicts` precondition, once this report's links are written.
+    for d, subject, end in pending:
+        sub_id = idea.follow(local(subject))[0]
+        old = orig_load(d.idea)
+        ok = any(r.idea == d.idea and old.follow(r.entry)[0] == end
+                 for link in idea.get(sub_id).links("contradicts") for r in link.refs)
+        ok = ok or any(r.idea == idea.id and idea.follow(r.entry)[0] == sub_id
+                       for link in old.get(end).links("contradicts") for r in link.refs)
+        if not ok:
+            raise Refused(f"report line {d.line}: no 'contradicts' link joins {sub_id} and {end} in {d.idea}; "
+                          "a take-down settles a recorded contradiction")
 
     # Step 6: reopen and re-add.
-    stood_before = {q.id: before.answer_stands(q, load) for q in before.sections["Qr"]}
+    stood_before = {q.id: before.answer_stands(q, orig_load) for q in before.sections["Qr"]}
     for q in list(idea.sections["Qr"]):
         if idea.answer_stands(q, load):
             continue
         ref = idea.latest_answer(q)
-        cross = ref is not None and ref.idea and ref.idea != idea.id
+        cross = ref is not None and ((ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load))
         if stood_before.get(q.id) or cross:
             idea.set_resolved(q, False)
             q.tail.append(Note("reopened", today, ref=idea.answer_now(ref, load)))
@@ -276,9 +386,11 @@ def apply_report(idea, report, reconcile, load, today):
     readded_from = {e.provenance.from_refs[0].entry for e in idea.entries()
                     if e.provenance.kind == "derived" and len(e.provenance.from_refs) == 1}
     for row in [r for r in before.history if r.op == "pruned"]:
-        was = before.answer_entity_stands(Ref(row.new, None), load)
+        was = before.answer_entity_stands(Ref(row.new, None), orig_load)
         now = idea.answer_entity_stands(Ref(row.new, None), load)
-        if was and not now and row.old not in readded_from:
+        taken = not now and idea.answer_taken_down(Ref(row.new, None), load)
+        if (was or taken) and not now and row.old not in readded_from:
+            readded_from.add(row.old)
             from .document import Provenance
             nid = f"Q-{idea.next_number('Q')}"
             q = Entry(nid, row.note, Provenance("derived", from_refs=[Ref(row.old, None)], date=today), [],
@@ -299,14 +411,100 @@ def apply_report(idea, report, reconcile, load, today):
     h["movements"] += sum(1 for r in idea.history[len(before.history):] if r.op in G.MOVE_OPERATIONS)
     del added
 
-    # Step 8: every invariant for this idea.
+    # Step 8: every invariant for this idea, for each idea a take-down changed, and
+    # invariant 12 for each idea named by a take-down link before or after the report.
     problems = check_idea(idea, load)
     bad = failures(problems)
     if bad:
         raise Refused("the report would break " + bad[0].message,
-                      "fix the report; nothing was written")
+                      "fix the report; nothing was written", problem=bad[0])
+    for oid, other in copies.items():
+        bad = failures(check_idea(other, load))
+        if bad:
+            raise Refused(f"the report would break, in {oid}, " + bad[0].message,
+                          "fix the report; nothing was written", problem=bad[0])
+    named = []
+    for x in (before, idea):
+        for e in x.entries():
+            for link in e.links():
+                if link.name == "invalidates" or link.name == "kills":
+                    named += [r.idea for r in link.refs if r.idea and r.idea != idea.id]
+    for oid in dict.fromkeys(named):
+        if oid in copies:
+            continue
+        other = load(oid)
+        if other is None:
+            continue
+        bad = failures(take_down_problems(other, load))
+        if bad:
+            raise Refused(f"the report would break, in {oid}, " + bad[0].message,
+                          "fix the report; nothing was written", problem=bad[0])
     res.warnings = [p.message for p in problems if p.severity == "warning"]
+
+    # OQ7: a report that confirms a conclusion needs an idea with no open conflict.
+    confirming = report.confirms()
+    if confirming:
+        conflicts = idea.open_conflicts(load, others)
+        if conflicts:
+            raise Refused(conflict_message(idea.id, conflicts, load), line=confirming[0][0])
+    res.others_written = list(copies.values())
     return idea, res
+
+
+def _take_down(d, idea, before, load, orig_load, copies, local, live_subject, today, res, pending):
+    """A take-down from another idea (G§5): change a copy of the resolved idea it names."""
+    where = f"report line {d.line}"
+    if d.idea == idea.id:
+        raise Refused(f"{where}: {idea.id} is active; settle the conflict there with a move")
+    other = load(d.idea)
+    if other is None:
+        raise Refused(f"{where}: {d.idea} does not exist")
+    if other.status == "active":
+        raise Refused(f"{where}: {d.idea} is active; settle the conflict there with a move")
+    if other.status != "resolved":
+        raise Refused(f"{where}: {d.idea} is {other.status}; an archived idea holds no open conflict")
+    end, _ = other.follow(d.entry)
+    if end in (None, "-") or not other.is_standing(end):
+        raise Refused(f"{where}: {d.entry} in {d.idea} is not standing")
+    old_prefix = prefix_of(end)
+    if old_prefix not in G.TAKE_DOWNS[d.kind]:
+        raise Refused(f"{where}: {end} is {_a(_kind(old_prefix))}; use {take_down_verbs(old_prefix)}")
+    if before.get(d.by) is None and local(d.by) == d.by:
+        end_by, _ = before.follow(d.by)
+        raise Refused(f"{where}: the entry that takes down must already be in {idea.id}; "
+                      + (f"{d.by} is no longer live" if end_by else f"{d.by} is not one of its entries"))
+    subject = live_subject(d, d.by)
+    if subject.prefix not in ("I", "A") or not idea.is_standing(subject.id):
+        raise Refused(f"{where}: the entry that takes down must be a standing insight or assumption of "
+                      f"{idea.id}; {subject.id} is not one")
+    if d.idea not in copies:
+        copies[d.idea] = copy.deepcopy(other)
+    c = copies[d.idea]
+    old = c.get(end)
+    how = {"invalidate": "invalidated", "kill": "killed", "close": "closed"}[d.kind]
+    rested_on_by = [e.id for e in c.entries() if e.id != end and any(
+        c.follow(r.entry)[0] == end for link in e.links("rests on") for r in link.refs
+        if not r.idea or r.idea == c.id)]
+    answers = [q.id for q in c.sections["Qr"]
+               if (lambda ref: ref is not None and (not ref.idea or ref.idea == c.id)
+                   and c.follow(ref.entry)[0] == end)(c.latest_answer(q))]
+    answers += [row.old for row in c.history if row.op == "pruned" and c.follow(row.new)[0] == end]
+    if d.kind == "invalidate":
+        subject.tail.append(Link("invalidates", [Ref(end, d.idea)]))
+        old.tail.append(Note("invalidated by", today, ref=Ref(subject.id, idea.id)))
+        res.changed.append((subject.id, f"invalidates {end} in {d.idea}", d.line))
+    elif d.kind == "kill":
+        subject.tail.append(Link("kills", [Ref(end, d.idea)]))
+        old.tail.append(Note("set aside", today, by_op="killed", by=subject.id, by_idea=idea.id))
+        res.changed.append((subject.id, f"kills {end} in {d.idea}", d.line))
+    else:
+        c.remove_entry(old)
+        c.history.append(HistoryRow(end, "-", "closed", today, f'{d.reason} (was: "{old.headline}")'))
+    c.resolution.append(f"{today} · {how} · {end} by {subject.id} in {idea.id} · {d.reason}")
+    c.header["updated"] = today
+    res.taken_down.append({"entry": f"{end} in {d.idea}", "how": how, "rested_on_by": rested_on_by,
+                           "answers": answers})
+    pending.append((d, subject.id, end))
 
 
 def prunable(idea, load=None):

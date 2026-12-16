@@ -3,10 +3,11 @@
 import contextlib
 import fcntl
 import os
+import re
 from pathlib import Path
 
 from . import clock, digests, gitutil, index, state
-from .apply import Refused, apply_report, prunable
+from .apply import Refused, apply_report, conflict_message, prunable
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (HistoryRow, Link, Ref, SchemaError, free_text_error, idea_number,
                        new_idea, parse, render)
@@ -106,7 +107,15 @@ def writing(store, create=False):
     with open(d / ".lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = Session(store)
-        yield s
+        try:
+            yield s
+        except BaseException:
+            # A write cut short between two files (a take-down) leaves no outside change:
+            # the index is rebuilt and the digests of the files saved are recorded.
+            if s.written or s.removed:
+                index.write(d)
+                digests.record(store.state_dir, store.root, s.written, s.removed)
+            raise
         index.write(d)
         digests.record(store.state_dir, store.root, s.written, s.removed)
 
@@ -174,6 +183,64 @@ def open_idea(store, title, problem, resolves_into=(), budget=None):
     return {"ok": True, "id": idea_id, "selected": True}
 
 
+def _status_of(text):
+    m = re.search(r'^status: "([a-z]+)"$', text, re.M)
+    return m.group(1) if m else None
+
+
+def other_linking(store, reader, idea_id):
+    """The other active or resolved ideas that may hold a `contradicts` link into this one.
+
+    index.yml holds only headers, so this scans the files, and parses (through `reader`) only
+    those with a `*contradicts:*` line naming ` in <idea_id>`.
+    """
+    pattern = re.compile(rf"^\*contradicts:\* .*\bin {re.escape(idea_id)}(?:,|$)", re.M)
+    out = []
+    for oid, p in index.idea_files(store.ideas_dir):
+        if oid == idea_id:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if _status_of(text) not in ("active", "resolved") or not pattern.search(text):
+            continue
+        if reader.load(oid) is not None and oid not in out:
+            out.append(oid)
+    return out
+
+
+def _elsewhere(store, reader, entry, old_idea, except_ids):
+    """Entries of other active ideas that `rest on` the taken-down entry, and their questions
+    it answers (idea-import.md, "Conflicts with a resolved idea")."""
+    out = []
+    needle = f" in {old_idea.id}"
+    for oid, p in index.idea_files(store.ideas_dir):
+        if oid in except_ids:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if _status_of(text) != "active" or needle not in text:
+            continue
+        other = reader.load(oid)
+        if other is None:
+            continue
+
+        def names(r):
+            return r.idea == old_idea.id and old_idea.follow(r.entry)[0] == entry
+
+        for e in other.entries():
+            if any(names(r) for link in e.links("rests on") for r in link.refs):
+                out.append(f"{e.id} in {oid}")
+        for q in other.sections["Qr"]:
+            ref = other.latest_answer(q)
+            if ref is not None and names(ref):
+                out.append(f"{q.id} in {oid}")
+    return out
+
+
 def record(store, idea_id, report_text, reconcile=False):
     try:
         rep = parse_report(report_text)
@@ -181,15 +248,79 @@ def record(store, idea_id, report_text, reconcile=False):
         raise Refused(str(ex), "fix that line of the report; nothing was written")
     with writing(store) as s:
         idea, path = s.load(idea_id)
-        new, res = apply_report(idea, rep, reconcile, s.reader, clock.today())
-        s.save(new, path)
+        # A take-down writes into the resolved idea it names: load it now, which refuses
+        # an outside change and makes the reader return it.
+        olds = {}
+        for d in rep.take_downs():
+            if d.idea != idea_id and d.idea not in olds and index.find(store.ideas_dir, d.idea) is not None:
+                olds[d.idea] = s.load(d.idea)
+        others = other_linking(store, s.reader, idea_id) if rep.confirms() else ()
+        new, res = apply_report(idea, rep, reconcile, s.reader, clock.today(), others)
+        for td in res.taken_down:
+            entry, _, old_id = td["entry"].partition(" in ")
+            td["elsewhere"] = _elsewhere(store, s.reader, entry, olds[old_id][0], {idea_id, old_id})
+        for other in res.others_written:
+            s.save(other, olds[other.id][1])
+        try:
+            s.save(new, path)
+        except Exception as ex:
+            if res.others_written:
+                written = ", ".join(o.id for o in res.others_written)
+                raise Refused(f"{idea_id} could not be written after {written} was: {ex}",
+                              f"run `idea record --repair {res.others_written[0].id}`")
+            raise
     lines = render(new).count("\n")
     budget = None
     if lines > new.header["budget_lines"]:
         budget = {"lines": lines, "budget": new.header["budget_lines"], "prunable": prunable(new, s.reader)}
-    return {"ok": True, "id": idea_id, "assigned": res.assigned, "moved": res.moved,
-            "reopened": res.reopened, "readded": res.readded, "progress": res.progress,
-            "warnings": res.warnings, "budget": budget}
+    out = {"ok": True, "id": idea_id, "assigned": res.assigned, "moved": res.moved,
+           "reopened": res.reopened, "readded": res.readded, "progress": res.progress,
+           "warnings": res.warnings, "budget": budget}
+    if res.taken_down:
+        out["taken_down"] = res.taken_down
+    return out
+
+
+def record_repair(store, idea_id):
+    """Add the missing half of a take-down cut short: the link on the active idea's entry
+    for each `invalidated by` note, and `set aside` note naming another idea, in `idea_id`."""
+    repaired = []
+    with writing(store) as s:
+        old, _ = s.load(idea_id, check_outside=False)
+        changed = {}
+        for e in old.entries():
+            for n in e.notes():
+                if n.kind == "invalidated by":
+                    by, link_name = n.ref, "invalidates"
+                elif n.kind == "set aside" and n.by_idea and n.by_idea != idea_id:
+                    by, link_name = Ref(n.by, n.by_idea), "kills"
+                else:
+                    continue
+                if by.idea not in changed:
+                    if index.find(store.ideas_dir, by.idea) is None:
+                        raise Refused(f"{by.idea} does not exist")
+                    changed[by.idea] = (s.load(by.idea), False)
+                (other, path), dirty = changed[by.idea]
+                end, _ = other.follow(by.entry)
+                ent = other.get(end) if end not in (None, "-") else None
+                if ent is None:
+                    raise Refused(f"{by} can no longer be followed to a live entry")
+                if any(r.idea == idea_id and old.follow(r.entry)[0] == e.id
+                       for link in ent.links(link_name) for r in link.refs):
+                    continue
+                _active(other, "record --repair")
+                ent.tail.append(Link(link_name, [Ref(e.id, idea_id)]))
+                changed[by.idea] = ((other, path), True)
+                repaired.append(f"{end} {link_name} {e.id} in {idea_id}")
+        if not repaired:
+            raise Refused(f"no take-down link is missing for {idea_id}; nothing to repair")
+        first = None
+        for oid, ((other, path), dirty) in changed.items():
+            if dirty:
+                _touch(other)
+                s.save(other, path)
+                first = first or oid
+    return {"ok": True, "id": first, "repaired": repaired}
 
 
 def fork(store, src_id, qid, title, problem=None, budget=None):
@@ -344,6 +475,9 @@ def resolve(store, idea_id, summary):
     with writing(store) as s:
         idea, path = s.load(idea_id)
         _active(idea, "resolve")
+        conflicts = idea.open_conflicts(s.reader, other_linking(store, s.reader, idea_id))
+        if conflicts:
+            raise Refused(conflict_message(idea_id, conflicts, s.reader))
         today = clock.today()
         left, risks, fails = open_items(store, idea, s.reader)
         idea.resolution.append(f"{today} · resolved · {summary}")
@@ -486,6 +620,11 @@ def check(store, idea_id=None):
         for other in ideas.values():
             if other.id == i:
                 continue
+            if other.status in ("active", "resolved"):
+                for a in idea.open_conflicts(reader, [other.id]):
+                    side, _, here = a.partition(" contradicts ")
+                    if side.endswith(f" in {other.id}"):
+                        problems.append(Problem(i, here, "info", "contradiction", a))
             for rk, st, ref in idea.threatened_here(other, reader):
                 problems.append(Problem(i, ref.entry, "info", "risk-elsewhere",
                                         f"{rk} in {other.id} ({st}) threatens {ref.entry}"))

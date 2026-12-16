@@ -669,6 +669,86 @@ class Idea:
                         out.append((e.id, other))
         return out
 
+    def contradicted_answers(self, load=None):
+        """[(question, answer, contradicting entry)] for each resolved question here whose
+        answer, followed forward, a standing entry contradicts: in this idea, in the answer's
+        idea, or by a `contradicts` link on the answer itself (G§4)."""
+        out = []
+        for q in self.sections["Qr"]:
+            ref = self.latest_answer(q)
+            if ref is None:
+                continue
+            aidea, aend = self.resolve_ref(ref, load)
+            if aidea is None or aend in (None, "-"):
+                continue
+            answer = Ref(aend, None if aidea is self else aidea.id)
+            found = []
+
+            def name(idea, ident):
+                return ident if idea is self else f"{ident} in {idea.id}"
+
+            for idea in ([self] if aidea is self else [self, aidea]):
+                for e in idea.entries():
+                    if not idea.is_standing(e.id):
+                        continue
+                    for link in e.links("contradicts"):
+                        for r in link.refs:
+                            tidea, tend = idea.resolve_ref(r, load)
+                            if tidea is not None and tidea.id == aidea.id and tend == aend:
+                                found.append(name(idea, e.id))
+            for link in aidea.get(aend).links("contradicts"):
+                for r in link.refs:
+                    tidea, tend = aidea.resolve_ref(r, load)
+                    if tidea is None or tend in (None, "-") or not tidea.is_standing(tend):
+                        continue
+                    found.append(name(tidea, tend))
+            seen = set()
+            for f in found:
+                if f not in seen:
+                    seen.add(f)
+                    out.append((q.id, str(answer), f))
+        return out
+
+    def open_conflicts(self, load=None, others=()):
+        """This idea's open conflicts (G§4), as "<a> contradicts <b>", where a carries the link
+        and a side in another idea has " in IDEA-NNN". `others` names the active and resolved
+        ideas whose links into this idea count; each is read through `load`."""
+        out = []
+        seen = set()
+
+        def add(a, a_idea, b, b_idea):
+            key = frozenset([(a, a_idea), (b, b_idea)])
+            if key in seen:
+                return
+            seen.add(key)
+            out.append(f"{a if a_idea == self.id else a + ' in ' + a_idea} contradicts "
+                       f"{b if b_idea == self.id else b + ' in ' + b_idea}")
+
+        for a, other in self.contradicting_pairs(load):
+            if other.idea and other.idea != self.id:
+                oidea = load(other.idea) if load else None
+                if oidea is None or oidea.status not in ("active", "resolved"):
+                    continue
+            add(a, self.id, other.entry, other.idea or self.id)
+        for oid in others:
+            if oid == self.id:
+                continue
+            oidea = load(oid) if load else None
+            if oidea is None or oidea.status not in ("active", "resolved"):
+                continue
+            for e in oidea.entries():
+                if not oidea.is_standing(e.id):
+                    continue
+                for link in e.links("contradicts"):
+                    for r in link.refs:
+                        if r.idea != self.id:
+                            continue
+                        end, _ = self.follow(r.entry)
+                        if end in (None, "-") or not self.is_standing(end):
+                            continue
+                        add(e.id, oid, end, self.id)
+        return out
+
     def set_aside_by_non_standing(self, load=None):
         out = []
         for e in self.entries():

@@ -39,8 +39,9 @@ def build_parser():
     o.add_argument("--budget", type=int)
 
     r = sub.add_parser("record", help="apply a report read from stdin")
-    r.add_argument("idea")
+    r.add_argument("idea", nargs="?")
     r.add_argument("--reconcile", action="store_true")
+    r.add_argument("--repair", metavar="IDEA", help="add the link a take-down cut short left missing")
 
     f = sub.add_parser("fork", help="fork an open question into a new idea")
     f.add_argument("idea", nargs="?")
@@ -130,7 +131,14 @@ def main(argv):
         if c == "open":
             out = S.open_idea(st, args.title, args.problem, args.resolves_into, budget(args.budget))
         elif c == "record":
-            out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile)
+            if args.repair:
+                if args.idea or args.reconcile:
+                    usage_exit("record --repair takes only the resolved idea's ID")
+                out = S.record_repair(st, args.repair)
+            else:
+                if not args.idea:
+                    usage_exit("record needs IDEA-NNN")
+                out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile)
         elif c == "fork":
             if args.repair:
                 if args.idea or args.question or args.title:
