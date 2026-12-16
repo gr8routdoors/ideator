@@ -41,10 +41,37 @@ def build_parser():
     o.add_argument("--resolves-into", action="append", default=[])
     o.add_argument("--budget", type=int)
 
-    r = sub.add_parser("record", help="apply a report read from stdin")
+    r = sub.add_parser("record", help="apply a report read from stdin, to an idea or a staging file")
     r.add_argument("idea", nargs="?")
     r.add_argument("--reconcile", action="store_true")
     r.add_argument("--repair", metavar="IDEA", help="add the link a take-down cut short left missing")
+    r.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    r.add_argument("--report", metavar="PATH", help="read the report from PATH instead of stdin")
+
+    sg = sub.add_parser("stage", help="stage an import (report on stdin or in --report)")
+    sg.add_argument("idea", nargs="?")
+    sg.add_argument("--new", action="store_true")
+    sg.add_argument("--title")
+    sg.add_argument("--problem")
+    sg.add_argument("--resolves-into", action="append", default=[])
+    sg.add_argument("--budget", type=int)
+    sg.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    sg.add_argument("--report", metavar="PATH")
+
+    dr = sub.add_parser("drop", help="remove items from a staging file")
+    dr.add_argument("staging")
+    dr.add_argument("--items", required=True)
+
+    rp = sub.add_parser("replace", help="replace one item of a staging file (stdin)")
+    rp.add_argument("staging")
+    rp.add_argument("--item", required=True)
+
+    mg = sub.add_parser("merge", help="merge an approved staging file")
+    mg.add_argument("staging")
+    mg.add_argument("--approved-by", required=True)
+    mg.add_argument("--expect", required=True)
+
+    sub.add_parser("discard", help="delete a staging file").add_argument("staging")
 
     f = sub.add_parser("fork", help="fork an open question into a new idea")
     f.add_argument("idea", nargs="?")
@@ -143,8 +170,30 @@ def main(argv):
         if (args.how or args.entry) and args.resolve is None:
             usage_exit("--how and --entry go only with --resolve F-n")
 
+    from idea import staging as STG
     from idea import store as S
     from idea.apply import Refused
+
+    def staging_id(v):
+        import re
+        if not re.match(r"^IMPORT-\d{3,}$", v or ""):
+            usage_exit(f"{c} needs IMPORT-NNN")
+        return v
+
+    def sources():
+        names = [n for n, _ in args.source]
+        dup = next((n for n in names if names.count(n) > 1), None)
+        if dup:
+            usage_exit(f"--source {dup} is given twice")
+        return [tuple(x) for x in args.source]
+
+    def report_text():
+        if getattr(args, "report", None):
+            try:
+                return Path(args.report).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as ex:
+                usage_exit(f"--report {args.report} cannot be read ({ex.__class__.__name__})")
+        return sys.stdin.read()
 
     st = S.Store(args.dir, args.state)
     # What --session, --no-auto-check and --persona change (idea-import.md, "What the writer keeps").
@@ -167,8 +216,39 @@ def main(argv):
                 out = S.record_repair(st, args.repair, **kw)
             else:
                 if not args.idea:
-                    usage_exit("record needs IDEA-NNN")
-                out = S.record(st, args.idea, sys.stdin.read(), reconcile=args.reconcile, **kw)
+                    usage_exit("record needs IDEA-NNN or IMPORT-NNN")
+                if args.idea.startswith("IMPORT-"):
+                    if args.reconcile:
+                        usage_exit("a staging file needs no --reconcile")
+                    out = STG.record_staging(st, staging_id(args.idea), report_text(), sources(), **kw)
+                else:
+                    if args.source:
+                        usage_exit("--source goes only with a staging file (stage, or record IMPORT-NNN)")
+                    out = S.record(st, args.idea, report_text(), reconcile=args.reconcile, **kw)
+        elif c == "stage":
+            if args.new:
+                if args.idea:
+                    usage_exit("stage takes IDEA-NNN or --new, not both")
+                if not args.title or not args.problem:
+                    usage_exit("stage --new needs --title and --problem")
+                srcs = sources()
+                out = STG.stage_new(st, args.title, args.problem, args.resolves_into, budget(args.budget),
+                                    report_text(), srcs, **kw)
+            else:
+                if not args.idea:
+                    usage_exit("stage needs IDEA-NNN or --new")
+                if args.title or args.problem or args.resolves_into or args.budget is not None:
+                    usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
+                srcs = sources()
+                out = STG.stage(st, args.idea, report_text(), srcs, **kw)
+        elif c == "drop":
+            out = STG.drop(st, staging_id(args.staging), [i.strip() for i in args.items.split(",") if i.strip()], **kw)
+        elif c == "replace":
+            out = STG.replace(st, staging_id(args.staging), args.item, sys.stdin.read(), **kw)
+        elif c == "merge":
+            out = STG.merge(st, staging_id(args.staging), args.approved_by, args.expect, **kw)
+        elif c == "discard":
+            out = STG.discard(st, staging_id(args.staging), session=args.session)
         elif c == "fork":
             if args.repair:
                 if args.idea or args.question or args.title:
