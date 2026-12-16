@@ -619,6 +619,38 @@ class StagingStandInTest(unittest.TestCase):
             self.assertIn(f"cannot stand in for one (IDEA-001 changed since check {review['check']})", rf["error"])
 
 
+# ------------------------------------------------------------------ the skill and the standard
+
+class SkillAndStandardTest(unittest.TestCase):
+    """The skill handles the new refusals, the not-blocking line and the stand-in; the
+    standard tells the reviewer to name a listed gated entry (sub-question G)."""
+
+    def test_skill(self):
+        from idea import review
+        skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
+        gates = skill.split("### The full check at the gates")[1].split("### Open conflicts")[0]
+        self.assertIn("idea review-bundle <ID> --full --confirming", gates)
+        self.assertIn("IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)", gates)
+        self.assertIn("settle it there", gates)
+        self.assertIn("`not_blocking`", gates)
+        self.assertIn("3 more open findings do not block confirming CN-2: F-7, F-8, F-9. "
+                      "They block resolving IDEA-001.", gates)
+        self.assertIn("`stand_in`", gates)
+        self.assertIn("cannot stand in for one", gates)
+
+    def test_standard(self):
+        from idea import review
+        std = review.STANDARD.read_text(encoding="utf-8")
+        quick = std.split("## Quick consistency check")[1].split("## For the reviewer")[0]
+        full = std.split("## For the reviewer")[1]
+        self.assertIn('"Open and dismissed findings"', quick)
+        self.assertNotIn('"Dismissed findings"', std)
+        self.assertIn("**Gated entries.**", full)
+        self.assertIn("name a listed entry as a finding's item", full)
+        brief = " ".join(review.BRIEF.read_text(encoding="utf-8").split())
+        self.assertIn('When the bundle lists "Gated entries", name a listed entry as the item', brief)
+
+
 # ------------------------------------------------------------------ timing
 
 @unittest.skipUnless(os.environ.get("IDEA_PERF") == "1", "set IDEA_PERF=1 to run the timing tests")

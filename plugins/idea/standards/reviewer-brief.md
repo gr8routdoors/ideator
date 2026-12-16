@@ -13,11 +13,13 @@ check, and you must not guess at it. You know only what the bundle and the stand
 3.  For each entry, ask: could a reader with no background follow it? Does its source back
     it, and does an imported entry say only what its passage says? Does it hold together
     with every other entry in the bundle, unless a `contradicts` link records the conflict?
-4.  Do not report a finding listed under "Dismissed findings", or one a live entry in the
-    bundle already settles. Do not report that a `stated` entry says more than the person
-    said, or that a decision a note records as the person's (a priority, a `confirmed by`
-    note, an accepted risk) differs from what a source says. Do not report a link to a
-    moved, merged or killed identifier.
+4.  Do not report a finding listed under "Open and dismissed findings", or one a live entry
+    in the bundle already settles. Do not report that a `stated` entry says more than the
+    person said, or that a decision a note records as the person's (a priority, a
+    `confirmed by` note, an accepted risk) differs from what a source says. Do not report a
+    link to a moved, merged or killed identifier.
+5.  When the bundle lists "Gated entries", name a listed entry as the item of a finding
+    that concerns a listed entry and an unlisted one.
 
 Answer with one line per finding, in exactly this form:
 

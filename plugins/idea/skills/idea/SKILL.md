@@ -111,7 +111,7 @@ Pass `--reconcile` only after reading the **whole** idea file in this session. I
 
 `confirm`, any priority (including on a new requirement) and `risk → accepted` record a person's decision. **Ask the person first**, record the name they give, and send it in a reconciling report. Never confirm a conclusion or accept a risk on your own judgment.
 
-**Confirming a conclusion** is a `confirm`, a move to `CN`, or adding a conclusion, with or without a `confirmed by` note: a new conclusion claims a decision. It is gated: before it, run the full check ("The full check at the gates"), and send the confirmation as a report of its own, holding only the confirmation and any directives that settle open conflicts. The writer refuses it while the idea has an open conflict once the report is applied.
+**Confirming a conclusion** is a `confirm`, a move to `CN`, or adding a conclusion, with or without a `confirmed by` note: a new conclusion claims a decision. It is gated: before it, run the full check ("The full check at the gates") with the confirming report passed to `review-bundle --full --confirming`, and send the confirmation as a report of its own, holding only the confirmation and any directives that settle open conflicts. The writer refuses it while an open finding is on what it depends on, or while the idea has an open conflict once the report is applied.
 
 ## Using the kinds
 
@@ -208,7 +208,7 @@ A **source** is a meeting transcript, a wiki page, a discussion thread, a docume
     *   If the merge would confirm a conclusion (a staged conclusion, a staged `confirm` or move to `CN`), or `auto_check` is off, first follow "The full check at the gates". Otherwise wait for any running check of the staging file, record it, and run and record any check its result returns. Tell the person this takes a short wait. If a new finding appears, the approval no longer stands: show it and ask again.
     *   Run `idea merge IMPORT-NNN --approved-by <the approver's name> --expect <digest>`, with `digest` from the result that produced the staging file as last shown.
     *   If the merge is refused with `"effects_changed": true`, the target changed in a way that changes the import (CUJ: another session answered the question a change answers). Start the check in `review`, show the person what changed (`added`, `removed`, `blocked`) and ask again; a blocked item must be dropped or replaced.
-    *   If it is refused with `"effects_changed": false`, only numbers changed, or a check is still needed: start the check in `review`, record it, and merge with the new `digest` without asking the person again. If the refusal names open findings, show them and ask again.
+    *   If it is refused with `"effects_changed": false`, only numbers changed, or a check is still needed: start the check in `review`, record it, and merge with the new `digest` without asking the person again. If the refusal names open findings, show them (with the `not_blocking` line, if any) and ask again.
 9.  **Report the receipt:** the entries `created`, each placeholder with its number, and those `changed`; reopened and re-added questions, open conflicts, warnings and size. Tell the person each entry can now be revised on its own like any other, and offer the full check. If the receipt has `"checked": false`, start the target's check in `review`.
 
 **Discarding.** If the person abandons an import, run `idea discard IMPORT-NNN`. Session start lists staged imports waiting, so a staging file left in one session is picked up in the next; `idea check` warns about one whose target has closed, and the remedy is to discard it.
@@ -220,7 +220,7 @@ A **source** is a meeting transcript, a wiki page, a discussion thread, a docume
 Every change is checked for contradictions by a fresh reviewer that has seen nothing else. The writer prepares each check; you run the reviewer and record what it finds. Settings from the session-start context: `check_model` (the reviewer's model) and `auto_check` (quick checks after ordinary changes).
 
 *   A **quick check** reads the change with the entries around it and the idea's core (requirements, conclusions, insights). It runs **in the background** after every change while `auto_check` is on; the person does not wait for it.
-*   A **full check** reads the whole file. It runs on request and at the gates (merging an import that confirms a conclusion, confirming a conclusion, resolving), where the person waits for it.
+*   A **full check** reads the whole file. It runs on request and at the gates (merging an import that confirms a conclusion, confirming a conclusion, resolving), where the person waits for it. A gate waits only on the findings about what it gates and what that depends on ("The full check at the gates").
 
 ### Starting the reviewer
 
@@ -276,11 +276,22 @@ On a staging file, fix a finding by changing the staged item (`replace`, `drop`,
 Before confirming a conclusion, before resolving an idea, and before merging a staging file whose merge would confirm a conclusion (or any staging file while `auto_check` is off):
 
 1.  Wait for any running check of the file to end, and record its findings. For a merge that confirms, do the same for the target's running check. If the running check belongs to another session (its `session` is not the `--session` in your prefix), do not wait: end it with `idea findings <ID> --record <N> --incomplete "ended by session <your session ID>"`.
-2.  If that check, or the last one you recorded, was a full check and nothing has changed since, go to step 4.
-3.  Otherwise run `idea review-bundle <ID> --full`, run the reviewer on it in the foreground, and record its findings.
-4.  Show any open finding with the confirmation, merge or resolving question; a gated command is refused while one is open. A finding that the confirmation itself settles (the conclusion being confirmed has no `confirmed by` note, or the question it answers is not yet answered by it) is shown as such: once the person confirms, resolve it with `idea findings <ID> --resolve F-n --how "settled by the confirmation: <person> confirmed <CN-n>" --entry <CN-n>`, then send the confirmation (with the `answer` directive, if that was the fix).
+2.  If that check, or the last one you recorded, was a full check and nothing has changed since, go to step 4. If the quick checks of the fixes may stand in for one ("Fixes after a gate's full check", below), send the gated command: the writer accepts it or says why not.
+3.  Otherwise prepare the full check and run the reviewer on it in the foreground, and record its findings. Before a confirmation, write the confirming report first and pass it: `idea review-bundle <ID> --full --confirming` with the report on stdin (or `--report PATH`); the bundle then lists the gated entries, and `review.gated` names them. Before resolving, or for a staging file, `idea review-bundle <ID> --full` (a staging file's full bundle lists them by itself when its merge confirms).
+4.  Show the findings that block with the confirmation, merge or resolving question, and say in one line which do not. A finding that the confirmation itself settles (the conclusion being confirmed has no `confirmed by` note, or the question it answers is not yet answered by it) is shown as such: once the person confirms, resolve it with `idea findings <ID> --resolve F-n --how "settled by the confirmation: <person> confirmed <CN-n>" --entry <CN-n>`, then send the confirmation (with the `answer` directive, if that was the fix).
 
-Tell the person the full check takes a short wait (up to a few minutes). If a gated command is refused anyway, its message says why: an open finding, "changes no consistency check has covered", "needs a full check", a running check, or an open conflict.
+**Which findings block.** A gate waits on what it gates and everything that depends on, not on every finding of the file:
+
+*   **Confirming a conclusion**, in an idea or by a merge: the open findings on the conclusions it confirms, the questions it answers with them, and every entry they depend on, followed through links (`derived` from, `rests on`, `meets`, `fails`, `addresses`; and backward, what `supports`, `narrows`, `threatens`, `mitigates` or `supersedes` them), transitively and across ideas, in this idea's findings or another active idea's. A finding on `file` never blocks a confirmation.
+*   **Merging an import:** every open finding of the staging file, `file` included; and, when it confirms, the findings above.
+*   **Resolving:** every open finding of the idea, and the findings of other active ideas on what its conclusions depend on.
+*   Every open conflict of the idea blocks confirming and resolving, whether or not it touches what is gated. Accepting a risk, setting a priority, a take-down from another idea, archiving and restoring are not gated.
+
+**When the writer refuses** a gated command, show its message: it names each blocking finding and the entry it is on, "IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)". For another idea's finding it adds "settle it there": show it as that idea's, and settle or dismiss it with `idea findings <that idea> …`. The refusal, or the successful result, may carry `not_blocking`, whose `message` reads "3 more open findings do not block confirming CN-2: F-7, F-8, F-9. They block resolving IDEA-001." Show that line after the blocking ones, and once more after a confirmation goes through; those findings stay open, are counted on every prompt, and wait for the person, for the later gate whose set reaches them, or for resolving. Other parts of a refusal: "changes no consistency check has covered", "needs a full check", a running check, or an open conflict.
+
+**Fixes after a gate's full check.** When the person fixes the findings that blocked, by follow-up changes resolved with `--entry`, the quick checks of those fixes stand in for another full check, and the gated command goes through without one: its result has `stand_in` (the full check, the quick checks and the fixes). Say so in one line ("The quick check of the fixes stands in for another full check."). The writer refuses instead, with "needs a full check … cannot stand in for one (<why>)", when another change was made besides the fixes, an entry entered what the gate depends on other than through the fixes, a quick check raised a finding that blocks (and the person did not dismiss it), the problem changed, the full check before a confirmation was not prepared with `--confirming`, or, for a staging file, its target changed. Then run the full check (step 3). Do not make unrelated changes between a gate's full check and its gated command; if the person wants one, tell them it will need another full check.
+
+Tell the person the full check takes a short wait (up to a few minutes).
 
 ### Open conflicts
 
@@ -308,7 +319,7 @@ In print mode (`claude -p`) checks run as usual. But merging an import and confi
 | `idea replace IMPORT-NNN --item R-new2` | replace one item (new entry or directive on stdin) |
 | `idea merge IMPORT-NNN --approved-by NAME --expect DIGEST` | merge an approved staging file; returns the receipt |
 | `idea discard IMPORT-NNN` | abandon an import |
-| `idea review-bundle ID [--full]` | prepare a check by hand (`--full` at the gates) |
+| `idea review-bundle ID [--full [--confirming]]` | prepare a check by hand (`--full` at the gates; `--confirming` with the confirming report on stdin before a confirmation) |
 | `idea findings ID --record N` (lines on stdin) / `--record N --incomplete REASON` | record a check's findings, or end it |
 | `idea findings ID --resolve F-n --how TEXT [--entry E]` | resolve a finding (with `--entry`) or dismiss it (without) |
 | `idea findings ID` | list findings |
@@ -330,7 +341,7 @@ If the session-start context or a refusal says a file was **changed outside the 
 
 ## Closing and restoring
 
-Resolving is the person's decision, but the writer refuses it until the full check has run, its findings are resolved or dismissed, and every open conflict is settled.
+Resolving is the person's decision, but the writer refuses it until the full check has run (or quick checks of its fixes stand in for another), every open finding of the idea is resolved or dismissed, so are other active ideas' findings on what its conclusions depend on, and every open conflict is settled.
 
 1.  Run `idea check IDEA-NNN` and show the person what is still open: open questions (and where they were forked), risks not closed (including risks in other ideas that threaten this one), conclusions that fail a `must` requirement, and open conflicts. Offer to settle each conflict ("Open conflicts").
 2.  Run the full check ("The full check at the gates") and show its findings.
