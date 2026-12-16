@@ -1,0 +1,204 @@
+import copy
+import re
+import unittest
+
+from idea.frontmatter import SchemaError
+from idea.stagingfile import parse_staging, render_effects, render_staging, same_but_for_numbers
+from tests.helpers import GRAMMAR
+
+
+def g13_example():
+    text = GRAMMAR.read_text(encoding="utf-8")
+    section = text.split("### 13. Import staging files", 1)[1].split("\n## Choices made in this grammar", 1)[0]
+    return re.findall(r"```text\n(---\n.*?)```", section, re.S)[0]
+
+
+LAST = '{"R": 1, "A": 0, "Q": 0, "O": 0, "I": 2, "CN": 1, "RK": 0, "C": 2}'
+NEW = f"""---
+id: "IMPORT-001"
+target: "new"
+title: "Vendor rate limits"
+created: "2026-12-15"
+updated: "2026-12-15"
+sources: ["docs/meetings/retries.md"]
+target_digest: ""
+last_used: {LAST}
+budget_lines: 1000
+---
+
+# IMPORT-001 — New idea: Vendor rate limits
+
+Nothing in this file is an idea yet. It becomes one when the person approves it.
+
+## Problem
+
+Batch jobs hit the vendor's rate limit.
+\\## not a heading
+
+## Requirements
+
+**R-new1 — A run must finish within 30 minutes.**
+`imported` · docs/meetings/retries.md, 00:14:20 Priya · 2026-12-15
+*priority:* must · 2026-12-15 · Priya said it is a must
+
+## Assumptions
+
+*(none yet)*
+
+## Open questions
+
+*(none yet)*
+
+## Options
+
+*(none yet)*
+
+## Insights
+
+**I-new2 — The vendor sends Retry-After.**
+`imported` · docs/meetings/retries.md, 00:20:05 Sam · 2026-12-15
+Sam read it from the vendor's docs.
+*supports:* CN-new1
+
+## Conclusions
+
+**CN-new1 — The job honours Retry-After.**
+`imported` · docs/meetings/retries.md, 00:41:00 Priya · 2026-12-15
+*rests on:* I-new2
+*meets:* R-new1
+
+## Risks
+
+*(none yet)*
+
+## Changes
+
+- C-2 · **link I-new2** · narrows · R-new1
+
+## Effects
+
+- New entries: R-new1 → R-1, I-new2 → I-1, CN-new1 → CN-1
+- Changes: none
+- Reopens: none
+- Re-adds: none
+- Set aside: none
+- Open conflicts added: none
+- Blocked: none
+- Size after merge: 61 of 1000 lines
+"""
+
+EFFECTS = {"numbers": {"I-new1": "I-2"},
+           "changes": [{"entry": "CN-1", "how": "demoted to O-3", "item": "C-1"},
+                       {"entry": "R-1", "how": "also in", "item": "C-2"}],
+           "reopens": ["Q-1"], "readds": [{"id": "Q-4", "from": "Q-2"}], "set_aside": ["O-1"],
+           "conflicts": ["I-new1 contradicts CN-2"], "blocked": [{"item": "C-3", "message": "x"}],
+           "warnings": ["Q-1 is resolved by O-3, which I-new1 contradicts"], "size": {"lines": 200, "limit": 1000}}
+
+
+class RoundTripTest(unittest.TestCase):
+    def test_g13_example(self):
+        text = g13_example()
+        st = parse_staging(text)
+        self.assertEqual(render_staging(st), text)
+        self.assertEqual([e.id for e in st.entries()], ["Q-new1", "O-new1", "O-new2", "I-new1", "I-new2"])
+        self.assertEqual(st.changes[0], ("C-1", "**cite R-1** · wiki/Retry-solutioning, Constraints"))
+        self.assertEqual(st.effects["numbers"]["I-new1"], "I-2")
+        self.assertEqual(st.effects["conflicts"], ["I-new2 contradicts CN-1"])
+        self.assertEqual(st.effects["size"], {"lines": 214, "limit": 1000})
+
+    def test_later_placeholder_cited(self):
+        st = parse_staging(g13_example())
+        q = st.sections["Q"][0]
+        self.assertEqual([str(r) for r in q.provenance.from_refs], ["I-new2", "CN-1"])
+
+    def test_new(self):
+        st = parse_staging(NEW)
+        self.assertEqual(render_staging(st), NEW)
+        self.assertEqual(st.problem, ["Batch jobs hit the vendor's rate limit.", "## not a heading"])
+        self.assertEqual(st.header["budget_lines"], 1000)
+        self.assertEqual(st.sections["CN"][0].tail[0].render(), "*rests on:* I-new2")
+
+    def test_effects_lines_round_trip(self):
+        value = copy.deepcopy(EFFECTS)
+        text = g13_example()
+        old = text.split("## Effects\n\n", 1)[1]
+        st = parse_staging(text.replace(old, render_effects(value) + "\n"))
+        value["blocked"] = [{"item": "C-3", "message": None}]
+        self.assertEqual(st.effects, value)
+        whole = dict(value, blocked=[{"item": None, "message": None}])
+        self.assertIn("- Blocked: the whole file", render_effects(whole))
+
+
+class RefusalTest(unittest.TestCase):
+    def bad(self, old, new, text=None):
+        text = text or g13_example()
+        assert old in text, old
+        with self.assertRaises(SchemaError) as cm:
+            parse_staging(text.replace(old, new, 1))
+        msg = str(cm.exception)
+        self.assertRegex(msg, r"^line \d+: ")
+        return msg
+
+    def test_heading_with_real_number(self):
+        self.assertIn("placeholder", self.bad("**I-new1 — The vendor", "**I-2 — The vendor"))
+
+    def test_resolved_section(self):
+        self.assertIn("'### Resolved'", self.bad("## Options\n", "### Resolved\n\n*(none yet)*\n\n## Options\n"))
+
+    def test_missing_intro(self):
+        self.assertIn("intro line", self.bad("Nothing in this file is in IDEA-001 yet. It is merged when the person "
+                                             "approves it.\n\n", ""))
+
+    def test_header_out_of_order(self):
+        self.assertIn("out of order", self.bad('created: "2026-12-15"\nupdated: "2026-12-15"',
+                                               'updated: "2026-12-15"\ncreated: "2026-12-15"'))
+
+    def test_budget_lines_on_target(self):
+        self.assertIn("budget_lines", self.bad("last_used:", "budget_lines: 1000\nlast_used:"))
+
+    def test_malformed_change_line(self):
+        self.assertIn("change line", self.bad("- C-2 · **answer", "- C-2 **answer"))
+        self.assertIn("not a report directive", self.bad("- C-2 · **answer Q-2 by I-new1**", "- C-2 · **ask Q-2**"))
+        self.assertIn("take-down", self.bad("- C-2 · **answer Q-2 by I-new1**",
+                                            "- C-2 · **invalidate A-2 in IDEA-003 by I-1** · x"))
+
+    def test_malformed_effects_line(self):
+        self.assertIn("Reopens", self.bad("- Reopens: none\n", ""))
+        self.assertIn("is not", self.bad("- Reopens: none", "- Reopens: Q-1 and Q-2"))
+        self.assertIn("Size after merge", self.bad("- Size after merge: 214 of 1000 lines", "- Size: 214"))
+
+    def test_other_deviations(self):
+        self.bad("# IMPORT-002 — Import into IDEA-001: Retry", "# IMPORT-002 — Import into IDEA-009: Retry")
+        self.bad("## Changes to IDEA-001", "## Changes")
+        self.bad("\n## Effects\n", "\n\n## Effects\n")
+        self.bad("## Insights\n\n", "## Insights\n")
+
+
+class SameButForNumbersTest(unittest.TestCase):
+    def changed(self, **kw):
+        b = copy.deepcopy(EFFECTS)
+        for k, v in kw.items():
+            b[k] = v
+        return b
+
+    def test_numbers_only(self):
+        self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(numbers={"I-new1": "I-3"})))
+        self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(size={"lines": 230, "limit": 1000})))
+        moved = self.changed(changes=[{"entry": "CN-1", "how": "demoted to O-4", "item": "C-1"},
+                                      {"entry": "R-1", "how": "also in", "item": "C-2"}],
+                             warnings=["Q-1 is resolved by O-4, which I-new1 contradicts"])
+        self.assertTrue(same_but_for_numbers(EFFECTS, moved))
+        self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(readds=[{"id": "Q-5", "from": "Q-2"}])))
+        self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(blocked=[{"item": "C-3", "message": None}])))
+
+    def test_more_than_numbers(self):
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(changes=EFFECTS["changes"][:1])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(conflicts=[])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(warnings=[])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(blocked=[{"item": "C-2", "message": "x"}])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(readds=[{"id": "Q-4", "from": "Q-3"}])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(reopens=[])))
+
+
+if __name__ == "__main__":
+    unittest.main()

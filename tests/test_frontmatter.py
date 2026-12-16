@@ -1,6 +1,7 @@
 import unittest
 
-from idea.frontmatter import SchemaError, read_header, write_header
+from idea.frontmatter import (SchemaError, read_header, read_staging_header, write_header,
+                              write_staging_header)
 from tests.helpers import fixture
 
 
@@ -42,6 +43,56 @@ class FrontmatterTest(unittest.TestCase):
     def test_no_header(self):
         with self.assertRaises(SchemaError):
             read_header("# no header\n")
+
+
+DIGEST = "9c1e4b7a0d2f6e8c3b5a7d9f1e0c2b4a6d8f0e1c3b5a7d9f2e4c6b8a0d1f3e5c"
+LAST = '{"R": 0, "A": 0, "Q": 1, "O": 2, "I": 2, "CN": 0, "RK": 0, "C": 3}'
+TARGET_HEADER = ("---\n"
+                 'id: "IMPORT-002"\ntarget: "IDEA-001"\ntitle: "Retry policy"\ncreated: "2026-12-15"\n'
+                 f'updated: "2026-12-15"\nsources: ["wiki/Retry"]\ntarget_digest: "{DIGEST}"\nlast_used: {LAST}\n'
+                 "---\n\nbody\n")
+NEW_HEADER = ("---\n"
+              'id: "IMPORT-001"\ntarget: "new"\ntitle: "Vendor limits"\ncreated: "2026-12-15"\n'
+              f'updated: "2026-12-15"\nsources: []\ntarget_digest: ""\nlast_used: {LAST}\nbudget_lines: 1000\n'
+              "---\n\nbody\n")
+
+
+class StagingHeaderTest(unittest.TestCase):
+    def test_round_trips(self):
+        for text in (TARGET_HEADER, NEW_HEADER):
+            header, body = read_staging_header(text)
+            self.assertEqual(write_staging_header(header) + body, text)
+        self.assertEqual(read_staging_header(NEW_HEADER)[0]["budget_lines"], 1000)
+
+    def bad(self, text, old, new):
+        with self.assertRaises(SchemaError) as cm:
+            read_staging_header(text.replace(old, new, 1))
+        return str(cm.exception)
+
+    def test_refusals(self):
+        for text in (TARGET_HEADER, NEW_HEADER):
+            with self.subTest(target=text.split("\n")[2]):
+                self.assertIn("'sources' is missing", self.bad(text, 'sources: ["wiki/Retry"]\n' if "IDEA" in text else "sources: []\n", ""))
+                self.assertIn("unknown header field 'extra'", self.bad(text, "last_used", "extra: 1\nlast_used"))
+                self.assertIn("out of order", self.bad(text, 'created: "2026-12-15"\nupdated: "2026-12-15"',
+                                                       'updated: "2026-12-15"\ncreated: "2026-12-15"'))
+        self.assertIn("unknown header field 'budget_lines'",
+                      self.bad(TARGET_HEADER, "last_used", "budget_lines: 1000\nlast_used"))
+        self.assertIn("'budget_lines' is missing", self.bad(NEW_HEADER, "budget_lines: 1000\n", ""))
+
+    def test_field_values(self):
+        self.assertIn("'id' must be", self.bad(TARGET_HEADER, 'id: "IMPORT-002"', 'id: "IDEA-002"'))
+        self.assertIn("'target' must be", self.bad(TARGET_HEADER, 'target: "IDEA-001"', 'target: "IMPORT-001"'))
+        self.assertIn("'target_digest' must be", self.bad(TARGET_HEADER, DIGEST, DIGEST.upper()))
+        self.assertIn("'last_used' must be", self.bad(TARGET_HEADER, ', "C": 3}', '}'))
+        self.assertIn("'last_used' must be", self.bad(TARGET_HEADER, '"C": 3', '"C": -1'))
+
+    def test_idea_headers_unchanged(self):
+        text = fixture("example-day3.md")
+        header, body = read_header(text)
+        self.assertEqual(write_header(header) + body, text)
+        with self.assertRaises(SchemaError):
+            read_header(TARGET_HEADER)
 
 
 if __name__ == "__main__":

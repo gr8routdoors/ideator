@@ -1,5 +1,8 @@
 import unittest
 
+import os
+from unittest import mock
+
 from tests.helpers import make_idea, temp_repo
 
 A = "`assumed` · - · 2026-12-15"
@@ -106,6 +109,155 @@ class ArchiveRestoreTest(unittest.TestCase):
                 code, out, _ = r.run(*c, stdin=f"**I-new1 — i**\n{A}")
                 self.assertEqual(code, 1, c)
                 self.assertIn("resolved", out["error"], c)
+
+
+class OpenConflictLifecycleTest(unittest.TestCase):
+    def test_resolve_refused_in_idea_and_archive_accepted(self):
+        for link_on in ("I", "CN"):
+            with self.subTest(link_on=link_on), temp_repo() as r:
+                if link_on == "I":
+                    text = make_idea(I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"])
+                else:
+                    text = make_idea(I=["I-1 — no"], CN=["CN-1 — c\n*contradicts:* I-1"])
+                r.write_raw("IDEA-001", text)
+                r.adopt_all()
+                code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
+                self.assertEqual(code, 1)
+                self.assertIn("IDEA-001 has an open conflict:", out["error"])
+                code, out, _ = r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")
+                self.assertEqual(code, 0, out)
+
+    def test_cross_idea_conflict_both_directions(self):
+        for direction in ("incoming", "outgoing"):
+            with self.subTest(direction=direction), temp_repo() as r:
+                if direction == "incoming":
+                    one = make_idea(CN=["CN-1 — c", "CN-2 — d"])
+                    two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"])
+                    pair = "I-2 in IDEA-002 contradicts CN-1"
+                else:
+                    one = make_idea(CN=["CN-1 — c\n*contradicts:* I-2 in IDEA-002", "CN-2 — d"])
+                    two = make_idea(id="IDEA-002", I=["I-2 — no"])
+                    pair = "CN-1 contradicts I-2 in IDEA-002"
+                r.write_raw("IDEA-001", one)
+                r.write_raw("IDEA-002", two)
+                r.adopt_all()
+                code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
+                self.assertIn(pair, out["error"])
+                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
+                self.assertIn(pair, out["error"])
+                code, out, _ = r.run("check", "IDEA-001")
+                self.assertIn(("info", "contradiction", pair),
+                              [(p["severity"], p["code"], p["message"]) for p in out["problems"]])
+                r.run("archive", "IDEA-002", "--status", "abandoned", "--reason", "x")
+                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
+                self.assertEqual(code, 0, out)
+                code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
+                self.assertEqual(code, 0, out)
+
+    def test_cross_idea_conflict_settled_by_invalidating(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"]))
+            r.write_raw("IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"]))
+            r.adopt_all()
+            self.assertEqual(r.run("record", "IDEA-002", "--reconcile", stdin="**move I-2 → D** · invalidated · wrong")[0], 0)
+            self.assertEqual(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")[0], 0)
+            self.assertEqual(r.run("resolve", "IDEA-001", "--summary", "done")[0], 0)
+
+
+def cuj12(r):
+    r.write_raw("IDEA-003", make_idea(
+        id="IDEA-003", status="resolved", resolution=["2026-11-20 · resolved · done"],
+        A=["A-2 — The vendor sends each callback at most once."],
+        Qr=["Q-1 — How are callbacks processed?\n*answered by:* CN-1"],
+        CN=["CN-1 — Process callbacks without deduplication.\n*rests on:* A-2"]))
+    r.write_raw("IDEA-007", make_idea(id="IDEA-007", CN=["CN-2 — Skip dedup here too.\n*rests on:* A-2 in IDEA-003"]))
+    r.write_raw("IDEA-012", make_idea(id="IDEA-012", CN=["CN-3 — Retry with backoff."]))
+    r.adopt_all()
+    code, out, _ = r.run("record", "IDEA-012", stdin="**I-new1 — The vendor resends unacknowledged callbacks.**\n"
+                                                      "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003")
+    assert code == 0, out
+
+
+TAKE_DOWN = "**invalidate A-2 in IDEA-003 by I-1** · the vendor resends unacknowledged callbacks"
+
+
+class TakeDownLifecycleTest(unittest.TestCase):
+    def test_cuj12(self):
+        with temp_repo("2026-12-20") as r:
+            cuj12(r)
+            code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin="**confirm CN-3** · Devon")
+            self.assertIn("A-2 in IDEA-003 is in a resolved idea: take it down from here with invalidate", out["error"])
+            self.assertIn("IDEA-012 has an open conflict", r.run("resolve", "IDEA-012", "--summary", "x")[1]["error"])
+            three = r.read("IDEA-003")
+            code, out, _ = r.run("record", "IDEA-012", stdin=TAKE_DOWN)
+            self.assertIn("reconciling report", out["error"])
+            self.assertEqual(r.read("IDEA-003"), three)
+            code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin=TAKE_DOWN + "\n**confirm CN-3** · Devon")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out["taken_down"], [{"entry": "A-2 in IDEA-003", "how": "invalidated", "rested_on_by": ["CN-1"],
+                                                  "answers": [], "elsewhere": ["CN-2 in IDEA-007"]}])
+            text = r.read("IDEA-003")
+            self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", text)
+            self.assertIn("- 2026-12-20 · invalidated · A-2 by I-1 in IDEA-012 · the vendor resends unacknowledged callbacks", text)
+            self.assertIn('updated: "2026-12-20"', text)
+            self.assertIn('status: "resolved"', text)
+            self.assertIn("*invalidates:* A-2 in IDEA-003", r.read("IDEA-012"))
+            code, out, _ = r.run("check")
+            self.assertEqual(code, 0, out)
+            found = {(p["idea"], p["code"], p["entry"]) for p in out["problems"]}
+            self.assertIn(("IDEA-003", "rests-on-taken-down", "CN-1"), found)
+            self.assertIn(("IDEA-007", "rests-on-taken-down", "CN-2"), found)
+
+    def test_refused_when_resolved_idea_changed_outside(self):
+        with temp_repo("2026-12-20") as r:
+            cuj12(r)
+            r.write_raw("IDEA-003", r.read("IDEA-003").replace("at most once", "once at most"))
+            twelve = r.read("IDEA-012")
+            code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin=TAKE_DOWN)
+            self.assertEqual(code, 1)
+            self.assertIn("IDEA-003 was changed outside the writer", out["error"])
+            self.assertEqual(r.read("IDEA-012"), twelve)
+
+    def test_write_cut_short_and_repair(self):
+        from idea import index, store as S
+        with temp_repo("2026-12-20") as r:
+            cuj12(r)
+            st = S.Store(r.ideas, r.state)
+            twelve = r.read("IDEA-012")
+            real = index.atomic_write
+
+            def failing(path, text):
+                if os.path.basename(str(path)) == "IDEA-012.md":
+                    raise OSError("disk full")
+                return real(path, text)
+
+            with mock.patch.object(index, "atomic_write", failing):
+                with self.assertRaises(S.Refused) as cm:
+                    S.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
+            self.assertIn("run `idea record --repair IDEA-003`", cm.exception.hint)
+            self.assertEqual(r.read("IDEA-012"), twelve)
+            self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", r.read("IDEA-003"))
+            code, out, _ = r.run("check", "IDEA-003")
+            self.assertEqual(code, 1)
+            self.assertEqual([p["code"] for p in out["problems"] if p["severity"] == "failure"], ["take-down-link"])
+            self.assertIn("run `idea record --repair IDEA-003`", out["problems"][0]["message"])
+            r.run("archive", "IDEA-012", "--status", "abandoned", "--reason", "x")
+            code, out, _ = r.run("record", "--repair", "IDEA-003")
+            self.assertEqual(code, 1)
+            self.assertIn("needs an active idea", out["error"])
+            r.run("restore", "IDEA-012")
+            code, out, _ = r.run("record", "--repair", "IDEA-003")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out, {"ok": True, "id": "IDEA-012", "repaired": ["I-1 invalidates A-2 in IDEA-003"]})
+            self.assertEqual(r.run("check")[0], 0)
+            code, out, _ = r.run("record", "--repair", "IDEA-003")
+            self.assertIn("nothing to repair", out["error"])
+
+    def test_repair_usage(self):
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            self.assertEqual(r.run("record", "--repair", "IDEA-001", "--reconcile")[0], 2)
+            self.assertEqual(r.run("record", "IDEA-001", "--repair", "IDEA-001")[0], 2)
 
 
 if __name__ == "__main__":

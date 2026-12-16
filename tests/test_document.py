@@ -202,5 +202,70 @@ class QueriesTest(unittest.TestCase):
         self.assertEqual(idea.set_aside_by_non_standing(), [("I-2", "D-1")])
 
 
+RESOLVED = make_idea(
+    id="IDEA-003", status="resolved",
+    A=["A-2 — At most once.\n*invalidated by:* 2026-12-20 · I-4 in IDEA-012"],
+    O=["O-2 — Rely on dedup.\n*set aside:* 2026-12-20 · killed by I-4 in IDEA-012"],
+    I=["I-1 — Sent once.\n*also in:* wiki/Callbacks, Delivery · 2026-12-14\n*also in:* docs/x.md, lines 3-9 · 2026-12-15",
+       "I-2 — Superseded.\n*set aside:* 2026-12-14 · superseded by I-1"],
+    resolution=["2026-12-14 · resolved · Done",
+                "2026-12-20 · invalidated · A-2 by I-4 in IDEA-012 · the vendor resends",
+                "2026-12-20 · killed · O-2 by I-4 in IDEA-012 · not pursued",
+                "2026-12-20 · closed · RK-1 by A-5 in IDEA-012 · no longer a concern"],
+    history=[("RK-1", "-", "closed", 'no longer a concern (was: "r")')])
+ACTIVE = make_idea(id="IDEA-012", I=["I-4 — Resends.\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003\n"
+                                     "*kills:* O-2 in IDEA-003"])
+
+
+class Release2NotationTest(unittest.TestCase):
+    def test_round_trips(self):
+        for text in (RESOLVED, ACTIVE):
+            self.assertEqual(D.render(D.parse(text)), text)
+
+    def test_also_in(self):
+        i1 = D.parse(RESOLVED).get("I-1")
+        notes = i1.notes("also in")
+        self.assertEqual([(n.document, n.passage, n.date) for n in notes],
+                         [("wiki/Callbacks", "Delivery", "2026-12-14"), ("docs/x.md", "lines 3-9", "2026-12-15")])
+        for bad in ("*also in:* no passage · 2026-12-14", "*also in:* a, b · 2026-13-40", "*also in:* a, b"):
+            with self.assertRaises(SchemaError):
+                D.parse_tail(bad)
+
+    def test_take_down_notation(self):
+        idea = D.parse(RESOLVED)
+        n = idea.get("A-2").latest_note("invalidated by")
+        self.assertEqual((n.date, str(n.ref)), ("2026-12-20", "I-4 in IDEA-012"))
+        aside = idea.get("O-2").latest_note("set aside")
+        self.assertEqual((aside.by_op, aside.by, aside.by_idea), ("killed", "I-4", "IDEA-012"))
+        link = D.parse(ACTIVE).get("I-4").links("invalidates")[0]
+        self.assertEqual(str(link.refs[0]), "A-2 in IDEA-003")
+        for bad in ("*invalidates:* A-2", "*invalidated by:* 2026-12-20 · I-4"):
+            with self.assertRaises(SchemaError):
+                D.parse_tail(bad)
+
+    def test_standing_and_taken_down(self):
+        idea = D.parse(RESOLVED)
+        self.assertFalse(idea.is_standing("A-2"))
+        self.assertFalse(idea.is_standing("O-2"))
+        self.assertTrue(idea.taken_down("A-2"))
+        self.assertTrue(idea.taken_down("O-2"))
+        self.assertFalse(idea.taken_down("I-2"))
+        self.assertTrue(idea.is_standing("I-1"))
+        cites = {(e.id if e else None, str(r), place) for e, r, place in idea.citations()}
+        self.assertIn(("A-2", "I-4 in IDEA-012", "invalidated by"), cites)
+        self.assertIn(("O-2", "I-4 in IDEA-012", "set aside"), cites)
+        self.assertIn(("I-2", "I-1", "set aside"), cites)
+
+    def test_answer_taken_down(self):
+        text = make_idea(id="IDEA-003", status="resolved",
+                         Qr=["Q-1 — a?\n*answered by:* I-2", "Q-2 — b?\n*answered by:* I-3"],
+                         I=["I-1 — new\n*invalidated by:* 2026-12-20 · I-4 in IDEA-012",
+                            "I-2 — old\n*set aside:* 2026-12-14 · superseded by I-1", "I-3 — fine"])
+        idea = D.parse(text)
+        self.assertTrue(idea.answer_taken_down(D.Ref("I-2"), None))
+        self.assertFalse(idea.answer_stands("Q-1"))
+        self.assertFalse(idea.answer_taken_down(D.Ref("I-3"), None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -97,5 +97,57 @@ class ReportParseTest(unittest.TestCase):
         self.assertEqual([ln for ln, _ in r.reconciling()], [3, 6, 7, 10])
 
 
+IMP = "`imported` · doc.md, p2 · 2026-12-15"
+
+
+class Release2ParseTest(unittest.TestCase):
+    def test_cite(self):
+        d = parse_report("**cite R-1** · wiki/Retry-solutioning, Constraints").directives[0]
+        self.assertEqual((d.kind, d.entry, d.document, d.passage), ("cite", "R-1", "wiki/Retry-solutioning", "Constraints"))
+        self.assertIn("cite needs a document and a passage, separated by ', '", err("**cite R-1** · just-a-doc")[1])
+        self.assertIn("' · '", err("**cite R-1** · doc.md, 00:14 · Priya")[1])
+
+    def test_also_in_tail_line_refused_on_new_entry(self):
+        self.assertIn("use **cite** on the entry",
+                      err(f"**I-new1 — i**\n{IMP}\n*also in:* other.md, p3 · 2026-12-15")[1])
+
+    def test_imported_requirement_needs_priority(self):
+        self.assertIn("an imported requirement needs a priority note", err(f"**R-new1 — r**\n{IMP}")[1])
+        r = parse_report(f"**R-new1 — r**\n{IMP}\n*priority:* must · 2026-12-15 · said as a must")
+        self.assertEqual(r.new_entries[0].prefix, "R")
+
+    def test_take_downs(self):
+        r = parse_report("**invalidate A-2 in IDEA-003 by I-4** · resends\n**kill O-2 in IDEA-003 by I-4** · x\n"
+                         "**close RK-1 in IDEA-003 by A-5** · gone")
+        self.assertEqual([(d.kind, d.entry, d.idea, d.by) for d in r.directives],
+                         [("invalidate", "A-2", "IDEA-003", "I-4"), ("kill", "O-2", "IDEA-003", "I-4"),
+                          ("close", "RK-1", "IDEA-003", "A-5")])
+        self.assertEqual([ln for ln, _ in r.reconciling()], [1, 2, 3])
+        line, msg = err(f"**I-new1 — i**\n{IMP}\n**invalidate A-2 in IDEA-003 by I-new1** · x")
+        self.assertEqual(line, 3)
+        self.assertIn("the entry that takes down must already be in the idea; record it first", msg)
+        self.assertIn("take-down must be", err("**invalidate A-2 by I-4** · x")[1])
+
+    def test_invalidates_not_a_report_link(self):
+        self.assertIn("invalidates is written by **invalidate**", err("**link I-4** · invalidates · A-2 in IDEA-003")[1])
+        self.assertIn("invalidates is written by **invalidate**",
+                      err("**I-new1 — i**\n`assumed` · - · 2026-12-15\n*invalidates:* A-2 in IDEA-003")[1])
+
+    def test_known_placeholders(self):
+        r = parse_report("**link I-new2** · supports · Q-new1", known=frozenset({"I-new2", "Q-new1"}))
+        self.assertEqual(r.directives[0].entry, "I-new2")
+        with self.assertRaises(ReportError) as cm:
+            parse_report("**link I-new2** · supports · Q-new3", known=frozenset({"I-new2"}))
+        self.assertIn("no new entry defines", cm.exception.message)
+
+    def test_imports_and_confirms(self):
+        self.assertTrue(parse_report(f"**I-new1 — i**\n{IMP}").imports())
+        self.assertTrue(parse_report("**cite R-1** · doc.md, p1").imports())
+        self.assertFalse(parse_report("**I-new1 — i**\n`assumed` · - · 2026-12-15").imports())
+        r = parse_report("\n".join(["**confirm CN-1** · Devon", "**move O-1 → CN** · promoted · chosen",
+                                    "**move I-1 → D** · killed · no", "**CN-new1 — c**", "`assumed` · - · 2026-12-15"]))
+        self.assertEqual(r.confirms(), [(1, "CN-1"), (2, "O-1"), (4, "CN-new1")])
+
+
 if __name__ == "__main__":
     unittest.main()
