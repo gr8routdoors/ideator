@@ -16,9 +16,10 @@ Every release gets its notes written here, in the repository, before it is tagge
 
     A comment at the top names the tag, the target commit and the release title.
 2.  **Bump** `plugins/idea/.claude-plugin/plugin.json` to the same version.
-3.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
-4.  **Land everything on `trunk`.**
-5.  **Publish the release on GitHub.** Use Releases → Draft a new release:
+3.  **Update the user guide** in `docs/guide/` to describe the new release only (its version is named in `docs/guide/README.md`), and put what a team must change in `docs/guide/upgrading.md`. Follow "Keeping this guide current" in that README; `tests/test_guide.py` must pass. The tag then holds the guide for that release.
+4.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
+5.  **Land everything on `trunk`.**
+6.  **Publish the release on GitHub.** Use Releases → Draft a new release:
     *   choose the tag `vX.Y.Z` and the commit on `trunk`, creating the tag in the same step;
     *   give the title from the notes' comment;
     *   paste the notes below the comment's line.

@@ -1,13 +1,10 @@
 # Upgrading from 0.1 to 0.2
 
-## Before you upgrade
+Release 0.2 adds [importing](importing.md) and [consistency checks](consistency-checks.md). This page is everything that changes for someone who used 0.1. The release notes are in [`../releases/v0.2.0.md`](../releases/v0.2.0.md).
 
-**Upgrade the whole team together.** Release 0.1 cannot read every file 0.2 writes, and it does not enforce 0.2's rules:
+## Upgrade the whole team together
 
-*   0.1 refuses idea files with the new notes and links (`also in`, `invalidates`, `invalidated by`), so a teammate on 0.1 cannot work on an idea that holds them.
-*   0.1 applies neither the open-conflict rule nor the gates. A teammate on 0.1 could confirm a conclusion or resolve an idea that 0.2 would refuse.
-
-Every idea file 0.1 wrote is valid in 0.2, and needs no change.
+Release 0.1 cannot read every file 0.2 writes (it refuses the new `also in`, `invalidates` and `invalidated by` lines), and it applies none of 0.2's rules, so a teammate on 0.1 could confirm a conclusion 0.2 would refuse. Every file 0.1 wrote is valid in 0.2 as it stands.
 
 ## Upgrade
 
@@ -15,28 +12,18 @@ Every idea file 0.1 wrote is valid in 0.2, and needs no change.
 claude plugin update idea@ideator
 ```
 
-Then start a new session. Session start now gives Claude a command prefix with `--session`, so checks are kept, and it reads the two new settings, `check_model` and `auto_check` ([Settings](settings.md)).
-
-If you loaded EGM with `--plugin-dir`, install it from its marketplace instead. Session start finds EGM's reviewer persona through Claude Code's record of installed plugins. Without it, checks use a built-in brief, are marked "persona missing", and session start warns.
+Then start a new session. If you loaded EGM with `--plugin-dir`, install it from its marketplace instead, so checks use its reviewer.
 
 ## Right after upgrading
 
-**Run a check on every idea.** Ask Claude to check your ideas. Release 0.1 accepted `contradicts` links of any age, including links into ideas that were later resolved. Existing ideas may therefore already have **open conflicts**. Confirming a conclusion and resolving are refused in those ideas until each conflict is settled ([Consistency checks](consistency-checks.md#open-conflicts)).
+**Ask Claude to check every idea.** Release 0.1 accepted `contradicts` links freely, so existing ideas may already have [open conflicts](consistency-checks.md#open-conflicts). Confirming and resolving wait until each is settled.
 
-## What changes for existing ideas
+## What changes
 
-*   **The first check is a baseline.** The first command with checks on an existing idea takes the file as it stands as checked. Your next change is the first thing a quick check reads.
-*   **The first confirmation or resolve runs a full check.** A baseline is not a full check, so contradictions already in an idea are looked for at its next confirmation or resolve.
-*   **Imported claims must be staged.** In 0.1, Claude could record a single claim from a document as an `imported` insight or assumption. In 0.2, `record` refuses imported claims: they go through a staging file you approve ([Importing sources](importing.md)). A single quoted claim is shown in one line.
-*   **The fresh-reader check is now the full check.** It reads the same file, also looks for contradictions, and no longer judges whether a `stated` entry says only what you said. Its findings are kept until you settle or dismiss them.
-*   **No more read prompts for checks.** The reviewer reads only copies inside your project, so it no longer asks permission to read files in the plugin's or EGM's folders, and it runs complete in `claude -p`.
-*   **New lines at session start and under each message:** imports waiting, open findings and open conflicts.
-
-## What a team shares, and what it does not
-
-*   **Shared through git:** ideas and the index, including any change that settles a finding.
-*   **Per checkout:** imports waiting, findings and dismissals, and check records. A teammate's checkout runs its own checks.
-
-See [Files and folders](files.md).
-
-The release notes are in [`../releases/v0.2.0.md`](../releases/v0.2.0.md).
+*   **Contradictions are checked.** A quick check runs after every change, and confirming, resolving and merging wait for a check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). The first check of an existing idea takes it as it stands, so contradictions already in it are looked for at its next confirmation or resolve, which runs a full check.
+*   **The fresh-reader check is now the full check.** It also looks for contradictions, keeps its findings until you settle them, and no longer judges whether a `stated` entry says only what you said.
+*   **Claims from documents are staged.** In 0.1, Claude could record a quoted claim as an `imported` insight or assumption directly. Now every imported claim goes through a staging file you approve, a single claim in one line. Imported entries can be of any kind.
+*   **Checks no longer ask to read files.** The reviewer reads only copies inside your project, and runs complete in `claude -p`.
+*   **Session start and the notice under each message** also show imports waiting, open findings and open conflicts.
+*   **Two new settings**, `check_model` and `auto_check` ([reference](reference.md#settings)).
+*   **New per-checkout folders** in `.ideas/`: `.imports/`, `.review/` and `.scratch/`, never committed ([reference](reference.md#files-and-folders)). Imports waiting and findings are therefore visible only in the checkout that made them.
