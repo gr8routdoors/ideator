@@ -576,6 +576,30 @@ class ReviewerFilesTest(unittest.TestCase):
                 self.assertIsNone(rj["persona"])
 
 
+class ReviewerRulesTest(unittest.TestCase):
+    """The reviewer's texts carry the rules Phase 5 added (idea-import.md, "Phase 5 results")."""
+
+    def test_persons_decisions_are_not_judged(self):
+        from idea import review
+        std = review.STANDARD.read_text(encoding="utf-8")
+        quick = std.split("## Quick consistency check")[1].split("## For the reviewer")[0]
+        full = std.split("## For the reviewer")[1]
+        rule = "a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk)"
+        for section in (quick, full):
+            self.assertIn(rule, section)
+        brief = " ".join(review.BRIEF.read_text(encoding="utf-8").split())
+        self.assertIn("a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk)",
+                      brief)
+        self.assertIn("Passage not found: <passage> (for <items>).", quick)
+
+    def test_gate_findings_the_confirmation_settles(self):
+        from idea import review
+        skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
+        gates = skill.split("### The full check at the gates")[1].split("###")[0]
+        self.assertIn("A finding that the confirmation itself settles", gates)
+        self.assertIn('--how "settled by the confirmation: <person> confirmed <CN-n>" --entry <CN-n>', gates)
+
+
 class PersonaMissingTest(unittest.TestCase):
     """Devon's decision (build notes, Phase 3): without EGM's persona the plain reviewer reads
     the built-in brief, and the record, findings and status say "persona missing"."""

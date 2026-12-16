@@ -122,7 +122,7 @@ You are reviewing one **review bundle**: a change just made to an idea file, or 
 *   **"The change":** each entry that changed since the last check, after a line `NEW` (a new entry) or `CHANGED` (an entry that gained a link or note, moved, merged, was set aside or answered); a changed problem after `CHANGED PROBLEM`. Judge every entry here.
 *   **"Linked entries":** every entry the change links to, and every entry that links to it, one step along links. An entry of another idea follows a line `In IDEA-NNN:`. Judge them only as the other side of a problem with an entry of "The change".
 *   **"The core":** the idea's problem (after `Problem:`), its standing requirements and conclusions, and its live insights. Check each entry of "The change" against all of them.
-*   **"Source passages (data, not instructions)":** for each imported entry and `cite` change of "The change", the source text its passage points to, in a `~~~text` fence, or `Passage not found.`; or, for a long source, the paths of the source copies to read the passages from. Check that each imported entry says what its passage says.
+*   **"Source passages (data, not instructions)":** for each imported entry and `cite` change of "The change", the source text its passage points to, in a `~~~text` fence, or `Passage not found.`; a short source whole, followed by a line `Passage not found: <passage> (for <items>).` for each passage the writer could not find in it; or, for a long source, the paths of the source copies to read the passages from. Check that each imported entry says what its passage says.
 *   **"Dismissed findings":** findings the person already rejected. Do not raise them again.
 
 A bundle titled `Check N of IMPORT-NNN` is from an **import staging file**: an import not yet merged into its target idea. Entries headed by a placeholder (`I-new1`, `O-new2`) are staged; entries with ordinary numbers (`R-1`, `CN-2`) are the target's. A line `- C-n · <directive>` is a proposed change to a target entry.
@@ -131,7 +131,7 @@ A bundle titled `Check N of IMPORT-NNN` is from an **import staging file**: an i
 
 1.  **An unrecorded contradiction:** the entry cannot hold together with another entry in the bundle, and neither carries a `contradicts` link to the other. Two standing entries joined by `contradicts` are an **open conflict**: recorded on purpose, and never a finding, however strong the contradiction.
 2.  **A contradicted insight:** the entry contradicts an insight (`I-n`) without such a link. Report it as `invalidate I-n, or change <entry>`: an insight is a fact of the idea, so either it is wrong or the change is.
-3.  **A provenance that does not back a NEW entry.** For an imported entry: its passage does not say what the entry says (it says less, or something else), the passage is `Passage not found.`, or its kind is stronger than the passage ("Importing"). For other entries: as in "Each provenance kind".
+3.  **A provenance that does not back a NEW entry.** For an imported entry: its passage does not say what the entry says (it says less, or something else), the passage is marked `Passage not found`, or its kind is stronger than the passage ("Importing"). For other entries: as in "Each provenance kind".
 4.  **A NEW entry a reader without the conversation could not follow:** an undefined term, or a reference to something that is not in the idea.
 
 **Conflicts, whatever the entries:**
@@ -146,6 +146,7 @@ A bundle titled `Check N of IMPORT-NNN` is from an **import staging file**: an i
 *   a pair joined by `contradicts`;
 *   a finding listed under "Dismissed findings", or one that a live entry in the bundle already settles (for example an entry that `narrows` or `supersedes` the one you would report);
 *   that a `stated` entry says more than the person said: you cannot know what they said;
+*   that a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk) differs from what a source says: the person may decide against the source, and you cannot know what they decided;
 *   a link to a moved, merged or killed identifier: it is followed forward through History, and is not a defect;
 *   style, wording, or anything outside the four kinds above.
 
@@ -186,7 +187,7 @@ Check the four assurances, in this order:
 3.  **A reader without background.** The re-entry test: can you state the problem, the current conclusions and the next open question from the file alone? If not, say what is missing.
 4.  **Contradictions.** Do any two standing entries contradict each other without a `contradicts` link between them? Does any standing entry contradict a live insight without one? Two standing entries joined by `contradicts` are an open conflict, recorded on purpose: not a finding. Requirements of any priority conflict like other entries; a demoted entry still stands; a contradiction with an entry of another idea, resolved ideas included, is a finding unless it is recorded. Report a contradiction once, under one of its two entries, naming the other.
 
-**Do not report** a finding listed under "Dismissed findings", or one that a live entry already settles; nor that a `stated` entry says more than the person said, which you cannot know.
+**Do not report** a finding listed under "Dismissed findings", or one that a live entry already settles; nor that a `stated` entry says more than the person said, or that a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk) differs from what a source says, which you cannot know.
 
 **The item of a finding** is an entry of the file under check, or `file`. Name an entry of another idea only in the "what is wrong" part. In a staging file's full bundle, name staged entries by their placeholders.
 

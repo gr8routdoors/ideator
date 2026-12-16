@@ -263,7 +263,7 @@ Before confirming a conclusion, before resolving an idea, and before merging a s
 1.  Wait for any running check of the file to end, and record its findings. For a merge that confirms, do the same for the target's running check. If the running check belongs to another session (its `session` is not the `--session` in your prefix), do not wait: end it with `idea findings <ID> --record <N> --incomplete "ended by session <your session ID>"`.
 2.  If that check, or the last one you recorded, was a full check and nothing has changed since, go to step 4.
 3.  Otherwise run `idea review-bundle <ID> --full`, run the reviewer on it in the foreground, and record its findings.
-4.  Show any open finding with the confirmation, merge or resolving question; a gated command is refused while one is open.
+4.  Show any open finding with the confirmation, merge or resolving question; a gated command is refused while one is open. A finding that the confirmation itself settles (the conclusion being confirmed has no `confirmed by` note, or the question it answers is not yet answered by it) is shown as such: once the person confirms, resolve it with `idea findings <ID> --resolve F-n --how "settled by the confirmation: <person> confirmed <CN-n>" --entry <CN-n>`, then send the confirmation (with the `answer` directive, if that was the fix).
 
 Tell the person the full check takes a short wait (up to a few minutes). If a gated command is refused anyway, its message says why: an open finding, "changes no consistency check has covered", "needs a full check", a running check, or an open conflict.
 
