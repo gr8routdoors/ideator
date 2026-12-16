@@ -1000,6 +1000,10 @@ def idea_stand_in(store, file_id, idea, scope, canon=None):
         if not full or not since:
             return None, None
         F = full["check"]
+        if F is None:
+            # The full check was a staging file's, read at a covered merge: its findings are
+            # in that staging file's record, so no fix of the target's settles one.
+            return None, None
         fcopy = _parse_or_none(_read_text(record_dir(store, file_id) / "full.md"))
         if fcopy is None:
             return None, f"the copy check {F} read is missing"
