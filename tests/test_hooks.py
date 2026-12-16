@@ -35,6 +35,21 @@ class SettingsTest(unittest.TestCase):
                                          "CLAUDE_PLUGIN_OPTION_SUMMARIES": "false", "CLAUDE_PLUGIN_OPTION_BUDGET_LINES": "500"}),
                          {"ideas_dir": "notes/ideas", "creation": "auto", "summaries": False, "budget_lines": 500})
 
+    def test_manifest_declares_every_setting(self):
+        """plugin.json's userConfig declares the settings the hooks read, with the same defaults
+        (idea-import.md, Phase 4, step 19)."""
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["version"], "0.2.0")
+        config = manifest["userConfig"]
+        defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS)
+        self.assertEqual(set(config), set(defaults))
+        for key, value in defaults.items():
+            self.assertEqual(config[key]["default"], value, key)
+            self.assertTrue(config[key]["title"] and config[key]["description"], key)
+        self.assertEqual(config["check_model"]["type"], "string")
+        self.assertEqual(tuple(config["check_model"]["options"]), hooks.CHECK_MODELS)
+        self.assertEqual(config["auto_check"]["type"], "boolean")
+
 
 class HooksTest(unittest.TestCase):
     def env(self, r, **extra):
