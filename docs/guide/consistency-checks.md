@@ -28,7 +28,7 @@ A finding stays **open** until it is resolved or dismissed. It is counted in the
 *   **You know a fact the idea lacks**, for example "I-1 is about the old client". Claude records it as a `stated` insight in your name, your statement being its evidence, that `narrows` the entry; that resolves the finding.
 *   **The finding is wrong.** Claude **dismisses** it with your reason, and later checks are told not to raise it again.
 
-A fix is written into the idea and shared through git. A dismissal stays in your checkout, so a teammate's check may raise the same finding once more.
+A fix is written into the idea and shared through git; findings and dismissals are not ([Known limits](reference.md#known-limits)).
 
 ## Open conflicts
 
@@ -60,11 +60,11 @@ Other open findings do not hold up the confirmation, and Claude names them in on
 
 Nothing else waits. Recording, accepting a risk and setting a priority are checked in the background afterwards. Archiving, restoring and discarding an import add no claim and are not checked.
 
-**In `claude -p` runs,** checks run to the end, but confirming a conclusion and merging an import need a person: Claude stops before them and says what waits.
+Headless (`claude -p`) runs stop before a confirmation or a merge ([Known limits](reference.md#known-limits)).
 
 ## When a resolved idea turns out wrong
 
-A resolved idea does not change. When a new fact in an active idea contradicts an entry of a resolved one, the conflict belongs to the active idea and is settled there. If the active side is wrong, it is set aside as usual. If the resolved side no longer holds, Claude records what changed as an insight or assumption, asks you, then **takes the old entry down from the active idea**: the old entry stops standing, and the resolved idea's Resolution gains a line saying what took it down and why. Claude tells you what depended on it, and if the old idea's main conclusion falls, offers to mark that idea superseded. The import design walks through it ([Conflicts with a resolved idea](../designs/idea-import.md#conflicts-with-a-resolved-idea)).
+A resolved idea does not change. When a new fact in an active idea contradicts an entry of a resolved one, the conflict belongs to the active idea and is settled there. If the active side is wrong, it is set aside as usual. If the resolved side no longer holds, Claude records what changed as an insight or assumption, asks you, then **takes the old entry down from the active idea**: an entry of the active idea `invalidates` or `kills` the old entry, which stops standing, and the resolved idea's Resolution gains a line saying what took it down and why. Claude tells you what depended on it, and if the old idea's main conclusion falls, offers to mark that idea superseded. The import design walks through it ([Conflicts with a resolved idea](../designs/idea-import.md#conflicts-with-a-resolved-idea)).
 
 ## What checks cost
 

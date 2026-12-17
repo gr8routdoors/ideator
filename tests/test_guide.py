@@ -1,8 +1,9 @@
 """Checks that keep the user guide (docs/guide/) and the project README true.
 
-The guide explains and links rather than copying the specs. What it does show is
-checked here: its links and anchors, the example idea, the settings table, and
-the messages quoted in Troubleshooting.
+The guide explains and links rather than copying the specs. What it does show
+exactly is checked here, one class per kind of fact; each class says what it
+checks. Anything else the guide states is kept true by the review steps in
+docs/releases/README.md, "Keeping the user guide current".
 """
 
 import json
@@ -51,6 +52,8 @@ def blocks(text, lang):
 
 
 class Links(unittest.TestCase):
+    """Every relative link and anchor in the README and the guide resolves."""
+
     def test_every_relative_link_and_anchor_resolves(self):
         bad = []
         for page in PAGES:
@@ -67,12 +70,14 @@ class Links(unittest.TestCase):
 
 
 class ExampleIdea(unittest.TestCase):
-    """The example in "What's in an idea" was made by the writer; it must stay valid."""
+    """The example idea in "What's in an idea" is a valid idea file that renders
+    byte for byte, `idea check` gives it the information item the page describes,
+    and each report shown parses."""
 
     def setUp(self):
         md = blocks((GUIDE / "ideas.md").read_text(encoding="utf-8"), "markdown")
         self.idea = next(b for b in md if b.startswith("---\n"))
-        self.report = next(b for b in md if b.startswith("**move"))
+        self.reports = [b for b in md if b.startswith("**")]
 
     def test_the_idea_is_a_valid_file(self):
         idea = parse(self.idea)
@@ -82,12 +87,15 @@ class ExampleIdea(unittest.TestCase):
         # The page says `idea check` points out that RK-1 threatens only a dropped option.
         self.assertIn(("info", "risk-targets-gone"), {(p.severity, p.code) for p in problems})
 
-    def test_the_report_parses(self):
-        parse_report(self.report, known=frozenset())
+    def test_the_reports_parse(self):
+        self.assertEqual(len(self.reports), 2)
+        for report in self.reports:
+            parse_report(report, known=frozenset())
 
 
 class Vocabulary(unittest.TestCase):
-    """The tables and lists in "What's in an idea" name what the grammar has."""
+    """The kinds, priorities, risk states, provenances, links, moves and statuses
+    named in "What's in an idea" are the grammar's."""
 
     def setUp(self):
         self.text = FENCE.sub("", (GUIDE / "ideas.md").read_text(encoding="utf-8"))
@@ -110,12 +118,28 @@ class Vocabulary(unittest.TestCase):
         kinds = re.search(r"\^`\(([a-z|]+)\)`", source).group(1).split("|")
         self.assertEqual(sorted(rows), sorted(kinds))
 
+    def test_links(self):
+        named = set(re.findall(r"`([a-z ]+)`", self.section("Links and notes").split("**Notes**")[0]))
+        named -= {"set aside"}  # the note the two setting-aside links write
+        self.assertTrue(named <= set(grammar.LINKS), named - set(grammar.LINKS))
+        guide = "\n".join(p.read_text(encoding="utf-8") for p in PAGES)
+        missing = [link for link in grammar.LINKS if f"`{link}`" not in guide]
+        self.assertEqual(missing, [])
+
+    def test_statuses(self):
+        named = set(re.findall(r"\*\*([a-z]+):?\*\*", self.section("Statuses")))
+        source = (PLUGIN / "lib" / "idea" / "frontmatter.py").read_text(encoding="utf-8")
+        statuses = re.search(r'"status", lambda v: v in \(([^)]*)\)', source).group(1)
+        self.assertEqual(named, set(re.findall(r'"(\w+)"', statuses)))
+
     def test_moves(self):
         moves = re.findall(r"^\*   \*\*(\w+)\*\*,", self.section("How an idea changes"), re.M)
         self.assertEqual(sorted(moves), sorted(grammar.MOVE_OPERATIONS))
 
 
 class Install(unittest.TestCase):
+    """The install commands in the README and in Getting started are the same."""
+
     def test_readme_and_getting_started_install_alike(self):
         def commands(path):
             block = blocks(path.read_text(encoding="utf-8"), "bash")[0]
@@ -124,6 +148,8 @@ class Install(unittest.TestCase):
 
 
 class Settings(unittest.TestCase):
+    """Reference's settings table has the manifest's keys, defaults, options and minimum."""
+
     def test_the_settings_table_matches_the_manifest(self):
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         expected = {k: str(v.get("default")).lower() for k, v in manifest["userConfig"].items()}
@@ -139,7 +165,39 @@ class Settings(unittest.TestCase):
                 self.assertIn(f"{spec['min']} or more", values, key)
 
 
+class Reference(unittest.TestCase):
+    """Reference's command table names real writer commands, and its Committed
+    column agrees with what the writer puts in the ideas folder's .gitignore."""
+
+    def setUp(self):
+        self.text = (GUIDE / "reference.md").read_text(encoding="utf-8")
+
+    def section(self, heading):
+        return self.text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+    def test_commands_exist(self):
+        cli = (PLUGIN / "bin" / "idea").read_text(encoding="utf-8")
+        commands = set(re.findall(r'add_parser\("([a-z-]+)"', cli))
+        named = re.findall(r"^\| `([a-z-]+)", self.section("Running the writer yourself"), re.M)
+        self.assertGreater(len(named), 3)
+        self.assertTrue(set(named) <= commands, set(named) - commands)
+
+    def test_committed_column_matches_the_gitignore(self):
+        lib = "\n".join(p.read_text(encoding="utf-8") for p in (PLUGIN / "lib" / "idea").glob("*.py"))
+        ignored = set(re.findall(r'ensure_ignored\([^,]+, "([^"]+)"\)', lib))
+        ignored |= set(re.findall(r'gi\.write_text\("([^"\\]+)\\n"', lib))
+        self.assertIn(".lock", ignored)
+        rows = re.findall(r"^\| `([^`]+)` \| .* \| (yes|no) \|$", self.section("Files and folders"), re.M)
+        self.assertTrue(rows)
+        for path, committed in rows:
+            # .scratch/ ignores itself with a .gitignore of its own.
+            hidden = path in ignored or path == ".scratch/"
+            self.assertEqual(committed == "no", hidden, path)
+
+
 class Version(unittest.TestCase):
+    """The guide names the manifest's version as the current release."""
+
     def test_the_guide_names_the_manifest_version(self):
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         text = (GUIDE / "README.md").read_text(encoding="utf-8")

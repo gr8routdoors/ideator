@@ -18,7 +18,7 @@ Checks still run, with a short brief that ships with the plugin. To use EGM's re
 
 ### The plugin will not install on claude.ai
 
-claude.ai refuses plugins that ship a `bin/` folder. Use Claude Code.
+Use Claude Code ([Known limits](reference.md#known-limits)).
 
 ## Editing
 
@@ -92,7 +92,7 @@ The plugin fetches nothing. Paste the text, save it to a file, or connect the to
 
 ### A `claude -p` run stops before a merge or a confirmation
 
-Both need a person. Finish them in an interactive session.
+Both need a person ([Known limits](reference.md#known-limits)).
 
 ## The index, branches and size
 

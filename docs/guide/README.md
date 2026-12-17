@@ -1,6 +1,6 @@
 # The `idea` user guide
 
-This guide is for people using the `idea` plugin in Claude Code: what an idea is, and how to work with one. It describes the current release, v0.2.0, as tested with Claude Code 2.1.348; Claude Code's own menus and messages may differ in later versions. For an older release, read the guide at that release's git tag. What the plugin is for, and the specifications behind it, are in the [project README](../../README.md).
+This guide is for people using the `idea` plugin in Claude Code: what an idea is, and how to work with one. Use the plugin when a decision will be asked about later: the idea file keeps why it was made, what was ruled out, and what is still open, so anyone, including Claude in a later session, can pick it up from the file alone. It describes the current release, v0.2.0, as tested with Claude Code 2.1.348; Claude Code's own menus and messages may differ in later versions. For an older release, read the guide at that release's git tag. What the plugin is for, and the specifications behind it, are in the [project README](../../README.md).
 
 ## Read it in this order
 
@@ -31,13 +31,4 @@ Each is defined once, where the link points.
 *   **Open conflict:** two standing entries recorded as contradicting each other ([Open conflicts](consistency-checks.md#open-conflicts)).
 *   **Staging file:** a proposed import, waiting for your approval ([Importing sources](importing.md)).
 
-## For maintainers: keeping this guide current
-
-For whoever changes the plugin; readers can stop above.
-
-*   **Describe the current release only,** in the present tense. What a team must change between releases goes in [`upgrading.md`](upgrading.md); plans go only in the [roadmap](../roadmap.md); measurements go only in the [release notes](../releases/).
-*   **Explain and link; do not copy rules.** A list of conditions, flags or thresholds lives in a spec, and the guide links to its section. Keep a rule here only when the reader can see it happen or act on it.
-*   **One home per fact.** Other pages link to it. The glossary above defines and links; it states no rules.
-*   **Say what is enforced.** Distinguish what the writer refuses from what Claude is instructed to do.
-*   **When the import design's "Gates" changes,** reread "What waits for a check" in [Consistency checks](consistency-checks.md); no test can check it.
-*   `tests/test_guide.py` checks that every link and anchor in the guide and the project README resolves, that the example in [What's in an idea](ideas.md) is a valid idea and report and its vocabulary tables match the grammar, that the install commands in the project README and [Getting started](getting-started.md) agree, that the settings table matches the plugin manifest, that the version above matches it, and that the messages quoted in [Troubleshooting](troubleshooting.md) and the example notices in Getting started still exist in the code.
+Maintainers: how this guide is kept current is in the [release process](../releases/README.md#keeping-the-user-guide-current).

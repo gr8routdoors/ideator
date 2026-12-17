@@ -16,7 +16,7 @@ Every release gets its notes written here, in the repository, before it is tagge
 
     A comment at the top names the tag, the target commit and the release title.
 2.  **Bump** `plugins/idea/.claude-plugin/plugin.json` to the same version.
-3.  **Update the user guide** in `docs/guide/` to describe the new release only (its version is named in `docs/guide/README.md`), and put what a team must change in `docs/guide/upgrading.md`. Follow "For maintainers: keeping this guide current" in that README; Update the Claude Code version it was tested with. `tests/test_guide.py` must pass. The tag then holds the guide for that release.
+3.  **Update the user guide** in `docs/guide/` (see "Keeping the user guide current" below). `tests/test_guide.py` must pass. The tag then holds the guide for that release.
 4.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
 5.  **Land everything on `trunk`.**
 6.  **Publish the release on GitHub.** Use Releases → Draft a new release:
@@ -29,4 +29,15 @@ Every release gets its notes written here, in the repository, before it is tagge
 | Release | Tag | Target | Notes |
 |---|---|---|---|
 | 0.1.0 | `v0.1.0` | `trunk` at `b375894` | [`v0.1.0.md`](v0.1.0.md) |
-| 0.2.0 | `v0.2.0` | `trunk` at `c6ac247` | [`v0.2.0.md`](v0.2.0.md) |
+| 0.2.0 | `v0.2.0` | `trunk` at the commit that merges the user guide (same code as `c6ac247`) | [`v0.2.0.md`](v0.2.0.md) |
+
+## Keeping the user guide current
+
+The guide in `docs/guide/` describes one release. At each release, and whenever the plugin changes:
+
+*   **Describe the current release only,** in the present tense, and name it, with the Claude Code version it was tested with, in `docs/guide/README.md`. What a team must change between releases goes in `docs/guide/upgrading.md`; plans go only in the roadmap; measurements go only in the release notes.
+*   **Explain and link; do not copy rules.** A list of conditions, flags or thresholds lives in a spec, and the guide links to its section. Keep a rule in the guide only when the reader can see it happen or act on it.
+*   **One home per fact;** other pages link to it. The guide's glossary defines and links; it states no rules.
+*   **Say what is enforced.** Distinguish what the writer refuses from what Claude is instructed to do.
+*   **When the import design's "Gates" changes,** reread "What waits for a check" in `docs/guide/consistency-checks.md`; no test can check it.
+*   **Regenerate the example** in `docs/guide/ideas.md` with the writer if the file format changes. `tests/test_guide.py` says what else it checks.

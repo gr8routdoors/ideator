@@ -7,8 +7,8 @@ Only for teams that used release 0.1. The [release notes](../releases/v0.2.0.md)
 *   **Contradictions are checked.** A quick check runs after changes, and confirming, resolving and merging wait for a check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). The first check of an existing idea takes it as it stands, so contradictions already in it are looked for the next time a conclusion in it is confirmed or it is resolved, which runs a full check.
 *   **The fresh-reader check is now the full check.** It also looks for contradictions, keeps its findings until they are resolved or dismissed, and no longer judges whether a `stated` entry says only what you said.
 *   **Claims from documents are staged.** In 0.1, Claude could record a quoted claim as an `imported` insight or assumption directly. Now every imported claim goes through a staging file you approve, and imported entries can be of any kind ([Importing sources](importing.md)).
-*   **Checks no longer ask to read files,** and they complete in `claude -p` sessions.
-*   **Session start and the notice under each message** also show imports waiting, open findings and open conflicts.
+*   **Checks no longer ask to read files.**
+*   **[Session start](reference.md#session-start) and the notice under each message** also show imports waiting, open findings and open conflicts.
 *   **Two new settings**, `check_model` and `auto_check` ([Settings](reference.md#settings)), and **new per-checkout folders** in `.ideas/` ([Files and folders](reference.md#files-and-folders)).
 
 ## Upgrade the whole team together

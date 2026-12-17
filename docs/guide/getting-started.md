@@ -4,7 +4,7 @@ Install the plugin, open your first idea, and know what to expect when you come 
 
 ## What you need
 
-*   **Claude Code** on macOS or Linux. The plugin does not run on claude.ai or Windows.
+*   **Claude Code** on macOS or Linux ([Known limits](reference.md#known-limits)).
 *   **`python3` 3.9 or later** on your `PATH`.
 *   **A git repository.** Ideas are files committed with your code.
 *   **EGM**, the Elephant-Goldfish Model plugin, whose reviewer the consistency checks use. Installing `idea` installs it, provided its marketplace has been added.
@@ -46,6 +46,6 @@ Each new session starts with a one-line summary of your ideas, for example:
 idea: 2 active, 1 stalled, 0 changed outside the writer, 1 import waiting, 1 open finding
 ```
 
-Claude offers to deal with anything that needs you, and to pick up the idea your work concerns. What each count means is in [Picking work back up](working-with-ideas.md#picking-work-back-up).
+Claude offers to deal with anything that needs you, and to pick up the idea your work concerns. What each count means is in [Session start](reference.md#session-start).
 
 **Next:** [What's in an idea](ideas.md).

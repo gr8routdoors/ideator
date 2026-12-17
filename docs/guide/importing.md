@@ -34,7 +34,7 @@ Claude gives the staging file's path and a numbered summary in five groups:
 *   **Check's findings**, beside the items they are about, or a note that the check is still running.
 *   **Left out**, each with its reason, and passages already imported.
 
-A long import is shown in pages of 20 items.
+A long import is shown in pages.
 
 ## Keep, drop, change
 
@@ -62,7 +62,7 @@ The **receipt** lists every entry created with its final number (`I-new1 → I-2
 
 ## Imports that wait, and dropping one
 
-An import left waiting is not lost: session start lists every staged import, and you can pick it up later. To drop one, ask Claude to discard it ("discard IMPORT-002"). If its target idea has since been closed, `idea check` warns and suggests discarding it.
+An import left waiting is not lost: you can pick it up in a later session. To drop one, ask Claude to discard it ("discard IMPORT-002"). If its target idea has since been closed, `idea check` warns and suggests discarding it.
 
 ## Source text is treated as data
 
@@ -80,7 +80,7 @@ Copies of a source are kept only in `.ideas/.scratch/` (Claude's copy of pasted 
 
 ## What an import does not do
 
-*   **Merge without your approval,** even in `claude -p` runs ([What waits for a check](consistency-checks.md#what-waits-for-a-check)).
+*   **Merge without your approval,** even in headless runs ([Known limits](reference.md#known-limits)).
 *   **Watch a source.** Importing a changed source again is an ordinary import; passages already imported are recognized.
 *   **Remember what you left out.** A later import of the same source may propose those items again.
 *   **Split one source across ideas.** Import it once per idea.

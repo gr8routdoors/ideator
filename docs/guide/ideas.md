@@ -7,7 +7,7 @@ An idea is one problem, in one file. The file must pass the **re-entry test**: s
 Devon is working out who should retry a vendor's "429 Too Many Requests" errors. On day 1, Claude recorded:
 
 *   a requirement Devon stated;
-*   their question;
+*   their two questions;
 *   two options;
 *   an insight Claude found in the vendor's code;
 *   a risk.
@@ -22,8 +22,8 @@ status: "active"
 opened: "2026-12-13"
 updated: "2026-12-14"
 last_progress: "2026-12-14"
-update_count: 2
-reports_since_progress: 0
+update_count: 3
+reports_since_progress: 1
 movements: 2
 resolves_into: []
 budget_lines: 1000
@@ -48,7 +48,8 @@ Batch jobs fail on transient vendor errors, and nobody has decided which layer s
 
 ## Open questions
 
-*(none yet)*
+**Q-2 — Should a job that still fails after retries alert the on-call engineer?**
+`stated` · Devon · 2026-12-13
 
 ### Resolved
 
@@ -103,28 +104,32 @@ Killed: Would retry on top of the client (RK-1).
 
 Reading it from the top:
 
-*   **The header** is kept by the writer: status, dates, and counters: how many reports changed the idea, and how many since the last progress, feed the [stall signals](working-with-ideas.md#when-an-idea-is-stalled); `movements` counts moved entries. `budget_lines` is the [size budget](working-with-ideas.md#keeping-an-idea-small); `resolves_into` would name what the thinking is for, such as a design doc.
-*   **Every section is always there.** *(none yet)* means it is empty now.
 *   **The problem** is in Devon's words.
 *   **Each entry** has an identifier (`R-1`), a one-line headline, and a line saying where it came from and when. Some have body text, then links and notes in *italics*.
+*   **Q-2 is the next open question.** With the problem and CN-1, it is what makes the file pass the re-entry test.
 *   **Q-1 is resolved.** CN-1 answers it.
 *   **CN-1 was an option.** On day 2, Devon chose O-2. The writer promoted it to a conclusion, numbered CN-1, and added Devon's `confirmed by` note.
 *   **O-1 was rejected.** It was killed into Discarded with its reason, and kept its links.
 *   **History** records both changes. Because History maps O-2 to CN-1, I-1's `supports: O-2` link still works: it is read as pointing at CN-1.
 *   **RK-1** threatens only an option that was dropped. `idea check`, the writer's structural check, points this out so someone can decide whether the risk still matters.
+*   **Every section is always there.** *(none yet)* means it is empty now.
+*   **The header** is kept by the writer; never edit it.
 
-What Claude sent the writer on day 2 was a **report** of four one-line changes:
+Claude changes an idea by sending the writer a **report**. On day 2 it sent two. First the decision, on its own, after a full consistency check ([Known limits](reference.md#known-limits)):
 
 ```markdown
 **move O-2 → CN** · promoted · Devon chose it: the client's retries are enough.
 **confirm CN-1** · Devon
 **answer Q-1 by CN-1**
+```
+
+Then the rejected option:
+
+```markdown
 **move O-1 → D** · killed · Would retry on top of the client (RK-1).
 ```
 
-Claude decides what goes in a report. `confirm CN-1` can name the conclusion the move creates because Claude reads the file and knows the next number; the writer refuses the report if it is wrong. The writer does the rest: it numbers new entries, writes the dates, History rows and counters, and applies all of the report or none of it.
-
-This example puts the whole decision in one report, so that it can be read at once. In a session, Claude sends a confirmation in a report of its own, after the full check it waits for ([What waits for a check](consistency-checks.md#what-waits-for-a-check)), and the kill of O-1 in the next report.
+Claude decides what goes in a report. `confirm CN-1` can name the conclusion the move creates because Claude reads the file and knows the next number; the writer refuses the report if it is wrong. The writer does the rest: it numbers new entries, writes the dates, History rows and counters, and applies all of a report or none of it.
 
 ## Entries
 
@@ -141,7 +146,7 @@ Every entry is one claim of one kind:
 | `RK` | Risk | Something that could go wrong with the entries it threatens |
 | `D` | Discarded | Something no longer held, with the reason |
 
-**An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion needs a person's agreement, or evidence so decisive that agreeing would be a formality; without that it is really an insight. An insight with no evidence is an assumption. These are judgments, not rules the writer can enforce: a conclusion stays unconfirmed until someone [confirms it](working-with-ideas.md#your-decisions-stay-yours). Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
+**An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion needs a person's agreement, or evidence so decisive that agreeing would be a formality; without that it is an insight. An insight without evidence is an assumption or a question. A question never climbs the ladder: it is settled by being answered by an insight or conclusion of its own. These are judgments, not rules the writer can enforce: a conclusion stays unconfirmed until someone [confirms it](working-with-ideas.md#your-decisions-stay-yours). Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
 
 Requirements, risks and discarded entries are off the ladder:
 
@@ -165,12 +170,12 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 
 ## Links and notes
 
-**Links** say how entries relate: an entry `rests on` another, `supports` or `narrows` it, or `contradicts` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry. A question is `answered by` an insight or conclusion. Two links also **set aside** what they point to, which then stops standing:
+**Links** say how entries relate: an entry `rests on` another, `supports` or `narrows` it, or `contradicts` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry, and an entry `mitigates` a risk. A question is `answered by` an insight or conclusion. Two links also **set aside** what they point to, which then stops standing:
 
 *   `kills` rules an entry out;
 *   `supersedes` replaces it with a better-worded entry of the same kind.
 
-A set-aside entry stays where it is, with a `set aside` note saying by which entry; a **killed** move, below, instead moves an entry to Discarded with a new number. A link is the way to record that another entry is what rules this one out or replaces it.
+A set-aside entry stays where it is, with a `set aside` note naming the entry that set it aside. Use a `kills` link when a named entry rules another out: the reason is that entry, and both stay in view. Use a **killed** move ([below](#how-an-idea-changes)) to drop an entry for a reason you state: it goes to Discarded with a new number and the reason.
 
 Links are only ever added, never edited or removed.
 
@@ -188,7 +193,7 @@ Entries are never edited. When thinking moves on, an entry is **moved** to anoth
 *   **killed**, when it is not pursued (as O-1 was);
 *   **reframed**, when it is better asked as a question or weighed as an option.
 
-Some changes are not moves. Duplicates are **merged**, and a question is **answered** by an insight or conclusion. A question is never promoted: what settles it is always an entry of its own.
+Some changes are not moves. Duplicates are **merged**, and a question is **answered** by an insight or conclusion.
 
 **Nothing is silently lost.** If a question's answer stops standing (it is invalidated, killed, or demoted below an insight), the writer **reopens** the question and Claude tells you. The grammar's own example walks through this: an assumption turns out false, the conclusion that rested on it is demoted, and the question it answered reopens ([grammar, "Example"](../designs/idea-grammar.md#example)). Every legal move is listed in [grammar §5](../designs/idea-grammar.md#5-changes-to-entries).
 

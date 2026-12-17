@@ -1,6 +1,25 @@
 # Reference
 
-The settings, the files the plugin keeps, the writer's commands, and known limits.
+Things to ask Claude, the settings, the files the plugin keeps, what session start shows, the writer's commands, and known limits.
+
+## Things to ask
+
+You work with ideas by asking Claude in your own words. Some everyday requests:
+
+| Ask | See |
+|---|---|
+| "open an idea for the retry policy" | [Opening an idea](working-with-ideas.md#opening-an-idea) |
+| "switch to IDEA-002" | [Your first idea](getting-started.md#your-first-idea) |
+| "we're going with O-2" | [Weighing options and deciding](working-with-ideas.md#weighing-options-and-deciding) |
+| "A-3 turned out to be wrong" | [Changing your mind](working-with-ideas.md#changing-your-mind) |
+| "fork Q-7 into its own idea" | [Forking a sub-problem](working-with-ideas.md#forking-a-sub-problem) |
+| "check the idea" | [The structural check](working-with-ideas.md#the-structural-check-idea-check) |
+| "run the full check on IDEA-001" | [Two checks](consistency-checks.md#two-checks) |
+| "show me the open findings" | [Findings](consistency-checks.md#findings) |
+| "import this page into IDEA-001" | [Importing sources](importing.md) |
+| "drop Q-new4" | [Keep, drop, change](importing.md#keep-drop-change) |
+| "resolve the idea" | [Closing an idea](working-with-ideas.md#closing-an-idea) |
+| "show me the idea writer's command prefix" | [Running the writer yourself](#running-the-writer-yourself) |
 
 ## Settings
 
@@ -17,7 +36,7 @@ Settings are per person and not committed, so teammates may set them differently
 
 ## Files and folders
 
-Everything the plugin writes into your repository is in the ideas folder, `.ideas/` unless `ideas_dir` says otherwise. Ideas and the index are committed and shared through git; everything else is per checkout.
+Everything the plugin writes into your repository is in the ideas folder, `.ideas/` unless `ideas_dir` says otherwise. Ideas and the index are committed and shared through git; everything else is per checkout ([Known limits](#known-limits)).
 
 | Path | What it is | Committed |
 |---|---|---|
@@ -30,9 +49,20 @@ Everything the plugin writes into your repository is in the ideas folder, `.idea
 | `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard and EGM's persona; the writer's copies of import sources | no |
 | `.scratch/` | Claude's temporary files, deleted once used | no |
 
-Because `.imports/` and `.review/` are not committed, imports waiting, findings and dismissals are visible only in the checkout that made them.
-
 Outside the repository, in **the plugin's data folder** (Claude Code's per-user folder for the plugin), the plugin keeps the selected idea for each checkout, and a hash of each file as the writer last wrote it, to notice changes made outside the writer. A plugin loaded with `--plugin-dir` uses a different data folder from an installed copy.
+
+## Session start
+
+At the start of each session, and after Claude Code compacts a conversation, you see a one-line summary ([example](getting-started.md#coming-back-later)), and Claude is given the detail behind it:
+
+*   the selected idea;
+*   the active ideas, with their open questions, open risks and warnings;
+*   [stalled](working-with-ideas.md#when-an-idea-is-stalled) ideas, with the reasons;
+*   idea files [changed outside the writer](working-with-ideas.md#direct-edits-are-refused);
+*   imports waiting for your approval;
+*   each idea's open findings and open conflicts.
+
+Long lists are shortened to fit. The exact contents are in the plugin design ([Hooks](../designs/idea-plugin.md#hooks)).
 
 ## Branches and merges
 
@@ -57,10 +87,11 @@ The others open, record, fork, close and restore ideas, and stage, change, merge
 
 ## Known limits
 
-*   **Claude Code only, on macOS and Linux.** claude.ai refuses plugins that ship a `bin/` folder.
+*   **Claude Code only, on macOS and Linux.** It does not run on Windows, and claude.ai refuses plugins that ship a `bin/` folder.
 *   **One selected idea per checkout,** shared by every session in it.
-*   **Findings, dismissals and waiting imports are per checkout** ([Files and folders](#files-and-folders)).
-*   **Headless runs cannot approve:** in `claude -p`, Claude stops before confirming a conclusion or merging an import.
+*   **Findings, dismissals and waiting imports are per checkout,** because `.imports/` and `.review/` are not committed. A teammate's checkout runs its own checks, and may raise a finding you dismissed.
+*   **Headless runs cannot approve:** in `claude -p`, checks run to the end, but Claude stops before confirming a conclusion or merging an import, and says what waits.
+*   **A decision takes two reports:** a confirmation is sent in a report of its own, after the full check it waits for; the rest (such as killing the other options) follows in the next report.
 *   **Numbers can collide across branches** ([Branches and merges](#branches-and-merges)).
 *   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)).
 

@@ -35,7 +35,7 @@ Claude asks you before recording any of these, and records the name you give. A 
 
 1.  **Name the options.** Each alternative is an option that `addresses` the question it answers, or the whole problem.
 2.  **Weigh them.** Claude records which requirements each option `meets` and `fails`, and the risks that `threaten` it.
-3.  **Choose.** When you pick one, Claude asks you to confirm it and runs a full consistency check of the idea. It then promotes the option to a conclusion with your `confirmed by` note and answers the question with it, and in the next report kills the other options with a reason. The [example](ideas.md#an-example) shows the result.
+3.  **Choose.** When you pick one, Claude asks you to confirm it and runs a full consistency check of the idea. It then promotes the option to a conclusion with your `confirmed by` note, answers the question with it, and kills the other options with a reason ([Known limits](reference.md#known-limits)). The [example](ideas.md#an-example) shows both reports.
 
 Confirming waits only for the check's findings on what the conclusion depends on ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). A chosen conclusion that fails a `must` requirement is a warning, not a refusal: the decision is yours.
 
@@ -101,7 +101,7 @@ A change made by other means, such as a shell command or your editor, is detecte
 
 ## Picking work back up
 
-At the start of each session, and after Claude Code compacts a conversation, Claude is given a summary of your ideas: the selected one, the active ones with their open questions and risks, stalled ones, files changed outside the writer, imports waiting for approval, and open findings and conflicts. Long lists are shortened to fit. The exact contents are in the plugin design ([Hooks](../designs/idea-plugin.md#hooks)).
+Each session starts with a summary of your ideas ([Session start](reference.md#session-start)). Claude offers to pick up the idea your work concerns, and to deal with anything that needs you.
 
 ### When an idea is stalled
 
@@ -115,7 +115,7 @@ An idea's age never counts. The exact thresholds are in the plugin design ([Hook
 
 ## Working as a team
 
-*   **Ideas are shared through git;** imports waiting and findings are not ([Files and folders](reference.md#files-and-folders)).
+*   **Ideas are shared through git;** imports waiting and findings are not ([Known limits](reference.md#known-limits)).
 *   **One session works an idea at a time.** Two branches that both add ideas or entries can collide on numbers ([Branches and merges](reference.md#branches-and-merges)).
 *   **A teammate's change arrives through `git pull` unreported,** even one they edited by hand, as long as it matches the commit; `idea check` still checks its structure.
 *   **Agree on the ideas folder** (`ideas_dir`): settings are per person ([Settings](reference.md#settings)).
