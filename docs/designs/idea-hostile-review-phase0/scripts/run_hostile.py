@@ -9,6 +9,7 @@ reviewer is a general-purpose subagent, whose fixed overhead release 2 measured 
 """
 import concurrent.futures as cf
 import json
+import os
 import subprocess
 import sys
 import time
@@ -16,7 +17,7 @@ from pathlib import Path
 
 P0 = Path(__file__).resolve().parent.parent
 BUNDLES = P0 / "bundles"
-RUNS = P0 / "runs"
+RUNS = P0 / os.environ.get("RUNS_DIR", "runs")
 STANDARD = P0 / "standard-draft.md"
 PERSONA = Path("/home/user/ideator/.claude/skills/egm/agents/design_critic.md")
 CWD = Path("/tmp/claude-0/s/419498874698/scratchpad/rv")

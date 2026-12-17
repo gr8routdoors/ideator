@@ -6,6 +6,7 @@ Synthetic documents (notify, ledger): planted problems caught (distinct P), fals
 targets right among caught. Real document (import-draft): reviewable recorded issues caught.
 """
 import json
+import os
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -16,7 +17,7 @@ REAL = "import-draft"
 
 
 def load(doc):
-    lp, cp = P0 / "runs" / f"{doc}.lines.json", P0 / "runs" / f"{doc}.classification.json"
+    lp, cp = P0 / os.environ.get("RUNS_DIR", "runs") / f"{doc}.lines.json", P0 / os.environ.get("RUNS_DIR", "runs") / f"{doc}.classification.json"
     if not (lp.exists() and cp.exists()):
         return None, None
     return json.loads(lp.read_text()), json.loads(cp.read_text())
@@ -80,7 +81,7 @@ def main():
              "real_caught_avg": round(real_avg, 1) if real else None, "real_needed": need}
         v["pass"] = (caught_pct >= 80 and false_avg <= 3 and tr_avg >= 90 and (real_avg >= need if real else False))
         verdict[model] = v
-    (P0 / "runs" / "stats.json").write_text(json.dumps({"runs": all_runs, "verdict": verdict}, indent=1) + "\n")
+    (P0 / os.environ.get("RUNS_DIR", "runs") / "stats.json").write_text(json.dumps({"runs": all_runs, "verdict": verdict}, indent=1) + "\n")
     md = ["| Run | Flaws | Caught | False | Real, unplanted | Targets right | Tokens in+out | Time (s) |", "|---|---|---|---|---|---|---|---|"]
     for doc, rs in all_runs.items():
         for run, r in sorted(rs.items()):
@@ -90,7 +91,7 @@ def main():
     for m, v in verdict.items():
         md.append(f"| {m} | {v['runs']} | {v['caught_pct']}% | {v['false_per_run']} | {v['targets_right_pct']}% | "
                   f"{v['real_caught_avg']} ({v['real_needed']}) | {'yes' if v['pass'] else 'no'} |")
-    (P0 / "runs" / "stats.md").write_text("\n".join(md) + "\n")
+    (P0 / os.environ.get("RUNS_DIR", "runs") / "stats.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
 

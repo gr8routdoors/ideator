@@ -5,6 +5,7 @@ Each run gets: lines in the form (type | targets | headline | explanation), line
 tokens and wall time. Targets are checked against the live entry IDs of the fixture idea.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -59,7 +60,7 @@ def tokens(d):
 def main(doc):
     ids = live_ids((P0 / "ideas" / doc / "IDEA-001.md").read_text())
     out = {}
-    for f in sorted((P0 / "runs").glob(f"{doc}-*.json")):
+    for f in sorted((P0 / os.environ.get("RUNS_DIR", "runs")).glob(f"{doc}-*.json")):
         d = json.loads(f.read_text())
         text = d.get("result", "")
         kept, left = parse(text, ids)
@@ -69,7 +70,7 @@ def main(doc):
                        "no_flaws": "No flaws." in text, "error": d.get("is_error") or "raw_stdout" in d,
                        "flaws": kept, "left_out": left}
         print(f"{f.stem}: {len(kept)} Flaws, {len(left)} left out, {tin}+{tout} tokens, {d['_job']['wall_s']}s")
-    (P0 / "runs" / f"{doc}.lines.json").write_text(json.dumps(out, indent=1) + "\n")
+    (P0 / os.environ.get("RUNS_DIR", "runs") / f"{doc}.lines.json").write_text(json.dumps(out, indent=1) + "\n")
 
 
 if __name__ == "__main__":
