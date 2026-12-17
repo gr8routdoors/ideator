@@ -498,7 +498,7 @@ def _gate_checks(
     return checks
 
 
-def _over_budget(new: Idea, reader: Reader) -> dict[str, Any] | None:
+def over_budget(new: Idea, reader: Reader) -> dict[str, Any] | None:
     lines = render(new).count("\n")
     if lines > new.header["budget_lines"]:
         return {"lines": lines, "budget": new.header["budget_lines"], "prunable": prunable(new, reader)}
@@ -547,7 +547,7 @@ def record(
         "readded": res.readded,
         "progress": res.progress,
         "warnings": res.warnings,
-        "budget": _over_budget(new, s.reader),
+        "budget": over_budget(new, s.reader),
     }
     if res.taken_down:
         out["taken_down"] = res.taken_down

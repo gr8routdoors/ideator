@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
 from typing import Any
 from typing import Callable as RuntimeCallable
 
@@ -124,10 +123,10 @@ def apply_report(
     """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
     `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
     file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
-    holder: list[Result] = []
+    res = Result()
     try:
         return _apply_report(
-            holder,
+            res,
             idea,
             report,
             reconcile=reconcile,
@@ -139,21 +138,21 @@ def apply_report(
         )
     except Refused as ex:
         if getattr(ex, "result", None) is None:
-            ex.result = holder[0] if holder else Result()
+            ex.result = res
         raise
 
 
 def _apply_report(
-    holder: list[Result],
+    res: Result,
     idea: Idea,
     report: Report,
     *,
     reconcile: bool,
     orig_load: Load | None,
     today: str,
-    others: Iterable[str] = (),
-    gate: Gate | None = None,
-    conflicts: bool = True,
+    others: Iterable[str],
+    gate: Gate | None,
+    conflicts: bool,
 ) -> tuple[Idea, Result]:
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
@@ -168,12 +167,10 @@ def _apply_report(
     """
     _refuse_unless_changeable(idea, report, reconcile=reconcile)
     changed = copy.deepcopy(idea)
-    res = Result()
-    holder.append(res)
     mapping = _number_placeholders(changed, report.placeholders)
     res.assigned = dict(mapping)
     rep = report.renumber(mapping)
-    run = _Run(changed, idea, orig_load, today, res, set(mapping.values()))
+    run = _Run(changed, idea, orig_load, today, res)
     _file_new_entries(run, rep.new_entries)
     for d in rep.directives:
         _apply_directive(run, d)
@@ -191,22 +188,27 @@ def _apply_report(
     return run.idea, res
 
 
-@dataclass
 class _Run:
     """One application of a report: the copy it changes, and what it has done so far."""
 
-    idea: Idea
-    before: Idea
-    orig_load: Load | None
-    today: str
-    res: Result
-    new_ids: set[str]
-    copies: dict[str, Idea] = field(default_factory=dict[str, Idea])  # idea ID -> changed copy of a resolved idea
-    moved: dict[str, str] = field(default_factory=dict[str, str])  # old ID -> new ID for entries this report moved
-    # (line, entry, Link) for each link this report writes
-    written: list[tuple[int, Entry, Link]] = field(default_factory=list[tuple[int, Entry, Link]])
-    # (directive, subject, end) for take-downs whose `contradicts` precondition is checked after step 5
-    pending: list[tuple[Directive, str, str]] = field(default_factory=list[tuple[Directive, str, str]])
+    __slots__ = ("before", "copies", "idea", "orig_load", "pending", "res", "today", "written")
+
+    def __init__(self, idea: Idea, before: Idea, orig_load: Load | None, today: str, res: Result) -> None:
+        self.idea = idea
+        self.before = before
+        self.orig_load = orig_load
+        self.today = today
+        self.res = res
+        self.copies: dict[str, Idea] = {}  # idea ID -> changed copy of a resolved idea
+        # (line, entry, Link) for each link this report writes
+        self.written: list[tuple[int, Entry, Link]] = []
+        # (directive, subject, end) for take-downs whose `contradicts` precondition is checked after step 5
+        self.pending: list[tuple[Directive, str, str]] = []
+
+    @property
+    def new_ids(self) -> set[str]:
+        """The entries this report creates."""
+        return set(self.res.assigned.values())
 
     def load(self, idea_id: str) -> Idea | None:
         if idea_id in self.copies:
@@ -216,8 +218,8 @@ class _Run:
         return self.orig_load(idea_id) if self.orig_load else None
 
     def local(self, ident: str) -> str:
-        while ident in self.moved:
-            ident = self.moved[ident]
+        while ident in self.res.moved:
+            ident = self.res.moved[ident]
         return ident
 
     def is_existing(self, d: Directive) -> bool:
@@ -326,7 +328,6 @@ def _move(run: _Run, d: Directive) -> None:
     if to == "D":
         e.body.insert(0, f"{grammar.DISCARD_LINE[d.op]}: {d.reason}")
     idea.add_entry(e)
-    run.moved[old_id] = new_id
     run.res.moved[old_id] = new_id
     if run.is_existing(d):
         run.res.changed.append((d.entry, f"{d.op} to {new_id}", d.line))
@@ -677,12 +678,9 @@ def _refuse_failures(problems: list[Problem], in_idea: str | None) -> None:
     bad = failures(problems)
     if not bad:
         return
-    if in_idea is None:
-        raise Refused("the report would break " + bad[0].message, "fix the report; nothing was written", problem=bad[0])
+    where = f", in {in_idea}," if in_idea else ""
     raise Refused(
-        f"the report would break, in {in_idea}, " + bad[0].message,
-        "fix the report; nothing was written",
-        problem=bad[0],
+        f"the report would break{where} " + bad[0].message, "fix the report; nothing was written", problem=bad[0]
     )
 
 

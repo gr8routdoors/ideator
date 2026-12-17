@@ -66,7 +66,7 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.2.0")
+        self.assertEqual(manifest["version"], "0.2.1")
         config = manifest["userConfig"]
         defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS)
         self.assertEqual(set(config), set(defaults))

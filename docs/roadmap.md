@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after release 0.2 (v0.2.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.2 (v0.2.0) and its code-quality release 0.2.1 (v0.2.1). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2 (released in v0.2.0)
 
@@ -8,6 +8,12 @@ Built from [`designs/idea-import.md`](designs/idea-import.md).
 
 *   **Keep every idea consistent:** a quick consistency check in the background after every change and every import (on Sonnet by default; a setting turns it off, and the gates then check in full), with the idea's requirements, conclusions and insights always in view; the full fresh-reader check before confirming a conclusion and before resolving an idea; open findings block merging an import, confirming a conclusion and resolving an idea (a confirmation waits only on the findings about the conclusion and everything it depends on, transitively and across ideas, and the quick checks of the fixes stand in for another full check), and recorded contradictions between standing entries block confirming and resolving until one side is settled; a contradiction with a resolved idea is settled from the active idea by taking the old entry down (invalidating, killing or closing it, by its kind) ([`designs/idea-import.md`](designs/idea-import.md), "Keeping an idea consistent").
 *   **Import existing documents into an idea** ([`designs/idea-import.md`](designs/idea-import.md)). An import is staged in a file the person reviews item by item and approves before it is merged. Imports may create any kind of entry, conclusions included; an imported conclusion is confirmed by the person who approved the import.
+
+## Release 2.1 (released in v0.2.1)
+
+No change in behaviour: the writer's code, held to stricter checks. Release notes: [`releases/v0.2.1.md`](releases/v0.2.1.md).
+
+*   **Strict code quality checks in the build** (done). The writer and its tests are held to Pyright in strict mode, Ruff for linting and formatting, and the tests, on every push and pull request, on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)). Ruff enforces readability by default: complexity limits (cyclomatic complexity, branches and returns at most 15, statements at most 50, with no exceptions), no unused arguments, keyword-only boolean flags, spelled-out module names, and no reaching into another module's private helpers. The settings are in [`pyproject.toml`](../pyproject.toml); the release process runs the same commands ([`releases/README.md`](releases/README.md)).
 
 ## Release 3
 
@@ -24,12 +30,6 @@ Built from [`designs/idea-import.md`](designs/idea-import.md).
 How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); which release integrates it is still to be decided.
 
 *   **A review queue in Team Mind for approvals that need a person** (merging an import, confirming a conclusion) when the plugin runs headless (`claude -p`). Release 2's checks run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions").
-
-## Engineering
-
-Not tied to a release.
-
-*   **Strict code quality checks in the build** (done). The writer and its tests are held to Pyright in strict mode, Ruff for linting and formatting, and the tests, on every push and pull request, on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)). Ruff enforces readability by default: complexity limits (cyclomatic complexity, branches and returns at most 15, statements at most 50, with no exceptions), no unused arguments, keyword-only boolean flags, spelled-out module names, and no reaching into another module's private helpers. The settings are in [`pyproject.toml`](../pyproject.toml); the release process runs the same commands ([`releases/README.md`](releases/README.md)).
 
 ## Backlog
 

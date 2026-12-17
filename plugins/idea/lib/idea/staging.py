@@ -14,14 +14,13 @@ import hashlib
 import re
 import shutil
 from collections.abc import Callable, Container, Iterable, Sequence
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, overload
+from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, cast, overload
 
 from . import clock, closure, grammar, index, review, state
 from .apply import Refused, Result, apply_report
 from .check import Problem, check_idea
-from .document import PLACEHOLDER_RE, Entry, Idea, Ref, SchemaError, escape_line, new_idea, render
+from .document import PLACEHOLDER_RE, Entry, Idea, SchemaError, escape_line, new_idea, render
 from .report import Directive, Report, ReportError, parse_directive, parse_report
 from .stagingfile import Staging, empty_effects, parse_staging, render_effects, render_staging, same_but_for_numbers
 
@@ -339,7 +338,7 @@ def _load_staging(s: Session, store: Store, import_id: str) -> tuple[Staging, Pa
 
 def _load_target(s: Session, store: Store, st: Staging, import_id: str) -> tuple[Idea, Path | None]:
     """(target idea, its path or None). Refuses a target that is missing or not active, with the
-    discard hint; with `lenient`, returns (None, None) instead."""
+    discard hint."""
     if st.is_new:
         return new_target(store, st), None
     if index.find(store.ideas_dir, st.target) is None:
@@ -377,17 +376,8 @@ def _parse(text: str, known: frozenset[str] = frozenset()) -> Report:
 
 
 def _names(d: Directive) -> list[str]:
-    """Every entry a directive names (placeholders included), for the `new` rule."""
-    out: list[str] = []
-    for k, val in d.fields.items():
-        if k in ("entry", "into", "caused") and isinstance(val, str):
-            out.append(val)
-        elif k == "by" and hasattr(val, "entry"):
-            if not val.idea:
-                out.append(val.entry)
-        elif k == "refs":
-            out += [r.entry for r in val if r.entry and not r.idea]
-    return out
+    """Every entry of this idea a directive names (placeholders included), for the `new` rule."""
+    return [ident for ident, idea_id in _directive_refs(d) if ident and not idea_id]
 
 
 def _check_report(rep: Report, st: Staging) -> None:
@@ -664,26 +654,25 @@ def stage_new(
 
 
 def _open(s: Session, store: Store, import_id: str, session: str | None) -> tuple[Staging, Path, Idea]:
-    """(staging file, path, target)."""
-    st, path = _load_staging(s, store, import_id)
-    if session is not None:
-        review.bring_up_to_date(store, import_id)
-    target, _ = _load_target(s, store, st, import_id)
-    return st, path, target
+    """(staging file, path, target); refuses a target that cannot be used."""
+    st, path, target, refusal = _open_lenient(s, store, import_id, session)
+    if refusal is not None:
+        raise refusal
+    return st, path, cast("Idea", target)
 
 
 def _open_lenient(
     s: Session, store: Store, import_id: str, session: str | None
-) -> tuple[Staging, Path, Idea | None, str | None]:
+) -> tuple[Staging, Path, Idea | None, Refused | None]:
     """(staging file, path, target, None), or, for drop, a target that cannot be used as None
-    with the refusal's message as the fourth value."""
+    with the refusal as the fourth value."""
     st, path = _load_staging(s, store, import_id)
     if session is not None:
         review.bring_up_to_date(store, import_id)
     try:
         target, _ = _load_target(s, store, st, import_id)
     except Refused as ex:
-        return st, path, None, ex.message
+        return st, path, None, ex
     return st, path, target, None
 
 
@@ -762,7 +751,7 @@ def drop(
     if not items:
         raise Refused("--items names no item")
     with writing(store) as s:
-        st, path, target, why = _open_lenient(s, store, import_id, session)
+        st, path, target, refusal = _open_lenient(s, store, import_id, session)
         have = set(items_of(st))
         for i in items:
             if i not in have:
@@ -785,7 +774,7 @@ def drop(
             persona=persona,
             adds=False,
             after_drop=lambda: _resolve_findings_of_dropped(store, import_id, dropped),
-            target_error=why,
+            target_error=refusal.message if refusal is not None else None,
         )
         out["dropped"] = items
         return out
@@ -898,19 +887,31 @@ def _effect_lines(value: dict[str, Any]) -> list[str]:
     return render_effects(value).split("\n")
 
 
-@dataclass
 class _Merging:
     """A merge under way: what its steps share."""
 
-    store: Store
-    s: Session
-    st: Staging
-    import_id: str
-    session: str | None
-    persona: str | None
-    view: View
-    text: str
-    refreshed: bool = False
+    __slots__ = ("import_id", "persona", "refreshed", "s", "session", "st", "store", "text", "view")
+
+    def __init__(
+        self,
+        store: Store,
+        s: Session,
+        st: Staging,
+        import_id: str,
+        session: str | None,
+        persona: str | None,
+        view: View,
+        text: str,
+    ) -> None:
+        self.store = store
+        self.s = s
+        self.st = st
+        self.import_id = import_id
+        self.session = session
+        self.persona = persona
+        self.view = view
+        self.text = text
+        self.refreshed = False
 
     def prepare_check(self) -> dict[str, Any] | None:
         return prepare(
@@ -1028,22 +1029,16 @@ def _check_covers(m: _Merging, target: Idea, t_id: str) -> bool:
     return staging_covered and target_quiet
 
 
-def _budget(merged: Idea, reader: Reader) -> dict[str, Any] | None:
-    from .store import prunable
-
-    lines = render(merged).count("\n")
-    if lines <= merged.header["budget_lines"]:
-        return None
-    return {"lines": lines, "budget": merged.header["budget_lines"], "prunable": prunable(merged, reader)}
-
-
 def _merge_result(
     m: _Merging, target: Idea, merged: Idea, res: Result, gate_out: review.GateResult | None
 ) -> dict[str, Any]:
+    from .store import over_budget
+
     reader = m.s.reader
     others = m.view.others
-    had = set(target.open_conflicts(reader, others))
-    target_warnings = [p.message for p in check_idea(target, reader) if p.severity == "warning"]
+    conflicts = merged.open_conflicts(reader, others)
+    had: set[str] = set(target.open_conflicts(reader, others)) if conflicts else set()
+    target_warnings = [p.message for p in check_idea(target, reader) if p.severity == "warning"] if res.warnings else []
     out: dict[str, Any] = {
         "ok": True,
         "id": merged.id,
@@ -1055,9 +1050,9 @@ def _merge_result(
         "reopened": res.reopened,
         "readded": res.readded,
         "progress": res.progress,
-        "conflicts": [c for c in merged.open_conflicts(reader, others) if c not in had],
+        "conflicts": [c for c in conflicts if c not in had],
         "warnings": [w for w in res.warnings if w not in target_warnings],
-        "budget": _budget(merged, reader),
+        "budget": over_budget(merged, reader),
         "sources": [],
         "checked": False,
     }
@@ -1243,11 +1238,7 @@ def take_downs_by_item(st: Staging) -> dict[str, list[str]]:
             if ident not in lst:
                 lst.append(ident)
 
-    for cid, text in st.changes:
-        try:
-            d = parse_directive(text, 0)
-        except ReportError:
-            continue
+    for cid, d in _parsed_changes(st):
         if d.kind in ("move", "merge") or (d.kind == "risk" and d.state in ("closed", "happened")):
             add(cid, d.entry)
         elif d.kind == "link" and d.name in ("kills", "supersedes"):
@@ -1343,18 +1334,15 @@ def _view_for_check(store: Store, reader: Reader, st: Staging) -> View | None:
         return None
 
 
-def _parsed_changes(st: Staging) -> list[tuple[str, Directive]]:
-    """(C-n, directive) for each change that parses."""
+def _parsed_changes(st: Staging, ids: Container[str] | None = None) -> list[tuple[str, Directive]]:
+    """(C-n, directive) for each change that parses (of those in `ids`, when given)."""
     out: list[tuple[str, Directive]] = []
     for cid, text in st.changes:
+        if ids is not None and cid not in ids:
+            continue
         with contextlib.suppress(ReportError):
             out.append((cid, parse_directive(text, 0)))
     return out
-
-
-def _entry_refs(e: Entry) -> list[Ref]:
-    """What a staged entry cites: its provenance's `from` refs, then its links' refs."""
-    return list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
 
 
 def _directive_refs(d: Directive) -> list[tuple[str | None, str | None]]:
@@ -1368,14 +1356,6 @@ def _directive_refs(d: Directive) -> list[tuple[str | None, str | None]]:
         elif k == "refs":
             out += [(r.entry, r.idea) for r in val]
     return out
-
-
-def _live_end(idea: Idea, ident: str | None) -> str | None:
-    """Where `ident` ends up in `idea` when followed, or None when it ends nowhere live."""
-    end, _ = idea.follow(ident)
-    if end is None or end == "-":
-        return None
-    return end
 
 
 def merged_text(view: View) -> list[str]:
@@ -1548,10 +1528,7 @@ def _core(target: Idea | None, st: Staging, listed: Container[str], ids: list[st
     if st.is_new:
         problem, entries = st.problem, [e for e in st.entries() if e.prefix in ("R", "CN", "I")]
     elif target is not None:
-        problem = target.problem
-        entries = [
-            e for e in target.entries() if (e.prefix in ("R", "CN") and target.is_standing(e.id)) or e.prefix == "I"
-        ]
+        problem, entries = target.problem, review.core_entries(target, listed)
     else:
         return []
     out: list[list[str]] = [["Problem:"] + [escape_line(p) for p in problem]]
@@ -1585,7 +1562,7 @@ class _Linked:
             if ident in self.staged and ident not in self.listed and ident not in self.staged_ids:
                 self.staged_ids.append(ident)
         elif self.target is not None:
-            end = _live_end(self.target, ident)
+            end = self.target.live_end(ident)
             if end is not None and end not in self.listed and end not in self.target_ids:
                 self.target_ids.append(end)
 
@@ -1593,16 +1570,16 @@ class _Linked:
         other = self.reader.load(idea_id) if self.reader else None
         if other is None:
             return
-        end = _live_end(other, ident)
+        end = other.live_end(ident)
         if end is not None and (other.id, end) not in [(o.id, x) for o, x in self.other]:
             self.other.append((other, end))
 
     def add_named_by(self, in_e: list[str], in_c: list[str]) -> None:
         """What the changed entries and changes name."""
         for i in in_e:
-            for r in _entry_refs(self.staged[i]):
+            for r in self.staged[i].cited():
                 self.add_ref(r.entry, r.idea)
-        parsed = dict(_parsed_changes(self.st))
+        parsed = dict(_parsed_changes(self.st, in_c))
         for c in in_c:
             if c in parsed:
                 for ident, idea_id in _directive_refs(parsed[c]):
@@ -1613,7 +1590,7 @@ class _Linked:
         for e in self.st.entries():
             if e.id in self.listed:
                 continue
-            cited = [r.entry for r in _entry_refs(e) if not r.idea]
+            cited = [r.entry for r in e.cited() if not r.idea]
             if any(x in self.listed for x in cited) and e.id not in self.staged_ids:
                 self.staged_ids.append(e.id)
 
@@ -1639,7 +1616,7 @@ def _restored_ends(st: Staging, target: Idea | None, d: StagingDiff) -> list[str
     """The live target entries a dropped item no longer takes down."""
     if target is None or st.is_new:
         return []
-    ends = [_live_end(target, t) for t in d.restored]
+    ends = [target.live_end(t) for t in d.restored]
     return [end for end in ends if end is not None]
 
 
@@ -1843,7 +1820,7 @@ def _neighbours(st: Staging, target: Idea | None) -> dict[str, set[str]]:
             adj.setdefault(b, set()).add(a)
 
     for e in st.entries():
-        for r in _entry_refs(e):
+        for r in e.cited():
             link(e.id, r.entry, r.idea)
     for cid, dv in _parsed_changes(st):
         for ident, idea_id in _directive_refs(dv):
@@ -1859,17 +1836,21 @@ def _ref_name(st: Staging, target: Idea | None, ident: str | None, idea_id: str 
         return f"{ident} in {idea_id}"
     if PLACEHOLDER_RE.match(ident) or target is None:
         return ident
-    return _live_end(target, ident)
+    return target.live_end(ident)
 
 
 class _SinceFull(NamedTuple):
     """The last full check F of a staging file and the quick checks since."""
 
     full: dict[str, Any]
-    check: Any  # F's number
     since: list[dict[str, Any]]
     copy: Staging  # the staging file as F read it
     findings: list[dict[str, Any]]
+
+    @property
+    def check(self) -> Any:
+        """F's number."""
+        return self.full["check"]
 
     @property
     def quick(self) -> list[Any]:
@@ -1962,7 +1943,7 @@ def _since_full(store: Store, st: Staging, cj: dict[str, Any]) -> _SinceFull | s
     fst = parse_staging_or_none(review.read_text_or_empty(review.record_dir(store, st.id) / "full.md"))
     if fst is None:
         return f"the copy check {full['check']} read is missing"
-    return _SinceFull(full, full["check"], since, fst, review.read_findings(store, st.id)["findings"])
+    return _SinceFull(full, since, fst, review.read_findings(store, st.id)["findings"])
 
 
 def _stand_in(
@@ -1976,11 +1957,11 @@ def _stand_in(
     why = _raised_since(store, st, scope, f)
     if why is None and f.full.get("target_digest", "") != target_digest(store, st):
         why = f"{st.target} changed since check {f.check}"
-    d = staging_diff(st, f.copy)
-    if why is None and d.problem:
-        why = f"the problem changed since check {f.check}"
     if why is not None:
         return None, why
+    d = staging_diff(st, f.copy)
+    if d.problem:
+        return None, f"the problem changed since check {f.check}"
     target = view.target if view is not None and not st.is_new else None
     adj_now = _neighbours(st, target)
     fixes, why = _fixes(d, f, adj_now, _neighbours(f.copy, target))
@@ -2035,11 +2016,9 @@ def classify_findings(
         for c in val["conflicts"]:
             touched |= {side for side in c.split(" contradicts ") if " in " not in side}
     for e in st.entries():
-        touched |= {r.entry for r in e.provenance.from_refs if not r.idea}
-        touched |= {r.entry for link in e.links() for r in link.refs if r.entry and not r.idea}
-    for _c, text in st.changes:
-        with contextlib.suppress(ReportError):
-            touched |= set(_names(parse_directive(text, 0)))
+        touched |= {r.entry for r in e.cited() if not r.idea}
+    for _c, d in _parsed_changes(st):
+        touched |= set(_names(d))
     out: list[tuple[str, str, str, str]] = []
     for n, (item, problem, fix) in enumerate(lines, 1):
         if item == review.FINDING_ITEM_FILE or item in staged or item in cids:

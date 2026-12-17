@@ -1,6 +1,6 @@
 # The `idea` user guide
 
-This guide is for people using the `idea` plugin in Claude Code: what an idea is, and how to work with one. Use the plugin when a decision will be asked about later: the idea file keeps why it was made, what was ruled out, and what is still open, so anyone, including Claude in a later session, can pick it up from the file alone. It describes the current release, v0.2.0, as tested with Claude Code 2.1.348; Claude Code's own menus and messages may differ in later versions. For an older release, read the guide at that release's git tag. What the plugin is for, and the specifications behind it, are in the [project README](../../README.md).
+This guide is for people using the `idea` plugin in Claude Code: what an idea is, and how to work with one. Use the plugin when a decision will be asked about later: the idea file keeps why it was made, what was ruled out, and what is still open, so anyone, including Claude in a later session, can pick it up from the file alone. It describes the current release, v0.2.1, as tested with Claude Code 2.1.348; Claude Code's own menus and messages may differ in later versions. For an older release, read the guide at that release's git tag. What the plugin is for, and the specifications behind it, are in the [project README](../../README.md).
 
 ## Read it in this order
 

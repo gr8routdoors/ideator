@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from . import grammar
 from .document import Entry, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
@@ -32,8 +31,7 @@ class Problem:
         return f"Problem({self.severity} {self.code} {self.idea} {self.entry}: {self.message})"
 
 
-@dataclass
-class _Checking:
+class _Checking(NamedTuple):
     idea: Idea
     load: Load | None
     path: Path | None
@@ -105,7 +103,7 @@ def _citations_allocated(c: _Checking) -> None:
     for e, ref, place in idea.citations():
         where = e.id if e else None
         if ref.idea and ref.idea != idea.id:
-            other = c.load(ref.idea) if c.load else None
+            other = c.other(ref.idea)
             if other is None:
                 c.fail(where, "citation", f"invariant 4: {place} cites {ref}, but {ref.idea} does not exist")
             elif ref.entry is None or not other.is_allocated(ref.entry):
@@ -230,7 +228,7 @@ def _fork_links(c: _Checking) -> None:
     src = c.other(ff.idea) if ff else None
     if ff is None or src is None:
         return
-    e = _entry_at_end(src, ff.entry)
+    e = src.live_entry(ff.entry)
     if e is None or not any(r.idea == idea.id for r in _refs(e.links("forked to"))):
         c.fail(
             None,
@@ -258,7 +256,7 @@ def _set_aside_has_link(c: _Checking) -> None:
             if n.by_idea and n.by_idea != idea.id:
                 continue  # a take-down from another idea: invariant 12
             link_name = "kills" if n.by_op == "killed" else "supersedes"
-            by = _entry_at_end(idea, n.by)
+            by = idea.live_entry(n.by)
             ok = by is not None and any(
                 idea.follow(r.entry)[0] == e.id for r in _refs(by.links(link_name)) if not r.idea or r.idea == idea.id
             )
@@ -329,8 +327,8 @@ def _invalidated_by_gone(c: _Checking) -> None:
             other = c.other(n.ref.idea)
             if other is None:
                 continue
-            end, _ = other.follow(n.ref.entry)
-            if end in (None, "-") or not other.is_standing(end):
+            end = other.live_end(n.ref.entry)
+            if end is None or not other.is_standing(end):
                 c.info(e.id, "invalidated-by-gone", f"{e.id} is invalidated by {n.ref}, which no longer stands")
 
 
@@ -391,11 +389,6 @@ def _refs(links: Iterable[Link]) -> Iterator[Ref]:
     return (r for link in links for r in link.refs)
 
 
-def _entry_at_end(idea: Idea, ident: str | None) -> Entry | None:
-    end, _ = idea.follow(ident)
-    return idea.get(end) if end not in (None, "-") else None
-
-
 # Invariant 12
 
 
@@ -413,7 +406,7 @@ def _followed(c: _Checking, ref: Ref) -> tuple[Idea | None, Entry | None]:
     other = c.other(ref.idea)
     if other is None:
         return None, None
-    return other, _entry_at_end(other, ref.entry)
+    return other, other.live_entry(ref.entry)
 
 
 def _take_down_by(idea: Idea, n: Note) -> tuple[Ref, str] | None:

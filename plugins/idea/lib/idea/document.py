@@ -448,6 +448,10 @@ class Entry:
         ns = self.notes(kind)
         return ns[-1] if ns else None
 
+    def cited(self) -> list[Ref]:
+        """What the entry cites: its provenance's `from` refs, then its links' refs."""
+        return list(self.provenance.from_refs) + [r for link in self.links() for r in link.refs]
+
     def render(self) -> list[str]:
         out = [f"**{self.id} — {self.headline}**", self.provenance.render()]
         out += [escape_line(b) for b in self.body]
@@ -567,6 +571,16 @@ class Idea:
             if row.new == "-":
                 return "-", path
             cur = row.new
+
+    def live_end(self, ident: str | None) -> str | None:
+        """Where `ident` ends up when followed, or None when it ends nowhere live."""
+        end, _ = self.follow(ident)
+        return None if end in (None, "-") else end
+
+    def live_entry(self, ident: str | None) -> Entry | None:
+        """The live entry `ident` ends up at when followed, or None."""
+        end = self.live_end(ident)
+        return None if end is None else self.get(end)
 
     def is_standing(self, ident: str | None) -> bool:
         e = self.get(ident)

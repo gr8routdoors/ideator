@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Collection
-from dataclasses import dataclass
-from typing import Any, Union, cast, overload
+from typing import Any, NamedTuple, Union, cast, overload
 
 from . import grammar
 from .document import (
@@ -196,8 +195,7 @@ class Report:
 # ------------------------------------------------------------------ parsing
 
 
-@dataclass
-class _RawEntry:
+class _RawEntry(NamedTuple):
     """A new entry as first read: its heading, then its raw lines with their numbers."""
 
     line: int
@@ -408,8 +406,8 @@ def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
         if DIRECTIVE_START_RE.match(line):
             items.append(parse_directive(line, n))
             cur = None
-        elif NEW_HEADING_RE.match(line):
-            cur = _new_heading(line, n)
+        elif m := NEW_HEADING_RE.match(line):
+            cur = _new_heading(m, n)
             items.append(cur)
         elif REAL_HEADING_RE.match(line):
             raise ReportError(
@@ -424,10 +422,7 @@ def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
     return items
 
 
-def _new_heading(line: str, n: int) -> _RawEntry:
-    m = NEW_HEADING_RE.match(line)
-    if m is None:  # the caller matched NEW_HEADING_RE already
-        raise ReportError(n, "not a new entry")
+def _new_heading(m: re.Match[str], n: int) -> _RawEntry:
     if m.group(1) == "D":
         raise ReportError(n, "a discarded entry cannot be added; discarding is a move")
     err = headline_error(m.group(3))

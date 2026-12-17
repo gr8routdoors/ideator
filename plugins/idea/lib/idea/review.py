@@ -16,10 +16,9 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Generator, Iterable
-from dataclasses import dataclass
+from collections.abc import Container, Generator, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union
 
 from . import clock, digests, gitutil, grammar, index
 from .apply import Refused
@@ -379,10 +378,6 @@ def gated_part(ids: Iterable[str]) -> list[str]:
     ]
 
 
-def _cited(e: Entry) -> list[Ref]:
-    return list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
-
-
 class _Around:
     """The entries around a change: one step along links, followed forward, both ways."""
 
@@ -409,7 +404,7 @@ class _Around:
 
     def add_cited_by(self, changed: list[str], reader: Reader) -> None:
         for cid in changed:
-            for r in _cited(self.idea.entry(cid)):
+            for r in self.idea.entry(cid).cited():
                 if r.entry is None:
                     continue
                 tidea, end = self.idea.resolve_ref(r, reader)
@@ -418,7 +413,7 @@ class _Around:
 
     def add_citing_here(self) -> None:
         for e in self.idea.entries():
-            if any(not (r.idea and r.idea != self.idea.id) and self.reaches_change(r) for r in _cited(e)):
+            if any(not (r.idea and r.idea != self.idea.id) and self.reaches_change(r) for r in e.cited()):
                 self.add(self.idea, e.id)
 
     def add_citing_elsewhere(self, others: Iterable[Idea]) -> None:
@@ -443,7 +438,7 @@ def _around(store: Store, idea: Idea, changed: list[str], reader: Reader) -> _Ar
     return around
 
 
-def _core_entries(idea: Idea, listed: set[str]) -> list[Entry]:
+def core_entries(idea: Idea, listed: Container[str]) -> list[Entry]:
     """The core: standing requirements and conclusions, live insights, not listed already."""
     return [
         e
@@ -461,14 +456,11 @@ def _quick_parts(
     linked_here = [e for e in idea.entries() if e.id in around.here]
     linked = [_entry_block(e) for e in linked_here]
     linked += [_entry_block(oidea.entry(ident), f"In {oidea.id}:") for oidea, ident in around.other]
-    core_entries = _core_entries(idea, around.in_change | around.here)
+    core_here = core_entries(idea, around.in_change | around.here)
     problem = [] if d.problem else [["Problem:"] + [escape_line(p) for p in idea.problem]]
-    core = problem + [_entry_block(e) for e in core_entries]
+    core = problem + [_entry_block(e) for e in core_here]
     read = (
-        changed
-        + [e.id for e in linked_here]
-        + [f"{i} in {o.id}" for o, i in around.other]
-        + [e.id for e in core_entries]
+        changed + [e.id for e in linked_here] + [f"{i} in {o.id}" for o, i in around.other] + [e.id for e in core_here]
     )
     return join_blocks(_change_blocks(idea, d)), join_blocks(linked), join_blocks(core), read
 
@@ -1293,8 +1285,7 @@ class _NoStandIn(Exception):
         self.why = why
 
 
-@dataclass(frozen=True)
-class _IdeaStandIn:
+class _IdeaStandIn(NamedTuple):
     """`idea_stand_in`'s function of check.json, condition by condition."""
 
     store: Store
