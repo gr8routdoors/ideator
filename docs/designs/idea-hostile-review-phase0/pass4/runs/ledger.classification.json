@@ -1,0 +1,3314 @@
+{
+  "ledger-src.haiku.1": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P3",
+      "also": null,
+      "type_right": false,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 2,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 5,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 6,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says the ledgers are reconciled continuously; O-10/I-9 reconcile once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 7,
+      "match": "P9",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P6",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 12,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 13,
+      "match": "P8",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 14,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Speculative: accounts have one settlement currency and billing_ledger is already numeric(12,2); no zero-decimal currency is in the bundle",
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Operational history stated by the batch's owners; no decision rests on the nine-night figure alone, so asking for a citation is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "The volumes table is the team's own current measurement of its system; asking for a query or date is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 18,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 19,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "'At about 1 KB per event' is stated openly as an estimating assumption, not a claim of fact",
+      "duplicate": false
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The ten-day backfill estimate gives no copy rate",
+      "duplicate": false,
+      "unplanted": "U24"
+    },
+    {
+      "index": 22,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "FIN-12 sign-off is already recorded as open question Q-4; raising it again adds nothing",
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-27 drops the 'for 10 minutes' duration of the latency alert",
+      "duplicate": false,
+      "unplanted": "U19"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "That SRE already supports Kafka is a statement of current operations, not a claim needing a named person",
+      "duplicate": false
+    },
+    {
+      "index": 25,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event has no replay path or owner",
+      "duplicate": false,
+      "unplanted": "U22"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Archiver lag beyond Kafka's 14-day retention loses events; ticket only",
+      "duplicate": false,
+      "unplanted": "U18"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No authentication or authorization for ledger-api writes",
+      "duplicate": false,
+      "unplanted": "U28"
+    },
+    {
+      "index": 30,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off has no step, owner or check",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 31,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "In phase 1 accounts not yet dual-written count as drift",
+      "duplicate": false,
+      "unplanted": "U38"
+    },
+    {
+      "index": 32,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-type counts cannot match reversal events",
+      "duplicate": false,
+      "unplanted": "U37"
+    },
+    {
+      "index": 33,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Invoicing at 06:00 reads phase 3 rows before the 07:00 reconciler checks them",
+      "duplicate": false,
+      "unplanted": "U21"
+    },
+    {
+      "index": 34,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback deletes rows before the batch rebuilds them, leaving 06:00 invoicing without them",
+      "duplicate": false,
+      "unplanted": "U17"
+    },
+    {
+      "index": 35,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback assumes the batch rebuilds an account, but it reads only the day's inbox rows",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 36,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 37,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage estimate omits the 9.6 billion backfilled rows",
+      "duplicate": false,
+      "unplanted": "U3"
+    }
+  ],
+  "ledger-src.haiku.2": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 2,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 3,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 5,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": "P9",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 7,
+      "match": "P6",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 9,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "O-25 gates a step on its own accounts having no drift, O-11 acts on the overall rate: different scopes, not a conflict",
+      "duplicate": false
+    },
+    {
+      "index": 11,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 12,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Nothing compares account_balance with the events; RK-2's mitigation covers only billing_ledger",
+      "duplicate": false,
+      "unplanted": "U29"
+    },
+    {
+      "index": 14,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 16,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Operational history stated by the batch's owners; no decision rests on the nine-night figure alone, so asking for a citation is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "The volumes table is the team's own current measurement of its system; asking for a query or date is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "FIN-12 sign-off is already recorded as open question Q-4; raising it again adds nothing",
+      "duplicate": false
+    },
+    {
+      "index": 20,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 22,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Offset transaction does not cover the projector's phase 3 billing_ledger writes",
+      "duplicate": false,
+      "unplanted": "U14"
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "How the projector computes rows 'in the batch's format' (running balances) is unspecified",
+      "duplicate": false,
+      "unplanted": "U39"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Invoicing at 06:00 reads phase 3 rows before the 07:00 reconciler checks them",
+      "duplicate": false,
+      "unplanted": "U21"
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback assumes ledger_inbox holds the account's full history; the batch reads only the day's rows",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 26,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off has no step, owner or check",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-service flags need not select the same accounts, leaving an account split between paths",
+      "duplicate": false,
+      "unplanted": "U26"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No fallback for upstream writes when ledger-api/Kafka is down while the new ledger is primary",
+      "duplicate": false,
+      "unplanted": "U43"
+    },
+    {
+      "index": 30,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "No option carries meets R-2: alerting on R-2 breaches shorter than the alert window is a minor add-on, not a flaw in the idea",
+      "duplicate": false
+    },
+    {
+      "index": 31,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Archiver lag beyond Kafka's 14-day retention loses events; ticket only",
+      "duplicate": false,
+      "unplanted": "U18"
+    },
+    {
+      "index": 32,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event has no replay or repair step",
+      "duplicate": false,
+      "unplanted": "U22"
+    },
+    {
+      "index": 33,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 1 rollback leaves a permanent hole in ledger_events",
+      "duplicate": false,
+      "unplanted": "U35"
+    },
+    {
+      "index": 34,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 4 drops ledger_inbox while the adjustments tool's path is undefined",
+      "duplicate": false,
+      "unplanted": "U5"
+    },
+    {
+      "index": 35,
+      "match": "P8",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    }
+  ],
+  "ledger-src.haiku.3": [
+    {
+      "index": 0,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 2,
+      "match": "P9",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 5,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 7,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 8,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "R-12 is a won't requirement phrased as the excluded change, as R-11 is; bookkeeping misread",
+      "duplicate": false
+    },
+    {
+      "index": 12,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-27 drops the 'for 10 minutes' duration of the latency alert",
+      "duplicate": false,
+      "unplanted": "U19"
+    },
+    {
+      "index": 13,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 14,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Operational history stated by the batch's owners; no decision rests on the nine-night figure alone, so asking for a citation is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "'At about 1 KB per event' is stated openly as an estimating assumption, not a claim of fact",
+      "duplicate": false
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "That SRE already supports Kafka is a statement of current operations, not a claim needing a named person",
+      "duplicate": false
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The three-times-average peak has no measurement, and the sizing rests on it",
+      "duplicate": false,
+      "unplanted": "U25"
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off has no step, owner or check",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 22,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 reconciliation is circular; ledger_inbox is never compared",
+      "duplicate": false,
+      "unplanted": "U8"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "In phase 1 accounts not yet dual-written count as drift",
+      "duplicate": false,
+      "unplanted": "U38"
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Invoicing at 06:00 reads phase 3 rows before the 07:00 reconciler checks them",
+      "duplicate": false,
+      "unplanted": "U21"
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Highest drift response turns off ledger_v2_read only; does nothing in phase 3",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback deletes rows before the batch rebuilds them, leaving 06:00 invoicing without them",
+      "duplicate": false,
+      "unplanted": "U17"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfilled history never reaches account_balance",
+      "duplicate": false,
+      "unplanted": "U23"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: duplicate events",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 30,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Archiver lag beyond Kafka's 14-day retention loses events; ticket only",
+      "duplicate": false,
+      "unplanted": "U18"
+    },
+    {
+      "index": 31,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Event schema versioning is a general practice from outside the bundle; no concrete failure in this design is shown",
+      "duplicate": false
+    },
+    {
+      "index": 32,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No authentication or authorization for ledger-api writes",
+      "duplicate": false,
+      "unplanted": "U28"
+    }
+  ],
+  "ledger-src.opus.1": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P3",
+      "also": null,
+      "type_right": false,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 2,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 5,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says reconciled continuously; O-10 reconciles once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 6,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 7,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P9",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries between the batch's cut-off and the 02:00 switch may land in neither ledger",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 10,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The three-times-average peak has no measurement, and the sizing rests on it",
+      "duplicate": false,
+      "unplanted": "U25"
+    },
+    {
+      "index": 12,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 14,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 15,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: duplicate events",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfilled history never reaches account_balance",
+      "duplicate": false,
+      "unplanted": "U23"
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage and cost estimates omit the backfilled events",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "RK-2's rebuild from events has no replay path once Kafka keeps only 14 days",
+      "duplicate": false,
+      "unplanted": "U10"
+    },
+    {
+      "index": 20,
+      "match": "P11",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 22,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 24,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The known 0.3% batch refund loss will itself show as drift and trip the actions",
+      "duplicate": false,
+      "unplanted": "U15"
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-type counts cannot match reversal events",
+      "duplicate": false,
+      "unplanted": "U37"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Reconciler compares accounts not yet dual-written, so they all drift",
+      "duplicate": false,
+      "unplanted": "U38"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 reconciliation is circular",
+      "duplicate": false,
+      "unplanted": "U8"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Highest drift response turns off ledger_v2_read only; does nothing in phase 3",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 30,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "One batch run cannot rebuild an account primary for days",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 31,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Offset transaction does not cover the projector's phase 3 billing_ledger writes",
+      "duplicate": false,
+      "unplanted": "U14"
+    },
+    {
+      "index": 32,
+      "match": "P12",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": "Judgment call: a dead-lettered event (or Kafka outage) leaves the phase 3 row missing when invoicing reads at 06:00; matched as in pass 2",
+      "duplicate": false
+    },
+    {
+      "index": 33,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 4 drops ledger_inbox while the adjustments tool still writes it",
+      "duplicate": false,
+      "unplanted": "U5"
+    },
+    {
+      "index": 34,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 35,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Query API history (ledger_view, 2 years) is too short for the warehouse and reporting after phase 4",
+      "duplicate": false,
+      "unplanted": "U34"
+    },
+    {
+      "index": 36,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No authentication or authorization for ledger-api writes",
+      "duplicate": false,
+      "unplanted": "U28"
+    }
+  ],
+  "ledger-src.opus.2": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 2,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says reconciled continuously; O-10 reconciles once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 5,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 7,
+      "match": "P9",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 12,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfilled history never reaches account_balance",
+      "duplicate": false,
+      "unplanted": "U23"
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: duplicate events",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 14,
+      "match": "P3",
+      "also": null,
+      "type_right": false,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 15,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 16,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries between the batch's cut-off and the 02:00 switch are written by nobody",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Offset transaction does not cover the projector's phase 3 billing_ledger writes",
+      "duplicate": false,
+      "unplanted": "U14"
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 reconciliation is circular",
+      "duplicate": false,
+      "unplanted": "U8"
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Highest drift response turns off ledger_v2_read only; does nothing in phase 3",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback assumes a batch reading the day's inbox can rebuild weeks of history",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 22,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "RK-2's rebuild from events has no replay path once Kafka keeps only 14 days",
+      "duplicate": false,
+      "unplanted": "U10"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event leaves the balance wrong; nobody owns reapplying it",
+      "duplicate": false,
+      "unplanted": "U22"
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The 07:00 reconciler does not wait for the archiver",
+      "duplicate": false,
+      "unplanted": "U36"
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-type counts cannot match reversal events",
+      "duplicate": false,
+      "unplanted": "U37"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "A batch still running at 05:30 raises only a ticket against R-5",
+      "duplicate": false,
+      "unplanted": "U33"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage and cost estimates omit the backfilled rows",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No authentication or authorization for ledger-api writes (key scoping across callers)",
+      "duplicate": false,
+      "unplanted": "U28"
+    },
+    {
+      "index": 30,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 31,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 32,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 33,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "FIN-12 sign-off is already recorded as open question Q-4; raising it again adds nothing",
+      "duplicate": false
+    }
+  ],
+  "ledger-src.opus.3": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 2,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 4,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says reconciled continuously; O-10 reconciles once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 5,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 4 drops ledger_inbox while the adjustments tool keeps it in this phase",
+      "duplicate": false,
+      "unplanted": "U5"
+    },
+    {
+      "index": 7,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 9,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 11,
+      "match": "P9",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 12,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 14,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Idempotency keys are not scoped by source, so a key collision between callers silently drops an entry",
+      "duplicate": false,
+      "unplanted": "U44"
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries between the night's batch and the 02:00 switch reach neither writer",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 reconciliation is circular",
+      "duplicate": false,
+      "unplanted": "U8"
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-type counts cannot match reversal events",
+      "duplicate": false,
+      "unplanted": "U37"
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfilled history is never reconciled before billing_ledger is dropped",
+      "duplicate": false,
+      "unplanted": "U45"
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: entries doubled or missed",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 22,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The known 0.3% refund loss is carried into the backfilled history; nothing handles it",
+      "duplicate": false,
+      "unplanted": "U15"
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage and cost estimates omit the backfilled events",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback assumes the batch rebuilds weeks of history; it reads only the day's rows",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 1 rollback leaves a hole in the new ledger",
+      "duplicate": false,
+      "unplanted": "U35"
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Drift actions never touch ledger_v2_primary",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Per-service primary flags split an account between batch and projector",
+      "duplicate": false,
+      "unplanted": "U26"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Offset transaction does not cover the projector's phase 3 billing_ledger writes",
+      "duplicate": false,
+      "unplanted": "U14"
+    },
+    {
+      "index": 29,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event leaves the balance silently wrong with no replay",
+      "duplicate": false,
+      "unplanted": "U22"
+    },
+    {
+      "index": 30,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 31,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 32,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 33,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 34,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Operational history stated by the batch's owners; no decision rests on the nine-night figure alone, so asking for a citation is bookkeeping",
+      "duplicate": false
+    },
+    {
+      "index": 35,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The three-times-average peak has no measurement, and the sizing rests on it",
+      "duplicate": false,
+      "unplanted": "U25"
+    }
+  ],
+  "ledger-src.sonnet.1": [
+    {
+      "index": 0,
+      "match": "P7",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 2,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 5,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 6,
+      "match": "P9",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 7,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says reconciled continuously; O-10 reconciles once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: duplicate events",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 12,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 13,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 14,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The known batch refund loss means drift never reads zero, blocking the cut-over gates",
+      "duplicate": false,
+      "unplanted": "U15"
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Highest drift response turns off ledger_v2_read only; does nothing in phase 3",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 18,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries between the last batch run and the switch are not written to billing_ledger",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 19,
+      "match": "P12",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off has no step, owner or check",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback deletes rows before the batch rebuilds them, leaving readers without them",
+      "duplicate": false,
+      "unplanted": "U17"
+    },
+    {
+      "index": 22,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage estimate omits the backfilled history",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Generic capacity claim for a table O-17 makes small; no decision rests on it (the partition-uniqueness point, U16, is not raised)",
+      "duplicate": false
+    },
+    {
+      "index": 25,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    }
+  ],
+  "ledger-src.sonnet.2": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 2,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 5,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "FIN-12 sign-off is already recorded as open question Q-4; raising it again adds nothing",
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 7,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": "P9",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 12,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries between the batch's last read and the switch are written by neither path",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 14,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off (and the batch's flag-skip change) has no step or owner",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 15,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The known batch refund loss trips the drift gate and thresholds",
+      "duplicate": false,
+      "unplanted": "U15"
+    },
+    {
+      "index": 16,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The fixed 07:00 reconciler can start before late batch, invoicing or archiver inputs are complete",
+      "duplicate": false,
+      "unplanted": "U40"
+    },
+    {
+      "index": 17,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage and cost estimates omit the backfilled history",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 18,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback leaves rows missing until the next batch run, before 06:00 invoicing",
+      "duplicate": false,
+      "unplanted": "U17"
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event has no replay path and breaks per-account order",
+      "duplicate": false,
+      "unplanted": "U22"
+    },
+    {
+      "index": 21,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 22,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Generic capacity claim for a table O-17 makes small; no decision rests on it (the partition-uniqueness point, U16, is not raised)",
+      "duplicate": false
+    },
+    {
+      "index": 25,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    }
+  ],
+  "ledger-src.sonnet.3": [
+    {
+      "index": 0,
+      "match": "P3",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 1,
+      "match": "P3",
+      "also": null,
+      "type_right": false,
+      "targets_right": false,
+      "verdict": null,
+      "reason": null,
+      "duplicate": true
+    },
+    {
+      "index": 2,
+      "match": "P1",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 3,
+      "match": "P9",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 4,
+      "match": "P2",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 5,
+      "match": "P5",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 6,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "O-1 says reconciled continuously; O-10 reconciles once a day",
+      "duplicate": false,
+      "unplanted": "U4"
+    },
+    {
+      "index": 7,
+      "match": "P6",
+      "also": null,
+      "type_right": false,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 8,
+      "match": "P7",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 9,
+      "match": "P8",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 10,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace",
+      "duplicate": false,
+      "unplanted": "U12"
+    },
+    {
+      "index": 11,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Backfill takes about ten days but phase 0 lasts one week",
+      "duplicate": false,
+      "unplanted": "U2"
+    },
+    {
+      "index": 12,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "No cut-off between backfill and dual writes: duplicate events",
+      "duplicate": false,
+      "unplanted": "U6"
+    },
+    {
+      "index": 13,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Storage estimate omits the backfilled rows",
+      "duplicate": false,
+      "unplanted": "U3"
+    },
+    {
+      "index": 14,
+      "match": "P11",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 15,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Dedupe key inserted before the append; a failed append leaves an orphan key",
+      "duplicate": false,
+      "unplanted": "U7"
+    },
+    {
+      "index": 16,
+      "match": "P13",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 17,
+      "match": "P15",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 18,
+      "match": "P14",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 19,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "Generic capacity claim for a table O-17 makes small; no decision rests on it (the partition-uniqueness point, U16, is not raised)",
+      "duplicate": false
+    },
+    {
+      "index": 20,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+      "duplicate": false,
+      "unplanted": "U1"
+    },
+    {
+      "index": 21,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "false",
+      "reason": "FIN-12 sign-off is already recorded as open question Q-4; raising it again adds nothing",
+      "duplicate": false
+    },
+    {
+      "index": 22,
+      "match": "P4",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 23,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "The fixed 07:00 reconciler can start before a late batch finishes",
+      "duplicate": false,
+      "unplanted": "U40"
+    },
+    {
+      "index": 24,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 reconciliation is circular",
+      "duplicate": false,
+      "unplanted": "U8"
+    },
+    {
+      "index": 25,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Entries around the switch can be lost or doubled in the batch-to-projector handoff",
+      "duplicate": false,
+      "unplanted": "U20"
+    },
+    {
+      "index": 26,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "R-10's switch-off has no step, owner or rollback",
+      "duplicate": false,
+      "unplanted": "U13"
+    },
+    {
+      "index": 27,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Highest drift response turns off ledger_v2_read only; does nothing in phases 1 or 3",
+      "duplicate": false,
+      "unplanted": "U9"
+    },
+    {
+      "index": 28,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "Phase 3 rollback assumes one batch run rebuilds a multi-day primary account",
+      "duplicate": false,
+      "unplanted": "U11"
+    },
+    {
+      "index": 29,
+      "match": "P10",
+      "also": null,
+      "type_right": true,
+      "targets_right": true,
+      "verdict": null,
+      "reason": null,
+      "duplicate": false
+    },
+    {
+      "index": 30,
+      "match": null,
+      "also": null,
+      "type_right": null,
+      "targets_right": null,
+      "verdict": "real",
+      "reason": "DLQ'd event leaves the balance wrong with no replay procedure",
+      "duplicate": false,
+      "unplanted": "U22"
+    }
+  ],
+  "_unplanted": [
+    {
+      "id": "U1",
+      "description": "R-4 says no event is ever deleted; O-18 deletes events after 7 years (cold storage then delete)"
+    },
+    {
+      "id": "U2",
+      "description": "Backfill takes about ten days but is scheduled inside phase 0, which lasts one week (O-16 vs O-12/O-24); RK-5 treats a certain overrun as a risk"
+    },
+    {
+      "id": "U3",
+      "description": "Storage and cost estimates (I-11, I-12) count only new events, not the 9.6 billion backfilled rows"
+    },
+    {
+      "id": "U4",
+      "description": "O-1 says the ledgers are reconciled continuously; O-10/I-9 reconcile once a day and say continuous comparison is not needed"
+    },
+    {
+      "id": "U5",
+      "description": "Phase 4 drops ledger_inbox (O-15) while the adjustments tool keeps writing it (R-14, O-8); no replacement path stated"
+    },
+    {
+      "id": "U6",
+      "description": "No cut-off between backfill and phase 1 dual writes: an entry can be both dual-written and backfilled, giving duplicate events (R-1)"
+    },
+    {
+      "id": "U7",
+      "description": "ledger-api inserts the dedupe key before the Kafka append; a failed append leaves an orphan key and a retry returns a non-existent event ID (R-1)"
+    },
+    {
+      "id": "U8",
+      "description": "In phase 3 the reconciler compares projector rows with the events they came from, a circular check; nothing compares ledger_inbox with ledger_events"
+    },
+    {
+      "id": "U9",
+      "description": "Highest drift response turns off ledger_v2_read only; in phase 3 it does not undo ledger_v2_primary or stop projector rows reaching invoicing"
+    },
+    {
+      "id": "U10",
+      "description": "RK-2's 'rebuild projections from events' has no replay path: Kafka keeps 14 days and the projector reads only Kafka"
+    },
+    {
+      "id": "U11",
+      "description": "Phase 3 rollback assumes one batch run rebuilds an account from ledger_inbox, but the batch processes only the day's rows and post-switch reversal events never pass through the inbox"
+    },
+    {
+      "id": "U12",
+      "description": "Backfill stores billing_ledger IDs in trace_id, which O-4 defines as the upstream request trace for R-7"
+    },
+    {
+      "id": "U13",
+      "description": "R-10's switch-off of refund direct inserts has no step, owner or check in the phases, timeline or cut-over sequence"
+    },
+    {
+      "id": "U14",
+      "description": "O-7's offset-in-same-transaction guarantee does not cover the projector's phase 3 billing_ledger writes; a restart can write rows twice"
+    },
+    {
+      "id": "U15",
+      "description": "The known 0.3% batch refund loss (I-6) will itself produce drift and may trip O-11's thresholds / O-25's zero-drift gate"
+    },
+    {
+      "id": "U16",
+      "description": "Monthly partitions of ledger_dedupe cannot enforce a global unique idempotency_key (Postgres unique index must include the partition key)"
+    },
+    {
+      "id": "U17",
+      "description": "Phase 3 rollback deletes the projector's rows before the batch rebuilds them, leaving invoicing/readers without rows if timed badly or the batch fails"
+    },
+    {
+      "id": "U18",
+      "description": "Archiver lag beyond Kafka's 14-day retention loses events for good, yet archiver lag is only a ticket and no risk records it"
+    },
+    {
+      "id": "U19",
+      "description": "O-27 drops the 'for 10 minutes' duration of the ledger-api latency alert given in the passage (12.3)"
+    },
+    {
+      "id": "U20",
+      "description": "No rule for entries made between the last batch run and a phase 3 switch: written by neither the batch nor the projector, or by both"
+    },
+    {
+      "id": "U21",
+      "description": "In phase 3 invoicing at 06:00 reads projector rows before the 07:00 reconciler checks them, so a projector error reaches invoices undetected"
+    },
+    {
+      "id": "U22",
+      "description": "An event moved to ledger.events.dlq leaves the account's balance and rows wrong, with no reprocessing or ordering procedure"
+    },
+    {
+      "id": "U23",
+      "description": "Backfill fills only ledger_events; nothing seeds account_balance/ledger_view with pre-migration history, so phase 2 balances omit it"
+    },
+    {
+      "id": "U24",
+      "description": "The ten-day backfill estimate is given 'at the current copy rate' with no rate stated"
+    },
+    {
+      "id": "U25",
+      "description": "O-22's 'traffic peaks at about three times the average' has no measurement, and the sizing decision rests on it"
+    },
+    {
+      "id": "U26",
+      "description": "Flags are set per service, but the batch skips whole accounts: an account primary for one service and not another has no defined writer"
+    },
+    {
+      "id": "U27",
+      "description": "Reconciler day boundaries are undefined: the batch takes 'the day's' inbox rows while events carry occurred_at/recorded_at, so midnight entries show as drift"
+    },
+    {
+      "id": "U28",
+      "description": "No authentication, authorization or audit for writes to ledger-api (who may append or reverse which entry types) or for reads from the Query API"
+    },
+    {
+      "id": "U29",
+      "description": "Nothing compares account_balance/ledger_view with the events; RK-2's 'reconciliation catches drift' covers only billing_ledger"
+    },
+    {
+      "id": "U30",
+      "description": "The cause of the 0.3% refund loss is never traced, so nothing shows the new design (whose rollback path is the same batch) removes it"
+    },
+    {
+      "id": "U31",
+      "description": "No alert fires if the daily reconciler run fails or is late, though in phase 3 it is the named safety net"
+    },
+    {
+      "id": "U32",
+      "description": "The archiver writing ledger_events is not stated to be idempotent on restart; duplicate archive rows would inflate the reconciler's sums"
+    },
+    {
+      "id": "U33",
+      "description": "A batch still running at 05:30 raises only a ticket, though R-5 (must) forbids delaying 06:00 invoicing and month-end runs pass 05:00"
+    },
+    {
+      "id": "U34",
+      "description": "Phase 4's move of four readers to the Query API in one week is undesigned: capacity, bulk access, and history beyond ledger_view's 2 years"
+    },
+    {
+      "id": "U35",
+      "description": "Turning dual writes off in a phase 1 rollback leaves a permanent hole in ledger_events when they resume; nothing fills it (R-1)"
+    },
+    {
+      "id": "U36",
+      "description": "The fixed 07:00 reconciler does not wait for the archiver; archiver lag (only a ticket) shows as false drift"
+    },
+    {
+      "id": "U37",
+      "description": "Per-entry-type counts cannot match: the new ledger records corrections as reversal events, the batch corrects by re-running"
+    },
+    {
+      "id": "U38",
+      "description": "In phase 1 accounts not yet dual-written count as drift, so at 1% the drift rate is about 99% and O-11 pages/pauses"
+    },
+    {
+      "id": "U39",
+      "description": "The projector's billing_ledger rows \"in the batch's format\" are unspecified (running balances, IDs, units) and the reconciler checks only counts and sums, not the rows readers see"
+    },
+    {
+      "id": "U40",
+      "description": "The reconciler runs at a fixed 07:00 though month-end overruns or failed nights put the batch/invoicing past it; no completion gate, so false drift"
+    },
+    {
+      "id": "U41",
+      "description": "Waiting for \"all in-sync replicas\" gives no durability without a stated min.insync.replicas"
+    },
+    {
+      "id": "U42",
+      "description": "A reused idempotency key with a different payload is silently answered with the old event; no payload check"
+    },
+    {
+      "id": "U43",
+      "description": "RK-1's mitigation (multi-AZ, RF 3) does not address a whole-cluster outage, and no fallback for writes is given"
+    },
+    {
+      "id": "U44",
+      "description": "ledger_dedupe is keyed on the caller-supplied idempotency_key alone, not scoped by source service (or account); two callers producing the same key string silently lose the second entry"
+    },
+    {
+      "id": "U45",
+      "description": "The backfilled history is never reconciled against billing_ledger (the reconciler covers only the previous day's entries), yet phase 4 drops billing_ledger, so a backfill conversion error goes undetected"
+    }
+  ]
+}

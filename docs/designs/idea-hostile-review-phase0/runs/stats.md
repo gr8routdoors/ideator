@@ -27,9 +27,18 @@
 | import-draft-src.sonnet.1 | 15 | 5 | 8 | 1 | 80% | 138,419+13,468 | 101.8 |
 | import-draft-src.sonnet.2 | 22 | 9 | 10 | 1 | 89% | 138,419+18,705 | 140.4 |
 | import-draft-src.sonnet.3 | 19 | 7 | 8 | 4 | 83% | 138,419+17,965 | 137.5 |
+| hostile-draft-src.haiku.1 | 20 | 7 | 7 | 6 | 86% | 166,800+83,919 | 361.2 |
+| hostile-draft-src.haiku.2 | 25 | 7 | 11 | 6 | 100% | 166,835+101,522 | 432.0 |
+| hostile-draft-src.haiku.3 | 15 | 4 | 5 | 6 | 100% | 166,823+61,974 | 267.1 |
+| hostile-draft-src.opus.1 | 39 | 8 | 23 | 7 | 100% | 164,152+32,771 | 293.1 |
+| hostile-draft-src.opus.2 | 31 | 12 | 11 | 8 | 100% | 164,152+31,395 | 283.5 |
+| hostile-draft-src.opus.3 | 39 | 11 | 16 | 10 | 100% | 164,158+33,808 | 312.0 |
+| hostile-draft-src.sonnet.1 | 23 | 10 | 7 | 5 | 100% | 163,925+29,685 | 218.8 |
+| hostile-draft-src.sonnet.2 | 24 | 9 | 10 | 4 | 100% | 163,925+30,808 | 221.8 |
+| hostile-draft-src.sonnet.3 | 26 | 11 | 10 | 5 | 100% | 164,117+38,932 | 282.3 |
 
 | Model | Runs (synthetic, with sources) | Planted caught | False per run | Targets right | Real drafts: caught avg (needed), false per run | Pass |
 |---|---|---|---|---|---|---|
-| opus | 6 | 96.7% | 1.5 | 97.7% | import-draft: 9.3 (10), 17.7 false | no |
-| sonnet | 6 | 96.7% | 2.17 | 94.3% | import-draft: 7.0 (10), 8.7 false | no |
-| haiku | 6 | 92.2% | 3.5 | 98.8% | import-draft: 6.0 (10), 10.0 false | no |
+| opus | 6 | 96.7% | 1.5 | 97.7% | import-draft: 9.3 (10), 17.7 false; hostile-draft: 10.3 (14), 16.7 false | no |
+| sonnet | 6 | 96.7% | 2.17 | 94.3% | import-draft: 7.0 (10), 8.7 false; hostile-draft: 10.0 (14), 9.0 false | no |
+| haiku | 6 | 92.2% | 3.5 | 98.8% | import-draft: 6.0 (10), 10.0 false; hostile-draft: 6.0 (14), 7.7 false | no |
