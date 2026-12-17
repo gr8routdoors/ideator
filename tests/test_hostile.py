@@ -295,6 +295,21 @@ class FlawsOnlyTest(unittest.TestCase):
             self.assertEqual(rc["created"], {"FL-new1": "FL-1"})
 
 
+class StagedAcceptanceTest(unittest.TestCase):
+    def test_accepted_at_staging_in_the_approvers_name(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(I=["I-1 — The client retries."]))
+            r.adopt_all()
+            ok(r.run("stage", "IDEA-001", "--hostile", session=S1))
+            report = (
+                f"**FL-new1 — gap: No retry budget**\n{REVIEWED}\n\n**flaw FL-new1 → accepted** · <approver> · later\n"
+            )
+            ok(r.run("record", "IMPORT-001", stdin=report, session=S1))
+            rc = ok(merge(r, 1, approver="Devon", session=S1))
+            self.assertEqual(rc["open_flaws"], 0)
+            self.assertIn("*state:* accepted · 2026-12-15 · Devon · later", r.read("IDEA-001"))
+
+
 class SettingTest(unittest.TestCase):
     def test_hostile_model(self):
         self.assertEqual(hooks.hostile_model({}), "inherit")

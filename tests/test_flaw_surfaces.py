@@ -134,6 +134,10 @@ class RetiredLinkTest(unittest.TestCase):
             self.assertTrue(any("retired in release 3" in p["message"] for p in check["problems"]), check)
             ok(r.run("drop", "IMPORT-002", "--items", "Q-new1,I-new2"))
             self.assertEqual(staging.retired_items(parse_staging((imports / "IMPORT-002.md").read_text())), [])
+            # The next staging command wrote its Effects in release 3's form.
+            effects = (imports / "IMPORT-002.md").read_text().split("## Effects")[1]
+            self.assertIn("- Flaws reopened: none", effects)
+            self.assertNotIn("Open conflicts added", effects)
 
 
 class FlawsInBundlesTest(unittest.TestCase):
