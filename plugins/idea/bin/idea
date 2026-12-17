@@ -10,7 +10,7 @@ import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn
+from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, cast
 
 if TYPE_CHECKING:
     from idea.store import Store
@@ -146,6 +146,7 @@ def _add_check_commands(add_parser: AddParser) -> None:
     c = add_parser("check", help="failures, warnings and information")
     c.add_argument("idea", nargs="?")
     add_parser("reindex", help="rebuild index.yml")
+    add_parser("migrate", help="turn release 2's contradicts links into contradiction Flaws")
     rb = add_parser("review-bundle", help="prepare a consistency check by hand")
     rb.add_argument("idea")
     rb.add_argument("--full", action="store_true")
@@ -473,6 +474,12 @@ def reindex_command(run: Run) -> Any:
     return store.reindex(run.store)
 
 
+def migrate_command(run: Run) -> Any:
+    from idea import store
+
+    return store.migrate_ideas(run.store)
+
+
 COMMANDS: dict[str, Callable[[Run], Any]] = {
     "open": open_command,
     "record": record_command,
@@ -496,7 +503,16 @@ COMMANDS: dict[str, Callable[[Run], Any]] = {
     "review-bundle": review_bundle_command,
     "findings": findings_command,
     "reindex": reindex_command,
+    "migrate": migrate_command,
 }
+
+
+def with_migration(out: Any, migration: dict[str, Any]) -> Any:
+    """A result with what migrating the folder did first (release 3), when it did anything."""
+    if migration and isinstance(out, dict):
+        result: dict[str, Any] = {**cast("dict[str, Any]", out), **migration}
+        return result
+    return out
 
 
 def main(argv: list[str]) -> None:
@@ -518,11 +534,13 @@ def main(argv: list[str]) -> None:
         try:
             out = command(run)
         except Refused as ex:
-            emit(dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra), 1)
+            emit(
+                dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra, **run.store.migration.fields()), 1
+            )
         succeeded = True
     finally:
         clear_scratch(args, succeeded=succeeded)
-    emit(out, 0)
+    emit(with_migration(out, run.store.migration.fields()), 0)
 
 
 if __name__ == "__main__":

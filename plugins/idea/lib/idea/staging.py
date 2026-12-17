@@ -206,7 +206,7 @@ def _message(ex: Exception, item: str | None) -> str:
 
 
 def _apply_setting_aside(
-    v: View, reader: Reader, st: Staging, target: Idea, approver: str, today: str
+    store: Store, v: View, reader: Reader, st: Staging, target: Idea, approver: str, today: str
 ) -> tuple[dict[str, str], str | None]:
     """Apply the report of every item not yet set aside; on a refusal, set aside the item it is
     traced to and apply again ("Blocked items"). Return ({item: message}, the refusal of the
@@ -222,7 +222,9 @@ def _apply_setting_aside(
         try:
             rep = parse_report(text)
             rep.placeholders = [e.id for e in st.entries() if e.id not in excluded]
-            merged, res = apply_report(target, rep, reconcile=True, load=reader, today=today, others=v.others)
+            merged, res = apply_report(
+                target, rep, reconcile=True, load=reader, today=today, others=v.others, store=store
+            )
         except (Refused, ReportError) as ex:
             item = _trace(ex, linemap) if isinstance(ex, Refused) else linemap.get(ex.line)
             if item is None or item in excluded:
@@ -302,7 +304,7 @@ def compute(
     if others is None:
         others = [] if st.is_new else other_linking(store, reader, target.id)
     v.others = others
-    blocked, whole = _apply_setting_aside(v, reader, st, target, approver, today)
+    blocked, whole = _apply_setting_aside(store, v, reader, st, target, approver, today)
     order_ix = {i: n for n, i in enumerate(items_of(st))}
     v.value["blocked"] = [{"item": i, "message": blocked[i]} for i in sorted(blocked, key=lambda i: order_ix[i])]
     if whole is not None or v.merged is None:
@@ -420,7 +422,7 @@ def _add_report(st: Staging, rep: Report, text: str) -> None:
             )
     for ne in sorted(rep.new_entries, key=lambda x: int(x.placeholder.split("-new")[1])):
         st.sections[ne.prefix].append(
-            Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail])
+            Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail], flaw_type=ne.flaw_type)
         )
         last[ne.prefix] = max(last[ne.prefix], int(ne.placeholder.split("-new")[1]))
     for d in rep.directives:
@@ -819,7 +821,9 @@ def replace(
             if rep.directives or len(rep.new_entries) != 1:
                 raise Refused(f"replace --item {item} takes one new entry")
             ne = rep.new_entries[0]
-            entry = Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail])
+            entry = Entry(
+                ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail], flaw_type=ne.flaw_type
+            )
             p, n = ne.placeholder.split("-new")
             if ne.placeholder == item:
                 sec = st.sections[old.prefix]
@@ -1157,7 +1161,7 @@ def merge(
         # Steps 6-7: the report, with the approver's name, applied as a reconciling report.
         rep, _ = to_report(st, approved_by)
         merged, res = apply_report(
-            target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others
+            target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others, store=store
         )
         covered = _check_covers(m, target, merged.id)
         s.save(merged, tpath if tpath is not None else store.ideas_dir / f"{merged.id}.md")

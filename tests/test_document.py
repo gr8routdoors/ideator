@@ -7,6 +7,7 @@ from tests.helpers import fixture, grammar_blocks, make_idea
 
 # A file using every production of G§9.
 EVERY = make_idea(
+    migrated=False,
     id="IDEA-002",
     title="Everything",
     forked_from="Q-7 in IDEA-001",
@@ -267,6 +268,7 @@ class QueriesTest(unittest.TestCase):
     def test_g4_queries(self):
         idea = document.parse(
             make_idea(
+                migrated=False,
                 R=["R-1 — r", "R-2 — s\n*priority:* should · 2026-12-13 · x"],
                 CN=["CN-1 — c\n*fails:* R-1, R-2\n*contradicts:* I-1"],
                 I=["I-1 — i", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-1"],
@@ -298,6 +300,7 @@ RESOLVED = make_idea(
     history=[("RK-1", "-", "closed", 'no longer a concern (was: "r")')],
 )
 ACTIVE = make_idea(
+    migrated=False,
     id="IDEA-012",
     I=["I-4 — Resends.\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003\n*kills:* O-2 in IDEA-003"],
 )
@@ -433,7 +436,7 @@ class FlawFormTest(unittest.TestCase):
         self.assertEqual((reopened.value, str(reopened.ref)), ("fix", "D-1"))
 
     def test_a_release_2_file_reads_and_renders_unchanged(self):
-        text = make_idea(I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
+        text = make_idea(migrated=False, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
         idea = document.parse(text)
         self.assertFalse(idea.migrated)
         self.assertEqual(document.render(idea), text)

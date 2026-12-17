@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from collections.abc import Iterable
+from typing import Any
 
 from idea.apply import Refused, Result, apply_report, prunable
 from idea.check import check_idea, failures
@@ -352,7 +353,7 @@ class SetAsideTest(unittest.TestCase):
 
 class LinksTest(unittest.TestCase):
     def test_any_kind_links(self):
-        for name in ("rests on", "supports", "narrows", "contradicts"):
+        for name in ("rests on", "supports", "narrows"):  # `contradicts` is retired (release 3)
             for subject in ("R-1", "A-1", "Q-1", "O-1", "I-1", "CN-1", "RK-1"):
                 new, _ = rec(BASE, f"**link {subject}** · {name} · A-1")
                 self.assertEqual(new.entry(subject).tail[-1].render(), f"*{name}:* A-1")
@@ -553,8 +554,14 @@ class AlsoInTest(unittest.TestCase):
         )
 
 
-CONFLICT = make_idea(R=["R-1 — r"], O=["O-1 — o"], I=["I-1 — i\n*contradicts:* CN-1"], CN=["CN-1 — c", "CN-2 — d"])
-CONFLICT_BACK = make_idea(R=["R-1 — r"], O=["O-1 — o"], I=["I-1 — i"], CN=["CN-1 — c\n*contradicts:* I-1", "CN-2 — d"])
+def release2(**kw: Any) -> str:
+    """A release 2 file (not migrated): release 2's open-conflict rule and take-down
+    precondition still hold for it in `apply_report` (release 3, step 8)."""
+    return make_idea(migrated=False, **kw)
+
+
+CONFLICT = release2(R=["R-1 — r"], O=["O-1 — o"], I=["I-1 — i\n*contradicts:* CN-1"], CN=["CN-1 — c", "CN-2 — d"])
+CONFLICT_BACK = release2(R=["R-1 — r"], O=["O-1 — o"], I=["I-1 — i"], CN=["CN-1 — c\n*contradicts:* I-1", "CN-2 — d"])
 CONFIRMS = [
     "**confirm CN-2** · Devon",
     "**move O-1 → CN** · promoted · chosen",
@@ -597,7 +604,7 @@ class OpenConflictTest(unittest.TestCase):
         msg = refusal(CONFLICT, "**confirm CN-2** · Devon\n**link I-1** · threatens · CN-1")
         self.assertIn("not allowed on a insight", msg)
         msg = refusal(
-            make_idea(CN=["CN-1 — c\n*contradicts:* CN-2", "CN-2 — d"], movements=3), "**confirm CN-1** · Devon"
+            release2(CN=["CN-1 — c\n*contradicts:* CN-2", "CN-2 — d"], movements=3), "**confirm CN-1** · Devon"
         )
         self.assertIn("invariant 6", msg)
 
@@ -607,7 +614,7 @@ class OpenConflictTest(unittest.TestCase):
         )
 
     def test_requirements_must_and_wont(self):
-        text = make_idea(
+        text = release2(
             R=["R-1 — must\n*contradicts:* R-2", "R-2 — won't\n*priority:* won't · 2026-12-13 · out"], CN=["CN-1 — c"]
         )
         self.assertIn("R-1 contradicts R-2", refusal(text, "**confirm CN-1** · Devon"))
@@ -620,8 +627,8 @@ class OpenConflictTest(unittest.TestCase):
         self.assertEqual(new.open_conflicts(None), [])
 
     def test_cross_idea_conflict_via_others(self):
-        here = make_idea(CN=["CN-1 — c"])
-        other = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"])
+        here = release2(CN=["CN-1 — c"])
+        other = release2(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"])
         self.assertIn(
             "I-2 in IDEA-002 contradicts CN-1", refusal2(here, "**confirm CN-1** · Devon", [other], ["IDEA-002"])
         )
@@ -631,7 +638,7 @@ class OpenConflictTest(unittest.TestCase):
 
 
 R3 = ["2026-11-20 · resolved · done"]
-IDEA_003 = make_idea(
+IDEA_003 = release2(
     id="IDEA-003",
     status="resolved",
     resolution=R3,
@@ -646,7 +653,7 @@ IDEA_003 = make_idea(
 
 
 def idea12(link_to: str = "A-2", extra: Iterable[str] = ()) -> str:
-    return make_idea(
+    return release2(
         id="IDEA-012",
         I=[f"I-4 — The vendor resends unacknowledged callbacks.\n*contradicts:* {link_to} in IDEA-003", *list(extra)],
         CN=["CN-3 — Retry with backoff."],
@@ -726,7 +733,7 @@ class TakeDownTest(unittest.TestCase):
         self.assertEqual(res.taken_down[0]["how"], "closed")
 
     def test_answers_listed(self):
-        text = make_idea(
+        text = release2(
             id="IDEA-003",
             status="resolved",
             resolution=R3,
@@ -778,7 +785,7 @@ class TakeDownTest(unittest.TestCase):
         self.assertIn(
             "must already be in IDEA-012", refusal2(idea12(), "**invalidate A-2 in IDEA-003 by I-9** · x", [IDEA_003])
         )
-        unlinked = make_idea(id="IDEA-012", I=["I-4 — resends"])
+        unlinked = release2(id="IDEA-012", I=["I-4 — resends"])
         self.assertIn("no 'contradicts' link joins I-4 and A-2 in IDEA-003", refusal2(unlinked, r, [IDEA_003]))
         broken = IDEA_003.replace("movements: 0", "movements: 4")
         self.assertIn("the report would break, in IDEA-003, invariant 6", refusal2(idea12(), r, [broken]))
@@ -790,18 +797,18 @@ class TakeDownTest(unittest.TestCase):
             "**A-2 — The vendor sends each callback at most once.**\n`stated` · Devon · 2026-12-13\n"
             "*contradicts:* I-4 in IDEA-012\n",
         )
-        bare = make_idea(id="IDEA-012", I=["I-4 — resends"], CN=["CN-3 — c"])
+        bare = release2(id="IDEA-012", I=["I-4 — resends"], CN=["CN-3 — c"])
         rec2(bare, r, [on_old])
         # Followed forward through a move of either side.
-        moved_old = make_idea(
+        moved_old = release2(
             id="IDEA-003", status="resolved", resolution=R3, A=["A-2 — once"], history=[("I-1", "A-2", "demoted", "x")]
         )
         rec2(idea12("I-1"), r, [moved_old])
-        moved_here = make_idea(id="IDEA-012", I=["I-4 — resends"], history=[("A-1", "I-4", "promoted", "x")])
+        moved_here = release2(id="IDEA-012", I=["I-4 — resends"], history=[("A-1", "I-4", "promoted", "x")])
         old_names_a1 = on_old.replace("*contradicts:* I-4 in IDEA-012", "*contradicts:* A-1 in IDEA-012")
         rec2(moved_here, r, [old_names_a1])
-        # A link written later in the same report.
-        rec2(bare, r + "\n**link I-4** · contradicts · A-2 in IDEA-003", [IDEA_003])
+        # A link written later in the same report: retired in release 3 (no report writes one).
+        self.assertIn("'contradicts' is retired", refusal_parse(r + "\n**link I-4** · contradicts · A-2 in IDEA-003"))
 
     def test_others_read_through_load(self):
         on_old = IDEA_003.replace(
@@ -809,7 +816,7 @@ class TakeDownTest(unittest.TestCase):
             "**A-2 — The vendor sends each callback at most once.**\n`stated` · Devon · 2026-12-13\n"
             "*contradicts:* I-4 in IDEA-012\n",
         )
-        bare = make_idea(id="IDEA-012", I=["I-4 — resends"], CN=["CN-3 — c"])
+        bare = release2(id="IDEA-012", I=["I-4 — resends"], CN=["CN-3 — c"])
         self.assertIn(
             "A-2 in IDEA-003 contradicts I-4", refusal2(bare, "**confirm CN-3** · Devon", [on_old], ["IDEA-003"])
         )
@@ -820,17 +827,17 @@ class TakeDownTest(unittest.TestCase):
         self.assertIn("a resolved idea's entry is killed with **kill**", msg)
 
     def test_taken_down_answers_reopen(self):
-        three = make_idea(
+        three = release2(
             id="IDEA-003", status="resolved", resolution=R3, Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c"]
         )
-        twelve = make_idea(id="IDEA-012", I=["I-4 — no\n*contradicts:* CN-1 in IDEA-003"])
+        twelve = release2(id="IDEA-012", I=["I-4 — no\n*contradicts:* CN-1 in IDEA-003"])
         new12, res = rec2(twelve, "**invalidate CN-1 in IDEA-003 by I-4** · x", [three])
         old = res.others_written[0]
         self.assertTrue(old.entry("Q-1").resolved)
         ps = check_idea(old, {"IDEA-012": new12}.get)
         self.assertIn(("warning", "answer-gone"), [(p.severity, p.code) for p in ps])
         # A question of an active idea answered by it reopens at its next report.
-        seven = make_idea(id="IDEA-007", Qr=["Q-3 — q?\n*answered by:* CN-1 in IDEA-003"])
+        seven = release2(id="IDEA-007", Qr=["Q-3 — q?\n*answered by:* CN-1 in IDEA-003"])
         _, r7 = rec2(seven, f"**I-new1 — x**\n{A}", [render(old)])
         self.assertEqual(r7.reopened, ["Q-3"])
         # IDEA-003's own question reopens at its first report after restore.
@@ -839,28 +846,28 @@ class TakeDownTest(unittest.TestCase):
         self.assertEqual(r3.reopened, ["Q-1"])
 
     def test_superseded_answer_taken_down(self):
-        three = make_idea(
+        three = release2(
             id="IDEA-003",
             status="resolved",
             resolution=R3,
             Qr=["Q-1 — q?\n*answered by:* I-1"],
             I=["I-1 — old\n*set aside:* 2026-12-14 · superseded by I-2", "I-2 — new\n*supersedes:* I-1"],
         )
-        twelve = make_idea(id="IDEA-012", I=["I-4 — no\n*contradicts:* I-2 in IDEA-003"])
+        twelve = release2(id="IDEA-012", I=["I-4 — no\n*contradicts:* I-2 in IDEA-003"])
         new12, res = rec2(twelve, "**invalidate I-2 in IDEA-003 by I-4** · x", [three])
         restored = render(res.others_written[0]).replace('status: "resolved"', 'status: "active"')
         _, r3 = rec2(restored, f"**I-new1 — x**\n{A}", [render(new12)])
         self.assertEqual(r3.reopened, ["Q-1"])
 
     def test_pruned_question_readded_once(self):
-        three = make_idea(
+        three = release2(
             id="IDEA-003",
             status="resolved",
             resolution=R3,
             I=["I-1 — once"],
             history=[("Q-2", "I-1", "pruned", "Pruned?")],
         )
-        twelve = make_idea(id="IDEA-012", I=["I-4 — no\n*contradicts:* I-1 in IDEA-003"])
+        twelve = release2(id="IDEA-012", I=["I-4 — no\n*contradicts:* I-1 in IDEA-003"])
         new12, res = rec2(twelve, "**invalidate I-1 in IDEA-003 by I-4** · x", [three])
         old = res.others_written[0]
         ps = check_idea(old, {"IDEA-012": new12}.get)
@@ -885,8 +892,8 @@ class TakeDownTest(unittest.TestCase):
                 self.assertEqual(failures(check_idea(parse(old), both.get)), [])
 
     def test_step_8_checks_named_idea(self):
-        twelve = make_idea(id="IDEA-012", I=["I-4 — no\n*invalidates:* A-2 in IDEA-003", "I-6 — six"])
-        three = make_idea(
+        twelve = release2(id="IDEA-012", I=["I-4 — no\n*invalidates:* A-2 in IDEA-003", "I-6 — six"])
+        three = release2(
             id="IDEA-003",
             status="resolved",
             resolution=R3,

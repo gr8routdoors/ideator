@@ -65,9 +65,14 @@ Pass the remaining window to the client as a deadline.
 """
 
 I1 = f"**I-new1 — The vendor client accepts a per-call deadline since version 3.2.**\n{imp()}\n*supports:* A-1\n"
-I2 = f"**I-new2 — The vendor now sends Retry-After on every 429.**\n{imp()}\n*contradicts:* CN-1\n"
-STAGED = I1 + "\n" + I2
-CALM = I1 + "\n" + I2.replace("*contradicts:* CN-1", "*supports:* CN-1")
+I2 = f"**I-new2 — The vendor now sends Retry-After on every 429.**\n{imp()}\n"
+# Release 3: the import records the conflict as a contradiction Flaw, not a `contradicts` link.
+FL1 = (
+    f"**FL-new1 — contradiction: I-new2 and CN-1 cannot both hold**\n`reviewed` · import · {TODAY}\n"
+    "*targets:* I-new2, CN-1\n"
+)
+STAGED = I1 + "\n" + I2 + "\n" + FL1
+CALM = I1 + "\n" + I2
 CUJ7 = (
     STAGED + f"\n**O-new1 — Honour Retry-After in the job.**\n{imp('Options')}\n*addresses:* Q-1\n"
     f"\n**O-new2 — Pass the remaining window as a deadline.**\n{imp('Options')}\n*addresses:* Q-1\n"
@@ -130,7 +135,7 @@ def unmap(value: Any, created: dict[str, str]) -> Any:
     rev = {v: k for k, v in created.items()}
     if isinstance(value, str):
         return re.sub(
-            r"\b((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*)\b(?! in IDEA-)", lambda m: rev.get(m.group(1), m.group(1)), value
+            r"\b((?:CN|RK|FL|R|A|Q|O|I|D)-[1-9][0-9]*)\b(?! in IDEA-)", lambda m: rev.get(m.group(1), m.group(1)), value
         )
     if isinstance(value, list):
         return [unmap(v, created) for v in cast("list[Any]", value)]
@@ -176,9 +181,12 @@ class StagingLeavesTargetTest(unittest.TestCase):
             setup(r)
             out = stage(r, "IDEA-001", CUJ7)
             self.assertEqual(
-                out["items"], {"entries": ["O-new1", "O-new2", "I-new1", "I-new2"], "changes": ["C-1", "C-2"]}
+                out["items"],
+                {"entries": ["O-new1", "O-new2", "I-new1", "I-new2", "FL-new1"], "changes": ["C-1", "C-2"]},
             )
-            self.assertEqual(out["numbers"], {"O-new1": "O-7", "O-new2": "O-8", "I-new1": "I-2", "I-new2": "I-3"})
+            self.assertEqual(
+                out["numbers"], {"O-new1": "O-7", "O-new2": "O-8", "I-new1": "I-2", "I-new2": "I-3", "FL-new1": "FL-1"}
+            )
             self.assertEqual(
                 out["changes"],
                 [
@@ -187,7 +195,10 @@ class StagingLeavesTargetTest(unittest.TestCase):
                 ],
             )
             self.assertEqual(out["conflicts"], ["I-new2 contradicts CN-1"])
-            self.assertEqual(out["warnings"], ["Q-1 is resolved by CN-1, which I-new2 contradicts"])
+            self.assertEqual(
+                out["warnings"],
+                ["Q-1 is resolved by CN-1, which I-new2 contradicts", "CN-1 stands with an open Flaw: FL-new1"],
+            )
             self.assertEqual(out["next_placeholders"]["I"], "I-new3")
             self.assertEqual(out["digest"], digest(r))
             self.assertNotIn("review", out)
@@ -318,11 +329,13 @@ class OrderTest(unittest.TestCase):
                 "IDEA-001",
                 f"**Q-new1 — Does CN-1 still hold?**\n`derived` · from I-new2, CN-1 · {TODAY}\n\n" + STAGED,
             )
-            self.assertEqual(out["numbers"], {"Q-new1": "Q-9", "I-new1": "I-2", "I-new2": "I-3"})
-            self.assertIn("- New entries: Q-new1 → Q-9, I-new1 → I-2, I-new2 → I-3\n", sfile(r).read_text())
+            self.assertEqual(out["numbers"], {"Q-new1": "Q-9", "I-new1": "I-2", "I-new2": "I-3", "FL-new1": "FL-1"})
+            self.assertIn(
+                "- New entries: Q-new1 → Q-9, I-new1 → I-2, I-new2 → I-3, FL-new1 → FL-1\n", sfile(r).read_text()
+            )
             code, rc, _ = merge(r)
             self.assertEqual(code, 0, rc)
-            self.assertEqual(rc["created"], {"Q-new1": "Q-9", "I-new1": "I-2", "I-new2": "I-3"})
+            self.assertEqual(rc["created"], {"Q-new1": "Q-9", "I-new1": "I-2", "I-new2": "I-3", "FL-new1": "FL-1"})
             self.assertIn("`derived` · from I-3, CN-1 · 2026-12-15", r.read("IDEA-001"))
 
 
@@ -438,7 +451,7 @@ class MergeableTest(unittest.TestCase):
             setup(r)
             code, out, _ = r.run("stage", "IDEA-001", stdin=STAGED + "\n" + REFUSAL_CASES[5][1])
             self.assertEqual(code, 1)
-            self.assertIn("CN-new1: IDEA-001 has an open conflict: I-new2 contradicts CN-1", out["error"])
+            self.assertIn("CN-new1: IDEA-001 cannot confirm CN-new1 as a conclusion", out["error"])
             self.assertFalse((r.ideas / ".imports").exists() and list((r.ideas / ".imports").glob("*.md")))
             stage(r, "IDEA-001", STAGED)
             self.assertTrue(sfile(r, 1).exists())
@@ -459,7 +472,7 @@ class MergeableTest(unittest.TestCase):
             self.assertEqual(out["error"], "IDEA-001 is not active; discard IMPORT-001")
             self.assertIn("discard", out["hint"])
             # drop is never refused for mergeability; the file is then blocked as a whole.
-            code, out, _ = r.run("drop", "IMPORT-001", "--items", "I-new2")
+            code, out, _ = r.run("drop", "IMPORT-001", "--items", "FL-new1")
             self.assertEqual(code, 0, out)
             self.assertEqual(out["blocked"], [{"item": None, "message": "IDEA-001 is not active; discard IMPORT-001"}])
             self.assertIn("- Blocked: the whole file\n", sfile(r).read_text())
@@ -561,7 +574,7 @@ class ItemsTest(unittest.TestCase):
             self.assertEqual(out["error"], "C-2 cites I-new1; drop C-2 too, or keep I-new1")
             code, out, _ = r.run("drop", "IMPORT-001", "--items", "I-new1,C-2,O-new2")
             self.assertEqual(code, 0, out)
-            self.assertEqual(out["items"], {"entries": ["O-new1", "I-new2"], "changes": ["C-1"]})
+            self.assertEqual(out["items"], {"entries": ["O-new1", "I-new2", "FL-new1"], "changes": ["C-1"]})
             self.assertEqual(out["next_placeholders"]["I"], "I-new3")
             code, out, _ = rec_imp(r, f"**I-new1 — again**\n{imp()}")
             self.assertEqual(code, 1)
@@ -688,7 +701,7 @@ class MergeTest(unittest.TestCase):
             r.run("record", "IDEA-001", stdin=f"**I-new1 — unrelated**\n{ST}")
             code, rc, _ = merge(r, expect=out["digest"])
             self.assertEqual(code, 0, rc)
-            self.assertEqual(rc["created"], {"I-new1": "I-3", "I-new2": "I-4"})
+            self.assertEqual(rc["created"], {"I-new1": "I-3", "I-new2": "I-4", "FL-new1": "FL-1"})
 
     def test_numbers_only_with_session(self):
         with temp_repo() as r:
@@ -703,11 +716,11 @@ class MergeTest(unittest.TestCase):
             self.assertNotEqual(rf["digest"], out["digest"])
             self.assertIn("IDEA-001 changed since its last check", rf["error"])
             self.assertEqual(rf["review"]["kind"], "full" if False else rf["review"]["kind"])
-            self.assertIn("- New entries: I-new1 → I-3, I-new2 → I-4", sfile(r).read_text())
+            self.assertIn("- New entries: I-new1 → I-3, I-new2 → I-4, FL-new1 → FL-1", sfile(r).read_text())
             record_check(r, "IMPORT-001", rf["review"]["check"])
             code, rc, _ = merge(r, session=S1, expect=rf["digest"])
             self.assertEqual(code, 0, rc)
-            self.assertEqual(rc["created"], {"I-new1": "I-3", "I-new2": "I-4"})
+            self.assertEqual(rc["created"], {"I-new1": "I-3", "I-new2": "I-4", "FL-new1": "FL-1"})
 
     def test_effects_changed(self):
         with temp_repo() as r:
@@ -746,12 +759,15 @@ class MergeTest(unittest.TestCase):
         )
         with temp_repo() as r:
             setup(r, others=[("IDEA-002", other)])
-            out = stage(r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n", session=S1)
+            out = stage(
+                r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n*rests on:* CN-1\n", session=S1
+            )
             settle(r, out)
             full = r.run("review-bundle", "IMPORT-001", "--full", session=S1)[1]
             record_check(r, "IMPORT-001", full["review"]["check"])
-            # A contradicts link from IDEA-002 into the target: the merged idea has an open conflict.
-            r.run("record", "IDEA-002", stdin="**link I-1** · contradicts · CN-1 in IDEA-001", session=S1)
+            # A contradiction Flaw in IDEA-002 on CN-1 in the target, which CN-new1 rests on (release 3).
+            flaw = "**FL-new1 — contradiction: I-1 and CN-1 in IDEA-001 cannot both hold**\n`reviewed` · Devon · 2026-12-15"
+            r.run("record", "IDEA-002", stdin=flaw + "\n*targets:* I-1, CN-1 in IDEA-001", session=S1)
             before = snapshot(r)
             code, rf, _ = merge(r, session=S1)
             self.assertEqual(code, 1, rf)
@@ -1191,7 +1207,9 @@ class StagingChecksTest(unittest.TestCase):
         with temp_repo() as r:
             setup(r)
             # Big enough that the first check is quick.
-            out = stage(r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n", session=S1)
+            out = stage(
+                r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n*rests on:* CN-1\n", session=S1
+            )
             self.assertEqual(out["review"]["kind"], "quick")
             settle(r, out)
             code, rf, _ = merge(r, session=S1)
@@ -1212,7 +1230,9 @@ class StagingChecksTest(unittest.TestCase):
     def test_target_running_check_gates_confirming_merge(self):
         with temp_repo() as r:
             setup(r)
-            out = stage(r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n", session=S1)
+            out = stage(
+                r, "IDEA-001", f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n*rests on:* CN-1\n", session=S1
+            )
             settle(r, out)
             full = r.run("review-bundle", "IMPORT-001", "--full", session=S1)[1]
             record_check(r, "IMPORT-001", full["review"]["check"])

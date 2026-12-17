@@ -100,14 +100,13 @@ LINKS = {
     # Written only by a take-down from another idea (G§5), never by a report link.
     "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, cross=True),
 }
-# Links a report may write (on new entries or by a `link` directive).
+# Links a report may write (on new entries or by a `link` directive); `contradicts` is retired.
 REPORT_LINKS = [
     "rests on",
     "supports",
     "narrows",
     "kills",
     "supersedes",
-    "contradicts",
     "targets",
     "addresses",
     "meets",

@@ -854,6 +854,18 @@ class Idea:
         fix = self.latest_fix(fl)
         return fix is not None and self.answer_taken_down(fix, load)
 
+    def reviewer(self, fl: Entry) -> str:
+        """Who raised a Flaw: its `reviewed` source, or, for a re-added Flaw, the reviewer in
+        its predecessor's `pruned` note (G§5)."""
+        if fl.provenance.kind == "reviewed":
+            return fl.provenance.source or ""
+        for r in fl.provenance.from_refs:
+            row = self.row_for(r.entry)
+            pruned = PrunedFlaw.read(row.note) if row is not None and row.op == "pruned" else None
+            if pruned is not None:
+                return pruned.reviewer
+        return ""
+
     def entity_stands(self, ref: Ref, load: Load | None, depth: int = 0) -> bool:
         """`ref`, followed forward, stands, or is set aside by `supersedes` and its superseder,
         followed forward, stands."""
@@ -979,18 +991,36 @@ class Idea:
         return out
 
     def _contradictions_of(self, aidea: Idea, aend: str, load: Load | None) -> list[str]:
-        """The standing entries contradicting `aend` of `aidea`, named as seen from here, once each."""
+        """The entries contradicting `aend` of `aidea`, named as seen from here, once each: the
+        other target of each open contradiction Flaw, here or in the answer's idea, that targets
+        it (release 3); and, for an idea not yet migrated, the standing entries a `contradicts`
+        link joins to it (release 2)."""
 
         def name(idea: Idea, ident: str) -> str:
             return ident if idea is self else f"{ident} in {idea.id}"
 
-        found = [
-            name(idea, ident)
-            for idea in ([self] if aidea is self else [self, aidea])
-            for ident in _standing_entries_contradicting(idea, aidea.id, aend, load)
-        ]
-        found += [name(tidea, tend) for tidea, tend in _standing_entries_contradicted_by(aidea, aend, load)]
+        holders = [self] if aidea is self else [self, aidea]
+        found = [self.name(node) for holder in holders for node in holder.contradicting(aidea.id, aend, load)]
+        if not self.migrated:
+            found += [
+                name(idea, ident)
+                for idea in holders
+                for ident in _standing_entries_contradicting(idea, aidea.id, aend, load)
+            ]
+            found += [name(tidea, tend) for tidea, tend in _standing_entries_contradicted_by(aidea, aend, load)]
         return list(dict.fromkeys(found))
+
+    def contradicting(self, idea_id: str, ident: str, load: Load | None) -> list[Node]:
+        """The other target of each open contradiction Flaw of this idea one of whose targets,
+        followed forward, is `ident` of `idea_id`."""
+        out: list[Node] = []
+        for fl in self.open_flaws():
+            if fl.flaw_type != "contradiction":
+                continue
+            ends = [t.node for t in (self.traced(r, load) for r in fl.targets()) if t is not None]
+            if (idea_id, ident) in ends:
+                out += [n for n in ends if n != (idea_id, ident)]
+        return out
 
     def legacy_pairs(self, load: Load | None = None, others: Iterable[str] = ()) -> list[tuple[Node, Node]]:
         """Release 2's open conflicts of an idea not yet migrated (G§4): pairs of standing entries
@@ -1020,7 +1050,24 @@ class Idea:
         idea_id, ident = node
         return ident if idea_id == self.id else f"{ident} in {idea_id}"
 
-    open_conflicts = legacy_conflicts  # release 2's name, until its callers move (Phase 3)
+    def open_conflicts(self, load: Load | None = None, others: Iterable[str] = ()) -> list[str]:
+        """Release 2's open conflicts, until its callers (status, the hooks, staging's Effects,
+        `idea check`) move to open Flaws in Phase 3: the legacy conflicts of an idea not yet
+        migrated, then the open contradiction Flaws of this idea, and of each active idea in
+        `others`, both of whose targets stand, one of them here, as "<first> contradicts <second>"."""
+        out = self.legacy_conflicts(load, others)
+        holders = [self] + [x for x in (_followed(load, o) for o in others if o != self.id) if x is not None]
+        for holder in holders:
+            if holder is not self and holder.status != "active":
+                continue
+            for fl in holder.open_flaws():
+                ends = [t for t in (holder.traced(r, load) for r in fl.targets()) if t is not None and t.stands]
+                if fl.flaw_type != "contradiction" or len(ends) != 2 or self.id not in {t.idea.id for t in ends}:
+                    continue
+                pair = f"{self.name(ends[0].node)} contradicts {self.name(ends[1].node)}"
+                if pair not in out:
+                    out.append(pair)
+        return out
 
     def set_aside_by_non_standing(self, load: Load | None = None) -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []
@@ -1094,6 +1141,43 @@ class Traced(NamedTuple):
     @property
     def stands(self) -> bool:
         return self.live and self.idea.is_standing(self.ident)
+
+
+class PrunedFlaw(NamedTuple):
+    """What the History note of a pruned Flaw keeps: `<reviewer>; <type> of <targets>: <headline>`,
+    or `<reviewer>; <type>: <headline>` with no target (G§5)."""
+
+    reviewer: str
+    flaw_type: str
+    targets: list[Ref]
+    headline: str
+
+    @classmethod
+    def of(cls, reviewer: str, fl: Entry) -> PrunedFlaw:
+        return cls(reviewer, fl.flaw_type or "", fl.targets(), fl.headline)
+
+    @classmethod
+    def read(cls, note: str) -> PrunedFlaw | None:
+        """The note as the writer wrote it: the reviewer up to the first `; `, the type up to
+        ` of ` or `: `, the targets up to the next `: `, the headline after it."""
+        reviewer, sep, rest = note.partition("; ")
+        m = re.match(r"^([a-z]+)(?: of (.+?))?: (.+)$", rest)
+        if not sep or m is None:
+            return None
+        try:
+            targets = [Ref.parse(t) for t in m.group(2).split(", ")] if m.group(2) else []
+        except SchemaError:
+            return None
+        return cls(reviewer, m.group(1), targets, m.group(3))
+
+    @property
+    def summary(self) -> str:
+        """`<type> of <targets>: <headline>`, the targets as cited; `<type>: <headline>` without."""
+        about = f" of {', '.join(str(r) for r in self.targets)}" if self.targets else ""
+        return f"{self.flaw_type}{about}: {self.headline}"
+
+    def note(self) -> str:
+        return f"{self.reviewer}; {self.summary}"
 
 
 def fix_kind_of(idea: Idea, fix: Ref, targets: list[Ref], load: Load | None) -> str:
@@ -1495,11 +1579,11 @@ def render(idea: Idea) -> str:
 def new_idea(
     header: dict[str, Any], problem: list[str], forked_from: Ref | None = None, template: str | None = None
 ) -> Idea:
-    """A new idea from the body template (templates/idea.md)."""
+    """A new idea from the body template (templates/idea.md); a new idea is migrated (release 3)."""
     import string
 
     if template is None:
-        return Idea(header, forked_from, problem)
+        return Idea(header, forked_from, problem, migrated=True)
     ff = f"*forked from:* {forked_from}\n\n" if forked_from else ""
     body = string.Template(template).substitute(
         id=header["id"], title=header["title"], forked_from=ff, problem="\n".join(escape_line(p) for p in problem)

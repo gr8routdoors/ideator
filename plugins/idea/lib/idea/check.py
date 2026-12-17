@@ -7,7 +7,19 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from . import grammar
-from .document import Entry, HistoryRow, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
+from .document import (
+    Entry,
+    HistoryRow,
+    Idea,
+    Link,
+    Load,
+    Note,
+    PrunedFlaw,
+    Ref,
+    fix_stands_for,
+    free_text_error,
+    prefix_of,
+)
 
 
 class Problem:
@@ -340,7 +352,8 @@ def _flaw_targets(c: _Checking, fl: Entry) -> None:
         _contradiction_targets(c, fl)
     elif any(r.idea and r.idea != c.idea.id for r in targets):
         c.fail(fl.id, "flaw", f"invariant 13: {fl.id} targets another idea; only a contradiction may")
-    if fl.flaw_type in ("inconsistency", "error", "unsupported") and not targets:
+    readded = fl.provenance.kind == "derived"  # re-added with the targets that still stood (G§5)
+    if fl.flaw_type in ("inconsistency", "error", "unsupported") and not targets and not readded:
         c.fail(fl.id, "flaw", f"invariant 13: {fl.id} is {_a_type(fl)} and needs at least one target")
 
 
@@ -430,15 +443,22 @@ def _contradicted_answers(c: _Checking) -> None:
         c.warn(q, "contradicted-answer", f"{q} is resolved by {answer}, which {by} contradicts")
 
 
-def _pruned_answer_gone(c: _Checking) -> None:
-    idea = c.idea
-    readded_from = {
+def _readded_from(idea: Idea) -> set[str | None]:
+    """The entries of this idea that an entry `derived` from it alone re-adds."""
+    return {
         e.provenance.from_refs[0].entry
         for e in idea.entries()
         if e.provenance.kind == "derived" and len(e.provenance.from_refs) == 1 and not e.provenance.from_refs[0].idea
     }
+
+
+def _pruned_answer_gone(c: _Checking) -> None:
+    idea = c.idea
+    readded_from = _readded_from(idea)
     for row in idea.history:
-        if row.op == "pruned" and row.old not in readded_from and idea.answer_taken_down(Ref(row.new, None), c.load):
+        if row.op != "pruned" or prefix_of(row.old) != "Q" or row.old in readded_from:
+            continue
+        if idea.answer_taken_down(Ref(row.new, None), c.load):
             c.warn(
                 row.old,
                 "pruned-answer-gone",
@@ -490,9 +510,66 @@ def _rests_on_taken_down(c: _Checking) -> None:
             )
 
 
-def _contradictions(c: _Checking) -> None:
-    for a, b in c.idea.contradicting_pairs(c.load):
-        c.info(a, "contradiction", f"{a} contradicts {b}")
+def _not_migrated(c: _Checking) -> None:
+    """Each legacy conflict of an idea not yet migrated, which the next write turns into a Flaw."""
+    for a, b in c.idea.legacy_pairs(c.load):
+        c.warn(
+            b[1] if a[0] != c.idea.id else a[1],
+            "not-migrated",
+            f"{c.idea.name(a)} contradicts {c.idea.name(b)}: not yet migrated; "
+            "the next write turns it into a contradiction Flaw",
+        )
+
+
+def _retired_links(c: _Checking) -> None:
+    """In a migrated idea, a `contradicts` link is release 2's, and no longer in effect."""
+    if not c.idea.migrated:
+        return
+    for e in c.idea.entries():
+        for r in _refs(e.links("contradicts")):
+            c.info(e.id, "retired-link", f"{e.id} contradicts {r}: release 2 link, no longer in effect")
+
+
+def _flaws_held(c: _Checking) -> None:
+    """Each open and accepted Flaw, by type, and an open one whose targets are all gone."""
+    idea = c.idea
+    for fl in idea.sections["FL"]:
+        state = idea.flaw_state(fl)
+        c.info(fl.id, "flaw", f"{fl.id} ({fl.flaw_type}) is {state}")
+        refs = fl.targets()
+        traced = [idea.traced(r, c.load) for r in refs]
+        if state == "open" and refs and not any(t is not None and t.stands for t in traced):
+            c.info(fl.id, "flaw-targets-gone", f"{fl.id} targets only entries that are gone; does it still matter?")
+
+
+def _conclusions_with_open_flaws(c: _Checking) -> None:
+    """A standing conclusion targeted by an open Flaw of this idea."""
+    idea = c.idea
+    held: dict[str, list[str]] = {}
+    for fl in idea.open_flaws():
+        for t in (idea.traced(r, c.load) for r in fl.targets()):
+            if t is not None and t.idea is idea and t.stands and prefix_of(t.ident) == "CN":
+                held.setdefault(t.ident, []).append(fl.id)
+    for cn, fls in held.items():
+        c.warn(cn, "flawed-conclusion", f"{cn} stands with an open Flaw: {', '.join(fls)}")
+
+
+def _pruned_flaw_fix_gone(c: _Checking) -> None:
+    """A pruned Flaw whose fix of kind (a) no longer stands, not yet re-added."""
+    idea = c.idea
+    readded_from = _readded_from(idea)
+    for row in idea.history:
+        if row.op != "pruned" or prefix_of(row.old) != "FL" or row.old in readded_from:
+            continue
+        pruned = PrunedFlaw.read(row.note)
+        fix = Ref(row.new, None)
+        if pruned is None or fix_stands_for(idea, fix, pruned.targets, c.load):
+            continue
+        c.warn(
+            row.old,
+            "pruned-flaw-fix-gone",
+            f"{row.old} was pruned, and its fix {row.new} no longer stands; the next report to this idea re-adds it",
+        )
 
 
 def _risks_targeting_gone(c: _Checking) -> None:
@@ -508,8 +585,12 @@ _ITEMS: tuple[Callable[[_Checking], None], ...] = (
     _set_aside_by_gone,
     _rests_on_discarded,
     _rests_on_taken_down,
-    _contradictions,
     _risks_targeting_gone,
+    _not_migrated,
+    _retired_links,
+    _flaws_held,
+    _conclusions_with_open_flaws,
+    _pruned_flaw_fix_gone,
 )
 
 

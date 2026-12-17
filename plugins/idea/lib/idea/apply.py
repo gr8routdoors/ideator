@@ -5,13 +5,31 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from typing import Callable as RuntimeCallable
 
-from . import grammar
+from . import closure, flaws, grammar
 from .check import Problem, check_idea, failures, take_down_problems
-from .document import Entry, HistoryRow, Idea, Link, Load, Note, Provenance, Ref, prefix_of
+from .document import (
+    Entry,
+    HistoryRow,
+    Idea,
+    Link,
+    Load,
+    Node,
+    Note,
+    Provenance,
+    PrunedFlaw,
+    Ref,
+    Traced,
+    fix_kind_of,
+    fix_stands_for,
+    prefix_of,
+)
 from .report import Directive, NewEntry, Report
+
+if TYPE_CHECKING:
+    from .store import Store
 
 
 class Refused(Exception):
@@ -49,6 +67,11 @@ class Result:
         self.set_aside: list[str] = []  # entries step 5 set aside
         self.others_written: list[Idea] = []  # copies of resolved ideas that take-downs changed
         self.taken_down: list[dict[str, Any]] = []  # {"entry", "how", "rested_on_by", "answers"} per take-down
+        # Release 3: {"flaw", "type", "target", "now"} for each target of an open Flaw this
+        # report left not standing; the Flaws whose fix stopped standing, reopened or re-added.
+        self.fixable: list[dict[str, str]] = []
+        self.reopened_flaws: list[str] = []
+        self.readded_flaws: list[dict[str, str]] = []
 
 
 # `gate(idea, result, load)`: the record gates, called on the applied copy (see `_apply_report`).
@@ -106,6 +129,8 @@ def _changed_how(d: Directive, local: Callable[[str], str], idea: Idea) -> str |
         return f"priority {d.priority}"
     if k == "risk":
         return f"happened as {local(d.caused)}" if d.state == "happened" else d.state
+    if k == "flaw":
+        return f"fixed by {d.by}" if d.state == "fixed" else d.state
     return None
 
 
@@ -118,11 +143,13 @@ def apply_report(
     today: str,
     others: Iterable[str] = (),
     gate: Gate | None = None,
-    conflicts: bool = True,
+    flaw_condition: bool = True,
+    store: Store | None = None,
 ) -> tuple[Idea, Result]:
     """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
     `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
-    file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
+    file can trace the refusal to an item (idea-import.md, Phase 3, step 12). `store`, when
+    given, lets the Flaw condition find the other ideas whose Flaws target the dependency set."""
     res = Result()
     try:
         return _apply_report(
@@ -134,7 +161,8 @@ def apply_report(
             today=today,
             others=others,
             gate=gate,
-            conflicts=conflicts,
+            flaw_condition=flaw_condition,
+            store=store,
         )
     except Refused as ex:
         if getattr(ex, "result", None) is None:
@@ -152,18 +180,20 @@ def _apply_report(
     today: str,
     others: Iterable[str],
     gate: Gate | None,
-    conflicts: bool,
+    flaw_condition: bool,
+    store: Store | None,
 ) -> tuple[Idea, Result]:
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
     Raise Refused naming the report line and the rule; nothing is changed on refusal.
     A take-down from another idea changes a copy of the resolved idea it names; from then
     on `load` returns the copy, and `Result.others_written` lists it. `others` names the
-    active and resolved ideas whose `contradicts` links into this idea count for the
-    open-conflict rule (OQ7). `gate(idea, result, load)`, when given, is called with the
-    applied copy just before the open-conflict rule: the record gates of a confirming report
-    read the idea as the report leaves it ("Gates"), and may refuse. With `conflicts` false,
-    the open-conflict rule is not applied (a full check prepared for a confirmation).
+    active and resolved ideas whose `contradicts` links (release 2) or `targets` links into
+    this idea count for the Flaw condition. `gate(idea, result, load)`, when given, is called
+    with the applied copy just before the Flaw condition: the record gates of a confirming
+    report read the idea as the report leaves it ("Gates"), and may refuse. With
+    `flaw_condition` false, the Flaw condition is not applied (a full check prepared for a
+    confirmation).
     """
     _refuse_unless_changeable(idea, report, reconcile=reconcile)
     changed = copy.deepcopy(idea)
@@ -175,15 +205,20 @@ def _apply_report(
     for d in rep.directives:
         _apply_directive(run, d)
     _set_aside(run, _check_written_links(run))
+    _check_fixes(run)
     _check_take_downs_settle_contradictions(run)
     _reopen_questions(run)
     _readd_pruned_questions(run)
+    _reopen_flaws(run)
+    _readd_pruned_flaws(run)
+    _list_fixable(run)
     _update_header(run)
     _check_invariants(run)
     if gate is not None:
         gate(run.idea, res, run.load)
-    if conflicts:
-        _refuse_open_conflict(run, report.confirms(), others)
+    if flaw_condition:
+        _refuse_legacy_conflict(run, report.confirms(), others)
+        _refuse_open_flaws(run, report.confirms(), others, store)
     res.others_written = list(run.copies.values())
     return run.idea, res
 
@@ -191,7 +226,7 @@ def _apply_report(
 class _Run:
     """One application of a report: the copy it changes, and what it has done so far."""
 
-    __slots__ = ("before", "copies", "idea", "orig_load", "pending", "res", "today", "written")
+    __slots__ = ("aside_by", "before", "copies", "fixes", "idea", "orig_load", "pending", "res", "today", "written")
 
     def __init__(self, idea: Idea, before: Idea, orig_load: Load | None, today: str, res: Result) -> None:
         self.idea = idea
@@ -204,6 +239,10 @@ class _Run:
         self.written: list[tuple[int, Entry, Link]] = []
         # (directive, subject, end) for take-downs whose `contradicts` precondition is checked after step 5
         self.pending: list[tuple[Directive, str, str]] = []
+        # (directive, Flaw, its new `fixed by` note) for each fix, checked once the report is applied
+        self.fixes: list[tuple[Directive, Entry, Note]] = []
+        # each entry this report's `kills` and `supersedes` links set aside -> the entry whose link did
+        self.aside_by: dict[Node, Node] = {}
 
     @property
     def new_ids(self) -> set[str]:
@@ -273,7 +312,7 @@ def _number_placeholders(idea: Idea, placeholders: list[str]) -> dict[str, str]:
 def _file_new_entries(run: _Run, new_entries: list[NewEntry]) -> None:
     """G§10 step 3: file new entries."""
     for ne in new_entries:
-        e = Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [])
+        e = Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [], flaw_type=ne.flaw_type)
         for ln, t in ne.tail:
             if isinstance(t, Note):
                 t.date = t.date or run.today
@@ -301,6 +340,8 @@ def _apply_directive(run: _Run, d: Directive) -> None:
 
 def _cite(run: _Run, d: Directive) -> None:
     e = run.live_subject(d, d.entry)
+    if e.prefix == "FL":
+        raise Refused(f"report line {d.line}: {e.id} is a Flaw; a Flaw is never cited from a document")
     if not run.idea.is_standing(e.id):
         aside_note = e.latest_note("set aside")
         why = "discarded" if e.prefix == "D" else f"set aside by {aside_note.by}" if aside_note else "taken down"
@@ -337,6 +378,8 @@ def _move(run: _Run, d: Directive) -> None:
 
 def _refuse_illegal_move(d: Directive, e: Entry) -> None:
     frm, to = e.prefix, d.target
+    if frm == "FL":
+        raise Refused(f"report line {d.line}: {e.id} is a Flaw: fix, accept or reject it")
     if frm == "RK":
         raise Refused(f"report line {d.line}: a risk is never moved; change its state or close it")
     if frm == "D":
@@ -362,6 +405,7 @@ def _merge(run: _Run, d: Directive) -> None:
     a = run.live_subject(d, d.entry)
     b = run.live_subject(d, d.into)
     _refuse_bad_merge(idea, d, a, b)
+    _refuse_merging_a_contradiction(run, d, a, b)
     idea.remove_entry(a)
     idea.history.append(HistoryRow(a.id, b.id, "merged", run.today, f'{d.reason} (was: "{a.headline}")'))
     # G§5: notes that count each, and take-down links, go to the kept entry, in order.
@@ -371,6 +415,9 @@ def _merge(run: _Run, d: Directive) -> None:
 def _refuse_bad_merge(idea: Idea, d: Directive, a: Entry, b: Entry) -> None:
     if a is b:
         raise Refused(f"report line {d.line}: an entry cannot be merged into itself")
+    for x in (a, b):
+        if x.prefix == "FL":
+            raise Refused(f"report line {d.line}: {x.id} is a Flaw: fix, accept or reject it")
     if a.prefix != b.prefix:
         raise Refused(f"report line {d.line}: merge joins entries of one kind; {a.id} and {b.id} differ")
     for x in (a, b):
@@ -378,6 +425,17 @@ def _refuse_bad_merge(idea: Idea, d: Directive, a: Entry, b: Entry) -> None:
             raise Refused(f"report line {d.line}: merge needs standing entries; {x.id} is not standing")
         if x.prefix == "Q" and x.resolved:
             raise Refused(f"report line {d.line}: {x.id} is a resolved question and cannot be merged")
+
+
+def _refuse_merging_a_contradiction(run: _Run, d: Directive, a: Entry, b: Entry) -> None:
+    """G§5: merging never joins the two targets of an open contradiction."""
+    idea = run.idea
+    both = {(idea.id, a.id), (idea.id, b.id)}
+    for fl in idea.open_flaws():
+        if fl.flaw_type == "contradiction" and idea.target_ends(fl.targets(), run.load) == both:
+            raise Refused(
+                f"report line {d.line}: {fl.id} records that {a.id} and {b.id} contradict; fix or reject {fl.id} first"
+            )
 
 
 def _carried_by_merge(t: Link | Note, idea_id: str) -> bool:
@@ -422,12 +480,28 @@ def _is_standing_finding(idea: Idea, end: str | None) -> bool:
 
 def _link(run: _Run, d: Directive) -> None:
     e = run.live_subject(d, d.entry)
+    if e.prefix == "FL":
+        _refuse_unless_targets_can_grow(run, d, e)
     rule = grammar.LINKS[d.name]
     if rule.on is not None and e.prefix not in rule.on:
         raise Refused(f"report line {d.line}: '{d.name}' is not allowed on a {_kind(e.prefix)} ({e.id})")
     link = Link(d.name, d.refs)
     e.tail.append(link)
     run.written.append((d.line, e, link))
+
+
+def _refuse_unless_targets_can_grow(run: _Run, d: Directive, fl: Entry) -> None:
+    """G§4: a Flaw carries only `targets` links, and only an open Flaw other than a
+    contradiction gains targets after it is raised."""
+    where = f"report line {d.line}"
+    if d.name != "targets":
+        raise Refused(f"{where}: {fl.id} is a Flaw; a Flaw carries only 'targets' links")
+    if fl.flaw_type == "contradiction":
+        raise Refused(f"{where}: {fl.id} is a contradiction: its two targets are fixed when it is raised")
+    if fl.fixed:
+        raise Refused(f"{where}: {fl.id} is fixed: it gains no targets")
+    if run.idea.flaw_state(fl) == "accepted":
+        raise Refused(f"{where}: {fl.id} is accepted: it gains no targets")
 
 
 def _confirm(run: _Run, d: Directive) -> None:
@@ -475,6 +549,60 @@ def _caused_by_risk(run: _Run, d: Directive, risk: Entry) -> str:
     return caused
 
 
+def _flaw(run: _Run, d: Directive) -> None:
+    """G§5: fix, accept, withdraw the acceptance of, or reject a Flaw."""
+    fl = run.live_subject(d, d.entry)
+    if fl.prefix != "FL":
+        raise Refused(f"report line {d.line}: {fl.id} is not a Flaw")
+    if fl.fixed:
+        raise Refused(f"report line {d.line}: {fl.id} is fixed: it is settled, and is pruned or reopens")
+    _FLAW_CHANGES[d.state](run, d, fl)
+
+
+def _fix_flaw(run: _Run, d: Directive, fl: Entry) -> None:
+    """Move the Flaw into Fixed with a `fixed by` note; the fix is checked once the report is
+    applied (`_check_fixes`)."""
+    if run.idea.flaw_state(fl) == "accepted":
+        raise Refused(
+            f"report line {d.line}: {fl.id} is accepted; withdraw the acceptance first (**flaw {fl.id} → open**)"
+        )
+    by = d.by if d.by.idea and d.by.idea != run.idea.id else Ref(run.local(d.by.entry), None)
+    note = Note("fixed by", run.today, person=d.person, reason=d.reason, ref=by)
+    fl.tail.append(note)
+    run.idea.set_fixed(fl, fixed=True)
+    run.fixes.append((d, fl, note))
+    run.res.progress = True
+
+
+def _accept_flaw(run: _Run, d: Directive, fl: Entry) -> None:
+    if fl.flaw_type == "contradiction":
+        raise Refused(f"report line {d.line}: {fl.id} is a contradiction and cannot be accepted; fix or reject it")
+    if run.idea.flaw_state(fl) == "accepted":
+        raise Refused(f"report line {d.line}: {fl.id} is already accepted")
+    fl.tail.append(Note("state", run.today, value="accepted", person=d.person, reason=d.reason))
+
+
+def _withdraw_acceptance(run: _Run, d: Directive, fl: Entry) -> None:
+    if run.idea.flaw_state(fl) != "accepted":
+        raise Refused(f"report line {d.line}: {fl.id} is open; '→ open' withdraws an acceptance")
+    fl.tail.append(Note("state", run.today, value="open", person=d.person, reason=d.reason))
+
+
+def _reject_flaw(run: _Run, d: Directive, fl: Entry) -> None:
+    """The Flaw leaves the file, into a `rejected` History row that keeps what it said."""
+    run.idea.remove_entry(fl)
+    was = PrunedFlaw.of("", fl).summary
+    run.idea.history.append(HistoryRow(fl.id, "-", "rejected", run.today, f'{d.person}: {d.reason} (was: "{was}")'))
+
+
+_FLAW_CHANGES: dict[str, RuntimeCallable[[_Run, Directive, Entry], None]] = {
+    "fixed": _fix_flaw,
+    "accepted": _accept_flaw,
+    "open": _withdraw_acceptance,
+    "rejected": _reject_flaw,
+}
+
+
 _DIRECTIVES: dict[str, RuntimeCallable[[_Run, Directive], None]] = {
     "cite": _cite,
     "move": _move,
@@ -484,6 +612,7 @@ _DIRECTIVES: dict[str, RuntimeCallable[[_Run, Directive], None]] = {
     "confirm": _confirm,
     "prioritize": _prioritize,
     "risk": _risk,
+    "flaw": _flaw,
 }
 
 
@@ -492,6 +621,9 @@ def _check_written_links(run: _Run) -> list[tuple[int, str, str, str]]:
     targets. Return the set-asides they make: (line, target, operation, by)."""
     aside: list[tuple[int, str, str, str]] = []
     for ln, e, link in run.written:
+        if link.name == "targets":
+            _check_targets_link(run, ln, e, link)
+            continue
         link.refs = [Ref(run.local(r.entry), None) if (r.entry and not r.idea) else r for r in link.refs]
         rule = grammar.LINKS[link.name]
         for r in link.refs:
@@ -544,9 +676,45 @@ def _link_target(run: _Run, ln: int, link: Link, r: Ref, entry: str) -> tuple[Id
     return tidea, end
 
 
+def _check_targets_link(run: _Run, ln: int, fl: Entry, link: Link) -> None:
+    """G§4: a `targets` link names its targets as they stood when the report began (a Flaw is
+    about what it read), so it is not rewritten through this report's moves; an entry the
+    report adds is read as the report leaves it."""
+    for r in link.refs:
+        if r.entry is None:
+            _check_idea_target(run.idea, ln, link, r)
+            continue
+        before = not (r.idea and r.idea != run.idea.id) and run.before.is_allocated(r.entry)
+        if before:
+            tidea, end = run.before, run.before.live_end(r.entry)
+            if end is None:
+                raise Refused(f"report line {ln}: {r} cannot be followed to a live entry")
+        else:
+            tidea, end = _link_target(run, ln, link, r, r.entry)
+        _check_target_kind(ln, link, fl, r, end)
+        _check_flaw_target(run, ln, fl, r, tidea, end)
+
+
+def _check_flaw_target(run: _Run, ln: int, fl: Entry, r: Ref, tidea: Idea, end: str) -> None:
+    """G§4: a Flaw targets standing entries; only a contradiction, an entry of another active
+    or resolved idea."""
+    if tidea.id != run.idea.id and fl.flaw_type != "contradiction":
+        raise Refused(
+            f"report line {ln}: {fl.id} is {_a(fl.flaw_type or 'Flaw')}; only a contradiction targets another idea"
+        )
+    if tidea.status not in ("active", "resolved"):
+        raise Refused(f"report line {ln}: {r} is in {tidea.id}, which is {tidea.status}; a Flaw cannot target it")
+    # Standing when written: before this report's directives (a contradiction recorded with the
+    # take-down that settles it), or once they are applied (an entry this report adds).
+    if not tidea.is_standing(end) and not _stands(run.before.traced(r, run.orig_load)):
+        raise Refused(f"report line {ln}: 'targets' needs standing entries; {r} is not standing")
+
+
 def _check_target_kind(ln: int, link: Link, e: Entry, r: Ref, end: str) -> None:
     rule = grammar.LINKS[link.name]
     kind = prefix_of(end)
+    if kind == "FL":
+        raise Refused(f"report line {ln}: {r} is a Flaw; no link points to a Flaw")
     if rule.to is not None and kind not in rule.to:
         raise Refused(
             f"report line {ln}: '{link.name}' must point to "
@@ -570,6 +738,46 @@ def _set_aside(run: _Run, aside: list[tuple[int, str, str, str]]) -> None:
             raise Refused(f"report line {ln}: {target} is already set aside")
         t.tail.append(Note("set aside", run.today, by_op=op, by=by))
     run.res.set_aside = [target for _, target, _, _ in aside]
+    run.aside_by = {(run.idea.id, target): (run.idea.id, by) for _, target, _, by in aside}
+
+
+def _check_fixes(run: _Run) -> None:
+    """ "Fixing a Flaw": each fix is (a) a change made in this report that stands, or (b) a
+    target taken down; a contradiction only (b). The note keeps the fix followed forward."""
+    idea, load = run.idea, run.load
+    for d, fl, note in run.fixes:
+        fix = note.ref or Ref()
+        end = idea.traced(fix, load)
+        if end is None:
+            raise Refused(f"report line {d.line}: {fix} cannot be followed to an entry")
+        if fix_kind_of(idea, fix, fl.targets(), load) == "a":
+            _check_change_fixes(run, d, fl, fix)
+        note.ref = Ref(end.ident, None if end.idea is idea else end.idea.id)
+
+
+def _check_change_fixes(run: _Run, d: Directive, fl: Entry, fix: Ref) -> None:
+    """A fix of kind (a): an entry this report added or moved, standing, not a Flaw."""
+    idea, load = run.idea, run.load
+    where = f"report line {d.line}"
+    if fl.flaw_type == "contradiction":
+        raise Refused(
+            f"{where}: {fl.id} is a contradiction, fixed only when one of its targets is taken down; "
+            f"{fix} is not one of them"
+        )
+    end = idea.traced(fix, load)
+    made = run.new_ids | set(run.res.moved.values())
+    if end is None or (fix.idea and fix.idea != idea.id) or not {fix.entry, end.ident} & made:
+        if end is not None and end.node in idea.target_ends(fl.targets(), load):
+            raise Refused(f"{where}: {fix} is a target of {fl.id} and still stands; a target is never its fix")
+        raise Refused(
+            f"{where}: {fix} was not added or changed by this report, and an existing entry is not a fix",
+            f"if {fix} already covers the problem, reject {fl.id} (already covered by {fix})",
+        )
+    if prefix_of(end.ident) == "FL":
+        raise Refused(f"{where}: {fix} is a Flaw; a Flaw is never a fix")
+    if not fix_stands_for(idea, fix, fl.targets(), load):
+        why = "a target made a conclusion" if end.stands else "not standing"
+        raise Refused(f"{where}: {fix} does not fix {fl.id}: it is {why}")
 
 
 def _check_take_downs_settle_contradictions(run: _Run) -> None:
@@ -613,15 +821,20 @@ def _reopen_questions(run: _Run) -> None:
     run.res.reopened.sort(key=lambda i: int(i.split("-")[1]))
 
 
-def _readd_pruned_questions(run: _Run) -> None:
-    """G§10 step 6: re-add each pruned question whose answer no longer stands."""
-    idea, today = run.idea, run.today
-    readded_from = {
-        e.provenance.from_refs[0].entry
+def _readded_from(idea: Idea) -> set[str]:
+    """The pruned entries already re-added: the single `derived` source of an entry."""
+    return {
+        e.provenance.from_refs[0].entry or ""
         for e in idea.entries()
         if e.provenance.kind == "derived" and len(e.provenance.from_refs) == 1
     }
-    for row in [r for r in run.before.history if r.op == "pruned"]:
+
+
+def _readd_pruned_questions(run: _Run) -> None:
+    """G§10 step 6: re-add each pruned question whose answer no longer stands."""
+    idea, today = run.idea, run.today
+    readded_from = _readded_from(idea)
+    for row in [r for r in run.before.history if r.op == "pruned" and prefix_of(r.old) == "Q"]:
         if row.old in readded_from or not _pruned_answer_lost(run, row.new):
             continue
         readded_from.add(row.old)
@@ -644,6 +857,73 @@ def _pruned_answer_lost(run: _Run, answer: str) -> bool:
     return run.before.answer_entity_stands(Ref(answer, None), run.orig_load) or run.idea.answer_taken_down(
         Ref(answer, None), run.load
     )
+
+
+def _reopen_flaws(run: _Run) -> None:
+    """G§5 item 8: reopen each fixed Flaw whose fix stood before the report and no longer
+    does, or was taken down from another idea."""
+    idea, load = run.idea, run.load
+    fixed_now = {fl.id for _d, fl, _n in run.fixes}
+    stood_before = {fl.id: run.before.fix_stands(fl, run.orig_load) for fl in run.before.sections["FLf"]}
+    for fl in list(idea.sections["FLf"]):
+        if fl.id in fixed_now or idea.fix_stands(fl, load):
+            continue
+        fix = idea.latest_fix(fl)
+        if fix is not None and (stood_before.get(fl.id) or idea.fix_taken_down(fl, load)):
+            idea.set_fixed(fl, fixed=False)
+            fl.tail.append(Note("reopened", run.today, value="fix", ref=idea.answer_now(fix, load)))
+            run.res.reopened_flaws.append(fl.id)
+
+
+def _readd_pruned_flaws(run: _Run) -> None:
+    """G§5 item 9: re-add, once, each pruned Flaw whose fix of kind (a) stood before the
+    report and does not after it, or was taken down from another idea."""
+    idea, load, today = run.idea, run.load, run.today
+    readded_from = _readded_from(idea)
+    for row in [r for r in run.before.history if r.op == "pruned" and prefix_of(r.old) == "FL"]:
+        pruned = PrunedFlaw.read(row.note)
+        if pruned is None or row.old in readded_from or not _pruned_fix_lost(run, Ref(row.new, None), pruned):
+            continue
+        readded_from.add(row.old)
+        standing = [r for r in pruned.targets if _stands(idea.traced(r, load))]
+        tail: list[Link | Note] = [Link("targets", standing)] if standing else []
+        tail.append(Note("reopened", today, value="fix", ref=idea.answer_now(Ref(row.new, None), load)))
+        nid = f"FL-{idea.next_number('FL')}"
+        body = [f"Raised by {pruned.reviewer}; re-added because its fix {row.new} no longer stands."]
+        prov = Provenance("derived", from_refs=[Ref(row.old, None)], date=today)
+        idea.add_entry(Entry(nid, pruned.headline, prov, body, tail, flaw_type=pruned.flaw_type))
+        run.res.readded_flaws.append({"id": nid, "from": row.old})
+
+
+def _stands(traced: Traced | None) -> bool:
+    return traced is not None and traced.stands
+
+
+def _pruned_fix_lost(run: _Run, fix: Ref, pruned: PrunedFlaw) -> bool:
+    """A pruned Flaw's fix of kind (a) stood before the report, or was taken down, and does not stand now."""
+    idea, load = run.idea, run.load
+    if fix_kind_of(idea, fix, pruned.targets, load) == "b" or fix_stands_for(idea, fix, pruned.targets, load):
+        return False
+    stood = fix_stands_for(run.before, fix, pruned.targets, run.orig_load)
+    return stood or idea.answer_taken_down(fix, load)
+
+
+def _list_fixable(run: _Run) -> None:
+    """`fixable`: each target of an open Flaw that stood before the report and does not after."""
+    idea, before = run.idea, run.before
+    for fl in idea.open_flaws():
+        for r in fl.targets():
+            now = idea.traced(r, run.load)
+            if now is None or now.stands or not _stands(before.traced(r, run.orig_load)):
+                continue
+            run.res.fixable.append(
+                {
+                    "flaw": fl.id,
+                    "type": fl.flaw_type or "",
+                    "target": str(r),
+                    "now": idea.name(now.node) if now.live else "-",
+                }
+            )
 
 
 def _update_header(run: _Run) -> None:
@@ -697,13 +977,40 @@ def _ideas_named_by_take_downs(run: _Run) -> list[str]:
     return list(dict.fromkeys(named))
 
 
-def _refuse_open_conflict(run: _Run, confirming: list[tuple[int, str]], others: Iterable[str]) -> None:
-    """OQ7: a report that confirms a conclusion needs an idea with no open conflict."""
+def _refuse_legacy_conflict(run: _Run, confirming: list[tuple[int, str]], others: Iterable[str]) -> None:
+    """Release 2's open-conflict rule (OQ7), kept for an idea not yet migrated: a report that
+    confirms a conclusion needs an idea with no legacy conflict."""
     if not confirming:
         return
-    open_conflicts = run.idea.open_conflicts(run.load, others)
-    if open_conflicts:
-        raise Refused(conflict_message(run.idea.id, open_conflicts, run.load), line=confirming[0][0])
+    conflicts = run.idea.legacy_conflicts(run.load, others)
+    if conflicts:
+        raise Refused(conflict_message(run.idea.id, conflicts, run.load), line=confirming[0][0])
+
+
+def _refuse_open_flaws(
+    run: _Run, confirming: list[tuple[int, str]], others: Iterable[str], store: Store | None
+) -> None:
+    """The Flaw condition ("Gates"): no open Flaw, here or in another active idea, targets a
+    conclusion this report confirms or an entry of its dependency set, in the idea as the
+    report leaves it."""
+    if not confirming:
+        return
+    graph = closure.Graph(store, run.load, overrides=[run.idea])
+    others = list(others)
+    for line, cn in _confirmed_conclusions(run, confirming):
+        blockers = flaws.confirm_blockers(graph, run.idea, cn, run.load, others, run.aside_by)
+        if blockers:
+            raise Refused(flaws.confirm_refusal(run.idea, cn, blockers), line=line)
+
+
+def _confirmed_conclusions(run: _Run, confirming: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """(line, conclusion) for each conclusion the report confirms, as the report leaves it."""
+    out: list[tuple[int, str]] = []
+    for line, ident in confirming:
+        end = run.idea.live_end(run.res.assigned.get(ident) or run.local(ident))
+        if end is not None and prefix_of(end) == "CN" and end not in [cn for _l, cn in out]:
+            out.append((line, end))
+    return out
 
 
 def _take_down(run: _Run, d: Directive) -> None:
@@ -715,6 +1022,8 @@ def _take_down(run: _Run, d: Directive) -> None:
     c = run.copies[d.idea]
     old = c.entry(end)
     how = {"invalidate": "invalidated", "kill": "killed", "close": "closed"}[d.kind]
+    if run.idea.migrated:
+        _refuse_unless_contradiction_recorded(run, d, subject, end)
     rested_on_by = _rested_on_by(c, end)
     answers = _answers_resting_on(c, end)
     today = run.today
@@ -734,7 +1043,24 @@ def _take_down(run: _Run, d: Directive) -> None:
     run.res.taken_down.append(
         {"entry": f"{end} in {d.idea}", "how": how, "rested_on_by": rested_on_by, "answers": answers}
     )
-    run.pending.append((d, subject.id, end))
+    if not run.idea.migrated:
+        run.pending.append((d, subject.id, end))
+
+
+def _refuse_unless_contradiction_recorded(run: _Run, d: Directive, subject: Entry, end: str) -> None:
+    """G§5: a take-down from another idea needs an open contradiction Flaw of this idea that
+    targets both the subject and the old entry."""
+    idea = run.idea
+    pair = {(idea.id, subject.id), (d.idea, end)}
+    if any(
+        fl.flaw_type == "contradiction" and idea.target_ends(fl.targets(), run.load) == pair for fl in idea.open_flaws()
+    ):
+        return
+    raise Refused(
+        f"report line {d.line}: no open contradiction Flaw of {idea.id} targets both {subject.id} and "
+        f"{end} in {d.idea}; a take-down settles a recorded contradiction",
+        f"record it first: **FL-new1 — contradiction: …** with *targets:* {subject.id}, {end} in {d.idea}",
+    )
 
 
 def _take_down_target(run: _Run, d: Directive) -> tuple[Idea, str]:
@@ -795,7 +1121,9 @@ def _rested_on_by(c: Idea, end: str) -> list[str]:
 def _answers_resting_on(c: Idea, end: str) -> list[str]:
     """Questions of `c`, resolved or pruned, whose answer follows to `end`."""
     answers = [q.id for q in c.sections["Qr"] if _answer_follows_to(c, c.latest_answer(q), end)]
-    answers += [row.old for row in c.history if row.op == "pruned" and c.follow(row.new)[0] == end]
+    answers += [
+        row.old for row in c.history if row.op == "pruned" and prefix_of(row.old) == "Q" and c.follow(row.new)[0] == end
+    ]
     return answers
 
 
@@ -804,10 +1132,51 @@ def _answer_follows_to(c: Idea, ref: Ref | None, end: str) -> bool:
 
 
 def prunable(idea: Idea, load: Load | None = None) -> list[str]:
-    """Questions `prune` would accept: resolved, answered from this idea, answer standing."""
-    out: list[str] = []
-    for q in idea.sections["Qr"]:
-        ref = idea.latest_answer(q)
-        if ref is not None and (not ref.idea or ref.idea == idea.id) and idea.answer_stands(q, load):
-            out.append(q.id)
-    return out
+    """What `prune` would accept: resolved questions answered from this idea whose answer
+    stands, then fixed Flaws whose fix stands and leads to an entry of this idea."""
+    out = [q.id for q in idea.sections["Qr"] if _question_prune_problem(idea, q, load) is None]
+    return out + [fl.id for fl in idea.sections["FLf"] if _flaw_prune_problem(idea, fl, load) is None]
+
+
+def prune_entry(idea: Idea, ident: str, load: Load | None, today: str) -> None:
+    """G§5 prune: remove a resolved question into a History row leading to its answer, or a
+    fixed Flaw into one leading to its fix (release 3). Raise Refused naming why not."""
+    e = idea.get(ident)
+    if e is None or e.prefix not in ("Q", "FL"):
+        raise Refused(f"{ident} is not a question or a Flaw of {idea.id}")
+    problem = _question_prune_problem(idea, e, load) if e.prefix == "Q" else _flaw_prune_problem(idea, e, load)
+    if problem is not None:
+        raise Refused(problem)
+    if e.prefix == "Q":
+        end = idea.live_end((idea.latest_answer(e) or Ref()).entry)
+        note = e.headline
+    else:
+        end = idea.live_end((idea.latest_fix(e) or Ref()).entry)
+        note = PrunedFlaw.of(idea.reviewer(e), e).note()
+    idea.remove_entry(e)
+    idea.history.append(HistoryRow(ident, end or "-", "pruned", today, note))
+
+
+def _question_prune_problem(idea: Idea, q: Entry, load: Load | None) -> str | None:
+    if not q.resolved:
+        return f"{q.id} is not answered; only answered questions can be pruned"
+    ref = idea.latest_answer(q)
+    if ref is None:  # a resolved question has an answer (G§9)
+        return f"{q.id} is not answered; only answered questions can be pruned"
+    if ref.idea and ref.idea != idea.id:
+        return f"{q.id} is answered from {ref.idea}; a question answered from another idea is not pruned"
+    if not idea.answer_stands(q, load) or idea.live_end(ref.entry) is None:
+        return f"{q.id}'s answer {ref} no longer stands; it cannot be pruned"
+    return None
+
+
+def _flaw_prune_problem(idea: Idea, fl: Entry, load: Load | None) -> str | None:
+    if not fl.fixed:
+        return f"{fl.id} is not fixed; only fixed Flaws can be pruned"
+    fix = idea.latest_fix(fl)
+    end = idea.traced(fix, load) if fix is not None else None
+    if end is None or end.idea is not idea or not end.live:
+        return f"{fl.id}'s fix {fix} is not an entry of {idea.id}; it cannot be pruned"
+    if not idea.fix_stands(fl, load):
+        return f"{fl.id}'s fix {fix} no longer stands; it cannot be pruned"
+    return None

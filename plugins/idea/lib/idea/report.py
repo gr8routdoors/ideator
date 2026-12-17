@@ -69,6 +69,10 @@ class NewEntry:
         return self.placeholder.split("-")[0]
 
 
+# G§4 (release 3): no report writes a `contradicts` link.
+CONTRADICTS_RETIRED = "'contradicts' is retired; record a contradiction Flaw instead: **FL-new1 — contradiction: …**"
+
+
 class Directive:
     def __init__(self, line: int, kind: str, **fields: Any) -> None:
         self.line = line
@@ -286,6 +290,8 @@ def _parse_link(line: str, n: int) -> Directive:
     name = m.group(2)
     if name == "invalidates":
         raise ReportError(n, "invalidates is written by **invalidate**")
+    if name == "contradicts":
+        raise ReportError(n, CONTRADICTS_RETIRED)
     if name not in grammar.REPORT_LINKS:
         raise ReportError(n, f"unknown link '{name}'")
     refs = [_link_target(name, part.strip(), n) for part in m.group(3).split(", ")]
@@ -552,6 +558,10 @@ def _tail_item(line: str, ln: int, prefix: str, fakes: Fakes) -> TailItem:
 def _check_new_entry_link(link: Link, ln: int, prefix: str) -> None:
     if link.name == "invalidates":
         raise ReportError(ln, "invalidates is written by **invalidate**")
+    if link.name == "contradicts":
+        raise ReportError(ln, CONTRADICTS_RETIRED)
+    if prefix == "FL" and link.name != "targets":
+        raise ReportError(ln, f"a Flaw carries only 'targets' links, not '{link.name}'")
     if link.name not in grammar.REPORT_LINKS:
         raise ReportError(ln, f"'{link.name}' is written by the writer, not in a report")
     rule = grammar.LINKS[link.name]

@@ -109,7 +109,12 @@ class CheckFieldsTest(unittest.TestCase):
         with temp_repo() as r:
             r.write_raw(
                 "IDEA-001",
-                make_idea(Q=["Q-1 — q?"], CN=["CN-1 — c"], I=["I-1 — The vendor client retries.\n*contradicts:* CN-1"]),
+                make_idea(
+                    migrated=False,
+                    Q=["Q-1 — q?"],
+                    CN=["CN-1 — c"],
+                    I=["I-1 — The vendor client retries.\n*contradicts:* CN-1"],
+                ),
             )
             r.adopt_all()
             set_now("2026-12-15T10:00:00Z")
@@ -137,7 +142,7 @@ class StagingStatusTest(unittest.TestCase):
             setup(r)
             stage(r, "IDEA-001", CUJ7)
             out = r.run("status")[1]
-            self.assertEqual(out["imports"], [{"id": "IMPORT-001", "target": "IDEA-001", "items": 6, "blocked": []}])
+            self.assertEqual(out["imports"], [{"id": "IMPORT-001", "target": "IDEA-001", "items": 7, "blocked": []}])
 
 
 if __name__ == "__main__":

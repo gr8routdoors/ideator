@@ -38,6 +38,14 @@ $problem
 
 *(none yet)*
 
+## Flaws
+
+*(none yet)*
+
+### Fixed
+
+*(none yet)*
+
 ## Discarded
 
 *(none yet)*

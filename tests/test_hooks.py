@@ -35,6 +35,9 @@ def hook(name: str, payload: str | dict[str, Any], env: dict[str, str] | None = 
     return json.loads(p.stdout) if p.stdout.strip() else None
 
 
+FLP = "`reviewed` · Devon · 2026-12-13"
+
+
 class SettingsTest(unittest.TestCase):
     def test_defaults_when_unset_or_unusable(self):
         self.assertEqual(
@@ -331,6 +334,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
+                    migrated=False,
                     title="Retry policy",
                     I=["I-1 — The client retries.\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -339,7 +343,8 @@ class CheckHooksTest(unittest.TestCase):
             )
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", title="Other", CN=["CN-1 — d"]))
             r.write_raw(
-                "IDEA-003", make_idea(id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"])
+                "IDEA-003",
+                make_idea(migrated=False, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
             )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
@@ -387,6 +392,7 @@ class CheckHooksTest(unittest.TestCase):
                 r.write_raw(
                     f"IDEA-{n:03d}",
                     make_idea(
+                        migrated=False,
                         id=f"IDEA-{n:03d}",
                         title=("A rather long title " * 6).strip(),
                         I=["I-1 — x\n*contradicts:* CN-1", "I-2 — y\n*contradicts:* CN-2"],
@@ -410,6 +416,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
+                    migrated=False,
                     title="Retry policy",
                     I=["I-1 — x\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -495,7 +502,7 @@ class StagingHooksTest(unittest.TestCase):
             self.assertIn("1 import waiting", out["systemMessage"])
             self.assertTrue(out["systemMessage"].startswith("idea: 1 active, "))
             ctx = out["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("Imports waiting (1):\n- IMPORT-001 → IDEA-001, 6 items", ctx)
+            self.assertIn("Imports waiting (1):\n- IMPORT-001 → IDEA-001, 7 items", ctx)
             for _ in range(9):
                 stage(r, "IDEA-001", I1)
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
@@ -518,9 +525,10 @@ class StagingHooksTest(unittest.TestCase):
 
     def test_contradicted_answer_counted(self):
         with temp_repo() as r:
-            setup(r, target_idea(I=["I-1 — The client retries.\n`discovered` · x · 2026-12-13\n*contradicts:* CN-1"]))
+            flaw = f"FL-1 — contradiction: I-1 and CN-1 cannot both hold\n{FLP}\n*targets:* I-1, CN-1"
+            setup(r, target_idea(I=["I-1 — The client retries.\n`discovered` · x · 2026-12-13"], FL=[flaw]))
             ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("1 warning", ctx)
+            self.assertIn("2 warnings", ctx)  # contradicted-answer, and CN-1 stands with an open Flaw
 
 
 if __name__ == "__main__":
