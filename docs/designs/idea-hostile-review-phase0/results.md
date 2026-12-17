@@ -85,3 +85,47 @@ The rule ("Phase 0: Prototypes"): a model passes when, on the synthetic document
 2.  "Migrating release 2's contradictions", "The Flaw": the two points of Prototype 2.
 3.  NFR "Cost of a hostile review": the figures above; no 1,000-line idea measured.
 4.  Whatever Devon decides on the reviewer (below).
+
+## Rerun with the plugin's own persona (OQ11), rounds 1 to 3b
+
+Devon decided on 2026-12-17 that the plugin ships its own hostile reviewer persona (OQ11) and asked that it be iterated until it clearly beats the EGM design critic. Each round is the persona file in its folder (`pass3/persona.md`, `pass4/persona.md`, `pass5/persona.md`; round 3b is `persona.md`), run by `scripts/run_hostile.py` with `REVIEWER=plugin`: the persona alone, with the idea standard for the format. Scoring is as above; every scorer was told to give a claim judged in an earlier round the same verdict, and did.
+
+**A second real document, held out.** Tuning on the release 2 draft that pass 2 failed on risks fitting the persona to that one draft. So a second real document was added before round 1 and never used to tune: release 3's own first draft (`documents/hostile-draft.md`, commit `798f612`, 704 lines), imported for review (`ideas/hostile-draft/`, 616 lines, 113 entries), with a key of the Blockers and Majors its EGM stages 5–7 recorded (`keys/hostile-draft.key.md`: 33 rows, 27 reviewable, bar 14; five need release 2's files). Every change from round to round was taken from the scorers' findings on the three tuning documents only. The held-out draft was also run with the EGM design critic as a baseline (`runs/hostile-draft.*`).
+
+**What each round changed.**
+
+*   **Round 1** (`pass3/`): the persona of the draft brief: three rules (a stated choice is not a Flaw; options are not decisions; cite only the bundle), the five passes, plus a pass that walks every journey through the commands the idea defines, and gap questions on guards, history and versions.
+*   **Round 2** (`pass4/`): from round 1's false Flaws and misses on the tuning set: thresholds, defaults and properties stated on purpose are choices; the idea's import bookkeeping is not a Flaw; the unsupported pass lists claims of fact (measured figures, attributions, guarantees) and leaves out targets and the problem's framing; gap questions on bypassed gates, order and timing, and ownership; a final check that drops a Flaw with no concrete wrong outcome.
+*   **Round 3** (`pass5/`, **void**): asked the reviewer to write "working notes" of every candidate before filtering. The model's safeguards stopped 22 of 36 runs as a request for its internal reasoning. A persona must not ask for that; see `pass5/VOID.md`.
+*   **Round 3b** (`pass6/`, the current `persona.md`): round 3 without the working notes: cover the idea section by section and the source document too, and keep every Flaw that names a concrete problem however small.
+
+**Results, Opus** (averages of three runs; false = false Flaws per run):
+
+| Reviewer | Synthetic: caught | Synthetic: false | Release 2 draft: caught (10 needed) | Release 2 draft: false | Held out, release 3 draft: caught (14 needed) | Held out: false |
+|---|---|---|---|---|---|---|
+| EGM design critic (pass 2) | 96.7% | 1.5 | 9.3 | 17.7 | 10.3 | 16.7 |
+| Round 1 | 92.2% | 3.0 | 11.7 | 10.3 | 10.0 | 15.7 |
+| Round 2 | 97.8% | 0.7 | **12.7** | **3.7** | 8.3 | 9.7 |
+| Round 3b | **98.9%** | 1.3 | 11.7 | 6.3 | 9.3 | 10.7 |
+
+**Sonnet and Haiku.**
+
+| Reviewer | Model | Synthetic: caught | Synthetic: false | Release 2 draft: caught | false | Held out: caught | false |
+|---|---|---|---|---|---|---|---|
+| EGM design critic | Sonnet | 96.7% | 2.2 | 7.0 | 8.7 | 10.0 | 9.0 |
+| Round 3b | Sonnet | 95.6% | 2.3 | 9.3 | 1.7 | 8.0 | 5.0 |
+| EGM design critic | Haiku | 92.2% | 3.5 | 6.0 | 10.0 | 6.0 | 7.7 |
+| Round 3b | Haiku | 95.6% | 3.0 | 6.7 | 3.3 | 4.7 | 3.7 |
+
+Per-run tables are in each folder's `stats.md`; the scorers' judgment calls are in the classification files' reasons.
+
+**What the rounds show.**
+
+*   **On the three tuning documents the persona clearly beats the critic.** Round 3b on Opus passes every part of the decision rule there (98.9% planted, 1.3 false per run, 97.7% targets right, 11.7 of the release 2 draft's 20, all three runs at 11 or 12), and raises a third of the critic's false Flaws on the release 2 draft.
+*   **On the held-out draft it does not.** Every reviewer, the critic included, catches 8 to 10 of its 27 recorded problems; the persona catches about one fewer than the critic (9.3 against 10.3, runs 9, 10, 9 against 8, 12, 11) with about 40% fewer false Flaws (10.7 against 16.7). No round moved the held-out catches beyond that band: what the rounds changed is mainly how many false Flaws come with them. That is the plateau.
+*   **The held-out bar is not met by any reviewer.** Its key is the union of six EGM reviewers' Blockers and Majors, five of them needing release 2's files. Combining two independent Opus runs of a review reaches 10–12 (round 2) and 13–16 (the critic), with twice the false Flaws.
+*   **Sonnet** with round 3b raises very few false Flaws (1.7 and 5.0 on the real drafts) but catches less than Opus. **Haiku** does not pass.
+*   **Cost** did not change with the persona: Opus about $0.63 a review, 3 minutes, 150,000 tokens, averaged over the four documents; Sonnet $0.28; Haiku $0.04, and slowest.
+*   **A persona must not ask for the reviewer's reasoning** (round 3): it is refused by the model's safeguards.
+
+**Decision rule.** Strictly, no reviewer passes, because no reviewer reaches 14 on the held-out draft. Round 3b on Opus passes every other part, and beats the critic on every measure but held-out catches, where it is about one lower and within the runs' spread.

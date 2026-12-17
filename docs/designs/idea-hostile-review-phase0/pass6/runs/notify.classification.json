@@ -1,0 +1,2834 @@
+{
+ "notify-src.haiku.1": [
+  {
+   "index": 0,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 7,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 11,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 14,
+   "match": "P4",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis missing from the architecture and its outage behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Speculative: rate limits are checked by the dispatcher before deliveries go to workers, and nothing suggests retries pass that check again",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "O-16's 'every failed call is retried' read against O-17's cap: wording a reader follows, since O-17 states the cap",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller; concurrent requests with one key",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 22,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log location and retention unstated",
+   "duplicate": false,
+   "unplanted": "U22"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Replay has no expiry or checks: stale alerts and reset links",
+   "duplicate": false,
+   "unplanted": "U15"
+  },
+  {
+   "index": 27,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 28,
+   "match": "P8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.haiku.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 says alerts ignore channel switches yet sends push only when push is on",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 6,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 10,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The 500-per-second campaign throttle is the stated enforcement against the cited quota; a changed quota or another sender on the account is speculative",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 15,
+   "match": "P8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller; concurrent requests with one key",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "How the API and workers read template declarations is implementation detail; templates are released like code (the version-skew point is U8, raised separately)",
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The user profile is an existing external source; naming its owner is not a gap in Notify's design",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 24,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nothing says how a send is classified as a security alert",
+   "duplicate": false,
+   "unplanted": "U26"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log location and retention unstated",
+   "duplicate": false,
+   "unplanted": "U22"
+  }
+ ],
+ "notify-src.haiku.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P1",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 11,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The 500-per-second campaign throttle is the stated enforcement against the cited quota; a changed quota or another sender on the account is speculative",
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The user profile is an existing external source, and treating users with no time zone as UTC is an explicit, coherent design decision",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller; concurrent requests with one key",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 20,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Replay has no expiry or checks: stale alerts and reset links",
+   "duplicate": false,
+   "unplanted": "U15"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication or authorisation",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "New security alerts share the first-hop send queue and email workers with campaign traffic, so 60 seconds is not shown",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Pre-migration legacy sends fall outside Notify's record by design during a staged migration; not a defect of the design",
+   "duplicate": false
+  },
+  {
+   "index": 28,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log location and retention unstated",
+   "duplicate": false,
+   "unplanted": "U22"
+  },
+  {
+   "index": 31,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nothing monitors the 60-second alert target or availability",
+   "duplicate": false,
+   "unplanted": "U12"
+  }
+ ],
+ "notify-src.opus.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 says alerts ignore channel switches yet sends push only when push is on",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Incident-gated steps vs fixed shutdown date",
+   "duplicate": false,
+   "unplanted": "U19"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "First attempts of security alerts share the send queue with campaign traffic, so 60 seconds is not shown",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 19,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 22,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No device-token registration path (email-address source is the external profile)",
+   "duplicate": false,
+   "unplanted": "U23"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign load left out of sizing",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller; concurrent requests with one key",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 28,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log location and retention unstated",
+   "duplicate": false,
+   "unplanted": "U22"
+  }
+ ],
+ "notify-src.opus.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 14,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller; concurrent requests with one key",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nothing says how a send is classified as a security alert",
+   "duplicate": false,
+   "unplanted": "U26"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication or authorisation",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The user profile is an existing external source; naming its owner is not a gap in Notify's design",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A dead-lettered security alert has no fast alarm (and is stale on replay)",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nothing monitors the 60-second alert target or queue lag",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 26,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign load left out of sizing",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The 500-per-second campaign throttle is the stated enforcement against the cited quota; a changed quota or another sender on the account is speculative",
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 8,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 18,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No device-token registration path (email-address source is the external profile)",
+   "duplicate": false,
+   "unplanted": "U23"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis missing from the architecture and its outage behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 24,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 8,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 16,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No interface for users to set switches or quiet hours, nor for apps to register device tokens",
+   "duplicate": false,
+   "unplanted": "U27"
+  },
+  {
+   "index": 19,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering (render failures are RK-3's recorded risk)",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis missing from the architecture and its outage behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share the SES account with security alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support with no access rule (replay staleness is U15)",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 27,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P1",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 13,
+   "match": "P4",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Variables travel with the queued message; nothing requires them in Postgres for render, retry or replay",
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign load left out of sizing and shares the send queue and workers with alerts",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No interface for users to set switches or quiet hours, nor for apps to register device tokens",
+   "duplicate": false,
+   "unplanted": "U27"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 26,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "P5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links readable by support",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and device tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 11,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-6's inline thumbnail has no source: push templates define only title and body and the send request has no field for it",
+   "duplicate": false,
+   "unplanted": "U28"
+  },
+  {
+   "index": 13,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; idempotent retry sends nothing",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nothing says how a send is classified as a security alert (with caller authorisation)",
+   "duplicate": false,
+   "unplanted": "U26"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget shows security alerts meet 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 19,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share the SES account with security alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary with no failover against 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key: timeout retry re-sends; no store for sent keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis missing from the architecture and its outage behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No alarm for failed security alerts; monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 27,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "_unplanted": [
+  {
+   "id": "U1",
+   "description": "Single Postgres primary (API writes before 202) with no failover or degraded mode, against R-6's 99.9% availability"
+  },
+  {
+   "id": "U2",
+   "description": "Redis (rate-limit counters) is used by the dispatcher but absent from the architecture entries O-1/O-2, and its unavailability behaviour (fail open or closed) is undefined"
+  },
+  {
+   "id": "U3",
+   "description": "O-11 says security alerts ignore channel switches (as R-3 exempts them), yet sends push only when push is on"
+  },
+  {
+   "id": "U4",
+   "description": "Stored rendered bodies (O-24) would keep live password-reset links and other secrets for 90 days, readable by support; no risk or redaction"
+  },
+  {
+   "id": "U5",
+   "description": "RK-1 duplicate-send mitigation: key includes attempt number (timeout retry re-sends) and no store for sent keys exists"
+  },
+  {
+   "id": "U6",
+   "description": "O-23's nightly delete of all rows older than 90 days also deletes preferences and device tokens, breaking R-3 and push"
+  },
+  {
+   "id": "U7",
+   "description": "Growth campaigns share the SES account/sending reputation (and workers) with transactional and security email; a campaign can get the account throttled or paused, endangering R-2"
+  },
+  {
+   "id": "U8",
+   "description": "Variables validated against the template at accept time but rendered with whatever version is live at send time; no version pinning"
+  },
+  {
+   "id": "U9",
+   "description": "Push carries full message text inline, so security-alert content such as reset links shows on lock screens and transits FCM/APNs; no risk"
+  },
+  {
+   "id": "U10",
+   "description": "No template version recorded with a message, so template ID plus variable hash cannot show support what was sent after a template change (R-5)"
+  },
+  {
+   "id": "U11",
+   "description": "No latency budget shows security alerts meet 60 s under load, provider timeouts or campaign throttling"
+  },
+  {
+   "id": "U12",
+   "description": "Monitoring and paging are limited to a dead-letter count over 1,000: nothing measures alert latency, failed security alerts, availability or provider errors, and nobody is named to be paged"
+  },
+  {
+   "id": "U13",
+   "description": "No caller authentication or authorisation on the send API (any caller, any template, any user), and no escaping of caller variables rendered into HTML"
+  },
+  {
+   "id": "U14",
+   "description": "The API writes the message row and then enqueues: a failure between the two (or a crash) loses or orphans a message, and the idempotent retry then sends nothing"
+  },
+  {
+   "id": "U15",
+   "description": "notify-replay has no age limit or checks, so it can send stale security alerts or reset links hours late, and bypass quiet hours, rate limits or dedup"
+  },
+  {
+   "id": "U16",
+   "description": "I-2's 'about 5 million' push notifications has no source, unlike the email figure, yet the load sizing rests on the total"
+  },
+  {
+   "id": "U17",
+   "description": "Campaigns go through the same email channel with no marketing consent or opt-out separate from the channel switch"
+  },
+  {
+   "id": "U18",
+   "description": "'Three times the average covers bursts' has no peak or burst measurement, and no capacity figures show R-7 is met"
+  },
+  {
+   "id": "U19",
+   "description": "Rollout steps are gated on incident-free weeks with no bound, yet the legacy mailer shutdown is fixed at end of Q2 2027"
+  },
+  {
+   "id": "U20",
+   "description": "Load sizing (I-3, R-7) counts only transactional traffic and leaves out campaign sends at up to 500 per second"
+  },
+  {
+   "id": "U21",
+   "description": "Idempotency keys are global, not scoped per caller, so two teams' keys can collide and silently suppress a send"
+  },
+  {
+   "id": "U22",
+   "description": "Where per-attempt logs (O-19, with provider responses and personal data) live and how long they are kept is unspecified"
+  },
+  {
+   "id": "U23",
+   "description": "No path registers device tokens, and no plan migrates today's FCM-client tokens to direct APNs for iOS"
+  },
+  {
+   "id": "U24",
+   "description": "FCM's payload limit is also about 4 KB, so O-6's inline text and thumbnail do not fit on Android either (independent of the APNs figure)"
+  },
+  {
+   "id": "U25",
+   "description": "The 'changed email address' security alert has no defined recipient (old address, new, or both); sent only to the new one it misses the account owner"
+  },
+  {
+   "id": "U26",
+   "description": "Nothing says how a send is classified as a security alert (template flag, caller field), though the high-priority queue and the switch and rate-limit exemptions depend on it"
+  },
+  {
+   "id": "U27",
+   "description": "No interface for users to set channel switches or quiet hours, nor for apps to register device tokens"
+  },
+  {
+   "id": "U28",
+   "description": "O-6 carries a thumbnail inline, but push templates define only a title and body and the send request has no field for it, so the thumbnail has no source"
+  }
+ ]
+}

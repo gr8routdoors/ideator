@@ -1,0 +1,1950 @@
+{
+ "hostile-draft-src.haiku.1": [
+  {
+   "index": 0,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "RK-8 relies on the full check to catch an unreadable Flaw, but the full check is told not to report on Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: RK-7 and the Security section state that the agent keeps steering text, credentials and personal data out of a Flaw body, as for imported entries; step 5 is the procedure under that rule",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Two hostile reviews pending against one idea do not see each other's Flaws, so both can merge the same Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A cross-idea pair whose two sides both carry a contradicts link has two carriers, and the 'exactly one Flaw' rule has no tie-break",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ6 gates only on Flaws of active ideas on purpose, as release 2 counted a conflict only against an active side, and archiving is ungated by import OQ8",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Pending release 2 staging files may hold staged contradicts links, and nothing says what a release 3 merge does with them",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Grammar item 5 lets every non-contradiction type have no targets, while the type table requires one or more for inconsistency, error and unsupported",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ4's reason for its recommendation, a stated choice; Phase 0 measures the model before the default is set",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.haiku.2": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "R12's step-order part (prune 'before resolving' after resolving); targets one side only of a contradiction row",
+   "duplicate": true
+  },
+  {
+   "index": 4,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The header and the decision gate say Devon decides OQ1–OQ7, while the Open Questions section says only OQ1–OQ6 need Devon",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "R16",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the unchanged quick-check standard recognises a recorded contradiction only by the retired contradicts link, so it re-reports a contradiction kept as a Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A re-added Flaw is derived from a pruned row whose note keeps no reviewer, so it no longer records who raised it, against the Goal that every Flaw does",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the imported idea's priorities, not a problem with the draft's design",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ6 gates only on Flaws of active ideas on purpose, as release 2 counted a conflict only against an active side, and archiving is ungated by import OQ8",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.haiku.3": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: a pair with no active side is not an open conflict by release 2's definition (a conflict belongs only to an active side, line 354), so nothing is lost; it is migrated when a side is restored",
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "After CUJ 13 allocates FL-1 to FL-7 and nothing else is added, a re-added Flaw would be FL-8, not FL-9",
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 17 is a separate journey; nothing says IDEA-001 gained no Flaws after CUJ 16, so FL-4 is possible",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "R7",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: RK-7 and the Security section state that the agent keeps steering text, credentials and personal data out of a Flaw body, as for imported entries; step 5 is the procedure under that rule",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.opus.1": [
+  {
+   "index": 0,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the 'reopens FL-3 as if not pruned' part of R12",
+   "duplicate": true
+  },
+  {
+   "index": 2,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "R27",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the refusal wording for contradictions, not the missing prefix",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "R4",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the re-promotion is not noticed: the 'hostile review notices it' claim fails",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "RK-8 relies on the full check to catch an unreadable Flaw, but the full check is told not to report on Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merging an open Flaw into an accepted or fixed one drops its gate with no acceptance",
+   "duplicate": true
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "With the carrier archived the pair is migrated into the other side; restoring the carrier migrates it again, so one pair becomes two Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ6 gates only on Flaws of active ideas on purpose, as release 2 counted a conflict only against an active side, and archiving is ungated by import OQ8",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "R20",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the gate follows targets only through History, so a new conclusion superseding or restating a targeted entry is confirmed with no Flaw targeting it",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Rejection is final by design so reviews do not raise it again, and the person can still raise the Flaw in the session",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Rejecting a mistyped Flaw records the problem as wrong, so later reviews will not raise the real problem under its right type",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states on purpose that a fixed Flaw is settled, and is pruned or reopens when its fix stops standing",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A fixed Flaw once pruned is neither in the idea nor in the bundle's rejected list, so the next review can propose it again despite R-9's 'or fixed'",
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Two hostile reviews pending against one idea do not see each other's Flaws, so both can merge the same Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Staging checks require a staged Flaw's targets to be in the target idea or staged, so a dangling placeholder is caught as for any staged link",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: the merge writes the targets links and the writer checks they stand at write, refusing at merge by the same rules as any staged entry",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The reviewer runs as release 2's check reviewer does, under release 2's security model, which the draft keeps unchanged",
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: RK-7 and the Security section state that the agent keeps steering text, credentials and personal data out of a Flaw body, as for imported entries; step 5 is the procedure under that rule",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": "R18",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "states that a take-down from an active idea can undo a kind (a) fix in a resolved idea, against O-52's 'guard only'; gives a different consequence than the key's refused take-down",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The person's name is free text, as for release 2's confirm and --approved-by; the writer cannot verify identity and the draft does not claim it does",
+   "duplicate": false
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Rests on release 2's parser, outside the bundle; the draft states the team upgrades together on purpose (non-goal)",
+   "duplicate": false
+  },
+  {
+   "index": 26,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R15's second part: callers moved to open_flaws in Phase 1 before the Flaw gate exists",
+   "duplicate": true
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ4's reason for its recommendation, a stated choice; Phase 0 measures the model before the default is set",
+   "duplicate": false
+  },
+  {
+   "index": 31,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 32,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the Goals, requirements and CUJs follow the lead's recommendations until Devon decides (A-1), as the draft states",
+   "duplicate": false
+  },
+  {
+   "index": 33,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the Goals, requirements and CUJs follow the lead's recommendations until Devon decides (A-1), as the draft states",
+   "duplicate": false
+  },
+  {
+   "index": 34,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The header and the decision gate say Devon decides OQ1–OQ7, while the Open Questions section says only OQ1–OQ6 need Devon",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.opus.2": [
+  {
+   "index": 0,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R20",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "a target superseded by a restatement counts as a fix under (b), so the contradiction lives on in the superseder with the Flaw fixed",
+   "duplicate": true
+  },
+  {
+   "index": 4,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: superseding a contradiction by another type and accepting it gets round OQ2",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "R20",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the gate follows targets only through History, so a new conclusion superseding or restating a targeted entry is confirmed with no Flaw targeting it",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "R18",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "states that a take-down from an active idea can undo a kind (a) fix in a resolved idea, against O-52's 'guard only'; gives a different consequence than the key's refused take-down",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "With the carrier archived the pair is migrated into the other side; restoring the carrier migrates it again, so one pair becomes two Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ6 gates only on Flaws of active ideas on purpose, as release 2 counted a conflict only against an active side, and archiving is ungated by import OQ8",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "R8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: the merge writes the targets links and the writer checks they stand at write, refusing at merge by the same rules as any staged entry",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The reviewer runs as release 2's check reviewer does, under release 2's security model, which the draft keeps unchanged",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Rejection is final by design so reviews do not raise it again, and the person can still raise the Flaw in the session",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "no rule defines when a line repeats a held or rejected Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The full check is silenced only for problems an open or accepted Flaw records, so a rejected Flaw's problem can return as a finding that gates",
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Pending release 2 staging files may hold staged contradicts links, and nothing says what a release 3 merge does with them",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A re-added Flaw is derived from a pruned row whose note keeps no reviewer, so it no longer records who raised it, against the Goal that every Flaw does",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Grammar item 5 lets every non-contradiction type have no targets, while the type table requires one or more for inconsistency, error and unsupported",
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R15's second part: callers moved to open_flaws in Phase 1 before the Flaw gate exists",
+   "duplicate": true
+  },
+  {
+   "index": 21,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Step 6 rewrites only tests that write contradicts; the tests of the open-conflict rule and of open_conflicts fields that the Compatibility NFR excuses are not covered",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 26,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "R12's step-order part (prune 'before resolving' after resolving); targets one side only of a contradiction row",
+   "duplicate": true
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Wording of the Goal; step 2 (O-40) states when sources are passed in full",
+   "duplicate": false
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Status gives an unmigrated idea both the open Flaws of other ideas targeting it and its legacy conflicts, and the carrier's contradicts links stay in the file after migration, so one cross-idea contradiction counts twice",
+   "duplicate": false
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Wording slip: RK-1's detection names a Phase 6, but Phase 5 records Flaws proposed, dropped and rejected per review",
+   "duplicate": false
+  },
+  {
+   "index": 31,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Wording of O-30's list of undo cases (killed and set aside by kills); no design problem",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.opus.3": [
+  {
+   "index": 0,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R15",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 2's exit test runs CUJ 16, whose first step needs the session-start line 'N ideas not yet migrated', built only in step 12 of Phase 3",
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the Goals, requirements and CUJs follow the lead's recommendations until Devon decides (A-1), as the draft states",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ4's reason for its recommendation, a stated choice; Phase 0 measures the model before the default is set",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "R27",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the refusal wording for contradictions, not the missing prefix",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea entry's wording of OQ2 (the take-down is the fix)",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The grammar accepts a fix E 'once the report is applied', but Phase 2 step 5 checks E against the idea with the report applied so far, so a fix line written before the take-down passes one and fails the other",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A fixed Flaw once pruned is neither in the idea nor in the bundle's rejected list, so the next review can propose it again despite R-9's 'or fixed'",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: the merge writes the targets links and the writer checks they stand at write, refusing at merge by the same rules as any staged entry",
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A hostile review of an unmigrated idea sees its legacy conflicts only as contradicts links, can propose them as contradictions, and the merge's migration adds them again",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "With the carrier archived the pair is migrated into the other side; restoring the carrier migrates it again, so one pair becomes two Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Pending release 2 staging files may hold staged contradicts links, and nothing says what a release 3 merge does with them",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": "R18",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "states that a take-down from an active idea can undo a kind (a) fix in a resolved idea, against O-52's 'guard only'; gives a different consequence than the key's refused take-down",
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": "R20",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the gate follows targets only through History, so a new conclusion superseding or restating a targeted entry is confirmed with no Flaw targeting it",
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: superseding a contradiction by another type and accepting it gets round OQ2",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states on purpose that a fixed Flaw is settled, and is pruned or reopens when its fix stops standing",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Rejection is final by design so reviews do not raise it again, and the person can still raise the Flaw in the session",
+   "duplicate": false
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A re-added Flaw is derived from a pruned row whose note keeps no reviewer, so it no longer records who raised it, against the Goal that every Flaw does",
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Release 2 already reads other ideas for links, and the session-start target covers 100 ideas; not a gap in the design",
+   "duplicate": false
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "R12's step-order part (prune 'before resolving' after resolving); targets one side only of a contradiction row",
+   "duplicate": true
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "After CUJ 13 allocates FL-1 to FL-7 and nothing else is added, a re-added Flaw would be FL-8, not FL-9",
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A re-added Flaw is derived from a pruned row whose note keeps no reviewer, so it no longer records who raised it, against the Goal that every Flaw does",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "R27",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the refusal wording for contradictions, not the missing prefix",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A cross-idea pair whose two sides both carry a contradicts link has two carriers, and the 'exactly one Flaw' rule has no tie-break",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "R16",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the unchanged quick-check standard recognises a recorded contradiction only by the retired contradicts link, so it re-reports a contradiction kept as a Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "RK-8 relies on the full check to catch an unreadable Flaw, but the full check is told not to report on Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "R4",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the re-promotion is not noticed: the 'hostile review notices it' claim fails",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A fixed Flaw once pruned is neither in the idea nor in the bundle's rejected list, so the next review can propose it again despite R-9's 'or fixed'",
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The reviewer runs as release 2's check reviewer does, under release 2's security model, which the draft keeps unchanged",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: the merge writes the targets links and the writer checks they stand at write, refusing at merge by the same rules as any staged entry",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Release 2 already reads other ideas for links, and the session-start target covers 100 ideas; not a gap in the design",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: superseding a contradiction by another type and accepting it gets round OQ2",
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R4",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the re-promotion is not noticed: the 'hostile review notices it' claim fails",
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R16",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Without sources the bundle does not say which documents the imported entries come from, so the reviewer may raise unsupported or error Flaws it cannot check",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A hostile review of an unmigrated idea sees its legacy conflicts only as contradicts links, can propose them as contradictions, and the merge's migration adds them again",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "R8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: the merge writes the targets links and the writer checks they stand at write, refusing at merge by the same rules as any staged entry",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "R7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "merge and supersedes close a Flaw with no person, reason or record of the three closures",
+   "duplicate": true
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The Terms define targets as zero, one or more, and the gap type allows none; 'what it is about' is not a requirement of at least one",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "After CUJ 13 allocates FL-1 to FL-7 and nothing else is added, a re-added Flaw would be FL-8, not FL-9",
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states on purpose that a fixed Flaw is settled, and is pruned or reopens when its fix stops standing",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "kind (a) accepts any standing entry, even the target itself, and nothing checks it",
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A Flaw is pruned only when its fix leads to an entry of this idea, so a contradiction fixed by a take-down in another idea (or by a closed risk) can never be pruned and stays under Fixed",
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Undoing a migration is a stated non-goal; losing release 3 work on a git rollback is what the draft accepts",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "OQ6 gates only on Flaws of active ideas on purpose, as release 2 counted a conflict only against an active side, and archiving is ungated by import OQ8",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: RK-7 and the Security section state that the agent keeps steering text, credentials and personal data out of a Flaw body, as for imported entries; step 5 is the procedure under that rule",
+   "duplicate": false
+  }
+ ],
+ "hostile-draft-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "R22",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Rejecting a mistyped Flaw records the problem as wrong, so later reviews will not raise the real problem under its right type",
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "the re-promotion is not noticed: the 'hostile review notices it' claim fails",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "RK-8 relies on the full check to catch an unreadable Flaw, but the full check is told not to report on Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0 builds its fixtures from documents of about 150 and 500 lines, while R-15 says cost is measured on 300- and 1,000-line ideas; nothing measures those sizes",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says the setting's default follows Phase 0's result (NFR Cost, OQ4), so inherit is the recommendation until then, not a second rule",
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Phase 0's decision rule can make the plugin's own hostile-brief.md the default reviewer, against the non-goal that a reviewer made for ideas waits for release 4",
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A cross-idea pair whose two sides both carry a contradicts link has two carriers, and the 'exactly one Flaw' rule has no tie-break",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "R8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The reviewer runs as release 2's check reviewer does, under release 2's security model, which the draft keeps unchanged",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "no rule defines when a line repeats a held or rejected Flaw",
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No step says what the agent does when the background reviewer fails, times out or returns a cut-off reply, which can look like a clean review",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Rests on release 2's parser, outside the bundle; the draft states the team upgrades together on purpose (non-goal)",
+   "duplicate": false
+  }
+ ]
+}
