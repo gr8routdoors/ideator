@@ -33,6 +33,7 @@ Settings are per person and not committed, so teammates may set them differently
 | `budget_lines` | `1000` | 100 or more | The size budget given to each new idea. Existing ideas keep theirs. |
 | `check_model` | `sonnet` | `sonnet`, `opus`, `haiku`, `inherit` | The model consistency checks run on; `inherit` uses your session's model. |
 | `auto_check` | `true` | `true`, `false` | Whether the quick check runs after ordinary changes ([What checks cost](consistency-checks.md#what-checks-cost)). |
+| `hostile_model` | `inherit` | `inherit`, `opus`, `sonnet`, `haiku` | The model hostile reviews run on; `inherit` uses your session's model ([The hostile review, step by step](../designs/idea-hostile-review.md#the-hostile-review-step-by-step)). |
 
 ## Files and folders
 

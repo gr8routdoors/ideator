@@ -46,6 +46,13 @@
       "title": "Automatic checks",
       "description": "Run a quick consistency check in the background after every change. Off: changes are checked in full before merging an import, confirming a conclusion or resolving an idea.",
       "default": true
+    },
+    "hostile_model": {
+      "type": "string",
+      "title": "Hostile review model",
+      "description": "The model hostile reviews run on. inherit: the session's model.",
+      "options": ["inherit", "opus", "sonnet", "haiku"],
+      "default": "inherit"
     }
   }
 }

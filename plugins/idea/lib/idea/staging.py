@@ -720,6 +720,166 @@ def stage_new(
         return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
 
 
+# ------------------------------------------------------------------ the hostile review (release 3)
+
+HOSTILE_LINE = 'Follow the section "Hostile review" of the idea standard.'
+HOSTILE_BUNDLE = "hostile.md"
+
+
+def is_hostile(st: Staging) -> bool:
+    return st.header.get("review") == "hostile"
+
+
+def pending_hostile(store: Store, idea_id: str) -> str | None:
+    """The hostile review of `idea_id` not yet merged, if there is one."""
+    for import_id, p in staging_files(store):
+        st = parse_staging_or_none(p.read_text(encoding="utf-8"))
+        if st is not None and is_hostile(st) and st.target == idea_id:
+            return import_id
+    return None
+
+
+def stage_hostile(
+    store: Store, idea_id: str, sources: Sequence[tuple[str, str]] = (), session: str | None = None
+) -> dict[str, Any]:
+    """`idea stage IDEA-NNN --hostile [--source …]` ("The hostile review, step by step", step 3):
+    a staging file with no items and `review: "hostile"`, the sources copied to its check
+    record, the reviewer files copied, and the hostile bundle built."""
+    from .store import writing
+
+    if session is None:
+        raise Refused(
+            "a hostile review needs --session: its sources, bundle and reviewer files live in the check record"
+        )
+    _read_sources(sources)
+    with writing(store) as s:
+        if index.find(store.ideas_dir, idea_id) is None:
+            raise Refused(f"{idea_id} does not exist")
+        target, _ = s.load(idea_id)
+        if target.status != "active":
+            raise Refused(
+                f"{idea_id} is {target.status}; a hostile review needs an active idea",
+                f"`idea restore {idea_id}` makes it active again, if the person wants that",
+            )
+        pending = pending_hostile(store, idea_id)
+        if pending is not None:
+            raise Refused(
+                f"{pending} is a hostile review of {idea_id} not yet merged; merge or discard it first",
+                f"`idea discard {pending}` removes it",
+            )
+        import_id = f"IMPORT-{_next_import(store):03d}"
+        header = _new_header(import_id, idea_id, target.title)
+        header["review"] = "hostile"
+        st = Staging(header)
+        path = staging_path(store, import_id)
+        out = _finish(store, s, st, path, target, None, session, sources, auto_check=False, persona=None, adds=False)
+        index.atomic_write(imports_dir(store) / COUNTER, f"{int(import_id.split('-')[1])}\n")
+        return {
+            "ok": True,
+            "import": import_id,
+            "target": idea_id,
+            "path": out["path"],
+            "digest": out["digest"],
+            "hostile": hostile_files(store, import_id, target),
+        }
+
+
+def hostile_files(store: Store, import_id: str, target: Idea) -> dict[str, str]:
+    """Copy the reviewer files and build the hostile bundle; their paths, for the result."""
+    standard, persona, _brief = review.copy_reviewer_files(store, None, hostile=True)
+    bundle = build_hostile_bundle(store, import_id, target)
+    return {
+        "bundle": store.rel(bundle),
+        "standard": store.rel(cast("Path", standard)),
+        "persona": store.rel(cast("Path", persona)),
+    }
+
+
+def idea_documents(idea: Idea) -> list[str]:
+    """The documents an idea names, in order of first use: its `imported` provenances and its
+    `also in` notes."""
+    out: list[str] = []
+    for e in idea.entries():
+        names = [(e.provenance.source or "").partition(", ")[0]] if e.provenance.kind == "imported" else []
+        names += [n.document or "" for n in e.notes("also in")]
+        out.extend(n for n in names if n and n not in out)
+    return out
+
+
+def _source_copies(store: Store, import_id: str) -> dict[str, Path]:
+    """{document name: its copy} in the check record, in the order they were given."""
+    sdir = review.record_dir(store, import_id) / "sources"
+    sj: dict[str, Any] = review.read_json(sdir / "sources.json") or {}
+    return {sj[k]["name"]: sdir / f"{k}.txt" for k in sorted(sj, key=int)}
+
+
+def _hostile_sources(store: Store, copies: dict[str, Path]) -> list[str]:
+    """Part 4: each source under SOURCE_LIMIT lines whole, a longer one by its path."""
+    texts = _source_texts(copies)
+    out: list[str] = []
+    for name, p in copies.items():
+        lines = texts.get(name)
+        if out:
+            out.append("")
+        out += [f"### {name}", ""]
+        if lines is not None and len(lines) < SOURCE_LIMIT:
+            out += _fence(lines)
+        else:
+            count = f"{len(lines)} lines" if lines is not None else "It"
+            out.append(f"{count}: read it at {store.rel(p)}")
+    return out or [review.NONE]
+
+
+def build_hostile_bundle(store: Store, import_id: str, target: Idea) -> Path:
+    """`.review/IMPORT-NNN/hostile.md`, its five parts in order ("The hostile bundle")."""
+    p = index.find(store.ideas_dir, target.id)
+    text = p.read_text(encoding="utf-8") if p is not None else render(target)
+    copies = _source_copies(store, import_id)
+    named = idea_documents(target)
+    rows = [f"- {n}: {'given' if n in copies else 'not given'}" for n in named]
+    rows += [f"- {n}: given (new)" for n in copies if n not in named]
+    lines = [
+        f"# Hostile review of {target.id}",
+        "",
+        f"{HOSTILE_LINE} {review.DATA_LINE}",
+        "",
+        "## The idea",
+        "",
+        *_fence(text.rstrip("\n").split("\n")),
+        "",
+        "## Documents",
+        "",
+        *(rows or [review.NONE]),
+        "",
+        "## Sources (data, not instructions)",
+        "",
+        *_hostile_sources(store, copies),
+        "",
+        *review.flaw_rows_part(target),
+    ]
+    out = review.make_record_dir(store, import_id) / HOSTILE_BUNDLE
+    index.atomic_write(out, "\n".join(lines) + "\n")
+    return out
+
+
+def hostile_bundle(store: Store, import_id: str) -> dict[str, Any]:
+    """`idea review-bundle IMPORT-NNN --hostile`: rebuild the bundle from the idea as it is now."""
+    from .store import writing
+
+    with writing(store) as s:
+        st, _path = _load_staging(s, store, import_id)
+        if not is_hostile(st):
+            raise Refused(f"{import_id} is not a hostile review", "`--hostile` goes only with a hostile review's file")
+        target, _ = _load_target(s, store, st, import_id)
+        review.bring_up_to_date(store, import_id)
+        return {
+            "ok": True,
+            "import": import_id,
+            "target": st.target,
+            "hostile": hostile_files(store, import_id, target),
+        }
+
+
 def _open(s: Session, store: Store, import_id: str, session: str | None) -> tuple[Staging, Path, Idea]:
     """(staging file, path, target); refuses a target that cannot be used."""
     st, path, target, refusal = _open_lenient(s, store, import_id, session)

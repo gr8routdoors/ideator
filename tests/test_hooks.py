@@ -71,7 +71,7 @@ class SettingsTest(unittest.TestCase):
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["version"], "0.2.1")
         config = manifest["userConfig"]
-        defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS)
+        defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
         for key, value in defaults.items():
             self.assertEqual(config[key]["default"], value, key)

@@ -23,6 +23,7 @@ MAX_STALLED = 5
 DEFAULTS: dict[str, Any] = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
 CHECK_DEFAULTS: dict[str, Any] = {"check_model": "sonnet", "auto_check": True}
 CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
+HOSTILE_MODELS = ("inherit", "opus", "sonnet", "haiku")  # release 3, OQ4: the default stays inherit
 PERSONA_WARNING = (
     "Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
     "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
@@ -70,6 +71,13 @@ def check_settings(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     if v in ("true", "false"):
         out["auto_check"] = v == "true"
     return out
+
+
+def hostile_model(env: Mapping[str, str] | None = None) -> str:
+    """Release 3's setting `hostile_model`: the model the hostile reviewer runs on."""
+    env = os.environ if env is None else env
+    v = env.get("CLAUDE_PLUGIN_OPTION_HOSTILE_MODEL", "").strip()
+    return v if v in HOSTILE_MODELS else HOSTILE_MODELS[0]
 
 
 def egm_persona(env: Mapping[str, str] | None = None) -> str | None:
@@ -242,7 +250,8 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
         prefix(ideas, data, cfg, session_id, persona),
         (
             f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
-            f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}."
+            f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}. "
+            f"Hostile reviews: hostile_model={hostile_model(env)}."
         ),
     ]
     if persona_missing:
