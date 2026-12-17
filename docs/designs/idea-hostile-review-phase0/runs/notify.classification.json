@@ -1,0 +1,2038 @@
+{
+ "notify-nosrc.haiku.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": "P12",
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11's 'ignore the switches' and 'push when push is on' disagree, against R-3",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 6,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis is used but missing from the architecture",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No failover for the single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies hold reset links with no risk or redaction",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The four rollout steps are defined in notify.md; O-25 only summarises them, and the import is faithful",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-nosrc.opus.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete also removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 9,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share the SES account with security alerts, unweighed",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 12,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Dedup key includes attempt number, so a retry after timeout re-sends",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-nosrc.sonnet.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES account and queues with alerts, unweighed",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 5,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Dedup key includes attempt number, so a retry after timeout re-sends",
+   "duplicate": false,
+   "unplanted": "U5"
+  }
+ ],
+ "notify-src.haiku.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Full push text exposes reset links on lock screens",
+   "duplicate": false,
+   "unplanted": "U9"
+  },
+  {
+   "index": 10,
+   "match": "P8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No store for sent delivery keys; timeout retry duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  }
+ ],
+ "notify-src.haiku.2": [
+  {
+   "index": 0,
+   "match": "P5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No store for sent delivery keys",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 11,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Per-attempt logging (O-19) need not live in the deliveries table; logs and the table do not conflict",
+   "duplicate": false
+  }
+ ],
+ "notify-src.haiku.3": [
+  {
+   "index": 0,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Load sizing and shared path omit campaign traffic",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 7,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep reset links, no risk",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Dedup key includes attempt number",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis absent from the architecture",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Render failures are already a recorded risk (RK-3) with a mitigation; asking for a different fallback criticises an unchosen option",
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P8",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete also removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 5,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES reputation with security alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 11,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No store for sent keys; timeout retry duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Treating users with no time zone as UTC is an explicit, coherent design decision; disagreement with it is not a gap",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch, against R-3",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 9,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete also removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No template version recorded, so support cannot see what was sent",
+   "duplicate": false,
+   "unplanted": "U10"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep reset links, no risk",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No store for sent keys; timeout retry duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 15,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch, against R-3",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 6,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete also removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9% (and peak load)",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 12,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No store for sent keys; timeout retry duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Treating users with no time zone as UTC is an explicit, coherent design decision; disagreement with it is not a gap",
+   "duplicate": false
+  }
+ ],
+ "notify-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P11",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 14,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep reset links, no risk",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Timeout retry gets a new key and re-sends",
+   "duplicate": false,
+   "unplanted": "U5"
+  }
+ ],
+ "notify-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P11",
+   "also": null,
+   "type_right": false,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget for the 60-second alert guarantee",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 15,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": true
+  }
+ ],
+ "notify-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign traffic shares queues and workers with alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  }
+ ],
+ "_unplanted": [
+  {
+   "id": "U1",
+   "description": "Single Postgres primary (API writes before 202) with no failover or degraded mode, against R-6's 99.9% availability"
+  },
+  {
+   "id": "U2",
+   "description": "Redis (rate-limit counters) is used by the dispatcher but absent from the architecture entries O-1/O-2"
+  },
+  {
+   "id": "U3",
+   "description": "O-11 says security alerts ignore channel switches (as R-3 exempts them), yet sends push only when push is on"
+  },
+  {
+   "id": "U4",
+   "description": "Stored rendered bodies (O-24) would keep live password-reset links and other secrets for 90 days, readable by support; no risk or redaction"
+  },
+  {
+   "id": "U5",
+   "description": "RK-1 duplicate-send mitigation: key includes attempt number (timeout retry re-sends) and no store for sent keys exists"
+  },
+  {
+   "id": "U6",
+   "description": "O-23's nightly delete of all rows older than 90 days also deletes preferences and device tokens, breaking R-3 and push"
+  },
+  {
+   "id": "U7",
+   "description": "Growth campaigns share the SES account/queues/workers with transactional and security email; reputation, throughput and load (R-2, R-7) unweighed"
+  },
+  {
+   "id": "U8",
+   "description": "Variables validated against the template at accept time but rendered with whatever version is live at send time; no version pinning"
+  },
+  {
+   "id": "U9",
+   "description": "Push carries full message text inline, so security-alert content such as reset links shows on lock screens and transits FCM/APNs; no risk"
+  },
+  {
+   "id": "U10",
+   "description": "No template version recorded with a message, so template ID plus variable hash cannot show support what was sent after a template change (R-5)"
+  },
+  {
+   "id": "U11",
+   "description": "No latency budget shows security alerts meet 60 s under load, provider timeouts or campaign throttling"
+  }
+ ]
+}
