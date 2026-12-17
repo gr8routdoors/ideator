@@ -46,7 +46,7 @@ def name(node: Node, home: str | None) -> str:
 
 
 def _status_of(text: str) -> str | None:
-    m = re.search(r'^status: "([a-z]+)"$', text, re.M)
+    m = re.search(r'^status: "([a-z]+)"$', text, re.MULTILINE)
     return m.group(1) if m else None
 
 

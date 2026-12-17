@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 from typing import Callable as RuntimeCallable
 
-from . import grammar as G
+from . import grammar
 from .check import Problem, check_idea, failures, take_down_problems
 from .document import Entry, HistoryRow, Idea, Link, Load, Note, Ref, prefix_of
 from .report import Directive, Report
@@ -56,7 +56,7 @@ Gate = RuntimeCallable[[Idea, Result, Load], None]
 
 
 def _kind(p: str) -> str:
-    return G.KIND_NAMES[p]
+    return grammar.KIND_NAMES[p]
 
 
 def _a(kind_name: str) -> str:
@@ -65,7 +65,7 @@ def _a(kind_name: str) -> str:
 
 def take_down_verbs(prefix: str) -> str:
     """The verbs that take down an entry of this kind: "invalidate", "kill", "invalidate or kill"…"""
-    return " or ".join(v for v in ("invalidate", "kill", "close") if prefix in G.TAKE_DOWNS[v])
+    return " or ".join(v for v in ("invalidate", "kill", "close") if prefix in grammar.TAKE_DOWNS[v])
 
 
 def conflict_message(idea_id: str, conflicts: list[str], load: Load | None) -> str:
@@ -112,6 +112,7 @@ def _changed_how(d: Directive, local: Callable[[str], str], idea: Idea) -> str |
 def apply_report(
     idea: Idea,
     report: Report,
+    *,
     reconcile: bool,
     load: Load | None,
     today: str,
@@ -124,7 +125,17 @@ def apply_report(
     file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
     holder: list[Result] = []
     try:
-        return _apply_report(holder, idea, report, reconcile, load, today, others, gate, conflicts)
+        return _apply_report(
+            holder,
+            idea,
+            report,
+            reconcile=reconcile,
+            orig_load=load,
+            today=today,
+            others=others,
+            gate=gate,
+            conflicts=conflicts,
+        )
     except Refused as ex:
         if getattr(ex, "result", None) is None:
             ex.result = holder[0] if holder else Result()
@@ -135,6 +146,7 @@ def _apply_report(
     holder: list[Result],
     idea: Idea,
     report: Report,
+    *,
     reconcile: bool,
     orig_load: Load | None,
     today: str,
@@ -236,8 +248,8 @@ def _apply_report(
     for d in rep.directives:
         k = d.kind
         existing = getattr(d, "entry", None) not in new_ids
-        if k in G.TAKE_DOWNS:
-            _take_down(d, idea, before, load, orig_load, copies, local, live_subject, today, res, pending)
+        if k in grammar.TAKE_DOWNS:
+            _take_down(d, idea, before, load, copies, local, live_subject, today, res, pending)
             continue
         if existing:
             how = _changed_how(d, local, idea)
@@ -261,8 +273,8 @@ def _apply_report(
                 raise Refused(f"report line {d.line}: a discarded entry cannot be moved")
             if frm == "Q" and e.resolved:
                 raise Refused(f"report line {d.line}: {e.id} is a resolved question and cannot be moved")
-            if (frm, to) not in G.LEGAL_MOVES[d.op]:
-                legal = [op for op, pairs in G.LEGAL_MOVES.items() if (frm, to) in pairs]
+            if (frm, to) not in grammar.LEGAL_MOVES[d.op]:
+                legal = [op for op, pairs in grammar.LEGAL_MOVES.items() if (frm, to) in pairs]
                 extra = ""
                 if frm == "Q" and to in ("I", "CN"):
                     extra = "; a question is never promoted: record the answer as its own entry and send 'answer'"
@@ -283,7 +295,7 @@ def _apply_report(
             e.id = new_id
             e.resolved = False
             if to == "D":
-                e.body.insert(0, f"{G.DISCARD_LINE[d.op]}: {d.reason}")
+                e.body.insert(0, f"{grammar.DISCARD_LINE[d.op]}: {d.reason}")
             idea.add_entry(e)
             moved_map[old_id] = new_id
             res.moved[old_id] = new_id
@@ -307,7 +319,7 @@ def _apply_report(
             idea.history.append(HistoryRow(a.id, b.id, "merged", today, f'{d.reason} (was: "{a.headline}")'))
             # G§5: notes that count each, and take-down links, go to the kept entry, in order.
             for t in a.tail:
-                if (isinstance(t, Note) and t.kind in G.CUMULATIVE_NOTES) or (
+                if (isinstance(t, Note) and t.kind in grammar.CUMULATIVE_NOTES) or (
                     isinstance(t, Link)
                     and (
                         t.name == "invalidates"
@@ -338,11 +350,11 @@ def _apply_report(
             link = Link("answered by", [by])
             q.tail.append(link)
             written.append((d.line, q, link))
-            idea.set_resolved(q, True)
+            idea.set_resolved(q, resolved=True)
             res.progress = True
         elif k == "link":
             e = live_subject(d, d.entry)
-            rule = G.LINKS[d.name]
+            rule = grammar.LINKS[d.name]
             if rule.on is not None and e.prefix not in rule.on:
                 raise Refused(f"report line {d.line}: '{d.name}' is not allowed on a {_kind(e.prefix)} ({e.id})")
             link = Link(d.name, d.refs)
@@ -386,7 +398,7 @@ def _apply_report(
     aside: list[tuple[int, str, str, str]] = []
     for ln, e, link in written:
         link.refs = [Ref(local(r.entry), None) if (r.entry and not r.idea) else r for r in link.refs]
-        rule = G.LINKS[link.name]
+        rule = grammar.LINKS[link.name]
         for r in link.refs:
             if r.entry is None:
                 if not rule.idea_ok or r.idea != idea.id:
@@ -472,7 +484,7 @@ def _apply_report(
         ref = idea.latest_answer(q)
         cross = ref is not None and ((ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load))
         if ref is not None and (stood_before.get(q.id) or cross):  # a resolved question has an answer
-            idea.set_resolved(q, False)
+            idea.set_resolved(q, resolved=False)
             q.tail.append(Note("reopened", today, ref=idea.answer_now(ref, load)))
             res.reopened.append(q.id)
     res.reopened.sort(key=lambda i: int(i.split("-")[1]))
@@ -510,7 +522,7 @@ def _apply_report(
     else:
         h["reports_since_progress"] += 1
     added = len(idea.history) - len(before.history)
-    h["movements"] += sum(1 for r in idea.history[len(before.history) :] if r.op in G.MOVE_OPERATIONS)
+    h["movements"] += sum(1 for r in idea.history[len(before.history) :] if r.op in grammar.MOVE_OPERATIONS)
     del added
 
     # Step 8: every invariant for this idea, for each idea a take-down changed, and
@@ -565,7 +577,6 @@ def _take_down(
     idea: Idea,
     before: Idea,
     load: Load,
-    orig_load: Load | None,
     copies: dict[str, Idea],
     local: Callable[[str], str],
     live_subject: Callable[[Directive, str], Entry],
@@ -588,7 +599,7 @@ def _take_down(
     if end in (None, "-") or not other.is_standing(end):
         raise Refused(f"{where}: {d.entry} in {d.idea} is not standing")
     old_prefix = prefix_of(end)
-    if old_prefix not in G.TAKE_DOWNS[d.kind]:
+    if old_prefix not in grammar.TAKE_DOWNS[d.kind]:
         raise Refused(f"{where}: {end} is {_a(_kind(old_prefix))}; use {take_down_verbs(old_prefix)}")
     if before.get(d.by) is None and local(d.by) == d.by:
         end_by, _ = before.follow(d.by)

@@ -38,7 +38,7 @@ def setup(r, **extra):
     r.adopt_all()
 
 
-def rec(r, report, reconcile=False, session=S1, idea="IDEA-001"):
+def rec(r, report, *, reconcile=False, session=S1, idea="IDEA-001"):
     return r.run("record", idea, *(["--reconcile"] if reconcile else []), stdin=report, session=session)
 
 

@@ -11,7 +11,7 @@ import re
 from collections.abc import Container, Iterable, Iterator
 from typing import Any, Callable, NoReturn, Optional, Union
 
-from . import grammar as G
+from . import grammar
 from .frontmatter import SchemaError, read_header, write_header
 
 DATE = r"\d{4}-\d\d-\d\d"
@@ -75,7 +75,7 @@ def valid_date(s: str) -> bool:
 # ---------------------------------------------------------------- free text
 
 
-def free_text_error(text: str | None, what: str, comma: bool = True, empty_ok: bool = False) -> str | None:
+def free_text_error(text: str | None, what: str, *, comma: bool = True, empty_ok: bool = False) -> str | None:
     """G§9 free text: one line, no ' · '; person and document no ', '."""
     if text is None or (text.strip() == "" and not empty_ok):
         return f"{what} must not be empty"
@@ -229,7 +229,7 @@ def parse_tail(line: str, allow_names: Container[str] | None = None) -> TailItem
     name, rest = m.group(1), m.group(2)
     if allow_names is not None and name not in allow_names:
         raise SchemaError(f"'{name}' is not allowed here")
-    if name in G.LINK_NAMES or name == "addresses":
+    if name in grammar.LINK_NAMES or name == "addresses":
         refs = [Ref.parse(p) for p in rest.split(", ")]
         for r in refs:
             if r.entry is None and name != "addresses":
@@ -274,7 +274,7 @@ def parse_tail(line: str, allow_names: Container[str] | None = None) -> TailItem
     if name == "priority":
         if (
             len(parts) != 3
-            or parts[0] not in G.PRIORITIES
+            or parts[0] not in grammar.PRIORITIES
             or not valid_date(parts[1])
             or free_text_error(parts[2], "a reason")
         ):
@@ -427,7 +427,7 @@ class Idea:
         self.header = header
         self.forked_from = forked_from  # Ref(entry, idea) or None
         self.problem = list(problem or [])
-        self.sections: dict[str, list[Entry]] = {k: [] for k in G.SECTION_KEYS}
+        self.sections: dict[str, list[Entry]] = {k: [] for k in grammar.SECTION_KEYS}
         self.resolution: list[str] = []  # lines without the leading "- "
         self.history: list[HistoryRow] = []
 
@@ -445,7 +445,7 @@ class Idea:
         return self.header["status"]
 
     def entries(self) -> Iterator[Entry]:
-        for k in G.SECTION_KEYS:
+        for k in grammar.SECTION_KEYS:
             yield from self.sections[k]
 
     def get(self, ident: str | None) -> Entry | None:
@@ -477,7 +477,7 @@ class Idea:
     def remove_entry(self, entry: Entry) -> None:
         self.sections[self.section_key(entry)].remove(entry)
 
-    def set_resolved(self, q: Entry, resolved: bool) -> None:
+    def set_resolved(self, q: Entry, *, resolved: bool) -> None:
         self.remove_entry(q)
         q.resolved = resolved
         self.add_entry(q)
@@ -553,7 +553,7 @@ class Idea:
         seen: set[str] = set()
         while cur not in seen:
             seen.add(cur)
-            row = next((r for r in self.history if r.new == cur and r.op in G.MOVE_OPERATIONS), None)
+            row = next((r for r in self.history if r.new == cur and r.op in grammar.MOVE_OPERATIONS), None)
             if row is None:
                 break
             rows.append(row)
@@ -571,7 +571,7 @@ class Idea:
         """Moves that reverse an earlier move in the same lineage (G§6)."""
         count = 0
         for row in self.history:
-            if row.op not in G.MOVE_OPERATIONS:
+            if row.op not in grammar.MOVE_OPERATIONS:
                 continue
             earlier = [r.op for r in self.lineage(row.old)]
             if (row.op in ("demoted", "invalidated") and "promoted" in earlier) or (
@@ -831,7 +831,7 @@ class Idea:
                     out.append((e.id, f"{n.by}" + (f" in {n.by_idea}" if idea is not self else "")))
         return out
 
-    def threatened_here(self, other: Idea, load: Load | None = None) -> list[tuple[str, str, Ref]]:
+    def threatened_here(self, other: Idea) -> list[tuple[str, str, Ref]]:
         """Risks in `other` (not closed, standing) that threaten live entries of this idea."""
         out: list[tuple[str, str, Ref]] = []
         for rk in other.sections["RK"]:
@@ -898,7 +898,7 @@ class Fakes:
 # ---------------------------------------------------------------- parse
 
 
-def _segments(lines: list[str], start: int) -> list[tuple[str, list[str], int]]:
+def split_sections(lines: list[str], start: int) -> list[tuple[str, list[str], int]]:
     """Split body lines from `start` into (heading, content lines, first line number)."""
     segs: list[tuple[str, list[str], int]] = []
     cur: tuple[str, list[str], int] | None = None
@@ -915,7 +915,7 @@ def _segments(lines: list[str], start: int) -> list[tuple[str, list[str], int]]:
     return segs
 
 
-def _trim(content: list[str]) -> list[str]:
+def trim_blank_lines(content: list[str]) -> list[str]:
     while content and content[0] == "":
         content = content[1:]
     while content and content[-1] == "":
@@ -923,13 +923,13 @@ def _trim(content: list[str]) -> list[str]:
     return content
 
 
-def _parse_entries(key: str, content: list[str], lineno: int, placeholders: bool = False) -> list[Entry]:
+def parse_entries(key: str, content: list[str], lineno: int, *, placeholders: bool = False) -> list[Entry]:
     """Entries of one section. With `placeholders`, headings and citations use placeholders
     (a staging file, G§13) and a heading with a real number is refused."""
     if content == [NONE_YET]:
         return []
     if not content:
-        raise SchemaError(f"line {lineno}: section '{G.SECTION_TITLES[key]}' is empty; write '{NONE_YET}'")
+        raise SchemaError(f"line {lineno}: section '{grammar.SECTION_TITLES[key]}' is empty; write '{NONE_YET}'")
     heading_re = PLACEHOLDER_HEADING_RE if placeholders else HEADING_RE
     fakes = Fakes() if placeholders else None
     chunks: list[tuple[int, list[str]]] = []
@@ -939,20 +939,20 @@ def _parse_entries(key: str, content: list[str], lineno: int, placeholders: bool
         if heading_re.match(line):
             chunks.append((lineno + off + 1, [line]))
         elif not chunks:
-            raise SchemaError(f"line {lineno + off + 1}: text outside an entry in '{G.SECTION_TITLES[key]}'")
+            raise SchemaError(f"line {lineno + off + 1}: text outside an entry in '{grammar.SECTION_TITLES[key]}'")
         else:
             chunks[-1][1].append(line)
     entries: list[Entry] = []
     want = "Q" if key == "Qr" else key
     for ln, raw in chunks:
-        chunk = _trim(raw)
+        chunk = trim_blank_lines(raw)
         m = heading_re.match(chunk[0])
-        if m is None:  # every chunk starts at a line heading_re matched, and _trim keeps it
+        if m is None:  # every chunk starts at a line heading_re matched, and trim_blank_lines keeps it
             raise SchemaError(f"line {ln}: expected an entry heading")
         prefix, num, headline = m.group(1), m.group(2), m.group(3)
         ident = f"{prefix}-new{num}" if placeholders else f"{prefix}-{num}"
         if prefix != want:
-            raise SchemaError(f"line {ln}: {ident} is filed under '{G.SECTION_TITLES[key]}'")
+            raise SchemaError(f"line {ln}: {ident} is filed under '{grammar.SECTION_TITLES[key]}'")
         if len(chunk) < 2:
             raise SchemaError(f"line {ln}: {ident} has no provenance line")
         try:
@@ -998,20 +998,23 @@ def parse(text: str) -> Idea:
     def fail(msg: str) -> NoReturn:
         raise SchemaError(f"line {head_lines + i + 1}: {msg}")
 
-    def need(cond: bool, msg: str) -> None:
-        if not cond:
+    def expect_line(want: str, msg: str) -> None:
+        if i >= len(lines) or lines[i] != want:
             fail(msg)
 
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the header")
+    expect_line("", "expected a blank line after the header")
     i += 1
-    need(i < len(lines), "the title line is missing")
+    if i >= len(lines):
+        fail("the title line is missing")
     m = TITLE_RE.match(lines[i])
     if m is None:
         fail("expected the title line '# IDEA-NNN — <title>'")
-    need(m.group(1) == header["id"], "the title line's ID differs from the header's")
-    need(m.group(2) == header["title"], "the title line differs from the header's title")
+    if m.group(1) != header["id"]:
+        fail("the title line's ID differs from the header's")
+    if m.group(2) != header["title"]:
+        fail("the title line differs from the header's title")
     i += 1
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the title")
+    expect_line("", "expected a blank line after the title")
     i += 1
     forked_from = None
     if i < len(lines) and lines[i].startswith("*forked from:*"):
@@ -1020,12 +1023,14 @@ def parse(text: str) -> Idea:
             fail("expected '*forked from:* Q-n in IDEA-NNN'")
         forked_from = Ref(fm.group(1), fm.group(2))
         i += 1
-        need(i < len(lines) and lines[i] == "", "expected a blank line after the forked-from line")
+        expect_line("", "expected a blank line after the forked-from line")
         i += 1
-    need(i < len(lines) and lines[i] == G.CONTRACT, "expected the re-entry contract")
+    expect_line(grammar.CONTRACT, "expected the re-entry contract")
     i += 1
-    segs = _segments(lines, i)
-    expected = ["## Problem"] + [G.SECTION_TITLES[k] for k in G.SECTION_KEYS] + ["## Resolution", "## History"]
+    segs = split_sections(lines, i)
+    expected = (
+        ["## Problem"] + [grammar.SECTION_TITLES[k] for k in grammar.SECTION_KEYS] + ["## Resolution", "## History"]
+    )
     got = [s[0] for s in segs]
     if got != expected:
         for _n, (want, have) in enumerate(zip(expected, got + [None] * len(expected))):
@@ -1036,7 +1041,7 @@ def parse(text: str) -> Idea:
     idea = Idea(header, forked_from)
     for heading, seg_content, seg_ln in segs:
         ln = seg_ln + head_lines
-        content = _trim(seg_content)
+        content = trim_blank_lines(seg_content)
         if heading == "## Problem":
             if not content:
                 raise SchemaError(f"line {ln}: the Problem section is empty")
@@ -1053,14 +1058,14 @@ def parse(text: str) -> Idea:
                     raise SchemaError(f"line {ln + 2}: expected the History table header")
                 for off, c in enumerate(content[2:]):
                     hm = HISTORY_RE.match(c)
-                    if not hm or hm.group(3) not in G.HISTORY_OPERATIONS or not valid_date(hm.group(4)):
+                    if not hm or hm.group(3) not in grammar.HISTORY_OPERATIONS or not valid_date(hm.group(4)):
                         raise SchemaError(f"line {ln + off + 4}: '{c}' is not a History row")
                     idea.history.append(
                         HistoryRow(hm.group(1), hm.group(2), hm.group(3), hm.group(4), unescape_note(hm.group(5)))
                     )
         else:
-            key = next(k for k in G.SECTION_KEYS if G.SECTION_TITLES[k] == heading)
-            idea.sections[key] = _parse_entries(key, content, ln)
+            key = next(k for k in grammar.SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
+            idea.sections[key] = parse_entries(key, content, ln)
     return idea
 
 
@@ -1076,14 +1081,14 @@ def render(idea: Idea) -> str:
     if idea.forked_from:
         out.append(f"*forked from:* {idea.forked_from}")
         out.append("")
-    out.append(G.CONTRACT)
+    out.append(grammar.CONTRACT)
     out.append("")
     out.append("## Problem")
     out.append("")
     out += [escape_line(p) for p in idea.problem]
     out.append("")
-    for key in G.SECTION_KEYS:
-        out.append(G.SECTION_TITLES[key])
+    for key in grammar.SECTION_KEYS:
+        out.append(grammar.SECTION_TITLES[key])
         out.append("")
         entries = idea.sections[key]
         if not entries:

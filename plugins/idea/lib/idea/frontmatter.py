@@ -128,15 +128,15 @@ def write_header(header: dict[str, Any], fields: list[Field] = HEADER_FIELDS) ->
     return "\n".join(out) + "\n"
 
 
-def _staging_fields(is_new: bool) -> list[Field]:
+def _staging_fields(*, is_new: bool) -> list[Field]:
     return STAGING_NEW_HEADER_FIELDS if is_new else STAGING_HEADER_FIELDS
 
 
 def read_staging_header(text: str) -> tuple[dict[str, Any], str]:
     """The header of a staging file: with `budget_lines` when its second line is `target: "new"`."""
     lines = text.split("\n", 3)
-    return read_header(text, _staging_fields(len(lines) > 2 and lines[2] == 'target: "new"'))
+    return read_header(text, _staging_fields(is_new=len(lines) > 2 and lines[2] == 'target: "new"'))
 
 
 def write_staging_header(header: dict[str, Any]) -> str:
-    return write_header(header, _staging_fields(header.get("target") == "new"))
+    return write_header(header, _staging_fields(is_new=header.get("target") == "new"))

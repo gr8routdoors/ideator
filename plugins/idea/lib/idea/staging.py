@@ -17,12 +17,11 @@ from collections.abc import Callable, Container, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, overload
 
-from . import clock, closure, index, review, state
-from . import grammar as G
+from . import clock, closure, grammar, index, review, state
 from .apply import Refused, Result, apply_report
 from .check import Problem, check_idea
 from .document import PLACEHOLDER_RE, Entry, Idea, SchemaError, escape_line, new_idea, render
-from .report import Directive, Report, ReportError, _parse_directive, parse_report
+from .report import Directive, Report, ReportError, parse_directive, parse_report
 from .stagingfile import Staging, empty_effects, parse_staging, render_effects, render_staging, same_but_for_numbers
 
 STAND_IN = "the approver"
@@ -169,11 +168,13 @@ class View:
 
 def new_target(store: Store, st: Staging) -> Idea:
     """The idea a `new` staging file's merge opens, before the report is applied."""
-    from .store import _new_header, _next_id, _template
+    from .store import idea_template, new_idea_header, next_idea_id
 
     h = st.header
-    header = _new_header(_next_id(store), h["title"], clock.today(), h.get("resolves_into", []), h["budget_lines"])
-    return new_idea(header, st.problem, template=_template())
+    header = new_idea_header(
+        next_idea_id(store), h["title"], clock.today(), h.get("resolves_into", []), h["budget_lines"]
+    )
+    return new_idea(header, st.problem, template=idea_template())
 
 
 def _trace(ex: Refused, linemap: dict[int, str]) -> str | None:
@@ -238,7 +239,7 @@ def compute(
         try:
             rep = parse_report(text)
             rep.placeholders = [e.id for e in st.entries() if e.id not in excluded]
-            merged, res = apply_report(target, rep, True, reader, today, others)
+            merged, res = apply_report(target, rep, reconcile=True, load=reader, today=today, others=others)
         except (Refused, ReportError) as ex:
             item = _trace(ex, linemap) if isinstance(ex, Refused) else linemap.get(ex.line)
             if item is None or item in excluded:
@@ -331,9 +332,9 @@ def _load_target(s: Session, store: Store, st: Staging, import_id: str) -> tuple
     return idea, path
 
 
-def _target_of(store: Store, import_id: str) -> str:
+def target_of(store: Store, import_id: str) -> str:
     p = staging_path(store, import_id)
-    st = _parse_or_none(p.read_text(encoding="utf-8")) if p.is_file() else None
+    st = parse_staging_or_none(p.read_text(encoding="utf-8")) if p.is_file() else None
     return st.target if st is not None else "the target"
 
 
@@ -371,7 +372,7 @@ def _names(d: Directive) -> list[str]:
 def _check_report(rep: Report, st: Staging) -> None:
     where = "the new idea" if st.is_new else st.target
     for d in rep.directives:
-        if d.kind in G.TAKE_DOWNS:
+        if d.kind in grammar.TAKE_DOWNS:
             raise Refused(
                 f"report line {d.line}: a take-down writes another idea; record it in {where} after the merge",
                 "leave the take-down out of the staging file",
@@ -423,7 +424,7 @@ def _sources(st: Staging) -> list[str]:
                 out.append(doc)
     for _cid, text in st.changes:
         if text.startswith("**cite "):
-            d = _parse_directive(text, 0)
+            d = parse_directive(text, 0)
             if d.document not in out:
                 out.append(d.document)
     return out
@@ -469,7 +470,7 @@ def _result(
     }
     v = _value_out(value)
     out["numbers"] = v.pop("numbers")
-    out["next_placeholders"] = {p: f"{p}-new{last[p] + 1}" for p in G.STAGING_SECTION_KEYS}
+    out["next_placeholders"] = {p: f"{p}-new{last[p] + 1}" for p in grammar.STAGING_SECTION_KEYS}
     out["replaced"] = replaced or {}
     out.update(v)
     return out
@@ -494,6 +495,7 @@ def _finish(
     before: View | None,
     session: str | None,
     sources: Sequence[tuple[str, str]],
+    *,
     auto_check: bool,
     persona: str | None,
     adds: bool,
@@ -562,6 +564,7 @@ def _create(
     target: Idea,
     session: str | None,
     sources: Sequence[tuple[str, str]],
+    *,
     auto_check: bool,
     persona: str | None,
 ) -> dict[str, Any]:
@@ -569,7 +572,7 @@ def _create(
     _add_report(st, rep, text)
     n = int(st.id.split("-")[1])
     path = staging_path(store, st.id)
-    out = _finish(store, s, st, path, target, None, session, sources, auto_check, persona, adds=True)
+    out = _finish(store, s, st, path, target, None, session, sources, auto_check=auto_check, persona=persona, adds=True)
     index.atomic_write(imports_dir(store) / COUNTER, f"{n}\n")
     return out
 
@@ -580,6 +583,7 @@ def stage(
     text: str,
     sources: Sequence[tuple[str, str]] = (),
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
@@ -600,7 +604,7 @@ def stage(
             )
         import_id = f"IMPORT-{_next_import(store):03d}"
         st = Staging(_new_header(import_id, idea_id, target.title))
-        return _create(store, s, st, rep, text, target, session, sources, auto_check, persona)
+        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
 
 
 def stage_new(
@@ -612,17 +616,18 @@ def stage_new(
     text: str,
     sources: Sequence[tuple[str, str]] = (),
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea stage --new`: a staging file for a new idea."""
-    from .store import _budget, _problem_lines, _text, writing
+    from .store import checked_budget, checked_text, problem_lines, writing
 
-    _text(title, "the title")
-    lines = _problem_lines(problem)
-    _budget(budget)
+    checked_text(title, "the title")
+    lines = problem_lines(problem)
+    checked_budget(budget)
     for r in resolves_into:
-        _text(r, "a resolves-into value")
+        checked_text(r, "a resolves-into value")
     rep = _parse(text)
     if session is not None:
         _read_sources(sources)
@@ -633,11 +638,11 @@ def stage_new(
         header["budget_lines"] = budget
         st = Staging(header, problem=lines)
         target = new_target(store, st)
-        return _create(store, s, st, rep, text, target, session, sources, auto_check, persona)
+        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
 
 
 def _open(
-    s: Session, store: Store, import_id: str, session: str | None, lenient: bool = False
+    s: Session, store: Store, import_id: str, session: str | None, *, lenient: bool = False
 ) -> tuple[Staging, Path, Idea | None, str | None]:
     """(staging file, path, target). With `lenient` (drop), a target that cannot be used is
     returned as None, with the refusal's message as the fourth value."""
@@ -659,6 +664,7 @@ def record_staging(
     text: str,
     sources: Sequence[tuple[str, str]] = (),
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
@@ -673,7 +679,9 @@ def record_staging(
         rep = _parse(text, known=frozenset(e.id for e in st.entries()))
         _check_report(rep, st)
         _add_report(st, rep, text)
-        return _finish(store, s, st, path, target, before, session, sources, auto_check, persona, adds=True)
+        return _finish(
+            store, s, st, path, target, before, session, sources, auto_check=auto_check, persona=persona, adds=True
+        )
 
 
 def _cites(text: str, ph: str) -> bool:
@@ -685,6 +693,7 @@ def drop(
     import_id: str,
     items: Sequence[str],
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
@@ -714,7 +723,7 @@ def drop(
             for ph in dropped:
                 if PLACEHOLDER_RE.match(ph) and _cites(d, ph):
                     raise Refused(f"{cid} cites {ph}; drop {cid} too, or keep {ph}")
-        for k in G.STAGING_SECTION_KEYS:
+        for k in grammar.STAGING_SECTION_KEYS:
             st.sections[k] = [e for e in st.sections[k] if e.id not in dropped]
         st.changes = [(c, d) for c, d in st.changes if c not in dropped]
 
@@ -726,7 +735,7 @@ def drop(
                     f.update(status="resolved", how="item dropped", entry=None, when=clock.now())
                     touched = True
             if touched:
-                review._write_findings(store, import_id, fj)
+                review.write_findings(store, import_id, fj)
 
         out = _finish(
             store,
@@ -737,8 +746,8 @@ def drop(
             None,
             session,
             (),
-            auto_check,
-            persona,
+            auto_check=auto_check,
+            persona=persona,
             adds=False,
             after_drop=resolve_dropped,
             target_error=why,
@@ -753,6 +762,7 @@ def replace(
     item: str,
     text: str,
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
@@ -813,7 +823,7 @@ def replace(
             for f in fj["findings"]:
                 if f["item"] == item:
                     f["item"] = replaced[item]
-            review._write_findings(store, import_id, fj)
+            review.write_findings(store, import_id, fj)
 
         return _finish(
             store,
@@ -824,15 +834,15 @@ def replace(
             before,
             session,
             (),
-            auto_check,
-            persona,
+            auto_check=auto_check,
+            persona=persona,
             adds=True,
             replaced=replaced,
             after_drop=move_findings,
         )
 
 
-def discard(store: Store, import_id: str, session: str | None = None) -> dict[str, Any]:
+def discard(store: Store, import_id: str) -> dict[str, Any]:
     """`idea discard IMPORT-NNN`: delete the staging file, its digest and its check record,
     even when the file was changed outside the writer."""
     from .store import writing
@@ -859,13 +869,14 @@ def merge(
     approved_by: str,
     expect: str,
     session: str | None = None,
+    *,
     auto_check: bool = True,
     persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea merge IMPORT-NNN --approved-by NAME --expect DIGEST` (the nine steps of "merge")."""
-    from .store import _contradicts_targets, _text, prunable, writing
+    from .store import checked_text, contradicts_targets, prunable, writing
 
-    _text(approved_by, "the approver's name", comma=False)
+    checked_text(approved_by, "the approver's name", comma=False)
     with writing(store, create=True) as s:
         st, path = _load_staging(s, store, import_id)
         text = path.read_text(encoding="utf-8")
@@ -924,7 +935,9 @@ def merge(
         gate_out = None
         if session is not None:
             scope = merge_scope(store, s.reader, st, view) if confirms else None
-            gate_out = review.gate(store, import_id, confirms, "confirm", stand_in=stand_in(store, st, view, scope))
+            gate_out = review.gate(
+                store, import_id, needs_full=confirms, what="confirm", stand_in=stand_in(store, st, view, scope)
+            )
             reasons = list(gate_out.reasons)
             tgate = None
             if confirms:
@@ -945,7 +958,7 @@ def merge(
                 raise Refused("; ".join(reasons), review.gate_hint(import_id), extra=extra)
         # Steps 6-7: the report, with the approver's name, applied as a reconciling report.
         rep, _ = to_report(st, approved_by)
-        merged, res = apply_report(target, rep, True, s.reader, clock.today(), view.others)
+        merged, res = apply_report(target, rep, reconcile=True, load=s.reader, today=clock.today(), others=view.others)
         covered = False
         t_id = merged.id
         if session is not None:
@@ -1004,13 +1017,13 @@ def merge(
             out["stand_in"] = gate_out.stand_in
         # Step 8: carry the check over, copy dismissed findings, delete the staging file.
         if session is not None:
-            sj = review._read_json(review.record_dir(store, import_id) / "sources" / "sources.json") or {}
+            sj = review.read_json(review.record_dir(store, import_id) / "sources" / "sources.json") or {}
             out["sources"] = [
                 {"name": v["name"], "sha256": v["sha256"]} for _k, v in sorted(sj.items(), key=lambda kv: int(kv[0]))
             ]
             if st.is_new:
-                review._make_dir(store, t_id)
-                review._write_check(store, t_id, {"next": 1, "last": None, "running": None})
+                review.make_record_dir(store, t_id)
+                review.write_check(store, t_id, {"next": 1, "last": None, "running": None})
             if covered:
                 cj = review.read_check(store, import_id)
                 tcj = review.read_check(store, t_id) or {"next": 1, "last": None, "running": None}
@@ -1026,7 +1039,7 @@ def merge(
                     index.atomic_write(review.record_dir(store, t_id) / "full.md", render(merged))
                     tcj["full"] = {"check": None, "finished": tcj["last"]["finished"], "from": tcj["last"]["from"]}
                     tcj["since_full"] = []
-                review._write_check(store, t_id, tcj)
+                review.write_check(store, t_id, tcj)
                 out["checked"] = True
             if gate_out is not None and gate_out.stand_in:
                 review.note_stand_in(store, t_id, gate_out.stand_in, f"merging {import_id}")
@@ -1039,7 +1052,7 @@ def merge(
         shutil.rmtree(review.record_dir(store, import_id), ignore_errors=True)
         if session is not None:
             done = set()
-            for i in [t_id, *_contradicts_targets(target, merged)]:
+            for i in [t_id, *contradicts_targets(target, merged)]:
                 if i not in done and index.find(store.ideas_dir, i) is not None:
                     done.add(i)
                     review.write_counts(store, i, s.reader)
@@ -1057,7 +1070,7 @@ def _copy_dismissed(store: Store, import_id: str, target_id: str, created: dict[
     subjects: dict[str, str] = {}
     for cid, text in st.changes:
         with contextlib.suppress(ReportError, AttributeError):
-            subjects[cid] = _parse_directive(text, 0).entry
+            subjects[cid] = parse_directive(text, 0).entry
     fj = review.read_findings(store, target_id)
 
     def m(t: str) -> str:
@@ -1076,7 +1089,7 @@ def _copy_dismissed(store: Store, import_id: str, target_id: str, created: dict[
         )
         fj["next"] += 1
         fj["findings"].append(g)
-    review._write_findings(store, target_id, fj)
+    review.write_findings(store, target_id, fj)
 
 
 # ------------------------------------------------------------------ uncovered changes
@@ -1089,6 +1102,7 @@ class StagingDiff:
         self,
         entries: Iterable[tuple[str, str]] = (),
         changes: Iterable[tuple[str, str]] = (),
+        *,
         problem: bool = False,
         restored: Iterable[str] = (),
         target_changed: bool = False,
@@ -1117,7 +1131,7 @@ def take_downs_by_item(st: Staging) -> dict[str, list[str]]:
 
     for cid, text in st.changes:
         try:
-            d = _parse_directive(text, 0)
+            d = parse_directive(text, 0)
         except ReportError:
             continue
         if d.kind in ("move", "merge") or (d.kind == "risk" and d.state in ("closed", "happened")):
@@ -1145,7 +1159,7 @@ def take_downs(st: Staging) -> list[str]:
     return out
 
 
-def staging_diff(st: Staging, checked: Staging | None, target_changed: bool = False) -> StagingDiff:
+def staging_diff(st: Staging, checked: Staging | None, *, target_changed: bool = False) -> StagingDiff:
     old_e = {e.id: e.render() for e in checked.entries()} if checked else {}
     old_c = dict(checked.changes) if checked else {}
     entries: list[tuple[str, str]] = []
@@ -1166,10 +1180,10 @@ def staging_diff(st: Staging, checked: Staging | None, target_changed: bool = Fa
             changes.append((cid, "NEW"))
     problem = st.is_new and (checked is None or st.problem != checked.problem)
     restored = [i for i in (take_downs(checked) if checked else []) if i not in take_downs(st)]
-    return StagingDiff(entries, changes, problem, restored, target_changed)
+    return StagingDiff(entries, changes, problem=problem, restored=restored, target_changed=target_changed)
 
 
-def _parse_or_none(text: str) -> Staging | None:
+def parse_staging_or_none(text: str) -> Staging | None:
     try:
         return parse_staging(text)
     except (SchemaError, ValueError):
@@ -1184,16 +1198,18 @@ def uncovered(store: Store, import_id: str, st: Staging | None = None) -> Stagin
         p = staging_path(store, import_id)
         if not p.is_file():
             return StagingDiff()
-        st = _parse_or_none(p.read_text(encoding="utf-8"))
+        st = parse_staging_or_none(p.read_text(encoding="utf-8"))
         if st is None:
             return StagingDiff()
     try:
-        checked = _parse_or_none((review.record_dir(store, import_id) / "checked.md").read_text(encoding="utf-8"))
+        checked = parse_staging_or_none(
+            (review.record_dir(store, import_id) / "checked.md").read_text(encoding="utf-8")
+        )
     except OSError:
         checked = None
     last = cj.get("last")
     target_changed = last is not None and last.get("target_digest", "") != target_digest(store, st)
-    return staging_diff(st, checked, target_changed)
+    return staging_diff(st, checked, target_changed=target_changed)
 
 
 # ------------------------------------------------------------------ the bundle of a staging file
@@ -1288,7 +1304,7 @@ def wanted_passages(st: Staging, entry_ids: Container[str], change_ids: Containe
     for cid, text in st.changes:
         if cid in change_ids and text.startswith("**cite "):
             try:
-                d = _parse_directive(text, 0)
+                d = parse_directive(text, 0)
             except ReportError:
                 continue
             out.append((cid, d.document, d.passage))
@@ -1300,7 +1316,7 @@ def passages_part(store: Store, import_id: str, wanted: list[tuple[str, str, str
     if not wanted:
         return [review.NONE]
     sdir = review.record_dir(store, import_id) / "sources"
-    sj = review._read_json(sdir / "sources.json") or {}
+    sj = review.read_json(sdir / "sources.json") or {}
     copies = {v["name"]: sdir / f"{k}.txt" for k, v in sj.items()}
     texts: dict[str, list[str]] = {}
     for name, p in copies.items():
@@ -1377,7 +1393,7 @@ def _core(target: Idea | None, st: Staging, listed: Container[str], ids: list[st
 
 
 def _quick_parts(
-    store: Store, st: Staging, view: View | None, d: StagingDiff, reader: Reader | None
+    st: Staging, view: View | None, d: StagingDiff, reader: Reader | None
 ) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str]]:
     target = view.target if view is not None else None
     staged = {e.id: e for e in st.entries()}
@@ -1438,7 +1454,7 @@ def _quick_parts(
                 add_ref(r.entry, r.idea)
     for c in in_c:
         try:
-            dv = _parse_directive(changes[c], 0)
+            dv = parse_directive(changes[c], 0)
         except ReportError:
             continue
         for k, val in dv.fields.items():
@@ -1473,7 +1489,7 @@ def _quick_parts(
         + [f"{i} in {o.id}" for o, i in linked_other]
         + core_ids
     )
-    return review._join(change), review._join(linked), review._join(core), in_e, in_c, read
+    return review.join_blocks(change), review.join_blocks(linked), review.join_blocks(core), in_e, in_c, read
 
 
 def build_bundle(
@@ -1483,6 +1499,7 @@ def build_bundle(
     n: int,
     d: StagingDiff,
     reader: Reader | None,
+    *,
     full: bool = False,
     gated: list[str] | None = None,
 ) -> tuple[str, list[str], list[str] | None]:
@@ -1490,7 +1507,7 @@ def build_bundle(
     file_lines = merged_text(view) if view is not None else []
     tail_findings = review.findings_part(store, st.id, None if st.is_new else st.target)
     if not full:
-        change, linked, core, in_e, in_c, read = _quick_parts(store, st, view, d, reader)
+        change, linked, core, in_e, in_c, read = _quick_parts(st, view, d, reader)
         parts = ["## The change", "", *change, "", "## Linked entries", "", *linked, "", "## The core", "", *core]
         if len(parts) <= review.FULL_SHARE * len(file_lines):
             passages = passages_part(store, st.id, wanted_passages(st, set(in_e), set(in_c)))
@@ -1594,6 +1611,7 @@ def prepare(
     store: Store,
     import_id: str,
     session: str | None,
+    *,
     full: bool = False,
     persona: str | None = None,
     reader: Reader | None = None,
@@ -1605,13 +1623,13 @@ def prepare(
     if cj is None:
         return None
     if cj.get("running") and not review.is_lost(cj["running"]):
-        return review._running_value(cj["running"])
+        return review.running_value(cj["running"])
     path = staging_path(store, import_id)
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
     if st is None:
-        st = _parse_or_none(text)
+        st = parse_staging_or_none(text)
         if st is None:
             return None
     d = uncovered(store, import_id, st)
@@ -1661,7 +1679,7 @@ def _neighbours(st: Staging, target: Idea | None) -> dict[str, set[str]]:
                 link(e.id, n)
     for cid, text in st.changes:
         try:
-            dv = _parse_directive(text, 0)
+            dv = parse_directive(text, 0)
         except ReportError:
             continue
         for k, val in dv.fields.items():
@@ -1695,13 +1713,13 @@ def stand_in(store: Store, st: Staging, view: View | None, scope: review.Scope |
         since = cj.get("since_full") or []
         if not full or not since:
             return None, None
-        F = full["check"]
-        fst = _parse_or_none(review._read_text(review.record_dir(store, import_id) / "full.md"))
+        full_check = full["check"]
+        fst = parse_staging_or_none(review.read_text_or_empty(review.record_dir(store, import_id) / "full.md"))
         if fst is None:
-            return None, f"the copy check {F} read is missing"
+            return None, f"the copy check {full_check} read is missing"
         quick = [q["check"] for q in since]
         fs = review.read_findings(store, import_id)["findings"]
-        if not any(f.get("check") == F and f["status"] == "resolved" for f in fs):
+        if not any(f.get("check") == full_check and f["status"] == "resolved" for f in fs):
             return None, None  # nothing of check F was fixed: there are no fixes to stand in
         for f in fs:
             if f.get("check") in quick and f["status"] != "dismissed":
@@ -1712,17 +1730,17 @@ def stand_in(store: Store, st: Staging, view: View | None, scope: review.Scope |
                 if f.get("from") in froms and f["status"] != "dismissed" and scope.blocks(f):
                     return None, f"check {f['from'].split()[-1]} raised {f['id']} of {st.target} on {f['item']}"
         if full.get("target_digest", "") != target_digest(store, st):
-            return None, f"{st.target} changed since check {F}"
+            return None, f"{st.target} changed since check {full_check}"
         d = staging_diff(st, fst)
         if d.problem:
-            return None, f"the problem changed since check {F}"
+            return None, f"the problem changed since check {full_check}"
         target = view.target if view is not None and not st.is_new else None
         adj_now = _neighbours(st, target)
         adj_then = _neighbours(fst, target)
         settled: set[str] = set()
         dropped: list[str] = []
         for f in fs:
-            if f.get("check") == F and f["status"] == "resolved":
+            if f.get("check") == full_check and f["status"] == "resolved":
                 settled |= {x for x in (f.get("entry"), f["item"]) if x and x != review.FINDING_ITEM_FILE}
                 if f.get("how") == "item dropped":
                     dropped.append(f["item"])
@@ -1732,7 +1750,7 @@ def stand_in(store: Store, st: Staging, view: View | None, scope: review.Scope |
         fixes: list[str] = []
         for i, _mark in d.entries + d.changes:
             if i not in zone:
-                return None, f"{i} changed since check {F} and settles none of its findings"
+                return None, f"{i} changed since check {full_check} and settles none of its findings"
             fixes.append(i)
         by_item = take_downs_by_item(fst)
         freed = {t for i in dropped for t in by_item.get(i, [])}
@@ -1740,7 +1758,7 @@ def stand_in(store: Store, st: Staging, view: View | None, scope: review.Scope |
             if t not in freed:
                 return (
                     None,
-                    f"{t} is no longer taken down, and no finding of check {F} was settled by dropping what took it down",
+                    f"{t} is no longer taken down, and no finding of check {full_check} was settled by dropping what took it down",
                 )
             fixes.append(t)
         touched = set(fixes)
@@ -1749,16 +1767,16 @@ def stand_in(store: Store, st: Staging, view: View | None, scope: review.Scope |
         now: set[str] = set()
         if scope is not None:
             if full.get("gated") is None:
-                return None, f"check {F} was not prepared for this merge"
+                return None, f"check {full_check} was not prepared for this merge"
             now = {staging_name(view, n) for n in scope.nodes}
             for n in sorted(now - set(full["gated"]) - touched):
-                return None, f"{n} entered {scope.subject_text()} since check {F}"
+                return None, f"{n} entered {scope.subject_text()} since check {full_check}"
         read: set[str] = set()
         for q in since:
             read |= set(q.get("read") or [])
         for n in sorted((set(fixes) | (touched & now)) - read):
-            return None, f"{n} was not read by a quick check since check {F}"
-        return {"full": F, "quick": quick, "fixes": fixes}, None
+            return None, f"{n} was not read by a quick check since check {full_check}"
+        return {"full": full_check, "quick": quick, "fixes": fixes}, None
 
     return run
 
@@ -1772,7 +1790,7 @@ def classify_findings(
     """For each (item, problem, fix): ("staging", item) or ("target", target entry), by the
     rules of "Findings of a staging file". Raise Refused naming the first bad line."""
     path = staging_path(store, import_id)
-    st = _parse_or_none(path.read_text(encoding="utf-8"))
+    st = parse_staging_or_none(path.read_text(encoding="utf-8"))
     if st is None:
         raise Refused(f"{import_id} is not a valid staging file", DISCARD_HINT.format(id=import_id))
     reader = reader or store.reader()
@@ -1799,7 +1817,7 @@ def classify_findings(
         touched |= {r.entry for link in e.links() for r in link.refs if r.entry and not r.idea}
     for _c, text in st.changes:
         with contextlib.suppress(ReportError):
-            touched |= set(_names(_parse_directive(text, 0)))
+            touched |= set(_names(parse_directive(text, 0)))
     out: list[tuple[str, str, str, str]] = []
     for n, (item, problem, fix) in enumerate(lines, 1):
         if item == review.FINDING_ITEM_FILE or item in staged or item in cids:
@@ -1834,7 +1852,7 @@ def classify_findings(
 def is_item(store: Store, import_id: str, ident: str) -> bool:
     """A staged placeholder or a C-n of the staging file (for `findings --resolve --entry`)."""
     p = staging_path(store, import_id)
-    st = _parse_or_none(p.read_text(encoding="utf-8")) if p.is_file() else None
+    st = parse_staging_or_none(p.read_text(encoding="utf-8")) if p.is_file() else None
     return st is not None and ident in items_of(st)
 
 

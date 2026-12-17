@@ -27,7 +27,7 @@ def refused(result):
     return out
 
 
-def rec(r, report, reconcile=False, idea="IDEA-001"):
+def rec(r, report, *, reconcile=False, idea="IDEA-001"):
     return r.run("record", idea, *(["--reconcile"] if reconcile else []), stdin=report, session=S1)
 
 
@@ -680,11 +680,11 @@ class StandInTest(unittest.TestCase):
         with temp_repo() as r:
             _review, quick = self.first_round(r)
             record_check(r, quick["check"])
-            from idea import review as R
+            from idea import review
             from idea.store import Store
 
             st = Store(r.ideas, r.state)
-            R._baseline(st, "IDEA-001", r.read("IDEA-001"), check_json(r))
+            review.record_baseline(st, "IDEA-001", r.read("IDEA-001"), check_json(r))
             cj = check_json(r)
             self.assertNotIn("full", cj)
             self.assertFalse((r.ideas / ".review" / "IDEA-001" / "full.md").exists())

@@ -11,7 +11,7 @@ from tests.helpers import GRAMMAR
 def g13_example():
     text = GRAMMAR.read_text(encoding="utf-8")
     section = text.split("### 13. Import staging files", 1)[1].split("\n## Choices made in this grammar", 1)[0]
-    return re.findall(r"```text\n(---\n.*?)```", section, re.S)[0]
+    return re.findall(r"```text\n(---\n.*?)```", section, re.DOTALL)[0]
 
 
 LAST = '{"R": 1, "A": 0, "Q": 0, "O": 0, "I": 2, "CN": 1, "RK": 0, "C": 2}'

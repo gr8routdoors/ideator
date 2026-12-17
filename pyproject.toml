@@ -6,9 +6,6 @@ include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests"]
 extraPaths = ["plugins/idea/lib"]
 pythonVersion = "3.9"
 typeCheckingMode = "strict"
-# The package's modules share underscore helpers with each other and with the tests
-# (staging.py uses store._text, for one); they are private to the package, not the module.
-reportPrivateUsage = false
 
 [tool.ruff]
 include = ["plugins/idea/lib/**/*.py", "plugins/idea/bin/idea", "tests/**/*.py"]
@@ -36,16 +33,35 @@ select = [
     "PLW",      # pylint warnings
     "N",        # pep8 naming
     "A",        # shadowed builtins
+    "ARG",      # unused arguments
+    "FBT",      # boolean flags must be passed by keyword
+    "SLF",      # no reaching into another module's or object's privates
+    "FURB",     # modern idioms
+    "ERA",      # no commented-out code
+    "C90",      # cyclomatic complexity
+    "PLR0911",  # too many returns
+    "PLR0912",  # too many branches
+    "PLR0915",  # too many statements
 ]
 ignore = [
     "E501",     # the formatter owns line length; long messages and regexes stay on one line
-    "N812",     # house style: modules imported under one-letter aliases (`grammar as G`)
-    "N806",     # house style: the same one-letter aliases bound inside functions
-    "N818",     # `Refused` is the writer's public exception name; renaming it is out of scope
+    "N818",     # `Refused` is the domain's word for a refusal; an "Error" suffix would not read better
     "PERF203",  # try/except in a loop costs nothing on 3.11+, and the loops are short
 ]
 # The en dash is used on purpose, in section ranges such as "G§3–G§6".
 allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+# `self.assertIs(out["ok"], True)` checks that the writer printed a JSON boolean, not just a truthy value.
+"tests/**" = ["FBT003"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-branches = 15
+max-returns = 15
+max-statements = 50
 
 [tool.ruff.lint.flake8-implicit-str-concat]
 allow-multiline = true

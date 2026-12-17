@@ -594,7 +594,7 @@ Run in a scratch directory outside the repository with `claude --plugin-dir <pro
 #### 12. `plugins/idea/lib/idea/index.py`, `digests.py`, `state.py` (Create)
 
 *   `index.py`: `build(ideas_dir) -> str` (the exact `index.yml` text, from headers of files matching `IDEA-[0-9]{3,}.md` in the folder and in `.archive/`), `write(ideas_dir)`, `find(ideas_dir, idea_id) -> path`, `next_idea_number(ideas_dir)`.
-*   `digests.py`: `record(state_dir, repo_root, path)`, `changed_outside(state_dir, repo_root, path) -> bool`, using the stored hash and `git rev-parse HEAD:<path>` against `git hash-object <path>`.
+*   `digests.py`: `record(state_dir, paths, removed=())`, `changed_outside(state_dir, repo_root, path) -> bool`, using the stored hash and `git rev-parse HEAD:<path>` against `git hash-object <path>`.
 *   `state.py`: reads and writes `active.json` under `<state dir>/active.lock`; `select` refuses a non-active idea; a selection of a closed idea is cleared on read. (`open` and `fork` select through it.)
 
 #### 13. `plugins/idea/bin/idea` (Create, mode 755)

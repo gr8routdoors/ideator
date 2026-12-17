@@ -66,7 +66,7 @@ class Repo:
     def read(self, idea_id: str) -> str:
         return self.path(idea_id).read_text(encoding="utf-8")
 
-    def write_raw(self, idea_id: str, text: str, archived: bool = False) -> None:
+    def write_raw(self, idea_id: str, text: str, *, archived: bool = False) -> None:
         """Write a file as if by hand (an outside change)."""
         d = self.ideas / ".archive" if archived else self.ideas
         d.mkdir(parents=True, exist_ok=True)
@@ -227,7 +227,7 @@ def grammar_blocks() -> list[str]:
     """The fenced code blocks of the grammar document's Example section, in order."""
     text = GRAMMAR.read_text(encoding="utf-8")
     ex = text.split("\n## Example\n", 1)[1]
-    return re.findall(r"```markdown\n(.*?)```", ex, re.S)
+    return re.findall(r"```markdown\n(.*?)```", ex, re.DOTALL)
 
 
 # ------------------------------------------------------------------ staging (release 2, Phase 3)

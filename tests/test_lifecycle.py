@@ -270,12 +270,11 @@ class TakeDownLifecycleTest(unittest.TestCase):
             self.assertEqual(r.read("IDEA-012"), twelve)
 
     def test_write_cut_short_and_repair(self):
-        from idea import index
-        from idea import store as S
+        from idea import index, store
 
         with temp_repo("2026-12-20") as r:
             cuj12(r)
-            st = S.Store(r.ideas, r.state)
+            st = store.Store(r.ideas, r.state)
             twelve = r.read("IDEA-012")
             real = index.atomic_write
 
@@ -284,8 +283,8 @@ class TakeDownLifecycleTest(unittest.TestCase):
                     raise OSError("disk full")
                 return real(path, text)
 
-            with mock.patch.object(index, "atomic_write", failing), self.assertRaises(S.Refused) as cm:
-                S.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
+            with mock.patch.object(index, "atomic_write", failing), self.assertRaises(store.Refused) as cm:
+                store.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
             self.assertIn("run `idea record --repair IDEA-003`", cm.exception.hint)
             self.assertEqual(r.read("IDEA-012"), twelve)
             self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", r.read("IDEA-003"))

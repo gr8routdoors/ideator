@@ -11,18 +11,18 @@ TODAY = "2026-12-15"
 A = "`assumed` · - · 2026-12-15"
 
 
-def rec(text, report, reconcile=True, others=None):
+def rec(text, report, *, reconcile=True, others=None):
     idea = parse(text)
     ideas = {k: parse(v) for k, v in (others or {}).items()}
-    new, res = apply_report(idea, parse_report(report), reconcile, ideas.get, TODAY)
+    new, res = apply_report(idea, parse_report(report), reconcile=reconcile, load=ideas.get, today=TODAY)
     # Every result must render and re-parse identically.
     assert render(parse(render(new))) == render(new)
     return new, res
 
 
-def refusal(text, report, reconcile=True, others=None):
+def refusal(text, report, *, reconcile=True, others=None):
     try:
-        rec(text, report, reconcile, others)
+        rec(text, report, reconcile=reconcile, others=others)
     except Refused as ex:
         return ex.message
     raise AssertionError("not refused")
@@ -381,23 +381,23 @@ class ProvenanceTest(unittest.TestCase):
     def test_imported_kinds(self):
         new, _ = rec(BASE, "**I-new1 — doc says**\n`imported` · spec.md, §3 · 2026-12-15")
         self.assertEqual(new.get("I-2").provenance.render(), "`imported` · spec.md, §3 · 2026-12-15")
-        P = "`imported` · spec.md, §3 · 2026-12-15"
+        imported = "`imported` · spec.md, §3 · 2026-12-15"
         report = "\n".join(
             [
-                f"**R-new1 — must r**\n{P}\n*priority:* must · 2026-12-15 · the source says must",
-                f"**A-new1 — a**\n{P}",
-                f"**Q-new1 — q?**\n{P}",
-                f"**O-new1 — o**\n{P}",
-                f"**I-new1 — i**\n{P}",
-                f"**RK-new1 — rk**\n{P}\n*threatens:* O-new1",
-                f"**CN-new1 — cn**\n{P}\n*confirmed by:* Devon · 2026-12-15",
+                f"**R-new1 — must r**\n{imported}\n*priority:* must · 2026-12-15 · the source says must",
+                f"**A-new1 — a**\n{imported}",
+                f"**Q-new1 — q?**\n{imported}",
+                f"**O-new1 — o**\n{imported}",
+                f"**I-new1 — i**\n{imported}",
+                f"**RK-new1 — rk**\n{imported}\n*threatens:* O-new1",
+                f"**CN-new1 — cn**\n{imported}\n*confirmed by:* Devon · 2026-12-15",
             ]
         )
         new, res = rec(BASE, report)
         for ph, ident in res.assigned.items():
             self.assertEqual(new.get(ident).provenance.kind, "imported", ph)
         self.assertEqual(new.priority(res.assigned["R-new1"]), "must")
-        self.assertIn("needs a priority note", refusal_parse(f"**R-new1 — r**\n{P}"))
+        self.assertIn("needs a priority note", refusal_parse(f"**R-new1 — r**\n{imported}"))
 
 
 class ReconcileTest(unittest.TestCase):
@@ -457,23 +457,25 @@ class CountersTest(unittest.TestCase):
         self.assertIn("only an active idea", refusal(text, f"**I-new1 — i**\n{A}"))
 
 
-def rec2(text, report, others=(), conflict_others=(), reconcile=True):
+def rec2(text, report, others=(), conflict_others=(), *, reconcile=True):
     """apply_report with other ideas by text, and `others` for the open-conflict rule."""
     idea = parse(text)
     ideas = {}
     for t in others:
         o = parse(t)
         ideas[o.id] = o
-    new, res = apply_report(idea, parse_report(report), reconcile, ideas.get, TODAY, others=conflict_others)
+    new, res = apply_report(
+        idea, parse_report(report), reconcile=reconcile, load=ideas.get, today=TODAY, others=conflict_others
+    )
     assert render(parse(render(new))) == render(new)
     for o in res.others_written:
         assert render(parse(render(o))) == render(o)
     return new, res
 
 
-def refusal2(text, report, others=(), conflict_others=(), reconcile=True):
+def refusal2(text, report, others=(), conflict_others=(), *, reconcile=True):
     try:
-        rec2(text, report, others, conflict_others, reconcile)
+        rec2(text, report, others, conflict_others, reconcile=reconcile)
     except Refused as ex:
         return ex.message
     raise AssertionError("not refused")

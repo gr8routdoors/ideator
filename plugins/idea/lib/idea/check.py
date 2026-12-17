@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from . import grammar as G
+from . import grammar
 from .document import Entry, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
 
 
@@ -30,29 +30,27 @@ class Problem:
         return f"Problem({self.severity} {self.code} {self.idea} {self.entry}: {self.message})"
 
 
-def check_idea(
-    idea: Idea, load: Load | None, path: str | Path | None = None, ideas_dir: str | Path | None = None
-) -> list[Problem]:
+def check_idea(idea: Idea, load: Load | None, path: str | Path | None = None) -> list[Problem]:
     """Every invariant of G§11 for one idea, and the G§4 items found from it."""
-    P: list[Problem] = []
+    problems: list[Problem] = []
 
     def fail(entry: str | None, code: str, msg: str) -> None:
-        P.append(Problem(idea.id, entry, "failure", code, msg))
+        problems.append(Problem(idea.id, entry, "failure", code, msg))
 
     def warn(entry: str | None, code: str, msg: str) -> None:
-        P.append(Problem(idea.id, entry, "warning", code, msg))
+        problems.append(Problem(idea.id, entry, "warning", code, msg))
 
     def info(entry: str | None, code: str, msg: str) -> None:
-        P.append(Problem(idea.id, entry, "info", code, msg))
+        problems.append(Problem(idea.id, entry, "info", code, msg))
 
     # 1. Form beyond what parsing checks: order within sections, free text.
     err = free_text_error(idea.title, "the title")
     if err:
         fail(None, "format", f"invariant 1: {err}")
-    for key in G.SECTION_KEYS:
+    for key in grammar.SECTION_KEYS:
         nums = [e.number for e in idea.sections[key]]
         if nums != sorted(nums):
-            fail(None, "format", f"invariant 1: entries under '{G.SECTION_TITLES[key]}' are not in number order")
+            fail(None, "format", f"invariant 1: entries under '{grammar.SECTION_TITLES[key]}' are not in number order")
 
     # 2. Name and folder.
     if path is not None:
@@ -111,10 +109,10 @@ def check_idea(
     # 6. Moves are legal pairs; merges join one prefix; movements counts moves.
     moves = 0
     for row in idea.history:
-        if row.op in G.MOVE_OPERATIONS:
+        if row.op in grammar.MOVE_OPERATIONS:
             moves += 1
             pair = (prefix_of(row.old), prefix_of(row.new) if row.new != "-" else "-")
-            if pair not in G.LEGAL_MOVES[row.op]:
+            if pair not in grammar.LEGAL_MOVES[row.op]:
                 fail(row.old, "illegal-move", f"invariant 6: {row.old} → {row.new} is not a legal '{row.op}' move")
         elif row.op == "merged" and row.new != "-" and prefix_of(row.old) != prefix_of(row.new):
             fail(row.old, "illegal-merge", f"invariant 6: merge {row.old} → {row.new} joins different kinds")
@@ -126,7 +124,7 @@ def check_idea(
         kinds = None
         for t in e.tail:
             name = t.name if isinstance(t, Link) else t.kind
-            allowed = G.KIND_SPECIFIC.get(name)
+            allowed = grammar.KIND_SPECIFIC.get(name)
             if allowed is None:
                 continue
             if kinds is None:
@@ -137,7 +135,7 @@ def check_idea(
                     e.id,
                     code,
                     f"invariant 7: '{name}' is not allowed on {e.id}, which has never been a "
-                    + " or ".join(G.KIND_NAMES[k] for k in sorted(allowed)),
+                    + " or ".join(grammar.KIND_NAMES[k] for k in sorted(allowed)),
                 )
 
     # 8. Resolved exactly when the last answered-by/reopened line is an answered-by, and then it stands.
@@ -226,7 +224,7 @@ def check_idea(
                 )
 
     # 12. Take-downs from another idea: notes and links match both ways.
-    P.extend(take_down_problems(idea, load))
+    problems.extend(take_down_problems(idea, load))
 
     # G§4 warnings and information.
     for cn, req in idea.fails_must(load):
@@ -280,16 +278,16 @@ def check_idea(
         info(a, "contradiction", f"{a} contradicts {b}")
     for rk in idea.gone_risks(load):
         info(rk, "risk-targets-gone", f"{rk} threatens only entries that are gone; does it still matter?")
-    return P
+    return problems
 
 
 def take_down_problems(idea: Idea, load: Load | None) -> list[Problem]:
     """Invariant 12: every `invalidated by` note, and `set aside` note naming another idea,
     has its link; every `invalidates` link, and `kills` link into another idea, has its note."""
-    P: list[Problem] = []
+    problems: list[Problem] = []
 
     def fail(entry: str, msg: str) -> None:
-        P.append(Problem(idea.id, entry, "failure", "take-down-link", msg))
+        problems.append(Problem(idea.id, entry, "failure", "take-down-link", msg))
 
     def follow(ref: Ref) -> tuple[Idea | None, Entry | None]:
         other = load(ref.idea) if load and ref.idea is not None else None
@@ -342,7 +340,7 @@ def take_down_problems(idea: Idea, load: Load | None) -> list[Problem]:
                     note = "set aside"
                 if not ok:
                     fail(e.id, f"invariant 12: {e.id} {link.name} {r}, which has no '{note}' note naming it")
-    return P
+    return problems
 
 
 def failures(problems: list[Problem]) -> list[Problem]:

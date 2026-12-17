@@ -12,20 +12,20 @@ import re
 from collections.abc import Iterator
 from typing import Any, NoReturn
 
-from . import grammar as G
+from . import grammar
 from .document import (
     NONE_YET,
     PLACEHOLDER_RE,
     Entry,
     SchemaError,
-    _parse_entries,
-    _segments,
-    _trim,
     escape_line,
+    parse_entries,
+    split_sections,
+    trim_blank_lines,
     unescape_line,
 )
 from .frontmatter import STAGING_HEADER_FIELDS, read_staging_header, write_staging_header
-from .report import DIRECTIVE_START_RE, ReportError, _parse_directive
+from .report import DIRECTIVE_START_RE, ReportError, parse_directive
 
 CHANGE_RE = re.compile(r"^- (C-[1-9][0-9]*) · (\*\*.*)$")
 _PH = r"(?:CN|RK|R|A|Q|O|I)-new[1-9][0-9]*"
@@ -48,7 +48,7 @@ class Staging:
     ) -> None:
         self.header = header
         self.problem = list(problem or [])  # for `new` only
-        self.sections: dict[str, list[Entry]] = sections or {k: [] for k in G.STAGING_SECTION_KEYS}
+        self.sections: dict[str, list[Entry]] = sections or {k: [] for k in grammar.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
 
@@ -66,7 +66,7 @@ class Staging:
 
     def entries(self) -> Iterator[Entry]:
         """Staged entries in staging-file order (G§13)."""
-        for k in G.STAGING_SECTION_KEYS:
+        for k in grammar.STAGING_SECTION_KEYS:
             yield from self.sections[k]
 
 
@@ -92,8 +92,8 @@ def title_line(header: dict[str, Any]) -> str:
 
 def intro_line(header: dict[str, Any]) -> str:
     if header["target"] == "new":
-        return G.STAGING_INTRO["new"]
-    return G.STAGING_INTRO["target"].format(target=header["target"])
+        return grammar.STAGING_INTRO["new"]
+    return grammar.STAGING_INTRO["target"].format(target=header["target"])
 
 
 def changes_title(header: dict[str, Any]) -> str:
@@ -258,14 +258,14 @@ def _header_error(text: str, ex: SchemaError) -> SchemaError:
     return SchemaError(f"line 1: {msg}")
 
 
-def _parse_change(cid: str, text: str, lineno: int) -> None:
+def _parse_change(text: str, lineno: int) -> None:
     if not DIRECTIVE_START_RE.match(text):
         raise SchemaError(f"line {lineno}: '{text}' is not a report directive")
     try:
-        d = _parse_directive(text, lineno)
+        d = parse_directive(text, lineno)
     except ReportError as ex:
         raise SchemaError(f"line {lineno}: {ex.message}") from ex
-    if d.kind in G.TAKE_DOWNS:
+    if d.kind in grammar.TAKE_DOWNS:
         raise SchemaError(
             f"line {lineno}: a take-down from another idea is not staged; record it in the target after the merge"
         )
@@ -285,22 +285,22 @@ def parse_staging(text: str) -> Staging:
         lines = lines[:-1]
     i = 0
 
-    def need(cond: bool, msg: str) -> None:
-        if not cond:
+    def expect_line(want: str, msg: str) -> None:
+        if i >= len(lines) or lines[i] != want:
             raise SchemaError(f"line {head_lines + i + 1}: {msg}")
 
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the header")
+    expect_line("", "expected a blank line after the header")
     i += 1
-    need(i < len(lines) and lines[i] == title_line(header), f"expected the title line '{title_line(header)}'")
+    expect_line(title_line(header), f"expected the title line '{title_line(header)}'")
     i += 1
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the title")
+    expect_line("", "expected a blank line after the title")
     i += 1
-    need(i < len(lines) and lines[i] == intro_line(header), f"expected the intro line '{intro_line(header)}'")
+    expect_line(intro_line(header), f"expected the intro line '{intro_line(header)}'")
     i += 1
-    segs = _segments(lines, i)
+    segs = split_sections(lines, i)
     expected = (
         (["## Problem"] if header["target"] == "new" else [])
-        + [G.SECTION_TITLES[k] for k in G.STAGING_SECTION_KEYS]
+        + [grammar.SECTION_TITLES[k] for k in grammar.STAGING_SECTION_KEYS]
         + [changes_title(header), "## Effects"]
     )
     for n, want in enumerate(expected):
@@ -316,7 +316,7 @@ def parse_staging(text: str) -> Staging:
     st = Staging(header)
     for heading, raw, start in segs:
         ln = start + head_lines
-        content = _trim(raw)
+        content = trim_blank_lines(raw)
         if heading == "## Problem":
             if not content:
                 raise SchemaError(f"line {ln}: the Problem section is empty")
@@ -331,14 +331,14 @@ def parse_staging(text: str) -> Staging:
                     m = CHANGE_RE.match(c)
                     if not m:
                         raise SchemaError(f"line {ln + off + 2}: '{c}' is not a change line '- C-n · <directive>'")
-                    _parse_change(m.group(1), m.group(2), ln + off + 2)
+                    _parse_change(m.group(2), ln + off + 2)
                     st.changes.append((m.group(1), m.group(2)))
                 nums = [int(c[0][2:]) for c in st.changes]
                 if nums != sorted(set(nums)):
                     raise SchemaError(f"line {ln + 2}: changes must be in C-n order, each once")
         else:
-            key = next(k for k in G.STAGING_SECTION_KEYS if G.SECTION_TITLES[k] == heading)
-            st.sections[key] = _parse_entries(key, content, ln, placeholders=True)
+            key = next(k for k in grammar.STAGING_SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
+            st.sections[key] = parse_entries(key, content, ln, placeholders=True)
     # The exact form: blank lines and everything else as render_staging writes them.
     again = render_staging(st)
     if again != text:
@@ -355,8 +355,8 @@ def render_staging(st: Staging) -> str:
     out = [write_staging_header(st.header).rstrip("\n"), "", title_line(st.header), "", intro_line(st.header), ""]
     if st.is_new:
         out += ["## Problem", ""] + [escape_line(p) for p in st.problem] + [""]
-    for key in G.STAGING_SECTION_KEYS:
-        out += [G.SECTION_TITLES[key], ""]
+    for key in grammar.STAGING_SECTION_KEYS:
+        out += [grammar.SECTION_TITLES[key], ""]
         entries = st.sections[key]
         if not entries:
             out += [NONE_YET, ""]

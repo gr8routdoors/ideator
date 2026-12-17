@@ -120,7 +120,7 @@ class CrashRepairTest(unittest.TestCase):
             # adopt is refused while the back link is missing, so record digests the way the writer would.
             from idea import digests
 
-            digests.record(str(r.state), r.root, [r.path("IDEA-001"), r.path("IDEA-002")])
+            digests.record(str(r.state), [r.path("IDEA-001"), r.path("IDEA-002")])
             code, out, _ = r.run("fork", "--repair", "IDEA-002")
             self.assertEqual(code, 0, out)
             self.assertIn("*forked to:* IDEA-002", r.read("IDEA-001"))

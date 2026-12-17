@@ -24,7 +24,7 @@ GUIDE = ROOT / "docs" / "guide"
 PAGES = [ROOT / "README.md", *sorted(GUIDE.glob("*.md"))]
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-FENCE = re.compile(r"^```.*?^```", re.M | re.S)
+FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
 
 def strip_code(text: str) -> str:
@@ -51,7 +51,7 @@ def anchors(path: Path) -> set[str]:
 
 
 def blocks(text: str, lang: str) -> list[str]:
-    return re.findall(r"^```" + lang + r"\n(.*?)^```", text, re.M | re.S)
+    return re.findall(r"^```" + lang + r"\n(.*?)^```", text, re.MULTILINE | re.DOTALL)
 
 
 class Links(unittest.TestCase):
@@ -108,7 +108,7 @@ class Vocabulary(unittest.TestCase):
         return self.text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
     def test_kinds(self):
-        rows = re.findall(r"^\| `(\w+)` \| (\w+) \|", self.section("Entries"), re.M)
+        rows = re.findall(r"^\| `(\w+)` \| (\w+) \|", self.section("Entries"), re.MULTILINE)
         self.assertEqual([p for p, _ in rows], grammar.PREFIXES)
 
     def test_priorities_and_risk_states(self):
@@ -117,7 +117,7 @@ class Vocabulary(unittest.TestCase):
             self.assertIn(f"`{word}`", entries)
 
     def test_provenance(self):
-        rows = re.findall(r"^\| `(\w+)` \|", self.section("Where each entry came from"), re.M)
+        rows = re.findall(r"^\| `(\w+)` \|", self.section("Where each entry came from"), re.MULTILINE)
         source = (PLUGIN / "lib" / "idea" / "document.py").read_text(encoding="utf-8")
         m = re.search(r"\^`\(([a-z|]+)\)`", source)
         assert m is not None
@@ -141,7 +141,7 @@ class Vocabulary(unittest.TestCase):
         self.assertEqual(named, set(re.findall(r'"(\w+)"', statuses)))
 
     def test_moves(self):
-        moves = re.findall(r"^\*   \*\*(\w+)\*\*,", self.section("How an idea changes"), re.M)
+        moves = re.findall(r"^\*   \*\*(\w+)\*\*,", self.section("How an idea changes"), re.MULTILINE)
         self.assertEqual(sorted(moves), sorted(grammar.MOVE_OPERATIONS))
 
 
@@ -164,7 +164,7 @@ class Settings(unittest.TestCase):
         expected = {k: str(v.get("default")).lower() for k, v in manifest["userConfig"].items()}
         text = (GUIDE / "reference.md").read_text(encoding="utf-8")
         section = text.split("## Settings", 1)[1].split("\n## ", 1)[0]
-        rows = re.findall(r"^\| `(\w+)` \| `([^`]*)` \| ([^|]*) \|", section, re.M)
+        rows = re.findall(r"^\| `(\w+)` \| `([^`]*)` \| ([^|]*) \|", section, re.MULTILINE)
         self.assertEqual({k: v.lower() for k, v, _ in rows}, expected)
         for key, _, values in rows:
             spec = manifest["userConfig"][key]
@@ -187,7 +187,7 @@ class Reference(unittest.TestCase):
     def test_commands_exist(self):
         cli = (PLUGIN / "bin" / "idea").read_text(encoding="utf-8")
         commands = set(re.findall(r'add_parser\("([a-z-]+)"', cli))
-        named = re.findall(r"^\| `([a-z-]+)", self.section("Running the writer yourself"), re.M)
+        named = re.findall(r"^\| `([a-z-]+)", self.section("Running the writer yourself"), re.MULTILINE)
         self.assertGreater(len(named), 3)
         self.assertTrue(set(named) <= commands, set(named) - commands)
 
@@ -196,7 +196,7 @@ class Reference(unittest.TestCase):
         ignored = set(re.findall(r'ensure_ignored\([^,]+, "([^"]+)"\)', lib))
         ignored |= set(re.findall(r'gi\.write_text\("([^"\\]+)\\n"', lib))
         self.assertIn(".lock", ignored)
-        rows = re.findall(r"^\| `([^`]+)` \| .* \| (yes|no) \|$", self.section("Files and folders"), re.M)
+        rows = re.findall(r"^\| `([^`]+)` \| .* \| (yes|no) \|$", self.section("Files and folders"), re.MULTILINE)
         self.assertTrue(rows)
         for path, committed in rows:
             # .scratch/ ignores itself with a .gitignore of its own.
@@ -229,7 +229,7 @@ class Troubleshooting(unittest.TestCase):
         sources = re.sub(r'"\s*\n\s*f?"', "", sources)
         text = (GUIDE / "troubleshooting.md").read_text(encoding="utf-8")
         missing: list[str] = []
-        headings = re.findall(r"^### (.*)", text, re.M)
+        headings = re.findall(r"^### (.*)", text, re.MULTILINE)
         messages = [q for h in headings for q in re.findall(r"`([^`]+)`", h) if h.startswith("`")]
         self.assertGreater(len(messages), 15)
         # The example notices in Getting started, too. The code builds the summary

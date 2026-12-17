@@ -59,6 +59,7 @@ class LinkRule:
         self,
         on: set[str] | None,
         to: set[str] | None,
+        *,
         cross: bool,
         sets_aside: bool = False,
         same_kind: bool = False,
@@ -74,21 +75,21 @@ class LinkRule:
 
 # G§4 links.
 LINKS = {
-    "rests on": LinkRule(ANY, ANY, True),
-    "supports": LinkRule(ANY, ANY, True),
-    "narrows": LinkRule(ANY, ANY, True),
-    "kills": LinkRule(ANY, {"Q", "O", "I"}, False, sets_aside=True),
-    "supersedes": LinkRule(ANY, ANY, False, sets_aside=True, same_kind=True),
-    "contradicts": LinkRule(ANY, ANY, True),
-    "addresses": LinkRule({"O"}, {"Q"}, False, idea_ok=True),
-    "meets": LinkRule({"O", "CN"}, {"R"}, True),
-    "fails": LinkRule({"O", "CN"}, {"R"}, True),
-    "threatens": LinkRule({"RK"}, ANY, True),
-    "mitigates": LinkRule(ANY, {"RK"}, True),
-    "answered by": LinkRule({"Q"}, {"I", "CN"}, True),
-    "forked to": LinkRule({"Q"}, ANY, False),
+    "rests on": LinkRule(ANY, ANY, cross=True),
+    "supports": LinkRule(ANY, ANY, cross=True),
+    "narrows": LinkRule(ANY, ANY, cross=True),
+    "kills": LinkRule(ANY, {"Q", "O", "I"}, cross=False, sets_aside=True),
+    "supersedes": LinkRule(ANY, ANY, cross=False, sets_aside=True, same_kind=True),
+    "contradicts": LinkRule(ANY, ANY, cross=True),
+    "addresses": LinkRule({"O"}, {"Q"}, cross=False, idea_ok=True),
+    "meets": LinkRule({"O", "CN"}, {"R"}, cross=True),
+    "fails": LinkRule({"O", "CN"}, {"R"}, cross=True),
+    "threatens": LinkRule({"RK"}, ANY, cross=True),
+    "mitigates": LinkRule(ANY, {"RK"}, cross=True),
+    "answered by": LinkRule({"Q"}, {"I", "CN"}, cross=True),
+    "forked to": LinkRule({"Q"}, ANY, cross=False),
     # Written only by a take-down from another idea (G§5), never by a report link.
-    "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, True),
+    "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, cross=True),
 }
 # Links a report may write (on new entries or by a `link` directive).
 REPORT_LINKS = [

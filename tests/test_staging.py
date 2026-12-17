@@ -366,7 +366,7 @@ class EffectsMatchMergeTest(unittest.TestCase):
             self.assertIn("Q-1 is resolved by CN-1, which I-new2 contradicts", out["warnings"])
             # The target after the merge is what apply_report gives for to_report(staging, "Devon").
             rep, _ = to_report(st, "Devon", TODAY)
-            new, _ = apply_report(parse(text), rep, True, Reader(r.ideas), TODAY)
+            new, _ = apply_report(parse(text), rep, reconcile=True, load=Reader(r.ideas), today=TODAY)
             self.assertEqual(r.read("IDEA-001"), render(new))
             self.assertEqual(rc["id"], "IDEA-001")
             self.assertEqual(rc["import"], "IMPORT-001")
@@ -504,7 +504,7 @@ class BlockedTest(unittest.TestCase):
             )
             # The target is changed by hand so that I-1 is gone, and the change adopted.
             text = r.read("IDEA-001")
-            text = re.sub(r"\*\*I-1 — .*?\n\n", "", text, flags=re.S)
+            text = re.sub(r"\*\*I-1 — .*?\n\n", "", text, flags=re.DOTALL)
             r.write_raw("IDEA-001", text)
             code, out, err = r.run("adopt", "IDEA-001")
             self.assertEqual(code, 0, (out, err))
@@ -526,7 +526,7 @@ class BlockedTest(unittest.TestCase):
             st.changes.append(("C-1", "**move I-new1 → CN** · promoted · decided"))
             st.header["last_used"]["C"] = 1
             sfile(r).write_text(render_staging(st))
-            digests.record(r.state, r.root, [sfile(r)])
+            digests.record(r.state, [sfile(r)])
             code, out, _ = merge(r)
             self.assertEqual(code, 1)
             self.assertIs(out["effects_changed"], True)
@@ -820,7 +820,7 @@ class MergeTest(unittest.TestCase):
             st.changes.append(("C-1", "**move I-new1 → CN** · promoted · decided"))
             st.header["last_used"]["C"] = 1
             sfile(r).write_text(render_staging(st))
-            digests.record(r.state, r.root, [sfile(r)])
+            digests.record(r.state, [sfile(r)])
             code, out, _ = merge(r)
             self.assertEqual(code, 1)
             self.assertFalse(r.path("IDEA-002").exists())

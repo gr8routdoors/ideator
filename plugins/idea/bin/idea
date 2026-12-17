@@ -154,7 +154,7 @@ def emit(obj: Any, code: int = 0) -> NoReturn:
 SCRATCH = ".scratch"
 
 
-def clear_scratch(args: argparse.Namespace, succeeded: bool) -> None:
+def clear_scratch(args: argparse.Namespace, *, succeeded: bool) -> None:
     """Delete the agent's temporary files in `<ideas folder>/.scratch/` (idea-import.md,
     "`--report PATH`"): a `--report` file once the command has run, whatever its result, and a
     `--source` file once the command has succeeded, so that a refused command can be sent again
@@ -202,8 +202,7 @@ def main(argv: list[str]) -> None:
         if (args.how or args.entry) and args.resolve is None:
             usage_exit("--how and --entry go only with --resolve F-n")
 
-    from idea import staging as STG
-    from idea import store as S
+    from idea import staging, store
     from idea.apply import Refused
 
     def staging_id(v: str | None) -> str:
@@ -228,7 +227,7 @@ def main(argv: list[str]) -> None:
                 usage_exit(f"--report {args.report} cannot be read ({ex.__class__.__name__})")
         return sys.stdin.read()
 
-    st = S.Store(args.dir, args.state)
+    st = store.Store(args.dir, args.state)
     # What --session, --no-auto-check and --persona change (idea-import.md, "What the writer keeps").
     kw: dict[str, Any] = {"session": args.session, "auto_check": not args.no_auto_check, "persona": args.persona}
 
@@ -243,23 +242,25 @@ def main(argv: list[str]) -> None:
     try:
         try:
             if c == "open":
-                out = S.open_idea(st, args.title, args.problem, args.resolves_into, budget(args.budget), **kw)
+                out = store.open_idea(
+                    st, args.title, args.problem, args.resolves_into, budget(args.budget), session=args.session
+                )
             elif c == "record":
                 if args.repair:
                     if args.idea or args.reconcile:
                         usage_exit("record --repair takes only the resolved idea's ID")
-                    out = S.record_repair(st, args.repair, **kw)
+                    out = store.record_repair(st, args.repair, **kw)
                 else:
                     if not args.idea:
                         usage_exit("record needs IDEA-NNN or IMPORT-NNN")
                     if args.idea.startswith("IMPORT-"):
                         if args.reconcile:
                             usage_exit("a staging file needs no --reconcile")
-                        out = STG.record_staging(st, staging_id(args.idea), report_text(), sources(), **kw)
+                        out = staging.record_staging(st, staging_id(args.idea), report_text(), sources(), **kw)
                     else:
                         if args.source:
                             usage_exit("--source goes only with a staging file (stage, or record IMPORT-NNN)")
-                        out = S.record(st, args.idea, report_text(), reconcile=args.reconcile, **kw)
+                        out = store.record(st, args.idea, report_text(), reconcile=args.reconcile, **kw)
             elif c == "stage":
                 if args.new:
                     if args.idea:
@@ -267,7 +268,7 @@ def main(argv: list[str]) -> None:
                     if not args.title or not args.problem:
                         usage_exit("stage --new needs --title and --problem")
                     srcs = sources()
-                    out = STG.stage_new(
+                    out = staging.stage_new(
                         st, args.title, args.problem, args.resolves_into, budget(args.budget), report_text(), srcs, **kw
                     )
                 else:
@@ -276,52 +277,54 @@ def main(argv: list[str]) -> None:
                     if args.title or args.problem or args.resolves_into or args.budget is not None:
                         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
                     srcs = sources()
-                    out = STG.stage(st, args.idea, report_text(), srcs, **kw)
+                    out = staging.stage(st, args.idea, report_text(), srcs, **kw)
             elif c == "drop":
-                out = STG.drop(
+                out = staging.drop(
                     st, staging_id(args.staging), [i.strip() for i in args.items.split(",") if i.strip()], **kw
                 )
             elif c == "replace":
-                out = STG.replace(st, staging_id(args.staging), args.item, sys.stdin.read(), **kw)
+                out = staging.replace(st, staging_id(args.staging), args.item, sys.stdin.read(), **kw)
             elif c == "merge":
-                out = STG.merge(st, staging_id(args.staging), args.approved_by, args.expect, **kw)
+                out = staging.merge(st, staging_id(args.staging), args.approved_by, args.expect, **kw)
             elif c == "discard":
-                out = STG.discard(st, staging_id(args.staging), session=args.session)
+                out = staging.discard(st, staging_id(args.staging))
             elif c == "fork":
                 if args.repair:
                     if args.idea or args.question or args.title:
                         usage_exit("fork --repair takes only the forked idea's ID")
-                    out = S.fork_repair(st, args.repair, **kw)
+                    out = store.fork_repair(st, args.repair, **kw)
                 else:
                     if not (args.idea and args.question and args.title):
                         usage_exit("fork needs IDEA-NNN --from Q-n --title T")
-                    out = S.fork(st, args.idea, args.question, args.title, args.problem, budget(args.budget), **kw)
+                    out = store.fork(st, args.idea, args.question, args.title, args.problem, budget(args.budget), **kw)
             elif c == "resolves-into":
-                out = S.set_resolves_into(st, args.idea, add=args.add, drop=args.drop, **kw)
+                out = store.set_resolves_into(st, args.idea, add=args.add, drop=args.drop, session=args.session)
             elif c == "retitle":
-                out = S.retitle(st, args.idea, args.title, args.problem, **kw)
+                out = store.retitle(st, args.idea, args.title, args.problem, **kw)
             elif c == "budget":
-                out = S.set_budget(st, args.idea, args.lines, **kw)
+                out = store.set_budget(st, args.idea, args.lines, session=args.session)
             elif c == "prune":
-                out = S.prune(st, args.idea, [e.strip() for e in args.entries.split(",") if e.strip()], **kw)
+                out = store.prune(
+                    st, args.idea, [e.strip() for e in args.entries.split(",") if e.strip()], session=args.session
+                )
             elif c == "resolve":
-                out = S.resolve(st, args.idea, args.summary, **kw)
+                out = store.resolve(st, args.idea, args.summary, session=args.session)
             elif c == "archive":
-                out = S.archive(st, args.idea, args.status, args.reason, args.by, **kw)
+                out = store.archive(st, args.idea, args.status, args.reason, args.by, session=args.session)
             elif c == "restore":
-                out = S.restore(st, args.idea, **kw)
+                out = store.restore(st, args.idea, session=args.session)
             elif c == "adopt":
-                out = S.adopt(st, args.idea, **kw)
+                out = store.adopt(st, args.idea, **kw)
             elif c == "select":
                 if args.none == bool(args.idea):
                     usage_exit("select takes IDEA-NNN or --none")
-                out = S.select(st, None if args.none else args.idea)
+                out = store.select(st, None if args.none else args.idea)
             elif c == "status":
                 from idea import status
 
                 out = status.status(st)
             elif c == "check":
-                problems = S.check(st, args.idea)
+                problems = store.check(st, args.idea)
                 failed = any(p.severity == "failure" for p in problems)
                 emit({"ok": True, "problems": [p.to_dict() for p in problems]}, 1 if failed else 0)
             elif c == "review-bundle":
@@ -329,7 +332,7 @@ def main(argv: list[str]) -> None:
                     usage_exit("--confirming goes only with --full")
                 if args.report and not args.confirming:
                     usage_exit("--report goes only with --confirming")
-                out = S.review_bundle(
+                out = store.review_bundle(
                     st,
                     args.idea,
                     full=args.full,
@@ -338,7 +341,7 @@ def main(argv: list[str]) -> None:
                     confirming=report_text() if args.confirming else None,
                 )
             elif c == "findings":
-                out = S.findings(
+                out = store.findings(
                     st,
                     args.idea,
                     record=args.record,
@@ -350,14 +353,14 @@ def main(argv: list[str]) -> None:
                     **kw,
                 )
             elif c == "reindex":
-                out = S.reindex(st)
+                out = store.reindex(st)
             else:
                 usage_exit(f"unknown command {c}")
         except Refused as ex:
             emit(dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra), 1)
         succeeded = True
     finally:
-        clear_scratch(args, succeeded)
+        clear_scratch(args, succeeded=succeeded)
     emit(out, 0)
 
 

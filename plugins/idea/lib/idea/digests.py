@@ -33,9 +33,7 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def record(
-    state_dir: PathLike, repo_root: PathLike | None, paths: Iterable[PathLike], removed: Iterable[PathLike] = ()
-) -> None:
+def record(state_dir: PathLike, paths: Iterable[PathLike], removed: Iterable[PathLike] = ()) -> None:
     """Store the digest of each path (and forget removed ones), under the state lock."""
     Path(state_dir).mkdir(parents=True, exist_ok=True)
     with open(Path(state_dir) / "digests.lock", "a") as lk:

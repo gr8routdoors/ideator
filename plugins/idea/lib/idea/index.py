@@ -77,7 +77,7 @@ def stored_ids(ideas_dir: PathLike) -> list[str]:
     p = Path(ideas_dir) / "index.yml"
     if not p.is_file():
         return []
-    return re.findall(r"^(IDEA-\d{3,}):", p.read_text(encoding="utf-8", errors="replace"), re.M)
+    return re.findall(r"^(IDEA-\d{3,}):", p.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
 
 
 def differs(ideas_dir: PathLike) -> bool:

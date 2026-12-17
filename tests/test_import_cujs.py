@@ -578,7 +578,7 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
                 ),
             )
             r.adopt_all()
-            S = "`stated` · Devon · 2026-12-16"
+            stated = "`stated` · Devon · 2026-12-16"
             # Step 1: O-5 is recorded at once, with a quick check in the background; two more
             # points recorded while it runs wait for the next check.
             out = ok(
@@ -586,7 +586,9 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
                     "record",
                     "IDEA-001",
                     session=S1,
-                    stdin=(f"**O-new1 — Rely on the vendor client, which does not retry.**\n{S}\n*addresses:* Q-1\n"),
+                    stdin=(
+                        f"**O-new1 — Rely on the vendor client, which does not retry.**\n{stated}\n*addresses:* Q-1\n"
+                    ),
                 )
             )
             first = out["review"]
@@ -597,7 +599,7 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
                 bundle(r, first).split("## The core")[1],
             )
             for headline in ("Batches stay under 1,000 records.", "The job runs nightly."):
-                out = ok(r.run("record", "IDEA-001", session=S1, stdin=f"**I-new1 — {headline}**\n{S}\n"))
+                out = ok(r.run("record", "IDEA-001", session=S1, stdin=f"**I-new1 — {headline}**\n{stated}\n"))
                 self.assertEqual(out["review"]["running"], first["check"])
 
             # Step 2: the check reports the contradiction; recording it numbers it F-1 and
@@ -636,7 +638,7 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
                     session=S1,
                     stdin=(
                         "**move O-5 → D** · killed · contradicts I-1\n"
-                        f"**O-new1 — Rely on the vendor client's three retries, with none of our own.**\n{S}\n*addresses:* Q-1\n"
+                        f"**O-new1 — Rely on the vendor client's three retries, with none of our own.**\n{stated}\n*addresses:* Q-1\n"
                     ),
                 )
             )

@@ -6,7 +6,7 @@ import re
 from collections.abc import Collection
 from typing import Any, Union, cast, overload
 
-from . import grammar as G
+from . import grammar
 from .document import (
     IDEA_ID,
     PLACEHOLDER_RE,
@@ -110,7 +110,7 @@ class Report:
         return out
 
     def take_downs(self) -> list[Directive]:
-        return [d for d in self.directives if d.kind in G.TAKE_DOWNS]
+        return [d for d in self.directives if d.kind in grammar.TAKE_DOWNS]
 
     def reconciling(self) -> list[tuple[int, str]]:
         """[(line, what)] for everything G§10 accepts only in a reconciling report."""
@@ -118,16 +118,16 @@ class Report:
         for item in self.items:
             if isinstance(item, NewEntry):
                 for ln, t in item.tail:
-                    if isinstance(t, Link) and t.name in G.RECONCILING["links"]:
+                    if isinstance(t, Link) and t.name in grammar.RECONCILING["links"]:
                         out.append((ln, f"a '{t.name}' link"))
-                    if isinstance(t, Note) and t.kind in G.RECONCILING["new_entry_notes"]:
+                    if isinstance(t, Note) and t.kind in grammar.RECONCILING["new_entry_notes"]:
                         out.append((ln, f"a '{t.kind}' note on a new entry"))
             else:
-                if item.kind in G.RECONCILING["directives"]:
+                if item.kind in grammar.RECONCILING["directives"]:
                     out.append((item.line, f"'{item.kind}'"))
-                elif item.kind == "risk" and item.state in G.RECONCILING["risk_states"]:
+                elif item.kind == "risk" and item.state in grammar.RECONCILING["risk_states"]:
                     out.append((item.line, f"'risk → {item.state}'"))
-                elif item.kind == "link" and item.name in G.RECONCILING["links"]:
+                elif item.kind == "link" and item.name in grammar.RECONCILING["links"]:
                     out.append((item.line, f"a '{item.name}' link"))
         return out
 
@@ -207,14 +207,14 @@ def _ref(text: str, line: int) -> Ref:
     return Ref(m.group(1), m.group(2))
 
 
-def _free(text: str, what: str, line: int, comma: bool = True) -> str:
+def _free(text: str, what: str, line: int, *, comma: bool = True) -> str:
     err = free_text_error(text, what, comma=comma)
     if err:
         raise ReportError(line, err)
     return text
 
 
-def _parse_directive(line: str, n: int) -> Directive:
+def parse_directive(line: str, n: int) -> Directive:
     start = DIRECTIVE_START_RE.match(line)
     if start is None:  # the caller matched DIRECTIVE_START_RE already
         raise ReportError(n, "not a directive")
@@ -226,9 +226,9 @@ def _parse_directive(line: str, n: int) -> Directive:
                 n, "a move must be '**move <entry> → <kind> [as \"<headline>\"]** · <operation> · <reason>'"
             )
         target, headline, op, reason = m.group(2), m.group(3), m.group(4), m.group(5)
-        if target not in G.MOVE_TARGETS:
-            raise ReportError(n, f"'{target}' is not a kind an entry can move to ({', '.join(G.MOVE_TARGETS)})")
-        if op not in G.MOVE_OPERATIONS:
+        if target not in grammar.MOVE_TARGETS:
+            raise ReportError(n, f"'{target}' is not a kind an entry can move to ({', '.join(grammar.MOVE_TARGETS)})")
+        if op not in grammar.MOVE_OPERATIONS:
             raise ReportError(n, f"unknown operation '{op}' (promoted, demoted, invalidated, killed or reframed)")
         if headline is not None:
             err = headline_error(headline)
@@ -254,7 +254,7 @@ def _parse_directive(line: str, n: int) -> Directive:
         name = m.group(2)
         if name == "invalidates":
             raise ReportError(n, "invalidates is written by **invalidate**")
-        if name not in G.REPORT_LINKS:
+        if name not in grammar.REPORT_LINKS:
             raise ReportError(n, f"unknown link '{name}'")
         refs: list[Ref] = []
         for raw_part in m.group(3).split(", "):
@@ -273,7 +273,7 @@ def _parse_directive(line: str, n: int) -> Directive:
         m = re.match(rf"^\*\*prioritize ({RID})\*\* · ([^ ]+) · (.*)$", line)
         if not m:
             raise ReportError(n, "a prioritize must be '**prioritize <requirement>** · <priority> · <reason>'")
-        if m.group(2) not in G.PRIORITIES:
+        if m.group(2) not in grammar.PRIORITIES:
             raise ReportError(n, f"unknown priority '{m.group(2)}' (must, should, could or won't)")
         return Directive(
             n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n)
@@ -292,7 +292,7 @@ def _parse_directive(line: str, n: int) -> Directive:
             document=_free(doc, "a document", n, comma=False),
             passage=_free(passage, "a passage", n),
         )
-    if kind in G.TAKE_DOWNS:
+    if kind in grammar.TAKE_DOWNS:
         m = re.match(rf"^\*\*{kind} ({RID}) in ({IDEA_ID}) by ({RID})\*\* · (.*)$", line)
         if not m:
             raise ReportError(n, f"a take-down must be '**{kind} <entry> in <idea> by <entry>** · <reason>'")
@@ -353,7 +353,7 @@ def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
     for n, line in enumerate(lines, start=1):
         if DIRECTIVE_START_RE.match(line):
             close()
-            items.append(_parse_directive(line, n))
+            items.append(parse_directive(line, n))
             continue
         m = NEW_HEADING_RE.match(line)
         if m:
@@ -413,8 +413,8 @@ def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
             raise ReportError(pn, str(ex)) from ex
         prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
         prov.source = fakes.show_text(prov.source)
-        if prov.kind == "imported" and prefix not in G.IMPORTED_KINDS:
-            raise ReportError(pn, f"an imported claim cannot enter as a {G.KIND_NAMES[prefix]}")
+        if prov.kind == "imported" and prefix not in grammar.IMPORTED_KINDS:
+            raise ReportError(pn, f"an imported claim cannot enter as a {grammar.KIND_NAMES[prefix]}")
         body: list[str] = []
         tail: list[tuple[int, TailItem]] = []
         in_tail = False
@@ -431,21 +431,21 @@ def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
                 if isinstance(t, Link):
                     if t.name == "invalidates":
                         raise ReportError(ln, "invalidates is written by **invalidate**")
-                    if t.name not in G.REPORT_LINKS:
+                    if t.name not in grammar.REPORT_LINKS:
                         raise ReportError(ln, f"'{t.name}' is written by the writer, not in a report")
-                    rule = G.LINKS[t.name]
+                    rule = grammar.LINKS[t.name]
                     if rule.on is not None and prefix not in rule.on:
-                        raise ReportError(ln, f"'{t.name}' is not allowed on a {G.KIND_NAMES[prefix]}")
+                        raise ReportError(ln, f"'{t.name}' is not allowed on a {grammar.KIND_NAMES[prefix]}")
                     for r in t.refs:
                         if r.idea and PLACEHOLDER_RE.match(r.entry or ""):
                             raise ReportError(ln, "a placeholder names a new entry in this idea")
                 else:
                     if t.kind == "also in":
                         raise ReportError(ln, "use **cite** on the entry")
-                    if t.kind not in G.RECONCILING["new_entry_notes"]:
+                    if t.kind not in grammar.RECONCILING["new_entry_notes"]:
                         raise ReportError(ln, f"a '{t.kind}' note is written by the writer, not in a report")
-                    if G.NOTES[t.kind] != prefix:
-                        raise ReportError(ln, f"a '{t.kind}' note is not allowed on a {G.KIND_NAMES[prefix]}")
+                    if grammar.NOTES[t.kind] != prefix:
+                        raise ReportError(ln, f"a '{t.kind}' note is not allowed on a {grammar.KIND_NAMES[prefix]}")
                 tail.append((ln, t))
             else:
                 body.append(unescape_line(line))
