@@ -1,7 +1,7 @@
 # Idea release 3: hostile reviews and Flaws
 
 *   **Author:** Devon
-*   **Status:** Draft, EGM review complete (stages 5–9). Stages 5–9 have run and their fixes are applied ([`consolidated_review_report.md`](idea-hostile-review-reviews/consolidated_review_report.md)). Not built: building waits until release 2 ([`idea-import.md`](idea-import.md), plugin version 0.2.0) is merged to trunk. Open questions OQ1–OQ8 await Devon; OQ9 follows import OQ23.
+*   **Status:** Draft. EGM review stages 5–9 have run and their fixes are applied ([`consolidated_review_report.md`](idea-hostile-review-reviews/consolidated_review_report.md)). Not built: building waits until release 2 ([`idea-import.md`](idea-import.md), plugin version 0.2.0) is merged to trunk. Open questions OQ1–OQ8 await Devon; OQ9 follows import OQ23.
 *   **Date:** 2026-12-16
 *   **Target:** plugin version 0.3.0, tag `v0.3.0`
 *   **Builds on:** [`idea-import.md`](idea-import.md), the design of release 2; [`idea-plugin.md`](idea-plugin.md), the design of release 1; and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" names section n of the grammar. `I"<heading>"` names the section of `idea-import.md` with that heading, for example I"Gates". "Import OQ7" names open question OQ7 of `idea-import.md`, and "import CUJ 7" its CUJ 7; "OQ1" alone is this document's.
