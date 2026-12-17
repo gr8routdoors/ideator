@@ -1,0 +1,26 @@
+{
+ "repo": "/tmp/claude-0/s/419498874698/scratchpad/phase5/r13",
+ "config_dir": "/tmp/claude-0/s/419498874698/scratchpad/phase5/cfg13",
+ "plugin_dirs": [
+  "/home/user/ideator/plugins/idea",
+  "/home/user/ideator/.claude/skills/egm"
+ ],
+ "resume": "26aa0241-0242-45ff-8390-7ada43461209",
+ "allowed": [
+  "Bash(python3:*)",
+  "Glob",
+  "Grep",
+  "Agent",
+  "Write",
+  "Read"
+ ],
+ "timeout": 2700,
+ "idle": 60,
+ "messages": [
+  {
+   "text": "Marco corrected docs/designs/notify.md this afternoon: he fixed the load figure. Import the new version for review.",
+   "after_reply": 0,
+   "before": "sed -i 's/which averages about 140 per second/which averages about 14 per second/' docs/designs/notify.md && git -c user.name=Marco -c user.email=marco@example.com commit -qam 'notify: fix the load figure' && git log --oneline -1"
+  }
+ ]
+}

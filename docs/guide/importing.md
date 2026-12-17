@@ -62,7 +62,7 @@ The **receipt** lists every entry created with its final number (`I-new1 → I-2
 
 ## Importing documents to review them
 
-If the documents are drafts you mean to review ("import both as a new idea, I want to review them"), Claude imports them **for review**. Their decisions then arrive as options, each saying that the document records it as decided, and nothing is confirmed: the writer refuses a conclusion or a confirmation in such an import. You choose an option later, once its Flaws are settled. The usual next step is a [hostile review](hostile-reviews.md#a-hostile-review). The import design gives the full matching table ([The import matching table](../designs/idea-hostile-review.md#the-import-matching-table)).
+If the documents are drafts you mean to review ("import both as a new idea, I want to review them"), Claude imports them **for review**. Their decisions then arrive as options, each saying that the document records it as decided, and nothing is confirmed: the writer refuses a conclusion or a confirmation in such an import. You choose an option later, once its Flaws are settled. The consistency check of such an import finds the documents' own contradictions and errors, which block the merge; Claude offers to keep each as a Flaw in the import, so the idea starts with them. The usual next step is a [hostile review](hostile-reviews.md#a-hostile-review). The import design gives the full matching table ([The import matching table](../designs/idea-hostile-review.md#the-import-matching-table)).
 
 ## Imports that wait, and dropping one
 

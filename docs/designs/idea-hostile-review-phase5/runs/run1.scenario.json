@@ -1,0 +1,6 @@
+{"repo": "/tmp/claude-0/s/419498874698/scratchpad/phase5/r13", "config_dir": "/tmp/claude-0/s/419498874698/scratchpad/phase5/cfg13", "plugin_dirs": ["/home/user/ideator/plugins/idea", "/home/user/ideator/.claude/skills/egm"],
+ "allowed": ["Bash(python3:*)", "Glob", "Grep", "Agent", "Write", "Read"],
+ "timeout": 2700, "idle": 60,
+ "messages": [
+  {"text": "I'm Priya. The platform team's agent drafted docs/designs/notify.md this morning. Import it as a new idea, I want to review it. Show me what you would import.", "after_reply": 0}
+ ]}

@@ -1,0 +1,4 @@
+started | kind | model | requests | input tokens | output tokens | seconds | cost $
+2026-12-17T15:50:01.493Z | quick | claude-sonnet-5-5 | 2 | 49292 | 600 | 5.8 | 0.085
+2026-12-17T15:50:14.003Z | full | claude-sonnet-5-5 | 2 | 50180 | 1116 | 9.8 | 0.068
+2026-12-17T15:52:00.613Z | quick | claude-sonnet-5-5 | 2 | 43581 | 393 | 4.0 | 0.076

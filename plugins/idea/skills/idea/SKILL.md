@@ -227,7 +227,7 @@ A **source** is a meeting transcript, a wiki page, a discussion thread, a docume
 
 ### Importing for review
 
-When the person says they want to review the documents they import ("I want to review them", "it's a draft"), stage with `--for-review`; when unsure, ask. In such an import the documents' decisions arrive as options, each addressing its question and saying in its body that the document records it as decided: the writer refuses a staged conclusion, `confirm` or move to `CN`. The person chooses an option later, at the gate, once its Flaws are settled. Offer a hostile review after the merge.
+When the person says they want to review the documents they import ("I want to review them", "it's a draft"), stage with `--for-review`; when unsure, ask. In such an import the documents' decisions arrive as options, each addressing its question and saying in its body that the document records it as decided: the writer refuses a staged conclusion, `confirm` or move to `CN`. The person chooses an option later, at the gate, once its Flaws are settled. The consistency check of such an import reports the documents' own contradictions and errors, faithfully staged, as findings, and they block the merge: offer to keep each as a Flaw in the staging file (`` `reviewed` · consistency check · <date> ``, recorded with `idea record IMPORT-NNN`, the finding resolved with `--entry FL-newN`), so the idea starts with them and a hostile review does not raise them again; a finding about how you staged a claim (an insight with no evidence) is fixed in the staged item as usual. Offer a hostile review after the merge.
 
 ## Consistency checks
 

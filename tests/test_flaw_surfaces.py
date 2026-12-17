@@ -92,6 +92,47 @@ class ImportForReviewTest(unittest.TestCase):
             report = "**CN-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
             ok(r.run("stage", "--new", "--title", "T", "--problem", "P.", stdin=report))
 
+    def test_document_contradiction_kept_as_a_staged_flaw(self):
+        """Phase 5: the check of an import for review reports the document's own contradiction,
+        which blocks the merge; it is kept as a Flaw in the staging file, the finding resolved
+        by it, and the merge opens the idea with the Flaw open."""
+        report = (
+            "**O-new1 — Attempt each delivery at most four times.**\n"
+            "`imported` · doc.md, Retries · 2026-12-15\n\n"
+            "**O-new2 — Dead-letter a delivery after its sixth failed attempt.**\n"
+            "`imported` · doc.md, Dead letters · 2026-12-15\n"
+        )
+        with temp_repo() as r:
+            args = ["stage", "--new", "--for-review", "--title", "T", "--problem", "P."]
+            out = ok(r.run(*args, stdin=report, session=S1))
+            check = out["review"]["check"]
+            line = "O-new2 | no delivery reaches a sixth attempt when O-new1 allows four | make the numbers agree"
+            ok(r.run("findings", "IMPORT-001", "--record", str(check), stdin=line, session=S1))
+            digest = hashlib.sha256((r.ideas / ".imports" / "IMPORT-001.md").read_bytes()).hexdigest()
+            refused(r.run("merge", "IMPORT-001", "--approved-by", "Priya", "--expect", digest, session=S1))
+            flaw = (
+                "**FL-new1 — contradiction: Dead-lettering after the sixth attempt cannot happen with four**\n"
+                "`reviewed` · consistency check · 2026-12-15\n"
+                "*targets:* O-new2, O-new1\n"
+            )
+            out = ok(r.run("record", "IMPORT-001", stdin=flaw, session=S1))
+            self.assertNotIn("bundle", out.get("review") or {})
+            resolve = ["--resolve", "F-1", "--how", "kept as FL-new1", "--entry", "FL-new1"]
+            ok(r.run("findings", "IMPORT-001", *resolve, session=S1))
+            receipt = ok(r.run("merge", "IMPORT-001", "--approved-by", "Priya", "--expect", out["digest"], session=S1))
+            self.assertEqual(receipt["created"]["FL-new1"], "FL-1")
+            self.assertEqual(receipt["open_flaws"], 1)
+            text = (r.ideas / "IDEA-001.md").read_text(encoding="utf-8")
+            self.assertIn("`reviewed` · consistency check · 2026-12-15\n*targets:* O-2, O-1", text)
+
+    def test_skill_keeps_the_documents_problems_as_flaws(self):
+        from idea import review
+
+        skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
+        section = skill.split("### Importing for review")[1].split("## Consistency checks")[0]
+        self.assertIn("offer to keep each as a Flaw in the staging file", section)
+        self.assertIn("`--entry FL-newN`", section)
+
 
 class RetiredLinkTest(unittest.TestCase):
     """G§4 item 5: a release 2 staging file that stages `contradicts` is refused until restaged."""
