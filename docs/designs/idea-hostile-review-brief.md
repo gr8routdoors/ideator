@@ -13,7 +13,7 @@ Release 3 turns a review into part of the idea. The person imports one or more d
 ## Agreed shape
 
 1.  **A new kind, Flaw**, with a type: `contradiction`, `inconsistency`, `error`, `gap` or `unsupported`. A Flaw records the reviewer's name and links to zero, one or more target entries.
-2.  **A hostile review is an import.** The reviewer reads the idea (and, when given, the documents it came from) and proposes Flaws; the agent stages them; the person keeps or drops each one in the staging preview and approves; the merge writes them.
+2.  **A hostile review is an import.** The reviewer reads the idea (and, when given, the documents it came from) and proposes Flaws; the agent stages them; the person keeps or drops each one in the staging preview and approves; the merge writes them. (The design adds, for Devon to decide: accepting or rejecting a proposed Flaw at staging, so that it is recorded; and importing documents for review, with their decisions held as options until their Flaws are closed.)
 3.  **Open Flaws gate.** An open Flaw blocks promoting a targeted entry to a conclusion, through the confirm gate every new conclusion already passes. Any open Flaw blocks resolving the idea, including a gap with no target. Questions stay non-blocking.
 4.  **Flaws close in one of three ways:**
     *   **fixed**: a change settled it. Fixed Flaws can be pruned like answered questions, and come back open once if the fix is undone;
