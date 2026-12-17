@@ -1,0 +1,2446 @@
+{
+ "hostile-draft-src.haiku.1": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 465.4,
+  "tokens_in": 169397,
+  "tokens_out": 110006,
+  "cost_usd": 0.07053274,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "Phase 0 uses 150- and 500-line documents; R-15 requires 300- and 1,000-line ideas",
+    "explanation": "R-15 (hostile-draft.md line 548) requires the cost measured in Phase 0 on a 300-line and a 1,000-line idea. Prototype 1 (line 589) uses two synthetic documents of about 150 and 500 lines. Settle which sizes are meant and make the other match."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Default hostile_model is inherit in one place and the cheapest passing model in another",
+    "explanation": "The settings table (hostile-draft.md line 467) and OQ4 (line 103) make inherit, the session's model, the default. Phase 0's decision rule (line 593), restated in O-60, makes the default the cheapest model that passes. These agree only if the session's model is that cheapest passing model. Settle: name the default once and say what the other rule does when they differ."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-44"
+    ],
+    "headline": "Plugin-made reviewer brief ships in release 3; the non-goal puts a plugin reviewer in release 4",
+    "explanation": "The non-goal (hostile-draft.md line 89) puts a reviewer persona made for ideas out of release 3, with the plugin's own in release 4. Yet line 480 and Phase 4 step 14 (line 685) create standards/hostile-brief.md in release 3, and line 593 makes the brief the default reviewer if the persona fails Phase 0. Settle: drop the brief from release 3, or say in the non-goal that a brief is not a persona."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-12",
+     "O-35"
+    ],
+    "headline": "Cross-idea gate covers active ideas only, but a legacy conflict gates from any idea",
+    "explanation": "OQ6 (line 105) and the gate table (line 343) limit the cross-idea gate to an active idea. Line 349 counts a legacy conflict in another idea, with no active condition, and holds the other side until that idea is migrated. An archived idea is migrated only when restored (line 354), so its legacy conflict holds indefinitely, while its migrated open Flaws hold nothing. Settle: apply one rule to both."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-21"
+    ],
+    "headline": "FL-9 is the wrong number: FL-1 to FL-7 are already allocated, so the next is FL-8",
+    "explanation": "CUJ 13 allocates FL-1 to FL-6 and FL-7 (rejected) (hostile-draft.md line 133), and a rejected Flaw keeps its identifier (line 279). No journey before CUJ 15 allocates FL-8, so a re-added Flaw is FL-8, not the FL-9 that line 147 gives. Settle: change it to FL-8, or name the Flaw that took FL-8."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CUJ 13 and CUJ 14 number the window gap differently; the merge numbering is not stated",
+    "explanation": "CUJ 13 names the window gap FL-new5 (line 128) and keeps FL-new3 (line 132: keep the rest). CUJ 14 calls the window gap FL-3 (line 137) and calls FL-4 an inconsistency (line 140). Under either merge order (staged order, or rejected items last), the window gap is FL-4, and FL-4 would be a gap. The receipt's FL-7 for the rejected item needs rejected items numbered last, which the design does not state. Settle: state the merge numbering and use the same numbers in both journeys."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-42"
+    ],
+    "headline": "A hostile Flaw may target another idea, which the bundle cannot check",
+    "explanation": "Step 5 (hostile-draft.md line 403) has the agent check each target as standing from the bundle, and allows I-3 in IDEA-002. The bundle holds only the target idea (line 411), so a target in another idea cannot be checked. The standard's hostile section says targets are entries of this idea, never of another (standard-draft.md line 234). Settle: forbid cross-idea targets in hostile Flaws, or add the other idea to the bundle."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "RK-8",
+     "O-49"
+    ],
+    "headline": "RK-8 relies on the full check to catch unfollowable Flaws, but the full check may not report them",
+    "explanation": "RK-8 names the full check as both mitigation and detection. O-49 (hostile-draft.md line 439) says the full check reads Flaws but does not report on them, so the detection cannot fire for a Flaw. Settle: exempt a Flaw the reader cannot follow from the no-report rule, or drop the claim that the full check detects it, leaving the staging read as the check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-49",
+     "O-25"
+    ],
+    "headline": "A rejected Flaw's problem can come back from the full check as a finding that gates",
+    "explanation": "O-49 keeps the full check from repeating only open and accepted problems (hostile-draft.md line 439). A rejected Flaw leaves the file as a History row (O-25, line 279) and is in neither list, so the full check may raise the same problem again as a finding, which gates every confirmation (I-6). Settle: add rejected rows to the full check's no-repeat rule."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-43"
+    ],
+    "headline": "A fixed and pruned Flaw is in neither no-repeat list, so the review can propose it again",
+    "explanation": "R-9 and step 5 exclude Flaws the idea holds (open, accepted, fixed) and rejected Flaws, and line 413 builds the bundle with rejected rows only. A pruned Flaw leaves the file as a History row (line 206) and is in neither list. The bundle built for this review is headed Rejected and pruned Flaws, which line 413 does not describe. Settle: list pruned rows in the bundle and in the no-repeat rule, and make the heading match."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-7",
+     "O-42"
+    ],
+    "headline": "Reviewer explanation goes into the Flaw body with no filter for instructions or secrets",
+    "explanation": "Step 5 (hostile-draft.md line 403) writes the reviewer's explanation as the body. RK-7's mitigation (line 517) says the agent names such text by place and never quotes it, and the security paragraph (line 505) promises that credentials and personal data a source held are left out. Step 5 applies neither to reviewer text. Settle: apply the import rule (standard, Source safety) to reviewer text in step 5."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-42"
+    ],
+    "headline": "A failed or cut-off reviewer run looks the same as a clean No flaws",
+    "explanation": "Step 4 runs the reviewer in the background (hostile-draft.md line 402), and step 5 says only that lines not in the form are left out (line 403). A crashed run, an empty reply, or a reply cut off before its last line gives an empty or partial staging file, which the person may read as No flaws. Settle: say what the agent does when the run fails or returns no line in the form, and how a cut-off reply is told from a complete one."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw leaves an accepted note under Fixed, which invariant 14 forbids",
+    "explanation": "O-23 (hostile-draft.md line 203) moves an open or accepted Flaw into Fixed. Invariant 14 (line 333) forbids a Flaw under Fixed whose latest state note is accepted. The design does not say the fix writes a new state note. Settle: say the fix clears the accepted state, or forbid fixing an accepted Flaw."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-38",
+     "RK-3"
+    ],
+    "headline": "A cross-idea pair with a contradicts link on both sides has no owner in the migration",
+    "explanation": "Line 356 migrates a pair across two ideas into the idea that carries the link, if it is active. If both sides carry a link and both are active, the rule names two owners, so both may migrate the pair, or each may skip it. Release 2 is not in the bundle. Settle: check whether release 2 can write the link on both sides; if it can, add a tie-break."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1"
+    ],
+    "headline": "The premise that rushed designs carry these problems rests on a hypothetical example",
+    "explanation": "I-1 cites lines 59\u201363, where 'Section 3 says retries are capped at three' is an illustration of a kind of problem, not a count. Nothing in the idea or the document shows how often rushed designs carry these problems, and 'a ten-page design in an afternoon' has no source. The case for the release rests on this. Settle: record a found sample (documents reviewed, problems counted), or record I-1 as an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-16"
+    ],
+    "headline": "Latency and size limits are must requirements with no source or measurement",
+    "explanation": "R-16 takes its figures from the Performance section (hostile-draft.md line 549): 1 second, 2 seconds, 200 ms, and the 1,000-line, 50-Flaw, 100-idea and 10-conflict sizes. No measurement, user need or reason is given for any of them, and nothing says why a result slightly over a limit must be refused. A must that people would waive is a should. Settle: measure with IDEA_PERF=1 and set the limits from the results, or make them should with a reason."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "Pass bars of 80 percent, three false Flaws and 90 percent right targets have no stated reason",
+    "explanation": "The decision rule (hostile-draft.md line 593) fixes these bars before any run and gives no reason for any of them. R-15 holds cost targets until after Phase 0, and these bars are set before it. Settle: give a reason for each bar, or set them from a first run and record that choice."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-43"
+    ],
+    "headline": "A hostile review of an unmigrated idea can propose a contradiction the migration will add again",
+    "explanation": "An idea is migrated on a write that saves it (hostile-draft.md line 354). The design lists staging merges, not staging creation, as such writes, so the bundle shows the idea as it is (line 411), with its legacy conflicts as contradicts links, not Flaws. Step 5 skips only repeats of Flaws, so the same pair comes back as a new contradiction, and the merge migrates it too, leaving two Flaws for one pair. Settle: migrate the idea when a review is staged, or match legacy conflicts in step 5."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.haiku.2": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 426.8,
+  "tokens_in": 169420,
+  "tokens_out": 101546,
+  "cost_usd": 0.06630563,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Default hostile_model: session's model (O-7) vs cheapest passing model (O-60)",
+    "explanation": "O-7 says the review runs on the session's model. O-60 says the default is the cheapest model that passes Phase 0. The document's Settings table (line 467) gives `inherit`, the session's model, as the default, and line 593 gives the cheapest passing model. Both can hold only if Phase 0 lands on the session's model. Settle which is the default and state it in both entries."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "Phase 0 sizes (150, 500 lines) do not match R-15's 300 and 1,000 lines",
+    "explanation": "R-15 says the cost is measured in Phase 0 on a 300-line and a 1,000-line idea, with and without sources. The document's Prototype 1 (line 589) builds two documents of about 150 and 500 lines, and nothing in Phase 0 measures at 300 or 1,000 lines. Settle by changing the prototype sizes or R-15."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-8",
+     "O-49"
+    ],
+    "headline": "RK-8's detection is the full check, which the design says does not report on Flaws",
+    "explanation": "RK-8 names the full check as the mitigation for a Flaw a reader cannot follow (document line 518 gives \"Full check\" as detection). O-49 says the full check reads Flaws but does not report on them (document line 439). A check that cannot report cannot detect the problem. Settle by letting the full check report on Flaws that fail the re-entry test, or by dropping the detection claim."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-44"
+    ],
+    "headline": "The fallback reviewer brief is an idea-specific reviewer, which R-12 puts out of scope",
+    "explanation": "R-12 says a reviewer persona made for ideas is out of scope and that release 3 uses EGM's design critic. O-44 has the review fall back to a plugin-written hostile-brief.md when the persona is missing, and line 593 of the document lets that brief become the default reviewer if it passes Phase 0. Either the brief is in scope, and R-12's \"won't\" is wrong, or it is not, and the fallback and the brief arm of Phase 0 must go. Settle which."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-3",
+     "O-21"
+    ],
+    "headline": "R-3 says every Flaw records its targets, but a gap may have none",
+    "explanation": "R-3 says every Flaw records what it is about, its targets. O-21 (line 198) and the type table (line 245, gap: \"None, or the entries whose coverage falls short\") allow a gap with no targets. Settle by requiring a target for each gap, or by weakening R-3 to targets where the type allows them."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "O-19 lists a reopen directive the grammar does not have",
+    "explanation": "O-19 (document line 20) lists directives that fix, accept, reopen and reject a Flaw. The grammar has no reopen directive: a fixed Flaw whose fix stops standing is reopened by the writer on its own (line 211), and `flaw \u2192 open` applies only to an accepted Flaw (line 209). Settle by removing \"reopen\" from O-19 or by adding the directive."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CUJ 13 and CUJ 14 number the window gap differently (FL-new5, FL-3)",
+    "explanation": "R-19 gives the window gap as FL-new5 (document line 128) and the receipt as FL-1 to FL-6 created, FL-7 rejected (line 133). Numbering the survivors in their order makes the window gap FL-4, and the rejected FL-new7 would not be FL-7 unless rejected items are numbered last. R-20 (line 137) calls the window gap FL-3. The document states no numbering rule for merged FL-new entries. Settle by stating the rule and making the CUJs agree."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-21"
+    ],
+    "headline": "CUJ 15 re-adds FL-9, but the next free number after CUJ 13 is FL-8",
+    "explanation": "After CUJ 13, IDEA-014 holds FL-1 to FL-7 (line 133). FL-8 was never allocated, since FL-new8 was dropped before the merge. Flaws are numbered in sequence, so the next Flaw is FL-8, not FL-9 (line 147). Settle by naming FL-8, or by saying where FL-8 was used."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CUJ 14 refuses to confirm CN-2, which the CUJ 13 approval already confirmed",
+    "explanation": "CN-2 is an imported conclusion in IDEA-014 (line 127 targets it). The standard's \"Confirming a conclusion\" section says the person who approves an import confirms its conclusions, so the approval in CUJ 13 (line 132) confirms CN-2. The \"Confirm CN-2\" refusal in CUJ 14 (line 139) is then a re-confirmation of a standing conclusion. The design already expects that case, with a warning that a standing conclusion has an open Flaw (line 450). Settle by showing that case in CUJ 14, or by stating that the import does not confirm CN-2."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4"
+    ],
+    "headline": "I-4 states as fact that flawed documents are approved anyway, with no instance",
+    "explanation": "I-4 (document line 69, Problem section) says a document whose central claim has an open comment against it is approved anyway. The document gives no example, count or source, and the case for the whole release rests on it. Settle by citing an instance, or by demoting I-4 to an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "O-60's pass thresholds (80%, three false Flaws, 90% right targets) have no stated reason",
+    "explanation": "O-60 (document line 593) sets 80% caught, at most three false Flaws per run and 90% right targets as the decision rule, and the default model follows from it. The document gives no reason or source for any of the three figures. Settle by giving a reason for each figure, or by recording them as assumptions to test."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "R-9"
+    ],
+    "headline": "A rejection has no way back, and R-9 keeps the reviewer from raising it again",
+    "explanation": "O-25 removes a rejected Flaw into a History row. No directive reverses a rejection, and R-9 stops the hostile review from proposing it again. A mistaken rejection is therefore permanent for the reviewer, and the design does not say that. The only route back is a Flaw raised by hand in the session (document line 486). Settle by adding a reversal directive, or by stating that rejection is final and naming the hand-raised route."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "I-8"
+    ],
+    "headline": "Archiving an idea switches off its open Flaws' gate on other ideas",
+    "explanation": "O-12 gates only on Flaws of this idea or of another active idea (document lines 341\u2013343, 346), and archiving is not gated (line 348). An open Flaw in an archived idea therefore stops blocking the entry it targets, while the contradiction it records still stands. Settle by keeping archived ideas' open Flaws gating, or by refusing to archive an idea while one of its Flaws targets another idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "R-1"
+    ],
+    "headline": "No handling when the reviewer fails or returns no usable line",
+    "explanation": "O-41 runs the reviewer in the background (document step 4, line 402). The document covers a reviewer that answers \"No flaws.\" (line 403) and says the staging file exists from the start, with no items (line 401). It does not say what happens when the run fails, times out, or returns no line in the form, or what the session shows for an empty staging file (line 419). Settle by defining the failure path and what the person is told."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-43"
+    ],
+    "headline": "Cross-idea targets in reviewer lines cannot be checked: the bundle has one idea only",
+    "explanation": "O-42 allows targets such as I-3 in IDEA-002 and says each target is checked from the bundle (document line 403). O-43's bundle holds only the target idea (line 411), so the agent cannot check such a target and the reviewer cannot see the entry. Such lines are always left out, and the design does not say so. Settle by including the referenced entries in the bundle, or by stating that a hostile review targets only its own idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-50",
+     "O-48"
+    ],
+    "headline": "A finding kept as a Flaw is raised again by the next quick check",
+    "explanation": "CUJ 17 resolves F-3 with FL-4 (document line 157). Quick bundles leave out Flaws (line 438). The standard's quick check suppresses only findings listed under \"Open and dismissed findings\" or settled by a live entry in the bundle (Quick consistency check). FL-4 is in neither, so a later quick check that touches O-5 or I-1 can report the same contradiction again. Settle by letting quick bundles carry open Flaws whose targets are in the change, or by having the check skip pairs that a Flaw targets."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-9",
+     "O-31"
+    ],
+    "headline": "RK-5's detector is the hostile review, which R-9 bars from raising a fixed Flaw's problem",
+    "explanation": "O-31 and RK-5 say a fix by demotion that is undone is noticed by the hostile review and the full check (document line 274). R-9 says a hostile review does not propose a Flaw the idea holds as fixed, and the bundle tells the reviewer not to repeat fixed Flaws (document line 415). Only the full check can notice the problem. Settle by naming the full check alone as the detector, in O-31 and RK-5."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18"
+    ],
+    "headline": "Git rollback of migrated files also undoes every edit made since the upgrade",
+    "explanation": "R-18 says rolling back means reverting the migrated files in git (document line 552). A file revert takes back every later edit to those files, including Flaws fixed, accepted or rejected and entries written since the upgrade. The design does not state that cost. Settle by stating it, or by giving a rollback that keeps post-upgrade edits."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-43",
+     "R-9"
+    ],
+    "headline": "Bundle lists rejected Flaws only; the standard also skips pruned ones",
+    "explanation": "O-43 and document line 413 list only rejected Flaws in the hostile bundle. The standard's Hostile review section tells the reviewer to skip a Flaw listed under \"Rejected and pruned Flaws\" (line 235), and the bundle's own heading reads \"Rejected and pruned Flaws\". A pruned Flaw is therefore excluded in the standard and absent from the bundle, so the reviewer may propose it again. Settle by listing pruned Flaws in the bundle, or by changing the standard's heading to match the design."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.haiku.3": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 482.1,
+  "tokens_in": 169346,
+  "tokens_out": 114264,
+  "cost_usd": 0.07265135,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window gap is FL-new5 in CUJ 13 but FL-3 in CUJ 14, with no numbering rule",
+    "explanation": "R-19 (CUJ 13) makes the window gap FL-new5. Kept items in staged order (new1, new2, new3, new5, new6, new7 rejected, new9) give it FL-4, yet R-20 step 1 calls FL-3 \"the gap about the window\", and the CUJ 13 receipt numbers the rejected item last. The design never says how merge numbers staged Flaws. Settle: state the numbering rule and make both journeys follow it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CUJ 14 step 3 refuses to confirm CN-2, but the CUJ 13 approval already confirmed it",
+    "explanation": "CUJ 13 merges an import in which CN-2 exists (FL-new2 targets it). The standard says the person who approves an import confirms its conclusions, so CN-2 is already confirmed at step 1. The step 3 refusal needs CN-2 unconfirmed. As written it is the warning case in O-52 (\"CN-2 stands with an open Flaw\"), not a refused confirm. Settle: decide whether imported conclusions are confirmed at approval, then rewrite step 3 to match."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-43"
+    ],
+    "headline": "Cross-idea targets like I-3 in IDEA-002 can never pass the agent's bundle check",
+    "explanation": "O-42 allows a reviewer target that names another idea. Step 5 checks each target against the bundle, and O-43 puts only the target idea in the bundle. Every cross-idea target is therefore left out. Settle: either drop cross-idea targets from hostile reviews, or put the named entries in the bundle."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-21"
+    ],
+    "headline": "The agent's target check admits a Flaw as a target, which the grammar refuses",
+    "explanation": "O-42 checks that targets are standing entries in the bundle. A Flaw in the bundle is standing, so FL-2 passes. O-21 says targets are standing entries of any kind but FL. The writer then refuses the line, and the design says nothing about a refused record. Settle: exclude FL and discarded entries in the agent's check, and state what happens when a record is refused."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-42"
+    ],
+    "headline": "A timed-out or failed reviewer run looks like a clean review",
+    "explanation": "O-41 runs the reviewer in the background, and O-42 treats \"No flaws.\" as a valid result. A crashed, timed-out or prose-only run leaves a staging file with no items, the same as a clean review. The design gives no completion marker and no failure path. Settle: define how the agent tells a finished run from a failed one, and report a failed run as not finished."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42",
+     "O-43"
+    ],
+    "headline": "A pruned fixed Flaw can be proposed again, since no check covers it",
+    "explanation": "R-9 and O-42 stop repeats of Flaws held open, accepted or fixed, and of rejected Flaws. A fixed Flaw that is pruned becomes a History row. The bundle lists only rejected rows (O-43), and the agent's repeat check does not match pruned rows, so the same problem can come back as a new Flaw. Settle: list pruned Flaws in the bundle's rejected section and in the agent's repeat check."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-31",
+     "RK-5",
+     "R-9"
+    ],
+    "headline": "O-31 and RK-5 rely on a hostile review noticing a re-promotion that R-9 bars",
+    "explanation": "O-31 and RK-5 say the hostile review and the full check notice when a demoted entry is promoted again and its problem returns. R-9 and O-42 stop the hostile review from proposing any Flaw the idea holds as fixed, and the standard tells the reviewer the same. The full check can still notice, since O-49 excludes only open and accepted Flaws. Settle: let the hostile review report a fixed Flaw whose problem is back, or name only the full check as the mitigation."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-19",
+     "O-28"
+    ],
+    "headline": "O-19 lists a reopen directive, but reopening is automatic and no flaw form reopens",
+    "explanation": "O-19 says the grammar gains directives that fix, accept, reopen and reject a Flaw. The flaw forms in the design are fixed by, accepted, open and rejected. \"open\" takes back an acceptance (O-24). Reopening a fixed Flaw happens on every report without a directive (O-28). Settle: correct O-19 to the four forms, and say that reopening is not a directive."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-38",
+     "O-37"
+    ],
+    "headline": "An archived carrier restored later gets a second Flaw for the same pair",
+    "explanation": "With idea A archived and carrying the link, and B active, B migrates the pair into B, since A is not active. Restoring A runs its migration (O-37). A carries the link and is now active, so A writes a second contradiction Flaw for the same pair. The contradicts link carries no mark that the pair was migrated. O-38's \"exactly one Flaw\" is false for this order, and RK-3's tests cover migration order, not restore. Settle: record that a pair was migrated so that the restored side skips it, and add this order to the tests."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-38"
+    ],
+    "headline": "A pair with a contradicts link on both sides has no single carrier",
+    "explanation": "O-38 migrates a pair into \"the idea that carries the link\", and the design says the link may sit on either side. If both sides carry a link and both are active, each side's migration treats itself as the carrier, so the pair becomes two Flaws. Settle: state a rule for the both-carriers case, such as the lower-numbered idea."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63",
+     "R-17"
+    ],
+    "headline": "Phase 1's exit test needs test changes that the plan lists under Phase 2",
+    "explanation": "O-62 says Phase 1 exits when the whole suite passes, with the release 2 tests that write contradicts changed \"as listed in step 6\". O-63 places step 6 under Phase 2, and R-17 says those tests are listed in Phase 2. Phase 1 cannot exit as written until Phase 2 runs. Settle: move those test changes into Phase 1, or make Phase 1's exit exclude them."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15"
+    ],
+    "headline": "R-15 measures 300- and 1,000-line ideas, but Phase 0 uses 150- and 500-line documents",
+    "explanation": "R-15 says Phase 0 measures a 300-line and a 1,000-line idea. Prototype 1 (document line 589) uses documents of about 150 and 500 lines, with no 1,000-line case. An idea's line count may differ from its document's, but the design gives no mapping. Settle: measure the sizes R-15 names, or state how document sizes map to them."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "The reviewer model's default is given two ways",
+    "explanation": "O-7 says the persona runs on the session's model. O-60 says the default hostile_model is the cheapest model that passes Phase 0, and R-15 says the default follows that result. The document's Settings table gives \"inherit\" as the default (document line 467). These agree only if the cheapest passing model is the session's model. Settle: state one default and the rule that sets it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The 80%, three-false and 90% pass thresholds have no stated basis",
+    "explanation": "O-60 sets the thresholds that choose the default model and gives no reason for any of the three. A false Flaw is one that is not in the key and that the lead judges wrong, so a real problem that was not planted counts against the reviewer. Settle: give the basis for each threshold and say how unplanted real problems are scored."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-43"
+    ],
+    "headline": "The 400-line cut-off for putting a source whole has no stated reason",
+    "explanation": "O-43 puts sources under 400 lines whole in the bundle and gives only a path above that. The design gives no reason for 400, and the cut-off decides whether the reviewer sees a source inline or must open a file. Settle: give the reason, or state the cut-off as a judgement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "RK-7"
+    ],
+    "headline": "Untrusted source text reaches a general-purpose subagent with no stated tool limit",
+    "explanation": "O-41 runs the reviewer as a plain general-purpose subagent. The document's step 4 (line 402) says it reads only the bundle, the persona, the standard and the source copies, and RK-7's mitigation is that the prompt says the bundle is data. Nothing limits the subagent's tools or writes. Sources are third-party text, so an instruction inside one would run with whatever the subagent can do, and the output filter does not reach its actions. Settle: name a read-only tool set for the reviewer run, or record the risk as accepted with a reason."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-44"
+    ],
+    "headline": "A plugin-made reviewer brief is the fallback, which R-12 puts out of scope",
+    "explanation": "R-12 (won't) takes a reviewer persona made for ideas out of scope and puts the plugin's own persona in release 4. O-44 makes the plugin's built-in hostile-brief.md the reviewer when the design critic is missing, and Phase 0's decision rule makes the brief the default if the persona fails (document line 593). Settle: keep the brief out of release 3, or amend R-12 to cover it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "A mistaken rejection cannot be undone",
+    "explanation": "A rejection moves the Flaw to a History row (O-25), and R-9 stops the hostile review from raising a rejected Flaw again. No directive restores it, and the design does not say that rejection is meant to be final. A mistaken rejection hides the problem from every later hostile review. Settle: allow a restore directive, or state that rejection is final and why."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-21"
+    ],
+    "headline": "A question targeted by an open Flaw has no defined path through pruning",
+    "explanation": "O-21 lets a targets link name any standing entry except a Flaw, including a question. The Background (document line 33) says an answered question can be pruned into a History row, but the design does not say whether a question a Flaw targets may be pruned, or what a pruned question followed forward leads to. The fix rule (b) then cannot tell a settled target from a lost one. Settle: forbid pruning a question that a Flaw targets, or define what it follows to."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.1": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 263.9,
+  "tokens_in": 166825,
+  "tokens_out": 29056,
+  "cost_usd": 1.1803354000000001,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw breaks invariant 14",
+    "explanation": "O-23 (line 203) lets fix move an \"open or accepted\" Flaw into Fixed and adds only a fixed by link, with no state note. O-32 (line 333, invariant 14) says a Flaw's latest state note is never accepted while it is under Fixed. So fixing an accepted Flaw leaves it under Fixed with its latest state still accepted, which breaks the invariant. Settle it in one of two ways: fix adds a state open note, or fix applies only to open Flaws."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 15 treats FL-3 as unpruned in an active IDEA-014, but CUJ 14 pruned it and resolved the idea",
+    "explanation": "R-20 (CUJ 14, steps 4 and 5) resolves IDEA-014 and prunes FL-1 and FL-3. R-21 (CUJ 15, \"a week later\") says IDEA-014 is \"still active\" and that FL-3 was not pruned (\"Had FL-3 been pruned\u2026\"). R-20 also orders its own steps backwards: step 4 resolves, then step 5 prunes \"before resolving\". Settle the order of steps 4 and 5, and say whether CUJ 15 continues from CUJ 14 or branches from before its step 4."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-3",
+     "O-16"
+    ],
+    "headline": "Re-added Flaws lose their reviewer, against R-3's must",
+    "explanation": "R-3 (must) says every Flaw records who raised it. O-16 gives a re-added Flaw `derived` provenance instead of `reviewed`. The pruned History note (line 206: `<type> of <targets>: <headline>`) does not keep the reviewer either, so a pruned-then-re-added Flaw, such as FL-9 in R-21, names no reviewer. Settle it by keeping the reviewer in the pruned note and in the re-added Flaw, or by narrowing R-3."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-31",
+     "RK-5",
+     "R-9"
+    ],
+    "headline": "The stated safeguard for a re-promoted demotion fix cannot work: hostile review skips fixed Flaws",
+    "explanation": "O-31 and RK-5 rely on \"the hostile review and the full check\" to notice a re-promotion that brings a problem back. R-9 (must) says a hostile review never proposes a Flaw the idea already holds as fixed, and O-42 drops such a line as \"already recorded\". So the problem a fixed Flaw records is the one problem the hostile review is barred from raising again. The full check is limited too: by O-17 and O-49 it does not report on Flaws. Name a mechanism that can actually notice this, or drop the claim."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-52",
+     "O-28",
+     "O-30"
+    ],
+    "headline": "A kind (a) fix in this idea can be undone by another idea's write, so the warning is not \"only a guard\"",
+    "explanation": "Line 32 counts \"invalidated from another idea\" as one way to stop standing, and line 268 lists it for kind (b). So a kind (a) fix in this idea can be taken down by a write to a different idea. O-28 reopens Flaws only \"on every report\" of the Flaw's own idea, and O-30's list of ways to undo a fix (invalidated, killed, set aside by kills) leaves this case out. O-52 claims it \"cannot happen\". Until this idea is next written, the Flaw reads as fixed and gates nothing. Settle when such a Flaw reopens, and correct O-52."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-38",
+     "RK-3"
+    ],
+    "headline": "One Flaw per pair fails when an archived or resolved carrier is restored later",
+    "explanation": "O-38 migrates a cross-idea pair into the carrying idea if it is active, otherwise into the active side. If the carrier is archived, or resolved and never written, the other side migrates the pair. When the carrier is later restored, it becomes active and unmigrated, and its own migration (O-37: \"archived ideas are migrated when restored\") turns the same link into a second Flaw. The rule has no \"already migrated elsewhere\" check, so O-38's claim of exactly one Flaw and RK-3's mitigation do not hold. Add that check, or define the case."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window gap is FL-new5 at staging, yet CUJ 14 calls it FL-3",
+    "explanation": "R-19 stages the window gap as FL-new5; FL-new4 and FL-new8 are dropped and FL-new7 is rejected. Numbering the kept items in order (1, 2, 3, 5, 6, 9) gives FL-1 to FL-6, which matches the receipt, but makes FL-new5 into FL-4. R-20 says \"FL-3, the gap about the window\" and lists FL-4 as an inconsistency. No entry says how a merge numbers staged Flaws: the receipt puts the rejected item last, so it is not staging order either. Define the numbering rule and correct whichever CUJ disagrees."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20",
+     "R-21",
+     "R-22",
+     "R-23"
+    ],
+    "headline": "The CUJ bodies cite R-7, I-9, CN-2, I-3, CN-1, O-5 and I-1 of other ideas as if they were this idea's",
+    "explanation": "R-20 says \"FL-1 is fixed by I-9, which is invalidated\", and R-21 cites \"R-7, the fix of FL-3\". Those identifiers are IDEA-014's, but in this idea R-7 and I-9 are other entries. R-22 and R-23 describe the source's own IDEA-001 (I-3, CN-1, O-5, I-1, CN-2), which shares this idea's id while its entries differ. A reader without the source reads them as this idea's entries. Qualify each one (for example \"R-7 in IDEA-014\") or restate it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-2",
+     "Q-3"
+    ],
+    "headline": "A must requirement already answers the open Q-3",
+    "explanation": "R-2 (must) has the person \"keep, drop, reject or accept\" each proposed Flaw at staging. Q-3 asks whether rejecting at staging is allowed at all, and its alternative O-6 (keep or drop only) fails R-2 outright. Either Q-3 is answered by R-2 or R-2's must is premature. Settle which."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "Q-4",
+     "O-44",
+     "O-60"
+    ],
+    "headline": "R-12 fixes the reviewer that Q-4 and Phase 0 leave open",
+    "explanation": "R-12 says release 3 uses EGM's design critic and that a reviewer made for ideas is out of scope. Q-4 is still open on which reviewer runs, with O-8 as an alternative. O-60's rule makes the built-in hostile-brief.md (O-44), a brief written for ideas, the default reviewer if the persona fails. Settle whether R-12 binds or Phase 0 decides."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Two defaults for hostile_model: inherit, or the cheapest model that passes",
+    "explanation": "O-7 (line 103, and line 467's settings table) makes `inherit` the default. O-60 (line 593) says \"the default hostile_model is the cheapest model that passes\", which could be `sonnet`, and then the default is not `inherit`. O-60 is recorded as decided. Settle which entry sets the default."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 sets no target before Phase 0 and names other idea sizes than Phase 0 builds",
+    "explanation": "R-15 measures cost on a 300-line and a 1,000-line idea and sets \"no target\" before Phase 0. Yet false Flaws are among the things it reports, and O-60 sets a target for them before Phase 0 (at most three per run). O-60 also builds its ideas from documents of about 150 and 500 lines and has no 300- or 1,000-line idea. Settle the sizes and whether false Flaws have a target."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-60",
+     "O-7"
+    ],
+    "headline": "haiku can be chosen but is never measured",
+    "explanation": "O-7 lets hostile_model be `haiku`. O-60 runs only Opus and Sonnet, yet chooses \"the cheapest model that passes\". Say whether haiku is tested or not offered."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The Phase 0 pass marks (80%, three false Flaws, 90%) have no stated reason",
+    "explanation": "O-60's decision rule picks the reviewer and the default model, but nothing says why 80% caught, at most three false Flaws per run and 90% right targets are the right bars. The false-Flaw cap is also the same for a 150-line and a 500-line document. Give the basis for each threshold."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63",
+     "O-61"
+    ],
+    "headline": "Phase 1's exit test depends on test changes that are only made in Phase 2",
+    "explanation": "O-62 says Phase 1 exits with the whole suite passing, given the tests changed \"as listed in step 6\". Step 6 (O-63) belongs to Phase 2. Phase 1 already refuses contradicts in reports (step 3) and moves the open_conflicts callers to open_flaws (O-61). So release 2 tests that write contradicts, or that assert the open-conflict rule, fail at the end of Phase 1. Move those test changes into Phase 1 or relax its exit test."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-63"
+    ],
+    "headline": "R-17's three groups of failing tests are not all covered by step 6, which lists none",
+    "explanation": "R-17 excuses three groups of release 2 tests, \"listed in Phase 2\": those asserting the open-conflict rule, contradicts written by a report, and open_conflicts fields. Step 6 (O-63) rewrites only tests that write contradicts through a report, and defers the actual list to the build notes. Tests of open_conflicts fields (for example test_status) and of the gate are not covered. Align the scope and say where the list lives."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-17",
+     "O-22"
+    ],
+    "headline": "Pending release 2 staging files that carry contradicts links are not handled",
+    "explanation": "R-17 says a release 2 staging file is read and its Effects rewritten. Release 2's import matching staged new entries with contradicts links, and O-22 says no report writes contradicts any more. Nothing says what a release 3 merge does with such a staged link: refuse it, convert it into a contradiction Flaw, or keep it. Check release 2's staging format (idea-import.md) and define the conversion."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18",
+     "R-14"
+    ],
+    "headline": "Rolling back by git revert leaves untracked release 3 files and drops later work",
+    "explanation": "R-18's rollback reverts migrated idea files in git. Staging files, .review files and counts.json are untracked (Data table, line 496 onward) and are written in release 3's form, which release 2 cannot read. Reverting also discards every entry and Flaw written after the migration. Say what happens to untracked files and to data written after the upgrade."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-43",
+     "O-21"
+    ],
+    "headline": "Cross-idea targets cannot be checked \"from the bundle\", which holds only one idea",
+    "explanation": "O-21 and O-42 allow targets like `I-3 in IDEA-002`, and O-42 checks \"that each target is a standing entry (from the bundle)\". By O-43 the bundle holds only the target idea, so neither the reviewer nor the agent can see whether another idea's entry exists or stands. Say where cross-idea targets are checked."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-21",
+     "R-2"
+    ],
+    "headline": "Targets are checked against a snapshot and never re-checked at merge",
+    "explanation": "O-42 checks targets against the bundle taken at staging time. The reviewer runs in the background (O-41), and the idea can change before recording or merge. O-21 requires targets to stand when the link is written. Nothing says whether the merge re-checks targets or refuses a Flaw whose target has since stopped standing. Define it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-43"
+    ],
+    "headline": "Two pending reviews of one idea can stage the same Flaw twice",
+    "explanation": "R-9 stops a review from repeating what the idea holds or what was rejected. The source (line 421) says staged items of other imports are not visible, and O-43's bundle does not include them. Two hostile reviews staged against one idea can therefore both propose, and both merge, the same Flaw. Say how duplicates across pending imports are caught."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-49",
+     "R-9"
+    ],
+    "headline": "A full check may re-raise a problem the person rejected as a Flaw, and that finding gates",
+    "explanation": "O-49 silences the full check only on problems that an open or accepted Flaw records. A rejected Flaw becomes a History row, so the full check may report the same problem again as a finding. By I-6 every open finding gates confirming and resolving. R-9's protection covers hostile reviews only. Say whether rejected Flaws also silence the full check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "RK-7"
+    ],
+    "headline": "The reviewer's explanation becomes a Flaw body without any screening",
+    "explanation": "RK-7's mitigation is that the agent names steering text by place and never quotes it. O-42 copies \"the explanation as body\" without any screening step, and the reviewer can quote source text verbatim. Add a step that screens the explanation, or narrow RK-7's mitigation."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "O-35",
+     "I-8"
+    ],
+    "headline": "Archiving the Flaw's idea lifts its cross-idea gate",
+    "explanation": "O-12 and O-35 gate only on open Flaws of \"another active idea\", and I-8 says archiving is not gated. Archiving the idea that holds the Flaw therefore unblocks confirming and resolving in the targeted idea without settling the Flaw. Say whether that is intended or how it is prevented."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-27"
+    ],
+    "headline": "Merging two Flaws in different states is undefined",
+    "explanation": "O-27 lets two standing Flaws of the same type merge but does not say what happens when they differ: one accepted and one open, or one fixed. Nothing says which state, fixed by line or reviewer the kept Flaw ends with, or whether invariant 14 (O-32) still holds. Define it or restrict merge to Flaws in the same state."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "O-50"
+    ],
+    "headline": "A finding kept as a Flaw has no rule for a whole-file finding",
+    "explanation": "O-50 (line 441) takes the Flaw's targets from the finding's item. When a finding's item is the whole file rather than an entry, nothing says what the targets are or which type follows. Check release 2's finding format (idea-import.md, not given) and define the mapping."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4"
+    ],
+    "headline": "A conclusion already standing when a Flaw is raised keeps standing",
+    "explanation": "R-4 gates only the act of confirming. A Flaw raised against an existing conclusion, such as FL-2 on CN-2 in R-19, holds nothing back: CN-2 stays a conclusion, and only an idea check warning (line 450) notes it, which is not among the idea's entries. Yet R-20's CUJ \"confirms\" CN-2 as though it were unconfirmed. Settle what state CN-2 is in, and whether a newly targeted conclusion is held back."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "O-29",
+     "O-21",
+     "R-1"
+    ],
+    "headline": "\"Wrong target\" is not handled by the reject and supersede paths",
+    "explanation": "O-21 gives no way to remove a target, and contradiction targets are fixed. A Flaw with a correct problem but a wrong target can only be rejected, which records the problem as \"wrong\" and so blocks it under R-9, or superseded. O-15 and O-27 mention superseding only to correct the type. Say how a mistargeted Flaw is corrected without being rejected."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-19",
+     "O-24",
+     "O-28"
+    ],
+    "headline": "\"Reopen\" names two different things",
+    "explanation": "O-19 lists directives that \"fix, accept, reopen and reject\" a Flaw. The directive is `flaw \u2192 open` (O-24), which takes back an acceptance. Reopening proper is the writer's automatic act (O-28), with a reopened note. A reader cannot tell which is meant. Name them apart."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-44"
+    ],
+    "headline": "O-16's list of reviewers leaves out \"hostile review brief\"",
+    "explanation": "O-16 lists the reviewer names as \"a person, EGM design critic, consistency check, import, agent, or release 2 contradicts link\". O-44 (and the table at lines 254\u2013261) adds \"hostile review brief\". Its passage (line 112) gives no such list. Align O-16 with the table."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-32",
+     "O-24",
+     "O-4"
+    ],
+    "headline": "Decided entries assume no accepted contradiction while Q-2 is still open",
+    "explanation": "O-32 (invariant 14: never accepted while a contradiction), O-24 and RK-6's mitigation all assume O-3. O-32 carries no rests-on link to O-3, so it would silently break if O-4 were chosen. Add rests-on links, or mark O-32 and RK-6 as depending on Q-2."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-48"
+    ],
+    "headline": "Release 2's record gates are said to be unchanged, but uncovered-change coverage changes",
+    "explanation": "O-20 says release 2's record gates (open findings, uncovered changes, a full check) are unchanged. O-48 changes what counts as an uncovered change: Flaws are left out, and a staging file holding only Flaws is covered without a check. Restate O-20 to name the change."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "RK-2",
+     "R-6"
+    ],
+    "headline": "RK-2 threatens R-6, whose guarantee O-1 keeps",
+    "explanation": "R-6 limits its guarantee to resolve. RK-2's harm is a conclusion confirmed beside an open contradiction, which O-1 permits, while resolve stays blocked. So RK-2 does not threaten R-6. It threatens Devon's strict rule recorded in I-7. Re-link RK-2."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3",
+     "I-4"
+    ],
+    "headline": "The case for the release rests on insights with no evidence",
+    "explanation": "I-1 to I-4 are the author's general assertions (lines 59\u201369), for example \"a document whose central claim has an open comment against it is approved anyway\". The source gives no instance, measurement or reference, and I-1's example is hypothetical. The Problem rests on them. Record them as assumptions or attach evidence."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-53",
+     "O-24"
+    ],
+    "headline": "Nothing enforces that the named person made the acceptance or rejection",
+    "explanation": "R-11 makes every fix, acceptance and rejection the person's decision. O-24 and O-25 take a free-text person name in the directive, and only the skill (O-53) keeps the agent from writing one on its own. Nothing in the writer checks it. Say whether this is accepted, or what enforces it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-40"
+    ],
+    "headline": "Abandoned review staging files keep source copies indefinitely",
+    "explanation": "O-40 deletes source copies and the bundle on merge or discard. A hostile review that is staged and never merged or discarded keeps copies of possibly sensitive documents under .review indefinitely. Say what is kept and for how long."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.2": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 272.2,
+  "tokens_in": 166819,
+  "tokens_out": 30202,
+  "cost_usd": 1.2032074000000001,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw breaks invariant 14",
+    "explanation": "O-23 (line 203, and the precondition at line 209) lets an accepted Flaw be fixed, and the Flaw only gains a fixed by link. O-32 (line 333) says a Flaw under Fixed never has accepted as its latest state note. A fixed accepted Flaw breaks the invariant. Settle by having fix add a state note, by refusing to fix an accepted Flaw, or by loosening invariant 14."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-3",
+     "O-16"
+    ],
+    "headline": "A re-added Flaw no longer records who raised it",
+    "explanation": "R-3 (must) says every Flaw records its reviewer. O-16 gives a re-added Flaw derived provenance instead of reviewed, and the History note of a pruned Flaw (line 206: type of targets: headline) does not keep the reviewer, so the re-added Flaw cannot get it back. Keep the reviewer in the pruned note, or narrow R-3."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-31",
+     "RK-5",
+     "R-9"
+    ],
+    "headline": "The hostile review cannot notice a re-promotion that undoes a fix",
+    "explanation": "O-31 and RK-5 rely on the next hostile review to notice a demotion fix that was later promoted again. R-9 (and O-42) say a review never proposes a Flaw the idea already holds as fixed, so the review is told not to raise exactly this problem. Define how a review may raise a fixed Flaw again, or drop this mitigation."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-8",
+     "O-49"
+    ],
+    "headline": "RK-8's mitigation relies on a full check that is told not to report on Flaws",
+    "explanation": "RK-8 says an unreadable Flaw is still caught because the full check reads the file. O-49 (line 439) tells the full check not to report on any Flaw. A Flaw a reader cannot follow is therefore never reported. Exempt readability from O-49, or restate RK-8's mitigation as the staging review alone."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-36",
+     "O-3"
+    ],
+    "headline": "Refusals tell people to accept a contradiction, which cannot be accepted",
+    "explanation": "O-36's wording, 'fix, accept or reject it first', is used for every type, including FL-1 (contradiction) in its own example. O-3 (and O-24, O-32) say a contradiction cannot be accepted. Give contradictions their own refusal wording."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CUJ 13 and CUJ 14 number the window gap differently",
+    "explanation": "R-19: FL-new1, FL-new2, FL-new3, FL-new5, FL-new6 and FL-new9 are kept and become FL-1 to FL-6, with FL-new1 as FL-1 and FL-new2 as FL-2. In that order the window gap FL-new5 becomes FL-4. R-20 calls FL-3 the window gap and FL-4 an inconsistency. No entry says how a merge numbers staged Flaws. State the numbering rule and correct whichever CUJ is wrong."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-21"
+    ],
+    "headline": "The re-added Flaw would be FL-8, not FL-9",
+    "explanation": "R-19 allocates FL-1 to FL-7, and R-20 creates no further Flaws. A re-added Flaw takes the next free number, FL-8. Use FL-8, or show where FL-8 was allocated."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 15 has FL-3 unpruned in an active idea that CUJ 14 pruned and resolved",
+    "explanation": "R-20 prunes FL-3 and resolves IDEA-014. R-21 (CUJ 15) says IDEA-014 is still active and FL-3 is not pruned. R-20 also offers to prune 'before resolving' in step 5, after the resolve in step 4. Say where CUJ 15 branches off CUJ 14, and fix the step order."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-2",
+     "R-19",
+     "Q-3"
+    ],
+    "headline": "Two musts assume Q-3's answer while Q-3 is open",
+    "explanation": "R-2 (must) lets the person reject or accept a Flaw at staging, and R-19 (must) relies on a staged rejection. Q-3 asks whether that is allowed at all, and O-6 would forbid it. Either answer Q-3 or make R-2 and R-19 conditional on it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "Q-1"
+    ],
+    "headline": "CUJ 17 assumes Q-1's answer while Q-1 is open",
+    "explanation": "R-23 (must) has FL-4, a contradiction, no longer block confirming the unrelated CN-2. Q-1 is open, and under O-2 an open contradiction blocks every confirmation, so CN-2 would stay blocked. Make R-23 conditional on Q-1, or answer Q-1."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "Q-5"
+    ],
+    "headline": "CUJ 16 assumes migration on first write while Q-5 is open",
+    "explanation": "R-22 (must) migrates IDEA-001 when an ordinary insight is recorded. Q-5 is open, and O-10 migrates only on request. Make R-22 conditional on Q-5, or answer Q-5."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "Q-4",
+     "O-60"
+    ],
+    "headline": "R-12 says which persona release 3 uses while Q-4 and Phase 0 decide that",
+    "explanation": "R-12 says release 3 uses EGM's design critic persona. Q-4 is open (O-8 is the comprehension persona), and O-60's decision rule (line 593) makes the hostile brief the default reviewer if the persona fails. Restrict R-12 to its non-goal: no persona made for ideas."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Default hostile_model is inherit in one entry and Phase 0's cheapest passing model in another",
+    "explanation": "O-7 and the Settings table set the default to inherit. O-60 sets it to the cheapest model that passes Phase 0, possibly sonnet. Phase 0 also tests only Opus and Sonnet, so haiku, which the setting accepts, is never measured. Settle the default, and either test haiku or say why not."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "Phase 0 sizes and the false-Flaw target disagree between entries",
+    "explanation": "R-15 measures 300-line and 1,000-line ideas and sets no target before Phase 0. O-60 (lines 589-593) uses documents of about 150 and 500 lines and fixes a target of at most three false Flaws per run in advance. Align the sizes, and say whether false Flaws have a target."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63"
+    ],
+    "headline": "Phase 1's exit test needs test rewrites that Phase 2 does",
+    "explanation": "O-62 requires the whole suite to pass at the end of Phase 1, with tests changed 'as listed in step 6'. O-63 puts step 6 in Phase 2. R-17 likewise says the changed tests are 'listed in Phase 2'. Move step 6 into Phase 1, or relax Phase 1's exit test."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-61",
+     "O-62"
+    ],
+    "headline": "Phase 1 moves the gate to open_flaws before Flaws or migration exist",
+    "explanation": "O-61 moves the open_conflicts callers to open_flaws in Phase 1. Migration (step 7) and the new gate (steps 5 and 8) come in Phase 2. So in Phase 1 a release 2 file with contradicts has no open Flaws, and the release 2 tests of the open-conflict rule fail, which contradicts O-62's exit test. Move the caller change to Phase 2, or keep legacy_conflicts gating until then."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-63"
+    ],
+    "headline": "Step 6 covers only one of the three kinds of changed tests",
+    "explanation": "R-17 lists three kinds of release 2 tests that change: the open-conflict rule, contradicts written by a report, and open_conflicts fields. O-63 rewrites only the tests that write contradicts through a report. Say where the tests of open_conflicts fields and of the open-conflict rule are changed."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "O-31"
+    ],
+    "headline": "A must requirement is knowingly broken by a decided limit",
+    "explanation": "R-5 (must) says a Flaw reopens if its fix is undone. O-31 decides that a fix by demotion stands even after the entry is promoted again, so the Flaw stays fixed. Make R-5 a should, or narrow it to exclude this case."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-19",
+     "O-24",
+     "O-28"
+    ],
+    "headline": "O-19 lists a reopen directive that no other entry defines",
+    "explanation": "O-19 says the grammar gains directives that fix, accept, reopen and reject a Flaw. O-28 makes reopening something the writer does by itself, and O-24's flaw FL-n open only takes back an acceptance. No directive reopens a fixed Flaw. Correct O-19, or define the directive."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-42",
+     "O-43",
+     "R-3"
+    ],
+    "headline": "The agent cannot check targets in other ideas, because the bundle holds one idea",
+    "explanation": "O-42 checks that each target is a standing entry 'from the bundle', including targets like I-3 in IDEA-002. O-43 puts only the target idea in the bundle, so the reviewer cannot see other ideas and the agent cannot check them, although R-3 allows such targets. Have the agent check through the writer, or include the linked ideas in the bundle."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "RK-7",
+     "O-42"
+    ],
+    "headline": "RK-7 says source text is never quoted, but the reviewer's explanation becomes the body as written",
+    "explanation": "RK-7's mitigation is that the agent names injected text by its place and never quotes it. O-42 (step 5, line 403) writes the reviewer's explanation as the Flaw's body with no filtering step, so source text the reviewer quoted is committed. Add the filtering step to O-42, or restate RK-7."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "RK-6"
+    ],
+    "headline": "RK-6's mitigation depends on Q-2's answer, which is open",
+    "explanation": "RK-6 is mitigated partly because a contradiction cannot be accepted. That is O-3, an unchosen option of the open Q-2. Under O-4 that part of the mitigation is gone. Make the mitigation conditional on Q-2."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "Phase 0's pass thresholds are given with no reason",
+    "explanation": "O-60 sets at least 80% caught, at most three false Flaws per run and at least 90% right targets, and the default model and reviewer depend on them. Neither the source nor any entry says why these values. Give the reasoning, or record them as the person's choice."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-48",
+     "O-17"
+    ],
+    "headline": "No reason is given for leaving Flaws out of quick checks",
+    "explanation": "O-17 and O-48 decide that Flaws never reach quick checks, and RK-8 records the cost. The reason given at line 439 covers only the full check (O-49). State why quick checks skip Flaws."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3",
+     "I-4"
+    ],
+    "headline": "The problem statement is stated as fact with no evidence",
+    "explanation": "I-1 to I-4 (lines 59-69) generalize about every rushed design and every comment workflow, for example that a document with an open comment on its central claim 'is approved anyway'. No example or measurement backs them, and the case for the release rests on them. Add evidence, or record them as assumptions."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42",
+     "O-43"
+    ],
+    "headline": "Pruned fixed Flaws are not protected from being proposed again",
+    "explanation": "R-9 and O-42 exclude only Flaws the idea holds (open, accepted, fixed) and rejected Flaws. A pruned fixed Flaw is only a History row and is not listed in the bundle's Rejected Flaws (O-43), so the next review can propose it again. Add pruned Flaws to the bundle and to the agent's filter."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42"
+    ],
+    "headline": "No test is defined for when a proposed Flaw repeats one already held",
+    "explanation": "O-42 leaves out a line that 'repeats' a held or rejected Flaw, but says nothing of how a repeat is recognized (same targets, type or headline). Two reviews staged at once also never see each other's Flaws. Define the matching rule and how pending staging files are handled, or weaken R-9 (must)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-38",
+     "RK-3"
+    ],
+    "headline": "Cross-idea migration depends on which ideas are active, and that changes over time",
+    "explanation": "O-38 chooses the idea by whether the link carrier is active at the moment of migration. Case one: the other side migrates first and skips the pair, then the carrier is archived before it is written, so the pair is never migrated and stops blocking. Case two: an archived carrier is restored after the other side has migrated the pair, so the pair is migrated twice. Either way R-6's 'without losing one' fails. Add the rule and tests for archive and restore."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-45",
+     "O-46"
+    ],
+    "headline": "No rule for a staged contradiction Flaw whose new entry is dropped",
+    "explanation": "O-45 stages a new entry and a contradiction Flaw targeting it. If the person drops the entry but not the Flaw, the Flaw targets a placeholder that will not exist. O-46 covers only dropping the move. Say whether dropping the entry drops the Flaw."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-23",
+     "R-5"
+    ],
+    "headline": "There is no way to undo a mistaken fix",
+    "explanation": "A fixed Flaw cannot be accepted, rejected or reopened by a directive (O-24, line 281). If a person fixes it with the wrong entry, the only way back is to take that entry down. Define a directive that undoes a fix, or record this as a choice."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-42"
+    ],
+    "headline": "No entry handles a review that fails or finds nothing",
+    "explanation": "O-41 runs the reviewer in the background, but no entry says what happens if it fails, times out or returns 'No flaws.': the staging file then holds no items, and its sources and bundle are kept until a discard (O-40). Say whether the agent discards it, how the person is told, and whether an empty import can be merged."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18",
+     "R-14"
+    ],
+    "headline": "Rolling back by git revert loses work recorded after migration",
+    "explanation": "R-18's rollback reverts migrated files in git. Everything written into those files under release 3, entries and Flaws, is lost with them, and no entry warns about this or offers another way back. State that data is lost, or give a procedure that keeps it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-16",
+     "O-12"
+    ],
+    "headline": "The performance targets ignore reading other ideas",
+    "explanation": "O-12 and O-35 make every confirm, every resolve and every status count read the Flaws and legacy conflicts of all other active ideas. R-16 sets limits only for a single idea, plus 100 ideas at session start. Add a target for the cross-idea gate and for open_flaws counts across ideas."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-24",
+     "O-25"
+    ],
+    "headline": "Nothing enforces that the person really accepted or rejected a Flaw",
+    "explanation": "R-11 and O-53 require these decisions to be the person's, but the writer records whatever name the agent passes in flaw FL-n accepted or rejected. Say what checks the name, or record that nothing does."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "The decision gate for building is not in the idea",
+    "explanation": "Source line 577 says building waits until release 2 is tagged v0.2.0, Devon has decided OQ1 to OQ7, and Phase 0 has run. No entry records this gate. It also says Devon decides all seven questions, while A-1 says only OQ1 to OQ6 need him. Import the gate, and settle which questions Devon must decide."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42"
+    ],
+    "headline": "Keeping credentials and personal data out of Flaw bodies is missing",
+    "explanation": "Source line 505 says the agent leaves out of a Flaw's body any credentials or personal data a source held, since bodies are committed. No entry of the idea records this rule. Add it as a requirement or a decided option."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "Phase 0 mixes up what the import lost with what the reviewer missed",
+    "explanation": "O-60 plants the problems in documents but scores a review of the idea imported from them. In the runs without sources, a problem the import left out cannot be caught, which counts as the reviewer's miss. Check the planted key against the imported idea before scoring."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.3": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 337.8,
+  "tokens_in": 166819,
+  "tokens_out": 37009,
+  "cost_usd": 1.3393474,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw breaks invariant 14",
+    "explanation": "O-23 (line 203) lets fix move an open or accepted Flaw into Fixed and adds only a fixed by link, no state note. O-32 (invariant 14, line 333) says a Flaw's latest state note is never accepted while it is under Fixed. Fixing an accepted Flaw therefore produces a file that fails idea check. Also, if that fix is later undone, the reopened Flaw comes back as accepted rather than open. Settle whether fix adds a state note, or whether only open Flaws can be fixed."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-3",
+     "O-16"
+    ],
+    "headline": "A re-added Flaw no longer records who raised it, which R-3 requires of every Flaw",
+    "explanation": "R-3 (must) says every Flaw records its reviewer. O-16 gives a re-added Flaw derived provenance instead of reviewed. The pruned History note it is rebuilt from (O-26, grammar item 6: \"<type> of <targets>: <headline>\") does not keep the reviewer either, so the reviewer is lost for good after a prune and re-add. Keep the reviewer in the pruned note and on the re-added Flaw, or narrow R-3."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-6"
+    ],
+    "headline": "A must Goal already requires rejecting at staging, which option O-6 rules out",
+    "explanation": "R-2 (must, line 76) says the person \"keeps, drops, rejects or accepts each one\" before approval. O-6, an open alternative for Q-3, allows only keep or drop at staging. If O-6 were chosen, a must requirement would fail. Either R-2 should not presuppose the answer to Q-3, or O-6 should record that it fails R-2."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-31",
+     "RK-5",
+     "R-9"
+    ],
+    "headline": "The detectors RK-5 relies on are both barred from reporting a re-promotion",
+    "explanation": "O-31 and RK-5 say the next hostile review or full check will notice when re-promoting a demoted entry brings a problem back. But R-9 forbids a hostile review from proposing a Flaw the idea already holds as fixed, and the agent filters such lines out as already recorded (O-42). O-49 says the full check does not report on Flaws. The fixed Flaw already records this problem, so neither reviewer may raise it, and the mitigation does nothing. Name a mitigation that actually reaches this case."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-8",
+     "O-49",
+     "O-50",
+     "O-37"
+    ],
+    "headline": "RK-8's mitigation misses Flaws that are never staged, and relies on a check told not to report",
+    "explanation": "RK-8 says the person reads every Flaw at staging and the full check still reads the file. Some Flaws are never staged: findings kept as Flaws (O-50), Flaws raised in the session (reviewer agent or a person), migrated Flaws (O-37) and re-added Flaws (O-26). These enter the idea without staging. And O-49 says the full check reads Flaws but does not report on them, so it would not flag an unreadable one. Restate RK-8's mitigation, or cover Flaws that are not staged."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Two different rules set the default hostile_model",
+    "explanation": "O-7 (and the Settings table, line 467) makes inherit the default. O-60 (line 593) says the default is the cheapest model that passes Phase 0. Phase 0 runs only Opus and Sonnet, so haiku can never be picked. inherit is not a model that Phase 0 can pass, and with inherit the session's model may be one Phase 0 never ran. Settle which rule sets the default, and test every allowed value or restrict them."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 says Phase 0 sets no target, yet O-60 sets pass thresholds, and the idea sizes differ",
+    "explanation": "R-15 (line 548) measures cost on a 300-line and a 1,000-line idea, reports false Flaws per review, and sets no target before Phase 0. O-60 (lines 589-593) uses documents of about 150 and 500 lines and fixes a target of at most three false Flaws per run before Phase 0. Align the sizes, and say whether false Flaws have a target or not."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "Phase 0's pass thresholds have no stated reason",
+    "explanation": "The thresholds (80% of planted problems caught, at most three false Flaws per run, 90% right targets) and the choice of three planted problems per type decide the reviewer and the default model. Nothing in the idea or the document says why these values. Give the basis, or mark them as assumptions."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The fallback brief is tested on one model only, but the decision rule picks \"the cheapest model that passes\" for it",
+    "explanation": "Prototype 1 runs hostile-brief.md only on Opus (line 589). The decision rule (line 593) can make the brief the default reviewer, but nothing measures it on Sonnet or haiku, so the cheapest passing model cannot be chosen for it. Say which model runs the brief, or test it on the others."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-60",
+     "O-44"
+    ],
+    "headline": "R-12 says release 3 uses the design critic, but Phase 0 may make the brief the default",
+    "explanation": "R-12 (line 89) states release 3 uses EGM's design critic persona. O-60's decision rule may make hostile-brief.md the default reviewer and the critic only an option, and O-44 already falls back to the brief when the persona is missing. Restate R-12 to allow the brief."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-48"
+    ],
+    "headline": "O-20 says record gates are unchanged, but O-48 changes what counts as an uncovered change",
+    "explanation": "O-20 (line 22) says the record gates (open findings, uncovered changes, a full check) are unchanged. O-48 removes Flaw entries from the uncovered-change comparison and lets a staging file holding only Flaws be covered without a check. That changes the input to the uncovered-change gate. Record it as a change."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-36",
+     "O-32"
+    ],
+    "headline": "Refusal text tells the person to accept a contradiction, which cannot be accepted",
+    "explanation": "O-36 (line 350) ends every refusal, including one naming FL-1 (contradiction), with \"fix, accept or reject it first\". O-32 and grammar item 6 forbid accepting a contradiction. Make the refusal type-aware."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63"
+    ],
+    "headline": "Phase 1's exit test needs test changes made in Phase 2",
+    "explanation": "O-62 (line 627) makes Phase 1's exit test the whole suite passing, with release 2's tests \"changed as listed in step 6\". Step 6 (O-63) belongs to Phase 2. Phase 1 already refuses contradicts in reports (step 3), so release 2 tests that write contradicts would fail at the end of Phase 1. Move the test changes into Phase 1, or change the exit test."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-61",
+     "O-62"
+    ],
+    "headline": "Phase 1 removes the open-conflict gate before Phase 2 adds migration and the Flaw gate",
+    "explanation": "O-61 moves every open_conflicts caller to open_flaws in Phase 1 step 3. The Flaw gate (step 5) and migration (step 7) arrive only in Phase 2, so after Phase 1 a release 2 idea's open conflicts gate nothing. Release 2 tests asserting the open-conflict rule would then fail, and O-62's exit test excepts only tests that write contradicts. Reorder the steps, or widen the exception."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-63"
+    ],
+    "headline": "Step 6 covers only one of the three kinds of release 2 test that R-17 exempts",
+    "explanation": "R-17 (line 551) exempts tests that assert the open-conflict rule, tests where a report writes contradicts, and tests of open_conflicts fields, \"listed in Phase 2\". O-63 (step 6) rewrites only tests that write contradicts through a report, and the document lists none: it defers the list to build notes. Cover the other two kinds and say where the list lives."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window-gap Flaw's number does not match between CUJ 13 and CUJ 14",
+    "explanation": "In R-19 the window gap is FL-new5. FL-new4 is dropped and FL-new7 is merged as FL-7, so numbering in order would make it FL-4. R-20 calls it FL-3, and calls FL-4 an inconsistency. The idea never says how the merge numbers staged Flaws. State the numbering rule and fix the CUJs to match it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-21"
+    ],
+    "headline": "CUJ 15 re-adds a Flaw as FL-9, but the next free number is FL-8",
+    "explanation": "After CUJ 13, FL-1 to FL-7 are allocated (FL-7 rejected, its number kept, O-25). Nothing in CUJ 14 or 15 allocates FL-8, so a re-added Flaw would be FL-8, not FL-9 (R-21, line 147). Correct the number, or show what took FL-8."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 15 says IDEA-014 is still active, but CUJ 14 resolved it and pruned FL-3",
+    "explanation": "R-20 resolves IDEA-014 (Resolution line dated 2026-12-18) and prunes FL-1 and FL-3. R-21 happens \"a week later\" (reopened note dated 2026-12-23) in IDEA-014 \"(still active)\", with FL-3 under Fixed and not pruned. Make CUJ 15 explicitly a branch, or reorder the journeys."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20"
+    ],
+    "headline": "CUJ 14 prunes \"before resolving\" one step after resolving",
+    "explanation": "R-20 step 4 has idea resolve succeed. Step 5 then says \"before resolving, the agent offers to prune\" and runs idea prune IDEA-014 FL-1 FL-3. Put the prune step before the resolve, or say that prune is allowed on a resolved idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "O-32",
+     "O-52"
+    ],
+    "headline": "A take-down from another idea can undo a fix inside a resolved idea",
+    "explanation": "A kind (a) fix is an entry of the Flaw's own idea. A resolved idea's entries can be taken down from an active idea (invalidate, kill or close in IDEA-NNN), and the take-down writes the resolved idea. Item 8 (O-28) reopens Flaws only \"on every report\" of the idea being written. So either the Flaw stays under Fixed with a fix that no longer stands, which fails invariant 14 (O-32), or it reopens and a resolved idea holds an open Flaw. O-52's claim that this is \"a guard only\" misses this case. Define what happens."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "O-38",
+     "R-6"
+    ],
+    "headline": "Archiving the idea that holds a cross-idea contradiction removes the gate on the other idea",
+    "explanation": "O-12 gates only on Flaws of another active idea, and archiving is not gated (I-8). Once a cross-idea contradiction lives in one idea (O-38), archiving that idea lets the other side confirm the targeted conclusion and resolve with the contradiction still open. That breaks R-6's guarantee at resolve. Say whether Flaws of archived ideas gate, or gate archiving."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-38",
+     "RK-3"
+    ],
+    "headline": "Migrating a cross-idea pair can create a duplicate Flaw when an archived carrier is restored",
+    "explanation": "When the idea carrying the contradicts link is archived, O-38 migrates the pair into the active side. When the carrier is later restored, O-37 migrates it too. The carrier is now active, so the rule puts the pair into the carrier as well. Nothing says its migration skips a pair the other side already turned into a Flaw. Define the check that keeps each pair to exactly one Flaw, and add this ordering to the tests RK-3 relies on."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-37"
+    ],
+    "headline": "A hostile review of an unmigrated idea re-raises its legacy conflicts as new Flaws",
+    "explanation": "idea stage --hostile does not write the target idea, so a release 2 idea reaches the reviewer with contradicts links and no Flaws. The reviewer may propose those contradictions, and O-42's repeat filter checks only Flaws the idea holds. At merge, migration (O-37) then turns the same pairs into Flaws again. Migrate at stage, or filter against legacy conflicts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42",
+     "O-43",
+     "O-25"
+    ],
+    "headline": "Nothing defines when a reviewer line repeats an existing Flaw, and pruned Flaws are not covered",
+    "explanation": "O-42 drops a line that \"repeats\" a held or rejected Flaw but never says what counts as a repeat (same type, targets, headline?). O-25's rejected note keeps only type and headline, not targets. Fixed Flaws that were pruned are neither in the idea nor under the bundle's Rejected Flaws (O-43), so R-9's \"or fixed\" is not met once they are pruned. Define the matching rule and list pruned Flaws in the bundle."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9"
+    ],
+    "headline": "Two hostile reviews pending at once can stage the same Flaws twice",
+    "explanation": "A review \"reads the target as it is\" and does not see other staging files (line 421). R-9's filter covers only the idea and rejected rows. Two pending reviews of one idea can merge duplicate Flaws. Say whether pending staged Flaws are filtered, or whether a second review is refused while one is pending."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-49",
+     "O-45",
+     "O-50"
+    ],
+    "headline": "A Flaw the person rejected can return through checks or imports",
+    "explanation": "R-9 binds only hostile reviews. O-49 tells the full check to skip problems an open or accepted Flaw records, not rejected ones. Quick checks never see Flaws (O-48). Import matching (O-45) stages a contradiction Flaw with no check against rejected rows. A contradiction the person rejected can therefore come back as a finding that gates every confirmation (I-6), or as a newly staged Flaw. Extend the rejected-Flaw rule to these paths."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-40",
+     "O-43"
+    ],
+    "headline": "The reviewer cannot tell an imported entry whose source was not given from an unsupported one",
+    "explanation": "Sources are optional (O-40), and the bundle's four parts (O-43) do not say which documents the idea's imported entries come from or whether each was given. Without sources, the reviewer will either flag every imported entry as unsupported or check none of them. Add the given or not given status to the bundle and to the reviewer's instructions."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-21"
+    ],
+    "headline": "The agent cannot check a target in another idea from the bundle alone",
+    "explanation": "O-42 checks \"each target is a standing entry (from the bundle)\" and accepts targets like \"I-3 in IDEA-002\". The bundle (O-43) holds only the target idea, so whether a target in another idea stands cannot be checked from it. Say what the agent reads to check such targets."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-29",
+     "O-21"
+    ],
+    "headline": "A Flaw targeting another idea can only be fixed by an entry in its own idea",
+    "explanation": "O-21 lets gap, error and unsupported Flaws target entries of other ideas. O-29 accepts a kind (a) fix only as a standing entry of the Flaw's own idea. Evidence or a missing requirement that belongs in the other idea cannot count as the fix. The only routes left are taking the target down or accepting the Flaw. Define fixes for Flaws about other ideas."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41"
+    ],
+    "headline": "No rule covers a reviewer that fails, times out or returns nothing usable",
+    "explanation": "O-41 runs the reviewer in the background after creating an empty staging file. Nothing says what happens if the subagent fails, returns no lines in the Flaw form, or the session ends first. The empty staging file stays listed at session start. Define retry, discard or cleanup."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42"
+    ],
+    "headline": "A malformed headline or explanation from the reviewer could make the whole recording fail",
+    "explanation": "O-42 checks only type, targets and contradiction arity before writing every line into one report. A headline breaking G9's headline rules, or text containing the grammar's separators, is not checked. The writer may refuse the whole record over one bad line. Check headlines too, or record line by line."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-7",
+     "O-42"
+    ],
+    "headline": "The reviewer's explanation goes into the Flaw body word for word, so RK-7's mitigation is not applied",
+    "explanation": "RK-7's mitigation is that the agent names text written to steer an assistant by its place and never quotes it. O-42 writes the reviewer's explanation as the body, and the reviewer reads raw sources and may quote such text. No step screens it before the Flaw is committed. Add the screening step to O-42."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42"
+    ],
+    "headline": "No entry keeps credentials or personal data from sources out of Flaw bodies",
+    "explanation": "Flaw bodies are committed to git with the idea, and the reviewer quotes sources. The document's Security section (line 505) says the agent leaves these out, but no entry of the idea records it. O-42 copies the explanation unchanged. Add the rule as an entry."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-53"
+    ],
+    "headline": "Nothing in the writer enforces that only the person fixes, accepts or rejects",
+    "explanation": "R-11 is a must, but the writer accepts any reconciling report with flaw \u2192 accepted and a free-text person, and merge --approved-by is free text too. Only the skill's instructions (O-53) hold the line, so an agent could clear a gate on its own. Say what enforces it, or record the risk."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-39",
+     "R-19"
+    ],
+    "headline": "Unclear whose name is recorded on a staged rejection: the person giving the reason or the approver",
+    "explanation": "R-19's staged change already names Priya (C-1, flaw FL-new7 \u2192 rejected, Priya, reason). O-39 says the merge writes the approver's name into staged acceptances and rejections. When the two differ, it is unclear which is recorded. Settle it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-50"
+    ],
+    "headline": "A finding about the whole file or a staged change has no valid target to keep as a Flaw",
+    "explanation": "Findings name `file`, a C-n change, or staged placeholders as their item. O-50 makes the finding's item the Flaw's target, but targets must be standing entries of an idea (O-21). Define what targets such Flaws get, or forbid keeping them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-35",
+     "O-37"
+    ],
+    "headline": "Unclear whether a refused gated command still keeps its migration",
+    "explanation": "O-35 relies on \"every gated command writes the idea, and the write migrates it first\". When the command is then refused (confirm or resolve), it is unclear whether the migration write is kept or rolled back. If it is rolled back, the idea stays unmigrated, and the next refusal repeats the same work. Define the outcome."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18",
+     "R-14"
+    ],
+    "headline": "Rolling back by reverting in git loses later work, and staging files are not in git",
+    "explanation": "R-18's rollback reverts the migrated files in git. That also loses every entry, Flaw and fix written since the migration. Staging files and counts.json, whose Effects and fields release 3 rewrites, are not in git (Data table), so release 2 would still meet them in release 3 form. R-14 calls undoing a migration out of scope, yet R-18 offers this rollback. Say what rollback preserves and how release 2 copes with rewritten staging files."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-16",
+     "O-12",
+     "O-35"
+    ],
+    "headline": "R-16's timing does not cover reading other active ideas",
+    "explanation": "The Flaw condition must read every other active idea for Flaws targeting this one (O-12) and for legacy conflicts elsewhere (O-35). R-16 measures only one 1,000-line idea, and the document calls the cost \"one pass over the idea's Flaws\". Add a measurement with many active ideas."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-35"
+    ],
+    "headline": "O-35 cites line 349 for a status rule found only at line 456",
+    "explanation": "O-35's body says \"status counts legacy conflicts in open_flaws\". Its passage, line 349, does not say this; it is in \"Hooks and status\", line 456. Cite line 456, or move the claim to its own entry."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.1": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 237.7,
+  "tokens_in": 166784,
+  "tokens_out": 32595,
+  "cost_usd": 0.6262361000000001,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window gap is FL-3 in CUJ 14 but would be FL-4 by CUJ 13's receipt",
+    "explanation": "R-19 (hostile-draft.md, CUJ 13 steps 3\u20136) says the reviewer returns eleven lines and nine become staged Flaws. FL-new4 and FL-new8 are dropped. FL-new5, the window gap, then becomes FL-4, and FL-new7 is the rejected FL-7. R-20 (CUJ 14 step 1) says FL-3 is \"the gap about the window\". Step 4 lists FL-4 as an inconsistency and FL-6 as a gap. Settle the FL-new to FL-n mapping and fix one CUJ."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 14 resolves and prunes IDEA-014 but CUJ 15 treats it as active with FL-3 unpruned",
+    "explanation": "R-20 step 4 resolves IDEA-014 on 2026-12-18, and step 5 prunes FL-3. R-21 says \"In IDEA-014 (still active)\", with FL-3 fixed by R-7 and reopened on 2026-12-23. A resolved idea cannot take the write that reopens FL-3, and FL-3 was already pruned. Either CUJ 15 is a different timeline (say so) or CUJ 14 must not resolve."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20"
+    ],
+    "headline": "Step 5 offers to prune \"before resolving\" after step 4 already resolved",
+    "explanation": "Step 4 shows `idea resolve` succeeding with a Resolution line. Step 5 then says \"before resolving\" and runs `idea prune IDEA-014 FL-1 FL-3`. The order is impossible as written. Reorder the steps, or state that prune works on a resolved idea."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-21"
+    ],
+    "headline": "A re-added FL-3 would be FL-9, but only FL-1 to FL-7 are allocated",
+    "explanation": "CUJ 13 allocates FL-1 to FL-7, and CUJ 14 and CUJ 15 add no Flaw. The next identifier would be FL-8. FL-9 holds only if an unrecorded Flaw was added in between. Recompute the number or record the intervening Flaw."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "CN-2 is imported, so the merge already confirmed it, yet CUJ 14 confirms it again",
+    "explanation": "CUJ 13 merges IDEA-014 before the review. The standard says an imported conclusion needs `confirmed by`, and the approver of the merge supplies it. Priya's approval then already confirms CN-2, and \"Confirm CN-2\" in CUJ 14 step 3 would have nothing to confirm. Check whether CN-2 was imported as an option or stayed unconfirmed, and say which."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "O-3",
+     "O-24"
+    ],
+    "headline": "R-5 says every Flaw closes by fix, accept or reject, but a contradiction cannot be accepted",
+    "explanation": "R-5 gives three ways to close every Flaw. O-3 and O-24 allow only two for a contradiction. Reword R-5 to say contradictions close by fix or rejection only."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-2",
+     "R-4",
+     "R-12",
+     "Q-1",
+     "Q-3",
+     "Q-4"
+    ],
+    "headline": "Must and won't requirements already fix the answers that Q-1, Q-3 and Q-4 leave open",
+    "explanation": "R-4 (must) states the narrow gate (\"refused while an open Flaw targets it\") while Q-1 asks whether a contradiction blocks every confirmation. R-2 and CUJ 13 rely on rejecting at staging while Q-3 is open. R-12 states the design critic persona while Q-4 offers the comprehension persona. A-1 says the recommendations hold only until Devon decides. Mark these requirements as provisional on Q-1, Q-3 and Q-4, or move the questions out of the open list."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-12",
+     "O-33"
+    ],
+    "headline": "R-4 limits the resolve gate to the idea's own Flaws, but O-12 and O-33 add other ideas' Flaws",
+    "explanation": "R-4 says resolving is refused \"while the idea has any open Flaw\". The gate table (hostile-draft.md, Gates) also refuses resolve when an open Flaw of another active idea targets an entry here. O-33 omits that clause. State the resolve condition once, with its cross-idea part or without it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "The default hostile_model is both `inherit` and \"the cheapest model that passes\"",
+    "explanation": "O-7 gives the setting the default `inherit`, the session's model. O-60 says the default is the cheapest model that passes Phase 0. If Sonnet passes, the two defaults differ. Haiku is a valid setting but Phase 0 never tests it. Choose one rule, or say that `inherit` is kept only when it passes."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 measures cost on 300- and 1,000-line ideas, but Phase 0 builds ideas from 150- and 500-line documents",
+    "explanation": "R-15 asks for ideas of 300 and 1,000 lines. Prototype 1 imports documents of about 150 and 500 lines. Nothing shows that the imported ideas reach 300 and 1,000 lines. Add fixtures of those sizes, or show the import ratio."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The 80%, three-false-Flaw and 90% thresholds have no stated basis",
+    "explanation": "The thresholds decide the default reviewer and model, with no reason given. False Flaws are judged by the lead against the planted-problem key. A synthetic rushed document will hold real unplanted problems, which count as false. Give a reason for the numbers and a way to separate false Flaws from unplanted true ones."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-9",
+     "O-31",
+     "RK-5"
+    ],
+    "headline": "RK-5 relies on the next hostile review to notice a re-promotion, but R-9 stops it re-raising fixed Flaws",
+    "explanation": "O-31 and RK-5 say the hostile review and the full check \"notice\" a re-promoted entry whose Flaw was fixed by demotion. R-9 and the standard tell the reviewer not to raise a Flaw the idea already holds, fixed included. Under that rule the reviewer treats the fixed Flaw as already recorded. Settle how a returned problem is distinguished from the fixed one."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-31",
+     "RK-5"
+    ],
+    "headline": "RK-5's mitigation is only a statement of the limit, not something that reduces the risk",
+    "explanation": "O-31 is linked with `mitigates` to RK-5 but only restates the limit. The standard asks for a cap, a fallback or a test. Add a check or test, or leave RK-5 open."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-42",
+     "RK-1"
+    ],
+    "headline": "O-42 mitigates RK-1, but checking the form and targets of lines does not reduce weak Flaws",
+    "explanation": "RK-1 is about many weak Flaws. O-42 filters malformed lines, unknown targets and repeats. A weak Flaw with a valid type and target passes all of them. State what in O-42 lowers the noise, or drop the `mitigates` link."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-43",
+     "O-26"
+    ],
+    "headline": "Pruned Flaws are not in the hostile bundle, so a review can re-raise them",
+    "explanation": "R-9 and O-43 name open, accepted, fixed and rejected Flaws. O-26 moves fixed Flaws into `pruned` History rows once pruned. The bundle lists only `rejected` rows. The reviewer sees the pruned row only inside the whole file, and the standard's rule does not name pruned Flaws. Add pruned rows to the bundle and the rule, or show that R-9 still holds."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-42",
+     "O-43"
+    ],
+    "headline": "Targets in another idea cannot be checked against a bundle that holds one idea",
+    "explanation": "O-42 accepts targets such as \"I-3 in IDEA-002\" and checks each \"from the bundle\". O-43 puts only the target idea in the bundle. The reviewer can neither see nor correctly name another idea's entries, and the agent cannot confirm them. Drop cross-idea targets from review output, or add a way to resolve them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-40",
+     "O-43",
+     "O-42"
+    ],
+    "headline": "A review run without sources does not tell the reviewer which documents are missing",
+    "explanation": "O-40 makes sources optional. The bundle in O-43 has no list of documents marked given or not given. The reviewer cannot tell \"no source\" from \"source omitted\". The type `unsupported` covers imported entries their passage does not say, so a review without sources will raise false `unsupported` Flaws on imported entries. Add a Documents section to the hostile bundle."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw is allowed, but invariant 14 forbids an accepted state note under Fixed",
+    "explanation": "O-23 moves an \"open or accepted\" Flaw into Fixed and adds only a `fixed by` link. O-32 says the latest `state` note is not accepted while the Flaw is under Fixed. The fix directive does not add a `state: open` note, so the file would fail `idea check`. Define the effect of fixing on the state note."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-29",
+     "O-23",
+     "R-11"
+    ],
+    "headline": "Any standing entry of this idea is accepted as the fix, related to the Flaw or not",
+    "explanation": "O-29 kind (a) needs only a standing entry of this idea that is not a Flaw. Nothing requires E to relate to the Flaw's targets or to be new. An unrelated entry such as R-1 closes a gap, error or unsupported Flaw and lifts the gate. The agent decides E, and the writer cannot check the person agreed. Add a relation check, or a person-confirmation field on fix."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-24",
+     "O-25",
+     "O-39"
+    ],
+    "headline": "Nothing enforces that the named person, not the agent, accepts or rejects a Flaw",
+    "explanation": "The writer takes `<person>` as free text, and the merge takes `--approved-by <name>`. The Flaws are the gate that holds back decisions, so the agent could accept or reject them under any name. Describe the enforcement, or accept the risk explicitly."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-61",
+     "O-62",
+     "O-63"
+    ],
+    "headline": "Phase 1's exit test relies on test changes that Phase 2 step 6 makes",
+    "explanation": "O-62 makes the whole suite passing the exit of Phase 1, with tests changed \"as listed in step 6\", which is in Phase 2. O-61 moves the open_conflicts callers in Phase 1 step 3, while the status and counts changes sit in Phase 3 steps 11\u201312. Move step 6 and the caller changes into one phase, or weaken the Phase 1 exit."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "RK-7"
+    ],
+    "headline": "The reviewer is a general-purpose subagent reading untrusted sources, with nothing limiting its tools",
+    "explanation": "O-41 runs a plain `general-purpose` subagent over source documents that may hold instructions. \"Reads only the bundle\" is a prompt rule, not an enforced limit. State which tools the subagent gets, or what enforces read-only use."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-42",
+     "R-2"
+    ],
+    "headline": "Nothing covers a reviewer that fails, times out or returns no usable line",
+    "explanation": "The review runs in the background and the staging file is created empty first. O-42 handles only a line that fails the form. A crashed or empty run leaves an item-less staging file. State how the person sees the failure, how the review is retried, and whether the empty file blocks anything."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-43",
+     "O-33"
+    ],
+    "headline": "The idea can change while the background review runs, and staged Flaws may target stale entries",
+    "explanation": "The bundle is built at stage time, and the reviewer judges that snapshot. Entries may be changed, discarded or confirmed before the merge. Targets \"must stand when the link is written\" (hostile-draft.md, The Flaw entry). State whether the merge refuses stale targets, or whether the review is rebuilt."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-9",
+     "O-37",
+     "RK-3"
+    ],
+    "headline": "Two branches that each migrate the same release 2 idea will conflict or duplicate FL-1",
+    "explanation": "O-37 migrates on the first write by anyone. R-18 assumes the team upgrades together. Two teammates on separate branches can each write the same idea and add `## Flaws` and FL-1 for the same pair, which then collides in git. RK-3 covers only cross-idea pairs. Settle how branches are merged, for example by migrating all ideas in one commit before others write."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-50",
+     "R-7"
+    ],
+    "headline": "A finding of kind 4 (a reader cannot follow) has no Flaw type to be kept as",
+    "explanation": "O-50 and R-7 let any finding be kept as a Flaw \"whose type fits\". The quick-check kinds include entries a reader could not follow. The five types do not cover those, and the Flaw rules treat wording a reader can follow as no Flaw. State what happens to such findings when the person wants them kept."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-26",
+     "R-21"
+    ],
+    "headline": "A re-added Flaw has only type, headline and targets, and loses the explanation",
+    "explanation": "O-26 and R-21 build the re-added Flaw from the History note, `<type> of <targets>: <headline>`. The body of the original (what is wrong, where, what would settle it) is not kept. Record the body in the pruned row, or accept the loss as a choice."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-29",
+     "O-30"
+    ],
+    "headline": "\"A fix of kind (b) stands for good\" rests on G\u00a74, which is not in the bundle",
+    "explanation": "O-29 (b) counts a target that is \"set aside\" as no longer standing, and O-30 says nothing brings it back. O-30 also lets a kind (a) fix stand \"through supersession\". If a superseder can itself be invalidated and the superseded entry returns, kind (b) could stop standing. Check G\u00a74 for what happens to an entry set aside by a superseder that is later invalidated."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-4"
+    ],
+    "headline": "The case for the whole change rests on general claims backed only by an example or nothing",
+    "explanation": "I-1 says rushed designs carry contradictions and gaps, with a made-up example (retries capped at three against five). I-4 says a document with an open comment \"is approved anyway\", with no case or source. The motivation for gating rests on these. Name a measured or observed case, or mark them as assumptions."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.2": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 253.5,
+  "tokens_in": 166592,
+  "tokens_out": 34301,
+  "cost_usd": 0.6425281,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 15 treats IDEA-014 as active and FL-3 as unpruned, after CUJ 14 resolved it and pruned FL-3",
+    "explanation": "R-20 (draft lines 139-141) resolves IDEA-014 at step 4 and prunes FL-1 and FL-3 at step 5. R-21 (lines 145-147) opens \"In IDEA-014 (still active), FL-3 was fixed by R-7\" and reopens FL-3 from under Fixed. Both cannot hold. Settle by making CUJ 15 a different idea or an earlier state, or by dropping the resolve and prune from CUJ 14."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "Flaw numbers in CUJ 13 do not match CUJ 14",
+    "explanation": "R-19 drops FL-new4 and FL-new8, so seven Flaws remain: new1, 2, 3, 5, 6, 7 and 9. Numbered in order, FL-new5 (the window gap) becomes FL-4 and FL-new7 becomes FL-6. R-19 instead gives the rejected Flaw as FL-7. R-20 calls the window gap FL-3 and lists FL-4 inconsistency, FL-5 error and FL-6 gap as the open ones. State the numbering rule (does a rejected Flaw take the last number?) and make the two journeys agree."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-21"
+    ],
+    "headline": "CUJ 15 re-adds FL-3 as FL-9, but only FL-1 to FL-7 were allocated",
+    "explanation": "R-19's receipt allocates FL-1 to FL-7. R-21 says a pruned FL-3 would be re-added as FL-9, which skips FL-8. No entry says an FL-8 was created in between. Either name the FL-8 or correct the number."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-3",
+     "O-16"
+    ],
+    "headline": "R-3 says every Flaw records its reviewer; O-16 says a re-added Flaw is `derived`, with none",
+    "explanation": "R-3 (must) says \"Every Flaw records who raised it, its reviewer\". O-16 gives a re-added Flaw `derived` provenance, so no reviewer is recorded, and invariant 13 allows only that one exception. Add the exception to R-3, or carry the original reviewer over."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "O-3",
+     "O-24",
+     "O-32"
+    ],
+    "headline": "R-5 says every Flaw can be accepted; the contradiction rule says a contradiction cannot",
+    "explanation": "R-5 (must) says every Flaw is closed by fixing, accepting or rejecting it. O-3 and O-24 say a contradiction cannot be accepted, and O-32 forbids an accepted state on it. R-5 presupposes the answer Q-2 still leaves open (O-4), so O-3 breaks a must. Qualify R-5, or decide Q-2."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-2",
+     "O-6",
+     "Q-3"
+    ],
+    "headline": "R-2 requires reject and accept at staging, which O-6 excludes",
+    "explanation": "R-2 (must) says the person \"keeps, drops, rejects or accepts each one\". O-6 offers only keep or drop at staging and is an alternative answer to the still-open Q-3. As a must, R-2 already decides Q-3 for O-5. Word R-2 neutrally, or decide Q-3."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-8",
+     "Q-4"
+    ],
+    "headline": "R-12 fixes EGM's design critic as the persona while Q-4 is open",
+    "explanation": "R-12 says release 3 \"uses EGM's design critic persona\". O-8 (comprehension persona, or sonnet by default) is a live answer to Q-4 that R-12 rules out. O-44 adds a built-in brief as a fallback, which R-12 does not mention. Reword R-12, or decide Q-4."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 sets no target before Phase 0, but Phase 0 has a pass rule with set numbers",
+    "explanation": "R-15 says \"no target is set before Phase 0\". O-60 (the Phase 0 decision rule) fixes at most three false Flaws per run, 80% caught and 90% right targets before the run. R-15 also asks for the cost on a 300-line and a 1,000-line idea. Prototype 1 builds ideas from documents of about 150 and about 500 lines, and there is no statement that the resulting ideas are 300 and 1,000 lines. Align the sizes, and say which numbers are targets."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "The default model is `inherit` in O-7, but O-60 defaults to the cheapest model that passes",
+    "explanation": "O-7 says the reviewer runs \"on the session's model\" with a `hostile_model` setting, and the Settings table in the draft defaults it to `inherit`. O-60 says the default is the cheapest model that passes Phase 0, and R-15 says the default follows the Phase 0 result. Phase 0 tests only Opus and Sonnet, never haiku, so \"cheapest that passes\" is not tested across the allowed values. Say which governs, and test every allowed model."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw leaves a latest `accepted` state note, which invariant 14 forbids",
+    "explanation": "O-23 moves an open or accepted Flaw to Fixed with no state change. O-32 says its latest state note must not be `accepted` while it is under Fixed. Nothing says the fix adds an `open` note. Define the fix of an accepted Flaw, or the invariant."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-42"
+    ],
+    "headline": "Targets are optional for every type but gap in O-21, though the type definitions need one or more",
+    "explanation": "O-21 says \"Other types may have no targets link\". The Flaw types table in the draft (and the standard) requires one or more targets for inconsistency, error and unsupported. O-42 checks only that a contradiction has two targets, so a targetless `error` would be staged. Settle the rule, and make O-42 check it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-38",
+     "RK-3"
+    ],
+    "headline": "\"Each pair becomes exactly one Flaw\" fails when both ideas carry a link",
+    "explanation": "O-38 migrates a cross-idea pair into \"the idea that carries the link, if it is active\". The draft says a legacy conflict is joined by a `contradicts` link \"on either side\", so both ideas can carry one. Both are active, so each migrates the pair and it is recorded twice, which is the failure RK-3 names. Add a tie-break, such as the lower idea number."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-52",
+     "O-29"
+    ],
+    "headline": "The claim that a fixed Flaw's fix \"cannot\" stop standing ignores take-downs from another idea",
+    "explanation": "O-52 says this guard cannot trigger because a kind (b) fix stands for good and a kind (a) fix is in this idea. O-29 itself lists \"invalidated from another idea\" as a way an entry stops standing. A take-down issued from another idea's report marks the old entry without writing or reopening this idea (draft line 39). A kind (a) fix in this idea can therefore stop standing with no write here to reopen the Flaw. Check this case, and handle it or drop the \"cannot\"."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-31",
+     "RK-5",
+     "RK-4"
+    ],
+    "headline": "Several mitigations only restate the risk or point at a README",
+    "explanation": "O-31 \"mitigates\" RK-5 by stating a limit: a demoted-then-repromoted entry keeps its fix standing. RK-5's own mitigation is \"stated as a limit\", and the full check is told not to report on Flaws (O-49). The standard says \"handled\" is not a mitigation. RK-4's mitigation is \"the team upgrades together (README)\", which is no mechanism. Add a check or fallback, or set these risks to open or accepted by the person."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-42",
+     "O-60",
+     "RK-1"
+    ],
+    "headline": "O-42 and O-60 are linked as mitigating RK-1 but do not reduce weak Flaws",
+    "explanation": "RK-1 is \"many weak Flaws\". O-42 filters only malformed lines, bad targets and repeats. O-60 only measures false Flaws before the build. Neither reduces weak Flaws at run time. Show what lowers the noise, such as a cap on Flaws per review or a stricter brief."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "RK-2",
+     "RK-6",
+     "O-3"
+    ],
+    "headline": "These two mitigations rest on an alternative or an option that is not chosen",
+    "explanation": "RK-2's mitigation includes \"the alternative keeps the strict rule\", which is O-2 and not decided. RK-6's mitigation says \"a contradiction cannot be accepted\", which is option O-3 and open in Q-2. Neither mitigation is in force. Rest each risk on a decided entry, or leave it open."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-16",
+     "R-15"
+    ],
+    "headline": "The performance limits have no baseline or measurement",
+    "explanation": "R-16 (must) sets under 1 second for `record --session` on a 1,000-line idea with 50 Flaws, and under 1 second to migrate 10 conflicts. No release 2 measurement or reasoning is given, and R-15 says no targets exist before Phase 0. Cite a release 2 measurement, or move these into Phase 0."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The 80%, three-false-Flaw and 90% pass thresholds have no stated reason",
+    "explanation": "O-60 passes a model at 80% caught, at most three false Flaws per run and 90% right targets, with no rationale. It is the only gate on the default model and the reviewer. Give the reasoning, such as an acceptable review cost per Flaw."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3",
+     "I-4"
+    ],
+    "headline": "The problem's central claims have no evidence",
+    "explanation": "I-2, I-3 and I-4 state that comments are not tied to claims, are marked done without a reason, and let a document with an open problem be approved. These are generalizations (\"approved anyway\") with no example or measurement. The whole release rests on them, and each is imported from the document's own problem statement. Mark them as assumptions, or cite a case."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-43",
+     "O-40"
+    ],
+    "headline": "The hostile bundle has no `Documents` given or not given part, so the reviewer cannot tell which sources are missing",
+    "explanation": "The bundle in O-43 has four parts: instruction, idea, sources and rejected Flaws. Sources are optional (O-40). Without them the reviewer cannot tell that an imported entry's document was not supplied, and may raise `unsupported` or `error` Flaws it cannot check. Add the per-document given or not given status, or have the agent drop such lines."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-21"
+    ],
+    "headline": "Cross-idea targets cannot be verified from the bundle",
+    "explanation": "O-42 accepts targets like `I-3 in IDEA-002` and says each is checked \"from the bundle\", but the bundle holds only the target idea. The reviewer never sees IDEA-002, so it can only guess such identifiers. Say how they are checked, or limit hostile reviews to targets in this idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "O-42"
+    ],
+    "headline": "No handling for a reviewer that fails, times out or returns truncated output",
+    "explanation": "O-41 runs the reviewer in the background. O-42 turns \"lines of the form\" into Flaws, and the draft's step 5 allows the output `No flaws.` An empty, cut-off or error return cannot be told from `No flaws.`, so a failed run could be reported as a clean review. Say what the agent does with no output, partial output or a failed run."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41",
+     "RK-7"
+    ],
+    "headline": "The reviewer is a general-purpose subagent with full tools reading untrusted source documents",
+    "explanation": "O-41 runs the reviewer as a plain `general-purpose` subagent, which has write and shell tools. Source documents are untrusted. \"Do not edit\" and \"data not instructions\" are only prompt text, and O-42's filter checks line form only. RK-7's mitigation covers what the agent writes, not what the reviewer does. Restrict the tools, or say what enforces it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-5",
+     "O-41",
+     "O-42"
+    ],
+    "headline": "A review that runs in the background has no rule for the idea changing meanwhile",
+    "explanation": "The reviewer reads the idea as it stands at stage time. The person can keep working, and Flaws may be fixed, entries invalidated, or another import merged before approval. Staged Flaws may then target an entry that has gone, or repeat a Flaw just recorded. O-42's repeat check runs once when the output arrives. Say what the merge does with such Flaws, for example refuse them or re-check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-17",
+     "O-48",
+     "O-51",
+     "O-22"
+    ],
+    "headline": "Quick checks never see Flaws, so they will re-report a recorded contradiction as new",
+    "explanation": "The standard exempts a pair joined by `contradicts` as an open conflict, and no `contradicts` link is written any more (O-22). O-17, O-48 and O-51 keep Flaws out of quick bundles and leave the standard unchanged. The next quick check that touches either entry of a contradiction Flaw (for example FL-4 on O-5 and I-1 in CUJ 17) will report it as an unrecorded contradiction. Only the full check has the exemption (O-49). Give the quick check the open Flaws' targets or an exemption."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-29"
+    ],
+    "headline": "No check that a fix entry is relevant, or that it is not the targeted entry itself",
+    "explanation": "A kind (a) fix is any standing non-Flaw entry. A Flaw on CN-2 can be \"fixed by\" CN-2 itself, or by an unrelated old entry, with no change, and it leaves the gate at once. The full check does not judge fixes (O-49). Require the fix to be new in the report, or different from the target, or say it is accepted as the person's judgment."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4",
+     "O-12",
+     "O-33"
+    ],
+    "headline": "Archiving the idea that holds a cross-idea Flaw removes the gate on the other idea",
+    "explanation": "O-12 and O-33 gate only on open Flaws of \"another active idea\". Archiving is not gated (I-8). Archiving the idea that holds a contradiction Flaw lifts the block on the other side's confirm and resolve, which defeats R-6's \"never passed off as settled\". Say whether an archived idea's open Flaws still gate, or refuse archiving while they target another idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18",
+     "R-14",
+     "A-2",
+     "RK-4"
+    ],
+    "headline": "No check that release 2 actually refuses a migrated file, and no guard against a mixed team",
+    "explanation": "R-18 says release 2 \"refuses\" a file with `## Flaws`, an `FL` prefix and `reviewed` provenance. Nothing in the idea shows that release 2's parser refuses them instead of ignoring or dropping them, which would lose Flaws on its next write. O-37 migrates on the first write by any release 3 user, and \"rolling back\" by git revert discards every Flaw, fix and rejection made since. Check release 2's parser on a migrated file. Add a version marker or refusal in release 3."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-61",
+     "O-62",
+     "O-63",
+     "R-17"
+    ],
+    "headline": "The Phase 1 exit test needs the test rewrites that Phase 2 does later",
+    "explanation": "O-62 says Phase 1 passes the whole suite with the release 2 tests changed \"as listed in step 6\". Step 6 is in Phase 2 (O-63, R-17). Phase 1 already moves `open_conflicts` callers to `open_flaws` (O-61) and makes reports refuse `contradicts`, which break release 2 tests. The migration those tests assert on is built later, in step 7. Move step 6 and the migration into Phase 1, or weaken the exit test."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-60",
+     "R-15"
+    ],
+    "headline": "The Phase 0 pass rule does not say whether runs without sources count",
+    "explanation": "Prototype 1 runs each bundle with and without sources. The rule averages \"over their runs on both documents\". Planted problems in an imported entry against its document cannot be caught without the document, so the 80% catch rate may be unreachable for the sourceless runs. Say which runs count, and which planted problems are excluded without sources."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-26"
+    ],
+    "headline": "A re-added Flaw loses the original's explanation and reviewer",
+    "explanation": "O-26 and the pruned History note keep only type, targets and headline. A Flaw re-added after its fix is undone has a heading and targets but no body, so a reader without the original review cannot tell what was wrong. Keep the body in the History row, or write a body that points to the pruned Flaw."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.3": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 193.4,
+  "tokens_in": 166592,
+  "tokens_out": 26385,
+  "cost_usd": 0.5633680999999999,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "Fixing an accepted Flaw leaves it accepted, which invariant 14 forbids under Fixed",
+    "explanation": "O-23 (draft, G\u00a75 fix row) moves an open or accepted Flaw into Fixed and only adds a `fixed by` link. O-32 (invariant 14) says the latest state note is never accepted while the Flaw is under Fixed. Nothing clears the accepted note on fixing. The same gap lets a reopened Flaw come back still reading as accepted, so it blocks nothing. Settle by having the fix, or the reopen, write a `state` open note."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window gap is FL-new5 in CUJ 13 but FL-3 in CUJ 14, and FL-4 and FL-6 types disagree",
+    "explanation": "R-19 stages FL-new5 as the window gap. Dropping 4 and 8 and keeping the order maps new1, new2, new3 and new5 to FL-1 to FL-4, so the window gap would be FL-4. R-20 makes FL-3 the window gap and FL-4 an inconsistency. The merge's numbering rule is never given: do rejected Flaws take the last number? Settle by stating the rule and fixing the CUJ numbers."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 14 resolves IDEA-014 but CUJ 15 says it is still active a week later",
+    "explanation": "R-20 step 4 resolves IDEA-014 (Resolution dated 2026-12-18). R-21 says \"IDEA-014 (still active)\" with a reopen dated 2026-12-23, after that date. R-20 step 5 also says the agent offers to prune \"before resolving\", yet step 4 already resolved. Settle which order holds and whether pruning is allowed after resolve."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-21"
+    ],
+    "headline": "A re-added FL-3 would be FL-9, but the next free number is FL-8",
+    "explanation": "R-19's receipt allocates FL-1 to FL-7, and R-20 and R-21 add no new Flaw. Allocation is sequential and rejected identifiers stay allocated, so the next is FL-8. Settle by correcting the number or naming the Flaw that took FL-8."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "O-3"
+    ],
+    "headline": "R-5 says every Flaw can be fixed, accepted or rejected, but O-3 and O-32 bar accepting a contradiction",
+    "explanation": "R-5 is a `must` with no exception. O-3, O-32 and RK-6's mitigation say a contradiction cannot be accepted. Settle by adding the exception to R-5, or by deciding Q-2 the other way."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "RK-6",
+     "O-3"
+    ],
+    "headline": "RK-6's mitigation relies on \"a contradiction cannot be accepted\", which Q-2 leaves undecided",
+    "explanation": "O-3 is only the recommended answer to open question Q-2, and O-4 is the live alternative. Listing accepted Flaws in the Resolution line reports them and does not limit how many pile up. Settle by recording a mitigation that holds whichever way Q-2 goes."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "The default `hostile_model` is inherit in O-7 but the cheapest passing model in O-60",
+    "explanation": "O-7 says inherit by default. O-60 and R-15 say the default follows Phase 0, namely the cheapest model that passes. Phase 0 tests only Opus and Sonnet, so haiku, which is a valid setting value, can never be found cheapest. Settle which default holds and whether haiku is tested."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-60"
+    ],
+    "headline": "The 80%, three-false-Flaws and 90% thresholds have no stated basis",
+    "explanation": "The pass bar decides the model, the persona versus the brief, and the default. No reason is given for these numbers, nor for 15 planted problems or 3 runs. Two documents written by the lead are a small sample. Settle by giving a rationale or calling the numbers provisional."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 measures 300 and 1,000-line ideas but Phase 0 builds ideas from 150 and 500-line documents",
+    "explanation": "R-15 says the cost is measured on a 300-line and a 1,000-line idea. Phase 0 (O-60) uses two synthetic documents of about 150 and 500 lines. Nothing says the imported fixture ideas reach 300 and 1,000 lines. Settle by sizing the fixtures or changing R-15."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-16"
+    ],
+    "headline": "The 1-second figures have no measurement or baseline",
+    "explanation": "R-16 is a `must` with 1 s for 50 Flaws in 1,000 lines and 1 s for 10 legacy conflicts. The draft gives no release 2 timing or reason for these limits, while R-15 sets no cost target until measured. Settle by measuring first, or marking them provisional."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63",
+     "R-17"
+    ],
+    "headline": "Phase 1's exit test needs step 6, which is in Phase 2",
+    "explanation": "O-62 requires the whole suite to pass in Phase 1, with changed tests \"as listed in step 6\". Step 6 is in Phase 2 (O-63, R-17). Phase 1 already refuses `contradicts` in reports and moves the open_conflicts callers (O-61), so release 2's tests would fail at the Phase 1 exit. Settle by moving the test changes into Phase 1 or relaxing the exit test."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "RK-8",
+     "O-49"
+    ],
+    "headline": "RK-8's mitigation says the full check reads Flaws for the re-entry test, but O-49 says it does not report on them",
+    "explanation": "RK-8's mitigation is that \"the full check still reads the file\". O-49 says the full check does not report on Flaws. So an unreadable Flaw cannot be reported by the check the mitigation relies on. Flaws made by migration, by the agent or from a kept finding are not read by the person at staging either. Settle by letting the full check report a Flaw a reader cannot follow, or by dropping the mitigation."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-51",
+     "O-22",
+     "O-48",
+     "O-17"
+    ],
+    "headline": "Quick checks will re-report a recorded contradiction because no `contradicts` link marks it",
+    "explanation": "Flaws are kept out of quick bundles (O-17, O-48) and `contradicts` is retired (O-22). The quick-check standard (O-51, unchanged) reports an \"unrecorded contradiction\" and exempts only a pair joined by `contradicts`. After a contradiction Flaw such as FL-4 in CUJ 17, the next change to O-5 or I-1 would raise the same finding again. O-49 handles this for the full check only. Settle by adding the exemption to the quick check or showing it the contradiction Flaws."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-42",
+     "O-21",
+     "R-3"
+    ],
+    "headline": "Targets in another idea cannot be checked from the bundle",
+    "explanation": "O-42 has the agent check each target from the bundle and allows `I-3 in IDEA-002`. The bundle (O-43) holds only the target idea, so the reviewer cannot see or verify another idea's entries, and the agent has no stated way to either. Settle by saying how cross-idea targets are verified, or by limiting reviewer targets to this idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-42",
+     "O-41"
+    ],
+    "headline": "A review can go stale between staging and merge",
+    "explanation": "The reviewer reads the idea as it is. Targets must stand when the link is written, and the idea can change before approval. Nothing says what the merge does with a staged Flaw whose target stopped standing. Nothing covers the reviewer failing or returning partial output, or source copies left in `.review` when a staging file is never merged or discarded (O-40 deletes them only on merge or discard). Settle by defining the merge refusal, the failure handling and the retention."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-7",
+     "O-42"
+    ],
+    "headline": "Nothing stops a reviewer's explanation carrying injected text into a committed Flaw body",
+    "explanation": "O-42 checks only the line's form, type and targets. RK-7's mitigation is \"the agent names such text by place, never quotes it\" plus a prompt saying the bundle is data. The agent's text-handling rule is stated only for imported entries, and nothing applies it to explanations. A prompt line is not an enforcement. Settle by saying how the agent filters explanation text."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-42",
+     "RK-1"
+    ],
+    "headline": "O-42 `mitigates` RK-1, but its checks do not reduce weak Flaws",
+    "explanation": "RK-1 is the reviewer raising many weak Flaws. O-42 validates form, type, targets and exact repeats, so a well-formed weak Flaw passes. It fits RK-7 better. No rule is given for deciding that a line \"repeats\" a recorded or rejected Flaw, which R-9 depends on. Settle by relinking and defining the matching."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-31",
+     "RK-5"
+    ],
+    "headline": "O-31 states a limit and is linked as mitigating RK-5, but it reduces nothing",
+    "explanation": "O-31 says a fix by demotion still stands after re-promotion. That is the risk itself, not a cap, fallback or test. The remaining cover is that a hostile review (run only on request) or a full check might notice. Settle by adding a real mitigation or leaving RK-5 open."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-15",
+     "R-9",
+     "O-25"
+    ],
+    "headline": "Rejecting a mistyped Flaw stops the reviewer from raising the real problem again",
+    "explanation": "O-15 says a mistyped Flaw is rejected. O-25 and R-9 make a rejection a History row that later reviews must not repeat, and \"rejected\" means the Flaw was wrong. A correct problem with the wrong type would then be suppressed. Settle by retyping through `supersedes` only, or by marking such rejections as not suppressing."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-19",
+     "O-23",
+     "O-25"
+    ],
+    "headline": "The person has no way to reopen a fixed Flaw or reverse a rejection",
+    "explanation": "`flaw \u2192 open` needs an accepted Flaw, and reject and accept need a Flaw that is not fixed. A fix is undone only by invalidating its entry. A fix the person later judges wrong, or a wrong rejection, has no directive. A rejected Flaw is gone except as a History row. Settle by adding a reopen directive, or by saying this is a deliberate non-goal."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-14",
+     "R-18",
+     "A-2",
+     "RK-4"
+    ],
+    "headline": "Rollback by git revert loses later work, and nothing protects a mixed team",
+    "explanation": "R-14 puts undoing a migration out of scope, yet R-18 gives a rollback: revert the migrated files in git. Reverting discards every Flaw, fix and entry written after migration. Any one teammate's first release 3 write migrates the file automatically (O-37), so a teammate still on release 2 is refused, and the only safeguard is the README (RK-4, A-2). Settle by stating the data loss or adding a version guard."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "O-21",
+     "O-33"
+    ],
+    "headline": "Any idea can block another idea's confirm and resolve, and only its own idea can close the Flaw",
+    "explanation": "A Flaw in idea B may target any entry in idea A and blocks A's confirmations and resolve. The refusal says \"settle it there\". Nothing says who may raise such a Flaw, or what happens when B is idle, archived or owned by someone else. Settle by defining who may raise or close it, or an override."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-4"
+    ],
+    "headline": "The case for the change rests on claims about rushed documents and comments, with no evidence",
+    "explanation": "I-1 to I-4 are imported only from the draft's Problem section, and nothing found, said or measured backs them. They are the premise for the whole release. I-4 asserts as fact that such documents \"are approved anyway\". Settle by citing an observed case or marking them assumptions."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-44"
+    ],
+    "headline": "R-12 rules out a plugin-made reviewer, yet O-44 ships its own hostile brief",
+    "explanation": "R-12 is `won't` and says release 3 uses EGM's design critic, with a plugin persona in release 4. O-44 adds a built-in hostile-brief.md that is used, and named as the reviewer, whenever the persona is missing. Phase 0 may even make the brief the default (O-60). Settle by calling the brief a stated exception or changing R-12."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30",
+     "O-29"
+    ],
+    "headline": "Whether a kind (b) fix really \"stands for good\" is not shown",
+    "explanation": "O-30 says a kind (b) fix stands for good because nothing brings back an entry taken down. O-29 counts a target \"set aside\" as gone, and O-30 itself says an entry set aside by `supersedes` can stand through supersession. Check whether invalidating a superseder, or reopening a closed risk, revives a target that already served as a fix."
+   }
+  ],
+  "left_out": []
+ }
+}

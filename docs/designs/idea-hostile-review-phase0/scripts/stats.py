@@ -14,6 +14,9 @@ from pathlib import Path
 P0 = Path(__file__).resolve().parent.parent
 SYN = {"notify": 15, "ledger": 15}
 REAL = "import-draft"
+# Real documents: (reviewable key rows, catches needed). The second (hostile-draft) was added for
+# the rerun with the plugin's own persona (OQ11); its bar is half its 27 reviewable rows, rounded up.
+REALS = {"import-draft": ({f"R{i}" for i in range(1, 21)}, 10), "hostile-draft": ({f"R{i}" for i in range(1, 28)}, 14)}
 
 
 def load(doc):
@@ -56,10 +59,14 @@ def run_stats(lines, cls):
 
 def main():
     all_runs = {}
-    for doc in list(SYN) + [REAL]:
+    for doc in list(SYN) + list(REALS):
         lines, cls = load(doc)
         if lines:
             all_runs[doc] = run_stats(lines, cls)
+    for doc, (rows, _) in REALS.items():
+        for r in all_runs.get(doc, {}).values():
+            r["caught"] = [c for c in r["caught"] if c in rows]
+            r["n_caught"] = len(r["caught"])
     verdict = {}
     for model in ("opus", "sonnet", "haiku"):
         syn = [r for d in SYN if d in all_runs for r in all_runs[d].values() if r["model"] == model and r["sources"]]
@@ -69,17 +76,18 @@ def main():
         false_avg = sum(r["false"] for r in syn) / len(syn)
         tr = [r["targets_right_pct"] for r in syn if r["targets_right_pct"] is not None]
         tr_avg = sum(tr) / len(tr) if tr else 0
-        real = [r for r in all_runs.get(REAL, {}).values() if r["model"] == model and r["sources"]]
-        key = (P0 / "keys" / f"{REAL}.key.md").read_text() if real else ""
-        need = None
-        if real:
-            n_review = len(set(re.findall(r"^\|\s*(R\d+)\s*\|", key, re.M)) & {f"R{i}" for i in range(1, 21)}) or 20
-            need = n_review / 2
-            real_avg = sum(r["n_caught"] for r in real) / len(real)
         v = {"runs": len(syn), "caught_pct": round(caught_pct, 1), "false_per_run": round(false_avg, 2),
-             "targets_right_pct": round(tr_avg, 1),
-             "real_caught_avg": round(real_avg, 1) if real else None, "real_needed": need}
-        v["pass"] = (caught_pct >= 80 and false_avg <= 3 and tr_avg >= 90 and (real_avg >= need if real else False))
+             "targets_right_pct": round(tr_avg, 1), "real": {}}
+        ok = caught_pct >= 80 and false_avg <= 3 and tr_avg >= 90
+        for doc, (_, need) in REALS.items():
+            real = [r for r in all_runs.get(doc, {}).values() if r["model"] == model and r["sources"]]
+            if not real:
+                continue
+            avg = sum(r["n_caught"] for r in real) / len(real)
+            v["real"][doc] = {"caught_avg": round(avg, 1), "needed": need, "runs": [r["n_caught"] for r in sorted(real, key=lambda r: r["wall_s"] * 0)],
+                              "false_per_run": round(sum(r["false"] for r in real) / len(real), 1)}
+            ok = ok and avg >= need
+        v["pass"] = ok and bool(v["real"])
         verdict[model] = v
     (P0 / os.environ.get("RUNS_DIR", "runs") / "stats.json").write_text(json.dumps({"runs": all_runs, "verdict": verdict}, indent=1) + "\n")
     md = ["| Run | Flaws | Caught | False | Real, unplanted | Targets right | Tokens in+out | Time (s) |", "|---|---|---|---|---|---|---|---|"]
@@ -87,10 +95,11 @@ def main():
         for run, r in sorted(rs.items()):
             md.append(f"| {run} | {r['flaws']} | {r['n_caught']} | {r['false']} | {r['real_unplanted']} | "
                       f"{r['targets_right_pct']}% | {r['tokens_in']:,}+{r['tokens_out']:,} | {r['wall_s']} |")
-    md += ["", "| Model | Runs (synthetic, with sources) | Planted caught | False per run | Targets right | Real draft: caught (needed) | Pass |", "|---|---|---|---|---|---|---|"]
+    md += ["", "| Model | Runs (synthetic, with sources) | Planted caught | False per run | Targets right | Real drafts: caught avg (needed), false per run | Pass |", "|---|---|---|---|---|---|---|"]
     for m, v in verdict.items():
+        real = "; ".join(f"{d}: {x['caught_avg']} ({x['needed']}), {x['false_per_run']} false" for d, x in v["real"].items())
         md.append(f"| {m} | {v['runs']} | {v['caught_pct']}% | {v['false_per_run']} | {v['targets_right_pct']}% | "
-                  f"{v['real_caught_avg']} ({v['real_needed']}) | {'yes' if v['pass'] else 'no'} |")
+                  f"{real} | {'yes' if v['pass'] else 'no'} |")
     (P0 / os.environ.get("RUNS_DIR", "runs") / "stats.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
