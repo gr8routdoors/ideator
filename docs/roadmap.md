@@ -36,7 +36,11 @@ Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (
 *   **A check reviewer of the plugin's own**, only if EGM no longer fits (moved from release 3; the hostile review has its own persona from release 3).
 *   **The plugin's own lightweight reviewer agents, to cut the quick check's fixed cost.** Agents the plugin defines for the consistency checks, with only `Read`, pointed at the copies of the standard and EGM's persona that the writer keeps inside the project (`.ideas/.review/reviewer/`), in place of the general-purpose subagent release 2 runs. They still follow EGM's persona; a reviewer persona of the plugin's own is the item above. The same agents could run release 3's hostile reviewer. The reason is Phase 5's numbers: a quick check as shipped costs about 34,500 tokens on a 1,000-line idea, against release 2's target of 25,000, and 27,330 on an empty bundle. About 27,000 is fixed, and about 17,000 of that is the general-purpose agent's own system prompt and tool definitions, before it reads anything; Phase 0 measured about 4,300 for EGM's own reviewer agent. Release 2 accepts the cost as a known limit ([`designs/idea-import.md`](designs/idea-import.md), OQ22 and "Phase 5 results").
 
-*   **Sources with their own identifiers** (pinned source IDs; moved from the backlog for release 4). A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:
+## Needs design with Devon
+
+Not in any release until Devon and the lead design it together.
+
+*   **Sources with their own identifiers** (pinned source IDs). A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:
     *   a URL or other address that identifies the source;
     *   the kind of source (meeting transcript, wiki page, local file, pasted text) and the type of information it holds;
     *   binding a citation to a specific version of the source, since pages and files change after they are read;
