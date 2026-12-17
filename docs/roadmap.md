@@ -17,13 +17,16 @@ No change in behaviour: the writer's code, held to stricter checks. Release note
 
 ## Release 3
 
-Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (brief: [`designs/idea-hostile-review-brief.md`](designs/idea-hostile-review-brief.md)). Building starts once release 2 is merged to trunk.
+Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (brief: [`designs/idea-hostile-review-brief.md`](designs/idea-hostile-review-brief.md)). Release 2 is merged and tagged `v0.2.0`; Devon decided the design's open questions OQ1–OQ8 on 2026-12-17. Building starts after its Phase 0 prototypes report.
 
 *   **Hostile reviews of ideas**, for reviewing rushed, synthetic design documents. The person imports one or more documents as an idea, then runs a hostile review as its own import: a reviewer agent proposes Flaws in the staging file, and the person keeps, drops, accepts or rejects each one before the merge. How the review is resolved is tracked in the idea grammar, in place of document comments.
 *   **A new kind, Flaw**, with a type (`contradiction`, `inconsistency`, `error`, `gap`, `unsupported`), the reviewer's name, and links to zero or more target entries. An open Flaw blocks promoting a targeted entry to a conclusion, through the confirm gate, and any open Flaw blocks resolving the idea; questions stay non-blocking. A Flaw closes as fixed (prunable like an answered question; it comes back open if the fix is undone), accepted (kept, with a reason, like an accepted risk) or rejected (a History row with the reason, like a closed risk).
 *   **Contradictions become a Flaw type** with two targets, replacing release 2's `contradicts` handling and open conflicts, so there is one gate and one way to close. Release 2's open conflicts migrate to contradiction Flaws.
 *   **Consistency-check findings can be kept as lasting Flaws.**
+*   **Rejecting a contradiction** with a reason (for example, drafts that may differ for now) removes it and unblocks both sides, in both ideas when it spans two.
 *   **Importing documents for review**, with their decisions staged as options, so that a hostile review's Flaws hold them back until the person chooses them.
+*   **The per-message notice reads "Selected idea"** instead of "Active idea", since "active" is also a status; the user guide already says "selected".
+*   **A setting for the hostile reviewer's model** (`hostile_model`), defaulting to the session's model.
 
 ## Release 4
 

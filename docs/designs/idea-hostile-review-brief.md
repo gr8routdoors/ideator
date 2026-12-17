@@ -2,7 +2,7 @@
 
 *   **Author:** Devon
 *   **Date:** 2026-12-16
-*   **Status:** Draft from Devon's direction of 2026-12-16. The design is [`idea-hostile-review.md`](idea-hostile-review.md). Building waits until release 2 ([`idea-import.md`](idea-import.md)) is finished and merged to trunk.
+*   **Status:** Draft from Devon's direction of 2026-12-16. The design is [`idea-hostile-review.md`](idea-hostile-review.md). Release 2 ([`idea-import.md`](idea-import.md)) is merged to trunk (`v0.2.0`). Devon decided the design's open questions on 2026-12-17; building starts after Phase 0 reports.
 
 ## What release 3 is for
 
@@ -23,6 +23,8 @@ Release 3 turns a review into part of the idea. The person imports one or more d
 6.  **Consistency-check findings can be promoted** into a lasting Flaw. Findings stay local to a checkout; a Flaw is committed with the idea.
 
 ## Decisions already made
+
+*   **2026-12-17:** the design's OQ1–OQ8 decided as recommended, except that the hostile reviewer's model setting keeps the default `inherit` (the session's model), which Phase 0 does not change. Rejecting a contradiction with a reason removes it and unblocks both sides. The per-message notice is renamed "Selected idea".
 
 *   **EGM stays a required dependency** (carried from releases 1 and 2).
 *   **The release 3 spec goes through an EGM review,** as releases 1 and 2 did, and its specs and reviews are kept in `docs/spec-history/` when the release is tagged.
