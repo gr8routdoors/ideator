@@ -41,6 +41,7 @@ Every release gets its notes written here, in the repository, before it is tagge
 |---|---|---|---|
 | 0.1.0 | `v0.1.0` | `trunk` at `b375894` | [`v0.1.0.md`](v0.1.0.md) |
 | 0.2.0 | `v0.2.0` | `trunk` at `3ae7ba4` (same code as `c6ac247`) | [`v0.2.0.md`](v0.2.0.md) |
+| 0.2.1 | `v0.2.1` | `trunk` at `70c7618` | [`v0.2.1.md`](v0.2.1.md) |
 
 ## Keeping the user guide current
 
