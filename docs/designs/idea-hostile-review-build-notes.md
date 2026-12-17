@@ -163,3 +163,10 @@ Phase 1's exit test says no existing test changes. Three would fail on tables th
 *   **The draft release notes** (`docs/releases/v0.3.0.md`) name Sonnet as the cheapest model that comes close: Phase 0's rerun found only Opus passing the rule on the tuning documents, Sonnet close behind with fewer false Flaws, and Haiku failing. The release table in `docs/releases/README.md` and the frozen specs (`docs/spec-history/v0.3.0/`) are left for the release.
 *   **Timing tests** (`IDEA_PERF=1`): the NFR's two cases are `tests/test_flaw_surfaces.py` `FlawTimingTest` (`record --session` on a 1,025-line idea with 50 Flaws; migrating 100 release 2 ideas with 10 conflicts), with fixtures `perf.big_idea(…, flaw_count=50)` and `perf.release2_folder`.
 *   **Tests changed:** `test_hooks.SettingsTest.test_manifest_declares_every_setting` (version 0.3.0); `test_hooks.TimingTest.test_prompt_with_counts`, a timing test that runs only with `IDEA_PERF=1` and so was missed in step 8: its report wrote a `contradicts` link, now a contradiction Flaw, and it asserts "1 open Flaw (FL-1 contradiction)".
+
+## Self-review before the merge (2026-12-17)
+
+*   **`adopt` of an idea that gains no Flaws** left it under `not_migrated` in the result. `Migration` now records every idea migrated (`done`), with Flaws or without, and clears `not_migrated` for each.
+*   **Pending staging files across the upgrade.** Migrating an idea rewrites its file, so a staging file checked against it before the upgrade saw its target change: every item read as new, and a quick check could not stand in. The migration now carries the recorded target digest of each pending staging file's last and full check over to the migrated file (`migrate.carry_digests`), when the recorded digest is the pre-migration one.
+*   **Another idea's Flaw at a confirm** is now judged with the entries the report itself sets aside, as the idea's own Flaws are: a target killed or superseded by the report counts as the entry that set it aside.
+*   **`stage --hostile`** skips a staging file it cannot read, as listing staging files does, instead of failing.

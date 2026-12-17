@@ -98,7 +98,7 @@ def confirm_blockers(
     nodes = set(graph.closure([(idea.id, conclusion)]))
     out = blockers_in(idea, nodes, load, set_aside_now)
     for other in holders(graph, idea, nodes, others):
-        out += blockers_in(other, nodes, load)
+        out += blockers_in(other, nodes, load, set_aside_now)
     return out
 
 

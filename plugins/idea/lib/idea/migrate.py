@@ -14,15 +14,16 @@ migrated, and a pair that goes into it waits for it.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from . import clock, digests, index
 from .document import Entry, Idea, Link, Node, Provenance, Ref, SchemaError, idea_number, parse
 
 if TYPE_CHECKING:
-    from .store import Session
+    from .store import Session, Store
 
 REVIEWER = "release 2 contradicts link"
 FOLLOWED = ("active", "resolved")
@@ -39,10 +40,12 @@ class Migration:
     def __init__(self) -> None:
         self.migrated: list[dict[str, Any]] = []
         self.not_migrated: list[dict[str, str]] = []
+        self.done: list[str] = []  # every idea migrated, with Flaws or without
 
     def add(self, other: Migration) -> None:
         self.migrated += other.migrated
-        self.not_migrated = [x for x in self.not_migrated if x["id"] not in {y["id"] for y in other.migrated}]
+        self.done += other.done
+        self.not_migrated = [x for x in self.not_migrated if x["id"] not in set(other.done)]
         self.not_migrated += [x for x in other.not_migrated if x not in self.not_migrated]
 
     def fields(self) -> dict[str, Any]:
@@ -96,18 +99,54 @@ def migrate_folder(s: Session, trusted: tuple[str, ...] = ()) -> Migration:
             key = (0 if any(n[0] == home for n in pair.links) else 1, _first_link(pair, home))
             received.setdefault(home, []).append((key, first, second))
     today = clock.today()
+    moved: dict[str, tuple[str, str]] = {}
     for idea_id, (idea, path) in pending.items():
         flaws = [_new_flaw(idea, first, second, today) for _key, first, second in sorted(received.get(idea_id, []))]
         idea.migrated = True
         idea.header["updated"] = today
+        before = _digest(path)
         s.save(idea, path)
+        moved[idea_id] = (before, _digest(path))
+        result.done.append(idea_id)
         if flaws:
             result.migrated.append({"id": idea_id, "flaws": flaws})
     index.write(store.ideas_dir)
     digests.record(store.state_dir, s.written, s.removed)
     s.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
     _write_counts(s, [*pending, *(i for x in result.migrated for i in _sides_elsewhere(x, every))])
+    carry_digests(store, moved)
     return result
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def carry_digests(store: Store, moved: dict[str, tuple[str, str]]) -> None:
+    """The checks of staging files pending against a migrated idea read it before the
+    migration: carry their recorded target digest over to the migrated file, so that a
+    migration alone neither makes every item new nor stops a quick check standing in."""
+    from . import review, staging
+
+    for import_id, p in staging.staging_files(store):
+        try:
+            st = staging.parse_staging_or_none(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if st is None or st.is_new or st.target not in moved:
+            continue
+        cj = review.read_check(store, import_id)
+        if cj is None:
+            continue
+        before, after = moved[st.target]
+        changed = False
+        for key in ("last", "full"):
+            rec: Any = cj.get(key)
+            if isinstance(rec, dict) and cast("dict[str, Any]", rec).get("target_digest") == before:
+                rec["target_digest"] = after
+                changed = True
+        if changed:
+            review.write_check(store, import_id, cj)
 
 
 def _sides_elsewhere(migrated: dict[str, Any], every: dict[str, Idea]) -> list[str]:

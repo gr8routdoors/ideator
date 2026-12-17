@@ -295,3 +295,44 @@ class Cuj16Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StagingDigestTest(unittest.TestCase):
+    """A pending staging file's check read its target before the migration: the recorded
+    target digest is carried over, so a migration alone makes no item new."""
+
+    def test_digests_carried_over(self):
+        from idea import migrate as m
+        from idea import review
+        from idea.store import Store
+
+        with temp_repo(TODAY) as r:
+            r.write_raw("IDEA-001", make_idea())
+            r.adopt_all()
+            code, out, _ = r.run("stage", "IDEA-001", stdin=f"**I-new1 — i**\n`stated` · Devon · {TODAY}\n")
+            self.assertEqual(code, 0, out)
+            store = Store(r.ideas, r.state)
+            review.record_dir(store, "IMPORT-001").mkdir(parents=True, exist_ok=True)
+            review.write_check(
+                store,
+                "IMPORT-001",
+                {"last": {"check": 1, "target_digest": "old"}, "full": {"check": 1, "target_digest": "old"}},
+            )
+            m.carry_digests(store, {"IDEA-001": ("old", "new"), "IDEA-002": ("x", "y")})
+            cj = review.read_check(store, "IMPORT-001")
+            assert cj is not None
+            self.assertEqual(cj["last"]["target_digest"], "new")
+            self.assertEqual(cj["full"]["target_digest"], "new")
+            m.carry_digests(store, {"IDEA-001": ("other", "newer")})
+            cj = review.read_check(store, "IMPORT-001")
+            assert cj is not None
+            self.assertEqual(cj["last"]["target_digest"], "new")
+
+    def test_adopted_idea_without_flaws_is_not_reported_unmigrated(self):
+        with temp_repo(TODAY) as r:
+            committed(r, ("IDEA-001", release2(CN=["CN-1 — c"])))
+            r.write_raw("IDEA-002", release2(id="IDEA-002", I=["I-2 — plain"]))
+            code, out, _ = r.run("adopt", "IDEA-002")
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("not_migrated", out)
+            self.assertIn("## Flaws", r.read("IDEA-002"))

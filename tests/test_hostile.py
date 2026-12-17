@@ -269,6 +269,14 @@ class RefusalTest(unittest.TestCase):
             out = refused(r.run("stage", "IDEA-009", "--hostile", session=S1))
             self.assertEqual(out["error"], "IDEA-009 does not exist")
 
+    def test_an_unreadable_staging_file_does_not_stop_a_review(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea())
+            r.adopt_all()
+            ok(r.run("stage", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15\n"))
+            (r.ideas / ".imports" / "IMPORT-001.md").write_bytes(b"\xff\xfe not utf-8")
+            self.assertEqual(ok(r.run("stage", "IDEA-001", "--hostile", session=S1))["import"], "IMPORT-002")
+
     def test_bundle_only_for_a_hostile_review(self):
         with temp_repo() as r:
             r.write_raw("IDEA-001", make_idea())

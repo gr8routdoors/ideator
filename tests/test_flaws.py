@@ -291,6 +291,14 @@ class ConfirmConditionTest(unittest.TestCase):
         )
         rec(here, "**confirm CN-1** · Devon", [archived], known=["IDEA-002"])  # only active ideas' Flaws count
 
+    def test_another_ideas_flaw_on_an_entry_this_report_sets_aside(self):
+        here = idea(cn=["CN-1 — c"])
+        other = idea(idea_id="IDEA-002", fl=[flaw("FL-3", "contradiction: c", "*targets:* I-1, I-1 in IDEA-001")])
+        restated = f"**CN-new1 — one, decided**\n{A}\n*kills:* I-1"
+        ex = refusal(here, restated, [other], known=["IDEA-002"])
+        self.assertIn("cannot confirm CN-2", ex.message)
+        self.assertIn("FL-3 in IDEA-002", ex.message)
+
     def test_a_target_superseded_earlier_counts_as_its_superseder(self):
         text = idea(
             i=["I-1 — one\n*set aside:* 2026-12-14 · superseded by I-2", "I-2 — one, restated\n*supersedes:* I-1"],

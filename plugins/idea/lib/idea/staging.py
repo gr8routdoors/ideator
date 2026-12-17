@@ -733,7 +733,10 @@ def is_hostile(st: Staging) -> bool:
 def pending_hostile(store: Store, idea_id: str) -> str | None:
     """The hostile review of `idea_id` not yet merged, if there is one."""
     for import_id, p in staging_files(store):
-        st = parse_staging_or_none(p.read_text(encoding="utf-8"))
+        try:
+            st = parse_staging_or_none(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
         if st is not None and is_hostile(st) and st.target == idea_id:
             return import_id
     return None
