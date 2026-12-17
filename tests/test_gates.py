@@ -68,41 +68,66 @@ def write_findings(r, file_id, findings):
     otherwise hold open findings in: a resolved or an archived one)."""
     d = r.ideas / ".review" / file_id
     d.mkdir(parents=True, exist_ok=True)
-    fs = [{"id": f"F-{n}", "item": item, "problem": "x", "fix": "y", "check": 1, "found": "2026-12-15T00:00:00Z",
-           "status": "open", "how": None, "entry": None, "when": None, "from": None}
-          for n, item in enumerate(findings, 1)]
+    fs = [
+        {
+            "id": f"F-{n}",
+            "item": item,
+            "problem": "x",
+            "fix": "y",
+            "check": 1,
+            "found": "2026-12-15T00:00:00Z",
+            "status": "open",
+            "how": None,
+            "entry": None,
+            "when": None,
+            "from": None,
+        }
+        for n, item in enumerate(findings, 1)
+    ]
     (d / "findings.json").write_text(json.dumps({"next": len(fs) + 1, "findings": fs}))
     (d / "check.json").write_text(json.dumps({"next": 2, "last": None, "running": None}))
 
 
 # ------------------------------------------------------------------ the dependency set
 
+
 def dep_set(r, start, idea="IDEA-001"):
     from idea import closure
     from idea.store import Store
+
     st = Store(r.ideas, r.state)
     g = closure.Graph(st, st.reader())
     return {closure.name(n, idea) for n in g.closure([(idea, x) for x in start])}
 
 
-LINKS_IDEA = dict(
-    R=["R-1 — Requirement one.", "R-2 — Requirement two."],
-    A=["A-1 — Assumption one.", "A-2 — Assumption two.", "A-3 — Assumption three."],
-    Q=["Q-2 — Question two?", "Q-3 — Question three?"],
-    Qr=["Q-1 — Question one?\n*answered by:* CN-1"],
-    O=["O-1 — Option one.\n*addresses:* Q-1\n*meets:* R-1\n*fails:* R-2",
-       "O-2 — Option two, set aside.\n*addresses:* Q-2\n*rests on:* A-3\n*set aside:* 2026-12-14 · killed by I-6",
-       "O-3 — Option three, a sibling.\n*addresses:* Q-1"],
-    I=["I-1 — Insight one.", "I-2 — Insight two.\n*supports:* CN-1", "I-3 — Insight three.\n*narrows:* CN-1",
-       "I-4 — Insight four.\n*mitigates:* RK-1", "I-5 — Insight five.\n*contradicts:* CN-1",
-       "I-6 — Insight six.\n*kills:* O-2",
-       "I-7 — Insight seven.\n*rests on:* I-8", "I-8 — Insight eight.\n*rests on:* I-7",
-       "I-9 — Insight nine, narrowed by CN-1."],
-    CN=["CN-1 — Conclusion one.\n`derived` · from I-1 · 2026-12-13\n*rests on:* A-1\n*narrows:* I-9",
+LINKS_IDEA = {
+    "R": ["R-1 — Requirement one.", "R-2 — Requirement two."],
+    "A": ["A-1 — Assumption one.", "A-2 — Assumption two.", "A-3 — Assumption three."],
+    "Q": ["Q-2 — Question two?", "Q-3 — Question three?"],
+    "Qr": ["Q-1 — Question one?\n*answered by:* CN-1"],
+    "O": [
+        "O-1 — Option one.\n*addresses:* Q-1\n*meets:* R-1\n*fails:* R-2",
+        "O-2 — Option two, set aside.\n*addresses:* Q-2\n*rests on:* A-3\n*set aside:* 2026-12-14 · killed by I-6",
+        "O-3 — Option three, a sibling.\n*addresses:* Q-1",
+    ],
+    "I": [
+        "I-1 — Insight one.",
+        "I-2 — Insight two.\n*supports:* CN-1",
+        "I-3 — Insight three.\n*narrows:* CN-1",
+        "I-4 — Insight four.\n*mitigates:* RK-1",
+        "I-5 — Insight five.\n*contradicts:* CN-1",
+        "I-6 — Insight six.\n*kills:* O-2",
+        "I-7 — Insight seven.\n*rests on:* I-8",
+        "I-8 — Insight eight.\n*rests on:* I-7",
+        "I-9 — Insight nine, narrowed by CN-1.",
+    ],
+    "CN": [
+        "CN-1 — Conclusion one.\n`derived` · from I-1 · 2026-12-13\n*rests on:* A-1\n*narrows:* I-9",
         "CN-2 — Conclusion two, the restatement.\n*rests on:* A-2\n*supersedes:* CN-3",
-        "CN-3 — Conclusion three, superseded.\n*rests on:* A-3\n*set aside:* 2026-12-14 · superseded by CN-2"],
-    RK=["RK-1 — Risk one.\n*threatens:* CN-1"],
-)
+        "CN-3 — Conclusion three, superseded.\n*rests on:* A-3\n*set aside:* 2026-12-14 · superseded by CN-2",
+    ],
+    "RK": ["RK-1 — Risk one.\n*threatens:* CN-1"],
+}
 
 
 class DependencySetTest(unittest.TestCase):
@@ -118,34 +143,34 @@ class DependencySetTest(unittest.TestCase):
 
     def test_forward_links(self):
         s = dep_set(self.r, ["CN-1"])
-        self.assertIn("I-1", s)        # `derived` · from
-        self.assertIn("A-1", s)        # rests on
+        self.assertIn("I-1", s)  # `derived` · from
+        self.assertIn("A-1", s)  # rests on
         s = dep_set(self.r, ["O-1"])
-        self.assertEqual(s, {"O-1", "Q-1", "R-1", "R-2"})    # addresses, meets, fails
+        self.assertEqual(s, {"O-1", "Q-1", "R-1", "R-2"})  # addresses, meets, fails
 
     def test_backward_links(self):
         s = dep_set(self.r, ["CN-1"])
-        self.assertIn("I-2", s)        # I-2 supports CN-1
-        self.assertIn("I-3", s)        # I-3 narrows CN-1
-        self.assertIn("RK-1", s)       # RK-1 threatens CN-1
-        self.assertIn("I-4", s)        # I-4 mitigates RK-1, which CN-1 depends on
+        self.assertIn("I-2", s)  # I-2 supports CN-1
+        self.assertIn("I-3", s)  # I-3 narrows CN-1
+        self.assertIn("RK-1", s)  # RK-1 threatens CN-1
+        self.assertIn("I-4", s)  # I-4 mitigates RK-1, which CN-1 depends on
         self.assertEqual(dep_set(self.r, ["RK-1"]), {"RK-1", "I-4"})
 
     def test_no_link_counts_the_other_way(self):
         # Dependents never enter: what X supports, narrows, threatens, rests on it, …
         self.assertEqual(dep_set(self.r, ["I-1"]), {"I-1"})
-        self.assertEqual(dep_set(self.r, ["I-2"]), {"I-2"})            # supports CN-1: not CN-1
+        self.assertEqual(dep_set(self.r, ["I-2"]), {"I-2"})  # supports CN-1: not CN-1
         self.assertEqual(dep_set(self.r, ["I-9"]), {"I-9", "CN-1", "I-1", "A-1", "I-2", "I-3", "RK-1", "I-4"})
         self.assertEqual(dep_set(self.r, ["A-1"]), {"A-1"})
-        self.assertEqual(dep_set(self.r, ["Q-1"]), {"Q-1"})            # answered by: not followed
-        self.assertNotIn("O-3", dep_set(self.r, ["O-1"]))              # a sibling option
+        self.assertEqual(dep_set(self.r, ["Q-1"]), {"Q-1"})  # answered by: not followed
+        self.assertNotIn("O-3", dep_set(self.r, ["O-1"]))  # a sibling option
         self.assertEqual(dep_set(self.r, ["R-1"]), {"R-1"})
 
     def test_links_not_followed(self):
         s = dep_set(self.r, ["CN-1"])
-        self.assertNotIn("I-5", s)     # contradicts
-        self.assertNotIn("Q-1", s)     # Q-1 answered by CN-1
-        self.assertEqual(dep_set(self.r, ["I-6"]), {"I-6"})            # kills O-2: not followed
+        self.assertNotIn("I-5", s)  # contradicts
+        self.assertNotIn("Q-1", s)  # Q-1 answered by CN-1
+        self.assertEqual(dep_set(self.r, ["I-6"]), {"I-6"})  # kills O-2: not followed
 
     def test_entries_that_do_not_stand(self):
         # O-2 is set aside by a kill: it is in the set, its own links are not followed.
@@ -160,6 +185,7 @@ class DependencySetTest(unittest.TestCase):
     def test_each_entry_once(self):
         from idea import closure
         from idea.store import Store
+
         st = Store(self.r.ideas, self.r.state)
         g = closure.Graph(st, st.reader())
         nodes = g.closure([("IDEA-001", "CN-1"), ("IDEA-001", "I-9"), ("IDEA-001", "CN-1")])
@@ -169,16 +195,30 @@ class DependencySetTest(unittest.TestCase):
 class HistoryForwardTest(unittest.TestCase):
     def test_history_rows(self):
         with temp_repo() as r:
-            r.write_raw("IDEA-001", make_idea(
-                A=["A-1 — Kept assumption."],
-                I=["I-2 — The answer of a pruned question.", "I-3 — Caused by a risk that happened.",
-                   "I-4 — Rests on a moved option, a merged insight, a pruned question, a closed and a happened risk.\n"
-                   "*rests on:* O-1, I-1, Q-1, RK-1, RK-2"],
-                CN=["CN-1 — The option promoted.\n*rests on:* A-1"],
-                D=["D-1 — Discarded, invalidated.\n`stated` · Devon · 2026-12-13\nInvalidated: wrong\n*rests on:* A-1"],
-                history=[("O-1", "CN-1", "promoted", "chosen"), ("I-1", "A-1", "merged", "same"),
-                         ("Q-1", "I-2", "pruned", "answered"), ("RK-1", "-", "closed", "gone"),
-                         ("RK-2", "I-3", "happened", "it did"), ("I-5", "D-1", "invalidated", "wrong")]))
+            r.write_raw(
+                "IDEA-001",
+                make_idea(
+                    A=["A-1 — Kept assumption."],
+                    I=[
+                        "I-2 — The answer of a pruned question.",
+                        "I-3 — Caused by a risk that happened.",
+                        "I-4 — Rests on a moved option, a merged insight, a pruned question, a closed and a happened risk.\n"
+                        "*rests on:* O-1, I-1, Q-1, RK-1, RK-2",
+                    ],
+                    CN=["CN-1 — The option promoted.\n*rests on:* A-1"],
+                    D=[
+                        "D-1 — Discarded, invalidated.\n`stated` · Devon · 2026-12-13\nInvalidated: wrong\n*rests on:* A-1"
+                    ],
+                    history=[
+                        ("O-1", "CN-1", "promoted", "chosen"),
+                        ("I-1", "A-1", "merged", "same"),
+                        ("Q-1", "I-2", "pruned", "answered"),
+                        ("RK-1", "-", "closed", "gone"),
+                        ("RK-2", "I-3", "happened", "it did"),
+                        ("I-5", "D-1", "invalidated", "wrong"),
+                    ],
+                ),
+            )
             s = dep_set(r, ["I-4"])
             # a move leads to the entry it became; a merge to the kept one; `pruned` to the
             # answer; `happened` to the entry the risk caused; `closed` to nothing.
@@ -190,26 +230,47 @@ class HistoryForwardTest(unittest.TestCase):
 def cross_ideas(r):
     """IDEA-001 (active) → IDEA-002 (active) → IDEA-003 (resolved) → IDEA-004 (active), and
     IDEA-005 (abandoned)."""
-    r.write_raw("IDEA-001", make_idea(
-        id="IDEA-001",
-        I=["I-1 — Local insight."],
-        CN=["CN-1 — The conclusion.\n*rests on:* R-1 in IDEA-002, O-1 in IDEA-005, I-1",
-            "CN-2 — Another conclusion."]))
-    r.write_raw("IDEA-002", make_idea(
-        id="IDEA-002",
-        R=["R-1 — Requirement two-one.\n`derived` · from I-1 in IDEA-003 · 2026-12-13", "R-2 — Unrelated."],
-        I=["I-3 — Backs the conclusion from another idea.\n*supports:* CN-1 in IDEA-001"]))
-    r.write_raw("IDEA-003", make_idea(
-        id="IDEA-003", status="resolved",
-        I=["I-1 — Resolved idea's insight.\n*rests on:* A-1 in IDEA-004"],
-        resolution=["2026-12-14 · resolved · done"]))
+    r.write_raw(
+        "IDEA-001",
+        make_idea(
+            id="IDEA-001",
+            I=["I-1 — Local insight."],
+            CN=[
+                "CN-1 — The conclusion.\n*rests on:* R-1 in IDEA-002, O-1 in IDEA-005, I-1",
+                "CN-2 — Another conclusion.",
+            ],
+        ),
+    )
+    r.write_raw(
+        "IDEA-002",
+        make_idea(
+            id="IDEA-002",
+            R=["R-1 — Requirement two-one.\n`derived` · from I-1 in IDEA-003 · 2026-12-13", "R-2 — Unrelated."],
+            I=["I-3 — Backs the conclusion from another idea.\n*supports:* CN-1 in IDEA-001"],
+        ),
+    )
+    r.write_raw(
+        "IDEA-003",
+        make_idea(
+            id="IDEA-003",
+            status="resolved",
+            I=["I-1 — Resolved idea's insight.\n*rests on:* A-1 in IDEA-004"],
+            resolution=["2026-12-14 · resolved · done"],
+        ),
+    )
     r.write_raw("IDEA-004", make_idea(id="IDEA-004", A=["A-1 — Far assumption.", "A-2 — Unrelated."]))
-    r.write_raw("IDEA-005", make_idea(
-        id="IDEA-005", status="abandoned",
-        A=["A-1 — Archived assumption."],
-        O=["O-1 — Archived option.\n*rests on:* A-1"],
-        I=["I-1 — Archived support.\n*supports:* CN-1 in IDEA-001"],
-        resolution=["2026-12-14 · abandoned · gave up"]), archived=True)
+    r.write_raw(
+        "IDEA-005",
+        make_idea(
+            id="IDEA-005",
+            status="abandoned",
+            A=["A-1 — Archived assumption."],
+            O=["O-1 — Archived option.\n*rests on:* A-1"],
+            I=["I-1 — Archived support.\n*supports:* CN-1 in IDEA-001"],
+            resolution=["2026-12-14 · abandoned · gave up"],
+        ),
+        archived=True,
+    )
 
 
 class AcrossIdeasTest(unittest.TestCase):
@@ -217,34 +278,50 @@ class AcrossIdeasTest(unittest.TestCase):
         with temp_repo() as r:
             cross_ideas(r)
             s = dep_set(r, ["CN-1"])
-            self.assertEqual(s, {"CN-1", "I-1", "R-1 in IDEA-002", "I-3 in IDEA-002",   # active; backward too
-                                 "I-1 in IDEA-003",       # resolved: followed
-                                 "A-1 in IDEA-004",       # on through the resolved idea
-                                 "O-1 in IDEA-005"})      # archived: added, not followed
+            self.assertEqual(
+                s,
+                {
+                    "CN-1",
+                    "I-1",
+                    "R-1 in IDEA-002",
+                    "I-3 in IDEA-002",  # active; backward too
+                    "I-1 in IDEA-003",  # resolved: followed
+                    "A-1 in IDEA-004",  # on through the resolved idea
+                    "O-1 in IDEA-005",
+                },
+            )  # archived: added, not followed
             self.assertNotIn("A-1 in IDEA-005", s)
-            self.assertNotIn("I-1 in IDEA-005", s)       # links held in an archived idea are not read
+            self.assertNotIn("I-1 in IDEA-005", s)  # links held in an archived idea are not read
 
     def test_findings_of_other_ideas(self):
         with temp_repo() as r:
             cross_ideas(r)
             r.adopt_all()
-            write_findings(r, "IDEA-003", ["I-1"])        # a resolved idea's record is not read
-            write_findings(r, "IDEA-005", ["O-1"])        # nor an archived one's
+            write_findings(r, "IDEA-003", ["I-1"])  # a resolved idea's record is not read
+            write_findings(r, "IDEA-005", ["O-1"])  # nor an archived one's
             full_check(r, "IDEA-002", "R-1 | a reader could not follow R-1 | say more\nR-2 | unclear | say more")
             full_check(r, "IDEA-004", "A-1 | unclear | say more")
             full_check(r, "IDEA-001", confirming="**confirm CN-1** · Devon")
             rf = refused(rec(r, "**confirm CN-1** · Devon", reconcile=True))
-            self.assertEqual(rf["error"],
-                             "IDEA-002 has an open finding on what CN-1 depends on: F-1 (R-1 in IDEA-002); settle it there; "
-                             "IDEA-004 has an open finding on what CN-1 depends on: F-1 (A-1 in IDEA-004); settle it there")
+            self.assertEqual(
+                rf["error"],
+                "IDEA-002 has an open finding on what CN-1 depends on: F-1 (R-1 in IDEA-002); settle it there; "
+                "IDEA-004 has an open finding on what CN-1 depends on: F-1 (A-1 in IDEA-004); settle it there",
+            )
             # CN-2 depends on none of them.
             settle(r, ok(rec(r, "**confirm CN-2** · Devon", reconcile=True)))
             # Resolving: the other ideas' findings in the set of its standing conclusions block too.
             rf = refused(r.run("resolve", "IDEA-001", "--summary", "done", session=S1))
-            self.assertIn("IDEA-002 has an open finding on what IDEA-001's conclusions depend on: F-1 (R-1 in IDEA-002); "
-                          "settle it there", rf["error"])
-            self.assertIn("IDEA-004 has an open finding on what IDEA-001's conclusions depend on: F-1 (A-1 in IDEA-004); "
-                          "settle it there", rf["error"])
+            self.assertIn(
+                "IDEA-002 has an open finding on what IDEA-001's conclusions depend on: F-1 (R-1 in IDEA-002); "
+                "settle it there",
+                rf["error"],
+            )
+            self.assertIn(
+                "IDEA-004 has an open finding on what IDEA-001's conclusions depend on: F-1 (A-1 in IDEA-004); "
+                "settle it there",
+                rf["error"],
+            )
             self.assertNotIn("IDEA-003", rf["error"])
             self.assertNotIn("IDEA-005", rf["error"])
             resolve_finding(r, "F-1", "fine", idea="IDEA-002")
@@ -256,23 +333,33 @@ class AcrossIdeasTest(unittest.TestCase):
 
 # ------------------------------------------------------------------ the gates
 
+
 def gate_idea(**extra):
-    sections = dict(
-        R=["R-1 — A batch run must finish within its 30-minute window."],
-        A=[f"A-{i} — Assumption number {i} about the vendor." for i in range(1, 7)],
-        Q=["Q-1 — Which layer retries vendor 429 responses?", "Q-2 — Does the vendor client accept a deadline?"]
-          + [f"Q-{i} — Open question number {i}?" for i in range(3, 9)],
-        O=["O-1 — Retry in the job, with jittered backoff capped by the time left in the window.\n*addresses:* Q-1\n*meets:* R-1",
-           "O-2 — Raise the vendor client's retry count to ten.\n*addresses:* Q-1"]
-          + [f"O-{i} — Option number {i}.\n*addresses:* Q-{i}" for i in range(3, 8)],
-        I=["I-1 — The vendor client retries 429 responses three times, with a fixed one-second wait.\n"
-           "`discovered` · vendor/client.py · 2026-12-13"],
-        CN=["CN-1 — Every retry is logged with the record and the attempt.\n*confirmed by:* Devon · 2026-12-13",
-            "CN-2 — Retry in the job layer, not in the vendor client.\n`derived` · from I-1, O-1 · 2026-12-13\n*rests on:* O-1"],
-        RK=[f"RK-{i} — Risk number {i}." for i in range(1, 5)],
-        D=["D-2 — Rely on the vendor client's three built-in retries and add no retry of our own.\n"
-           "`stated` · Devon · 2026-12-13\nKilled: not enough\n*addresses:* Q-1\n*rests on:* I-1"],
-        history=[("O-9", "D-2", "killed", "not enough")])
+    sections = {
+        "R": ["R-1 — A batch run must finish within its 30-minute window."],
+        "A": [f"A-{i} — Assumption number {i} about the vendor." for i in range(1, 7)],
+        "Q": ["Q-1 — Which layer retries vendor 429 responses?", "Q-2 — Does the vendor client accept a deadline?"]
+        + [f"Q-{i} — Open question number {i}?" for i in range(3, 9)],
+        "O": [
+            "O-1 — Retry in the job, with jittered backoff capped by the time left in the window.\n*addresses:* Q-1\n*meets:* R-1",
+            "O-2 — Raise the vendor client's retry count to ten.\n*addresses:* Q-1",
+        ]
+        + [f"O-{i} — Option number {i}.\n*addresses:* Q-{i}" for i in range(3, 8)],
+        "I": [
+            "I-1 — The vendor client retries 429 responses three times, with a fixed one-second wait.\n"
+            "`discovered` · vendor/client.py · 2026-12-13"
+        ],
+        "CN": [
+            "CN-1 — Every retry is logged with the record and the attempt.\n*confirmed by:* Devon · 2026-12-13",
+            "CN-2 — Retry in the job layer, not in the vendor client.\n`derived` · from I-1, O-1 · 2026-12-13\n*rests on:* O-1",
+        ],
+        "RK": [f"RK-{i} — Risk number {i}." for i in range(1, 5)],
+        "D": [
+            "D-2 — Rely on the vendor client's three built-in retries and add no retry of our own.\n"
+            "`stated` · Devon · 2026-12-13\nKilled: not enough\n*addresses:* Q-1\n*rests on:* I-1"
+        ],
+        "history": [("O-9", "D-2", "killed", "not enough")],
+    }
     sections.update(extra)
     return make_idea(title="Retry policy for batch jobs", **sections)
 
@@ -295,22 +382,35 @@ class WorkedExampleTest(unittest.TestCase):
             _rv, out = full_check(r, text="A-1 | x | y\nA-2 | x | y\nA-3 | x | y")
             for fid in ("F-1", "F-2", "F-3"):
                 resolve_finding(r, fid, "Devon: fine")
-            review, _ = full_check(r, confirming=CONFIRM, text=(
-                "CN-2 | derived from an option; the step from I-1 is not shown; no confirmed by note | show the step\n"
-                "CN-2 | CN-1 (every retry logged) and CN-2 do not hold together: the client's own retries cannot be logged | say which\n"
-                "Q-1 | CN-2 answers Q-1, but Q-1 is still open | answer Q-1\n"
-                "Q-2 | nothing says why the one open question matters | say why\n"
-                "O-2 | not weighed with meets or fails | weigh it\n"
-                "D-2 | its kill reason is not backed by any entry | back it"))
+            review, _ = full_check(
+                r,
+                confirming=CONFIRM,
+                text=(
+                    "CN-2 | derived from an option; the step from I-1 is not shown; no confirmed by note | show the step\n"
+                    "CN-2 | CN-1 (every retry logged) and CN-2 do not hold together: the client's own retries cannot be logged | say which\n"
+                    "Q-1 | CN-2 answers Q-1, but Q-1 is still open | answer Q-1\n"
+                    "Q-2 | nothing says why the one open question matters | say why\n"
+                    "O-2 | not weighed with meets or fails | weigh it\n"
+                    "D-2 | its kill reason is not backed by any entry | back it"
+                ),
+            )
             # Gated items: CN-2 and Q-1; the set: {CN-2, Q-1, O-1, I-1, R-1}, in file order.
             self.assertEqual(review["gated"], ["R-1", "Q-1", "O-1", "I-1", "CN-2"])
             gated = review["text"].split("## Gated entries\n\n")[1].split("\n## Source passages")[0]
             self.assertIn("R-1, Q-1, O-1, I-1, CN-2", gated)
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertEqual(rf["error"], "IDEA-001 has open findings on what CN-2 depends on: "
-                                          "F-4 (CN-2), F-5 (CN-2), F-6 (Q-1)")
-            self.assertEqual(rf["not_blocking"], {"findings": ["F-7", "F-8", "F-9"], "message": (
-                "3 more open findings do not block confirming CN-2: F-7, F-8, F-9. They block resolving IDEA-001.")})
+            self.assertEqual(
+                rf["error"], "IDEA-001 has open findings on what CN-2 depends on: F-4 (CN-2), F-5 (CN-2), F-6 (Q-1)"
+            )
+            self.assertEqual(
+                rf["not_blocking"],
+                {
+                    "findings": ["F-7", "F-8", "F-9"],
+                    "message": (
+                        "3 more open findings do not block confirming CN-2: F-7, F-8, F-9. They block resolving IDEA-001."
+                    ),
+                },
+            )
             # The person answers F-4 and F-5; F-6 and F-4's missing note are settled by the
             # confirmation, which the skill resolves just before it confirms.
             resolve_finding(r, "F-5", "Devon: CN-1 is about our retries only")
@@ -326,8 +426,7 @@ class WorkedExampleTest(unittest.TestCase):
     def test_named_under_the_other_side_it_would_not_block(self):
         with temp_repo() as r:
             setup(r)
-            full_check(r, confirming=CONFIRM,
-                       text="CN-1 | CN-1 and CN-2 do not hold together | say which")
+            full_check(r, confirming=CONFIRM, text="CN-1 | CN-1 and CN-2 do not hold together | say which")
             out = ok(rec(r, CONFIRM, reconcile=True))
             self.assertEqual(out["not_blocking"]["findings"], ["F-1"])
 
@@ -355,11 +454,11 @@ class EachGateTest(unittest.TestCase):
         with temp_repo() as r:
             setup(r)
             full_check(r, text="file | the file fails the re-entry test | say what is next")
-            out = ok(rec(r, CONFIRM, reconcile=True))                 # never a confirmation
+            out = ok(rec(r, CONFIRM, reconcile=True))  # never a confirmation
             self.assertEqual(out["not_blocking"]["findings"], ["F-1"])
             settle(r, out)
             full_check(r)
-            rf = refused(r.run("resolve", "IDEA-001", "--summary", "done", session=S1))   # resolving, yes
+            rf = refused(r.run("resolve", "IDEA-001", "--summary", "done", session=S1))  # resolving, yes
             self.assertEqual(rf["error"], "IDEA-001 has an open finding: F-1")
 
     def test_ungated_decisions(self):
@@ -368,8 +467,13 @@ class EachGateTest(unittest.TestCase):
             setup(r, R=["R-1 — A batch run must finish within its 30-minute window.", "R-2 — Logged."])
             out = ok(rec(r, f"**I-new1 — More.**\n{ST}"))
             record_check(r, out["review"]["check"], "R-1 | unclear | x\nRK-1 | unclear | x")
-            ok(rec(r, "**risk RK-1 → accepted** · Devon · we live with it\n**prioritize R-2** · should · Devon",
-                   reconcile=True))
+            ok(
+                rec(
+                    r,
+                    "**risk RK-1 → accepted** · Devon · we live with it\n**prioritize R-2** · should · Devon",
+                    reconcile=True,
+                )
+            )
             ok(r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x", session=S1))
             ok(r.run("restore", "IDEA-001", session=S1))
 
@@ -384,14 +488,18 @@ class EachGateTest(unittest.TestCase):
     def test_confirming_needs_full(self):
         with temp_repo() as r:
             setup(r)
-            code, out, err = r.run("review-bundle", "IDEA-001", "--confirming", stdin=CONFIRM, session=S1)
+            code, _out, err = r.run("review-bundle", "IDEA-001", "--confirming", stdin=CONFIRM, session=S1)
             self.assertEqual(code, 2)
             self.assertIn("--confirming goes only with --full", err)
-            rf = refused(r.run("review-bundle", "IDEA-001", "--full", "--confirming", stdin="**answer Q-1 by I-1**",
-                               session=S1))
+            rf = refused(
+                r.run("review-bundle", "IDEA-001", "--full", "--confirming", stdin="**answer Q-1 by I-1**", session=S1)
+            )
             self.assertIn("confirms no conclusion", rf["error"])
-            rf = refused(r.run("review-bundle", "IDEA-001", "--full", "--confirming", stdin="**confirm CN-9** · Devon",
-                               session=S1))
+            rf = refused(
+                r.run(
+                    "review-bundle", "IDEA-001", "--full", "--confirming", stdin="**confirm CN-9** · Devon", session=S1
+                )
+            )
             self.assertIn("the confirming report cannot be applied", rf["error"])
 
 
@@ -403,6 +511,7 @@ class MergeGateTest(unittest.TestCase):
 
     def digest(self, r):
         import hashlib
+
         return hashlib.sha256((r.ideas / ".imports" / "IMPORT-001.md").read_bytes()).hexdigest()
 
     def merge(self, r):
@@ -413,13 +522,17 @@ class MergeGateTest(unittest.TestCase):
         with temp_repo() as r:
             setup(r)
             out = self.stage(r, f"**I-new1 — Something new.**\n{imp}\n")
-            record_check(r, out["review"]["check"], "file | the import leaves Q-1's answer unclear | say\n"
-                                                    "RK-2 | unclear | x", "IMPORT-001")
+            record_check(
+                r,
+                out["review"]["check"],
+                "file | the import leaves Q-1's answer unclear | say\nRK-2 | unclear | x",
+                "IMPORT-001",
+            )
             rf = refused(self.merge(r))
-            self.assertEqual(rf["error"], "IMPORT-001 has an open finding: F-1")     # `file` blocks a merge
+            self.assertEqual(rf["error"], "IMPORT-001 has an open finding: F-1")  # `file` blocks a merge
             self.assertNotIn("not_blocking", rf)
             resolve_finding(r, "F-1", "Devon: fine", idea="IMPORT-001")
-            rc = ok(self.merge(r))                                                    # RK-2 is the target's
+            rc = ok(self.merge(r))  # RK-2 is the target's
             self.assertNotIn("not_blocking", rc)
 
 
@@ -450,8 +563,10 @@ class StandInTest(unittest.TestCase):
             out = ok(rec(r, CONFIRM, reconcile=True))
             self.assertEqual(out["stand_in"], {"full": review["check"], "quick": [quick["check"]], "fixes": ["I-2"]})
             si = check_json(r)["stand_ins"]
-            self.assertEqual([(s["gate"], s["full"], s["quick"], s["fixes"]) for s in si],
-                             [("confirming CN-2", review["check"], [quick["check"]], ["I-2"])])
+            self.assertEqual(
+                [(s["gate"], s["full"], s["quick"], s["fixes"]) for s in si],
+                [("confirming CN-2", review["check"], [quick["check"]], ["I-2"])],
+            )
 
     def test_change_outside_the_fixes(self):
         with temp_repo() as r:
@@ -460,13 +575,16 @@ class StandInTest(unittest.TestCase):
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             settle(r, ok(rec(r, f"**I-new1 — Unrelated news about the jobs.**\n{ST}\n")))
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertEqual(rf["error"], "IDEA-001 needs a full check before a conclusion is confirmed: the quick checks "
-                                          f"since check {review['check']} cannot stand in for one (I-3 changed since "
-                                          f"check {review['check']} and settles none of its findings)")
+            self.assertEqual(
+                rf["error"],
+                "IDEA-001 needs a full check before a conclusion is confirmed: the quick checks "
+                f"since check {review['check']} cannot stand in for one (I-3 changed since "
+                f"check {review['check']} and settles none of its findings)",
+            )
 
     def test_quick_check_raised_a_blocking_finding(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"], "CN-2 | I-2 and CN-2 do not hold together | say which")
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             # Dismissed, it does not count against the stand-in.
@@ -475,17 +593,18 @@ class StandInTest(unittest.TestCase):
 
     def test_quick_check_finding_fixed_needs_full(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"], "CN-2 | I-2 and CN-2 do not hold together | say which")
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             resolve_finding(r, "F-2", "I-2 holds", "I-2")
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertIn(f"cannot stand in for one (check {quick['check']} raised F-2 on what CN-2 depends on)",
-                          rf["error"])
+            self.assertIn(
+                f"cannot stand in for one (check {quick['check']} raised F-2 on what CN-2 depends on)", rf["error"]
+            )
 
     def test_non_blocking_quick_finding(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"], "O-2 | unclear | say more")
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             out = ok(rec(r, CONFIRM, reconcile=True))
@@ -494,19 +613,22 @@ class StandInTest(unittest.TestCase):
 
     def test_new_entry_entered_the_set(self):
         with temp_repo() as r:
-            setup(r, A=["A-1 — Rests on A-2.\n*rests on:* A-2"] + [f"A-{i} — Assumption number {i}." for i in range(2, 7)])
+            setup(
+                r, A=["A-1 — Rests on A-2.\n*rests on:* A-2"] + [f"A-{i} — Assumption number {i}." for i in range(2, 7)]
+            )
             review, _ = full_check(r, confirming=CONFIRM, text="CN-2 | the step from I-1 is not shown | show it")
             # The fix rests on A-1, which rests on A-2: A-1 is one step from the fix, A-2 is not.
             out = ok(rec(r, f"**I-new1 — The step.**\n{ST}\n*supports:* CN-2\n*rests on:* A-1\n"))
             settle(r, out)
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertIn(f"cannot stand in for one (A-2 entered what CN-2 depends on since check {review['check']})",
-                          rf["error"])
+            self.assertIn(
+                f"cannot stand in for one (A-2 entered what CN-2 depends on since check {review['check']})", rf["error"]
+            )
 
     def test_another_conclusion(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"])
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             rf = refused(rec(r, "**confirm CN-1** · Devon", reconcile=True))
@@ -519,8 +641,11 @@ class StandInTest(unittest.TestCase):
             settle(r, ok(rec(r, f"**I-new1 — The step.**\n{ST}\n*supports:* CN-2\n")))
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertIn(f"(check {review['check']} was not prepared for this confirmation "
-                          "(`review-bundle --full --confirming`))", rf["error"])
+            self.assertIn(
+                f"(check {review['check']} was not prepared for this confirmation "
+                "(`review-bundle --full --confirming`))",
+                rf["error"],
+            )
 
     def test_problem_changed(self):
         with temp_repo() as r:
@@ -533,7 +658,7 @@ class StandInTest(unittest.TestCase):
 
     def test_not_read_by_a_quick_check(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"])
             resolve_finding(r, "F-1", "I-2 shows the step", "I-2")
             p = r.ideas / ".review" / "IDEA-001" / "check.json"
@@ -553,10 +678,11 @@ class StandInTest(unittest.TestCase):
 
     def test_baseline_forgets_the_full_check(self):
         with temp_repo() as r:
-            review, quick = self.first_round(r)
+            _review, quick = self.first_round(r)
             record_check(r, quick["check"])
             from idea import review as R
             from idea.store import Store
+
             st = Store(r.ideas, r.state)
             R._baseline(st, "IDEA-001", r.read("IDEA-001"), check_json(r))
             cj = check_json(r)
@@ -566,7 +692,7 @@ class StandInTest(unittest.TestCase):
     def test_resolve(self):
         with temp_repo() as r:
             setup(r)
-            review, _ = full_check(r, text="Q-2 | nothing says why it matters | say why")
+            _review, _ = full_check(r, text="Q-2 | nothing says why it matters | say why")
             out = ok(rec(r, f"**I-new1 — Q-2 matters because the window is fixed.**\n{ST}\n*narrows:* Q-2\n"))
             settle(r, out)
             resolve_finding(r, "F-1", "I-2 says why", "I-2")
@@ -579,22 +705,33 @@ class StagingStandInTest(unittest.TestCase):
     IMP = "`imported` · wiki/Retry, Options · 2026-12-15"
 
     def stage(self, r):
-        rep = (f"**I-new1 — The client retries three times.**\n{self.IMP}\n"
-               f"**CN-new1 — Retry in the job layer.**\n{self.IMP}\n*rests on:* I-new1\n")
+        rep = (
+            f"**I-new1 — The client retries three times.**\n{self.IMP}\n"
+            f"**CN-new1 — Retry in the job layer.**\n{self.IMP}\n*rests on:* I-new1\n"
+        )
         code, out, err = r.run("stage", "IDEA-001", stdin=rep, session=S1)
         assert code == 0, (out, err)
         settle(r, out, "IMPORT-001")
         review = ok(r.run("review-bundle", "IMPORT-001", "--full", session=S1))["review"]
         self.assertEqual(review["gated"], ["I-new1", "CN-new1"])
         record_check(r, review["check"], "I-new1 | says more than the passage | cut it", "IMPORT-001")
-        out = ok(r.run("replace", "IMPORT-001", "--item", "I-new1", session=S1,
-                       stdin=f"**I-new1 — The client retries.**\n{self.IMP}\n"))
+        out = ok(
+            r.run(
+                "replace",
+                "IMPORT-001",
+                "--item",
+                "I-new1",
+                session=S1,
+                stdin=f"**I-new1 — The client retries.**\n{self.IMP}\n",
+            )
+        )
         settle(r, out, "IMPORT-001")
         resolve_finding(r, "F-1", "cut down", "I-new1", idea="IMPORT-001")
         return review
 
     def merge(self, r):
         import hashlib
+
         d = hashlib.sha256((r.ideas / ".imports" / "IMPORT-001.md").read_bytes()).hexdigest()
         return r.run("merge", "IMPORT-001", "--approved-by", "Devon", "--expect", d, session=S1)
 
@@ -621,25 +758,29 @@ class StagingStandInTest(unittest.TestCase):
 
 # ------------------------------------------------------------------ the skill and the standard
 
+
 class SkillAndStandardTest(unittest.TestCase):
     """The skill handles the new refusals, the not-blocking line and the stand-in; the
     standard tells the reviewer to name a listed gated entry (sub-question G)."""
 
     def test_skill(self):
         from idea import review
+
         skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
         gates = skill.split("### The full check at the gates")[1].split("### Open conflicts")[0]
         self.assertIn("idea review-bundle <ID> --full --confirming", gates)
         self.assertIn("IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)", gates)
         self.assertIn("settle it there", gates)
         self.assertIn("`not_blocking`", gates)
-        self.assertIn("3 more open findings do not block confirming CN-2: F-7, F-8, F-9. "
-                      "They block resolving IDEA-001.", gates)
+        self.assertIn(
+            "3 more open findings do not block confirming CN-2: F-7, F-8, F-9. They block resolving IDEA-001.", gates
+        )
         self.assertIn("`stand_in`", gates)
         self.assertIn("cannot stand in for one", gates)
 
     def test_standard(self):
         from idea import review
+
         std = review.STANDARD.read_text(encoding="utf-8")
         quick = std.split("## Quick consistency check")[1].split("## For the reviewer")[0]
         full = std.split("## For the reviewer")[1]
@@ -653,23 +794,35 @@ class SkillAndStandardTest(unittest.TestCase):
 
 # ------------------------------------------------------------------ timing
 
+
 @unittest.skipUnless(os.environ.get("IDEA_PERF") == "1", "set IDEA_PERF=1 to run the timing tests")
 class GateTimingTest(unittest.TestCase):
     def test_gates_on_big_idea(self):
         from tests import perf
+
         with temp_repo() as r:
             lines = perf.big_idea(r)
             n = max(1, lines // 25)
             # Twenty other ideas, each linking into IDEA-001's options.
             for k in range(2, 22):
-                r.write_raw(f"IDEA-{k:03d}", make_idea(
-                    id=f"IDEA-{k:03d}", I=[f"I-{i} — Backs option {i}.\n*supports:* O-{i} in IDEA-001" for i in range(1, 6)]))
+                r.write_raw(
+                    f"IDEA-{k:03d}",
+                    make_idea(
+                        id=f"IDEA-{k:03d}",
+                        I=[f"I-{i} — Backs option {i}.\n*supports:* O-{i} in IDEA-001" for i in range(1, 6)],
+                    ),
+                )
             r.adopt_all()
             r.commit()
-            confirm = (f"**CN-new1 — Every option weighed.**\n{ST}\n*rests on:* "
-                       + ", ".join(f"O-{i}" for i in range(1, n + 1)) + "\n")
+            confirm = (
+                f"**CN-new1 — Every option weighed.**\n{ST}\n*rests on:* "
+                + ", ".join(f"O-{i}" for i in range(1, n + 1))
+                + "\n"
+            )
             t = time.monotonic()
-            review = ok(r.run("review-bundle", "IDEA-001", "--full", "--confirming", stdin=confirm, session=S1))["review"]
+            review = ok(r.run("review-bundle", "IDEA-001", "--full", "--confirming", stdin=confirm, session=S1))[
+                "review"
+            ]
             prep = time.monotonic() - t
             self.assertGreaterEqual(len(review["gated"]), 4 * n)
             record_check(r, review["check"], "R-1 | unclear | x\nA-1 | unclear | x")
@@ -688,10 +841,13 @@ class GateTimingTest(unittest.TestCase):
             t = time.monotonic()
             refused(r.run("resolve", "IDEA-001", "--summary", "done", session=S1))
             res = time.monotonic() - t
-            print(f"\ngates on a {lines}-line idea with {len(review['gated'])} gated entries and 20 linking ideas: "
-                  f"review-bundle --confirming {prep * 1000:.0f} ms; confirming "
-                  + ", ".join(f"{s * 1000:.0f} ms" for s in times) + f"; resolve {res * 1000:.0f} ms")
-            self.assertLess(max(times + [prep, res]), 1.0)
+            print(
+                f"\ngates on a {lines}-line idea with {len(review['gated'])} gated entries and 20 linking ideas: "
+                f"review-bundle --confirming {prep * 1000:.0f} ms; confirming "
+                + ", ".join(f"{s * 1000:.0f} ms" for s in times)
+                + f"; resolve {res * 1000:.0f} ms"
+            )
+            self.assertLess(max([*times, prep, res]), 1.0)
 
 
 if __name__ == "__main__":

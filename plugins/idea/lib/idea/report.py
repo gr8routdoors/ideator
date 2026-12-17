@@ -3,8 +3,20 @@
 import re
 
 from . import grammar as G
-from .document import (IDEA_ID, PLACEHOLDER_RE, Fakes, Link, Note, Provenance, Ref,
-                       SchemaError, free_text_error, headline_error, parse_tail, unescape_line)
+from .document import (
+    IDEA_ID,
+    PLACEHOLDER_RE,
+    Fakes,
+    Link,
+    Note,
+    Provenance,
+    Ref,
+    SchemaError,
+    free_text_error,
+    headline_error,
+    parse_tail,
+    unescape_line,
+)
 
 NUM = r"[1-9][0-9]*"
 PREFIX = r"(?:CN|RK|R|A|Q|O|I|D)"
@@ -30,7 +42,7 @@ class NewEntry:
         self.headline = headline
         self.provenance = provenance
         self.body = body
-        self.tail = tail          # list of (line number, Link | Note)
+        self.tail = tail  # list of (line number, Link | Note)
 
     @property
     def prefix(self):
@@ -65,8 +77,9 @@ class Report:
 
     def imports(self):
         """True when any new entry has `imported` provenance or any directive is a `cite`."""
-        return (any(e.provenance.kind == "imported" for e in self.new_entries)
-                or any(d.kind == "cite" for d in self.directives))
+        return any(e.provenance.kind == "imported" for e in self.new_entries) or any(
+            d.kind == "cite" for d in self.directives
+        )
 
     def confirms(self):
         """[(line, entry)] for each conclusion the report confirms: a `confirm`, a move to CN,
@@ -76,9 +89,7 @@ class Report:
             if isinstance(item, NewEntry):
                 if item.prefix == "CN":
                     out.append((item.line, item.placeholder))
-            elif item.kind == "confirm":
-                out.append((item.line, item.entry))
-            elif item.kind == "move" and item.target == "CN":
+            elif item.kind == "confirm" or (item.kind == "move" and item.target == "CN"):
                 out.append((item.line, item.entry))
         return out
 
@@ -106,6 +117,7 @@ class Report:
 
     def renumber(self, mapping):
         """Replace every placeholder, prose included, using mapping {placeholder: real id}."""
+
         def s(text):
             if text is None:
                 return None
@@ -117,18 +129,33 @@ class Report:
         def t(item):
             if isinstance(item, Link):
                 return Link(item.name, [r(x) for x in item.refs])
-            n = Note(item.kind, item.date, s(item.person), item.value, s(item.reason),
-                     r(item.ref) if item.ref else None, item.by_op, s(item.by),
-                     s(item.document), s(item.passage), item.by_idea)
-            return n
+            return Note(
+                item.kind,
+                item.date,
+                s(item.person),
+                item.value,
+                s(item.reason),
+                r(item.ref) if item.ref else None,
+                item.by_op,
+                s(item.by),
+                s(item.document),
+                s(item.passage),
+                item.by_idea,
+            )
 
         items = []
         for it in self.items:
             if isinstance(it, NewEntry):
                 p = it.provenance
                 prov = Provenance(p.kind, s(p.source), [r(x) for x in p.from_refs], p.date)
-                ne = NewEntry(it.line, mapping[it.placeholder], s(it.headline), prov,
-                              [s(b) for b in it.body], [(ln, t(x)) for ln, x in it.tail])
+                ne = NewEntry(
+                    it.line,
+                    mapping[it.placeholder],
+                    s(it.headline),
+                    prov,
+                    [s(b) for b in it.body],
+                    [(ln, t(x)) for ln, x in it.tail],
+                )
                 items.append(ne)
             else:
                 f = {}
@@ -146,6 +173,7 @@ class Report:
 
 
 # ------------------------------------------------------------------ parsing
+
 
 def _ref(text, line):
     m = re.match(rf"^({RID})(?: in ({IDEA_ID}))?$", text.strip())
@@ -168,7 +196,9 @@ def _parse_directive(line, n):
     if kind == "move":
         m = re.match(rf'^\*\*move ({RID}){ARROW}(\S+?)(?: as "(.*)")?\*\* · ([^ ]+) · (.*)$', line)
         if not m:
-            raise ReportError(n, 'a move must be \'**move <entry> → <kind> [as "<headline>"]** · <operation> · <reason>\'')
+            raise ReportError(
+                n, "a move must be '**move <entry> → <kind> [as \"<headline>\"]** · <operation> · <reason>'"
+            )
         target, headline, op, reason = m.group(2), m.group(3), m.group(4), m.group(5)
         if target not in G.MOVE_TARGETS:
             raise ReportError(n, f"'{target}' is not a kind an entry can move to ({', '.join(G.MOVE_TARGETS)})")
@@ -178,8 +208,9 @@ def _parse_directive(line, n):
             err = headline_error(headline)
             if err:
                 raise ReportError(n, err)
-        return Directive(n, "move", entry=m.group(1), target=target, headline=headline, op=op,
-                         reason=_free(reason, "a reason", n))
+        return Directive(
+            n, "move", entry=m.group(1), target=target, headline=headline, op=op, reason=_free(reason, "a reason", n)
+        )
     if kind == "merge":
         m = re.match(rf"^\*\*merge ({RID}){ARROW}({RID})\*\* · (.*)$", line)
         if not m:
@@ -218,7 +249,9 @@ def _parse_directive(line, n):
             raise ReportError(n, "a prioritize must be '**prioritize <requirement>** · <priority> · <reason>'")
         if m.group(2) not in G.PRIORITIES:
             raise ReportError(n, f"unknown priority '{m.group(2)}' (must, should, could or won't)")
-        return Directive(n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n))
+        return Directive(
+            n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n)
+        )
     if kind == "cite":
         m = re.match(rf"^\*\*cite ({RID})\*\* · (.*)$", line)
         if not m:
@@ -226,8 +259,13 @@ def _parse_directive(line, n):
         doc, sep, passage = m.group(2).partition(", ")
         if not sep:
             raise ReportError(n, "cite needs a document and a passage, separated by ', '")
-        return Directive(n, "cite", entry=m.group(1), document=_free(doc, "a document", n, comma=False),
-                         passage=_free(passage, "a passage", n))
+        return Directive(
+            n,
+            "cite",
+            entry=m.group(1),
+            document=_free(doc, "a document", n, comma=False),
+            passage=_free(passage, "a passage", n),
+        )
     if kind in G.TAKE_DOWNS:
         m = re.match(rf"^\*\*{kind} ({RID}) in ({IDEA_ID}) by ({RID})\*\* · (.*)$", line)
         if not m:
@@ -236,8 +274,9 @@ def _parse_directive(line, n):
             raise ReportError(n, "a placeholder names a new entry in this idea, not in another idea")
         if PLACEHOLDER_RE.match(m.group(3)):
             raise ReportError(n, "the entry that takes down must already be in the idea; record it first")
-        return Directive(n, kind, entry=m.group(1), idea=m.group(2), by=m.group(3),
-                         reason=_free(m.group(4), "a reason", n))
+        return Directive(
+            n, kind, entry=m.group(1), idea=m.group(2), by=m.group(3), reason=_free(m.group(4), "a reason", n)
+        )
     # risk
     m = re.match(rf"^\*\*risk ({RID}){ARROW}(open|mitigated|closed)\*\* · (.*)$", line)
     if m:
@@ -247,15 +286,24 @@ def _parse_directive(line, n):
         parts = m.group(2).split(" · ")
         if len(parts) != 2:
             raise ReportError(n, "an accepted risk must be '**risk <risk> → accepted** · <person> · <reason>'")
-        return Directive(n, "risk", entry=m.group(1), state="accepted",
-                         person=_free(parts[0], "a person", n, comma=False), reason=_free(parts[1], "a reason", n))
+        return Directive(
+            n,
+            "risk",
+            entry=m.group(1),
+            state="accepted",
+            person=_free(parts[0], "a person", n, comma=False),
+            reason=_free(parts[1], "a reason", n),
+        )
     m = re.match(rf"^\*\*risk ({RID}){ARROW}happened as ({RID})\*\* · (.*)$", line)
     if m:
-        return Directive(n, "risk", entry=m.group(1), state="happened", caused=m.group(2),
-                         reason=_free(m.group(3), "a reason", n))
+        return Directive(
+            n, "risk", entry=m.group(1), state="happened", caused=m.group(2), reason=_free(m.group(3), "a reason", n)
+        )
     m = re.match(rf"^\*\*risk ({RID}){ARROW}(\S+?)\*\*", line)
     if m:
-        raise ReportError(n, f"unknown risk state '{m.group(2)}' (open, mitigated, accepted, closed or happened as <entry>)")
+        raise ReportError(
+            n, f"unknown risk state '{m.group(2)}' (open, mitigated, accepted, closed or happened as <entry>)"
+        )
     raise ReportError(n, "a risk directive must be '**risk <risk> → <state>** · <reason>'")
 
 
@@ -266,7 +314,7 @@ def parse_report(text, known=frozenset()):
     """
     lines = text.replace("\r\n", "\n").split("\n")
     items = []
-    cur = None          # [line, placeholder, headline, raw lines]
+    cur = None  # [line, placeholder, headline, raw lines]
     raw_entries = []
 
     def close():
@@ -292,8 +340,11 @@ def parse_report(text, known=frozenset()):
             cur = [n, f"{m.group(1)}-new{m.group(2)}", m.group(3), []]
             continue
         if REAL_HEADING_RE.match(line):
-            raise ReportError(n, "a heading with a real number: a report cannot rewrite an existing entry; "
-                                 "add a new entry that supersedes it, or move it")
+            raise ReportError(
+                n,
+                "a heading with a real number: a report cannot rewrite an existing entry; "
+                "add a new entry that supersedes it, or move it",
+            )
         if cur is None:
             if line.strip():
                 raise ReportError(n, f"'{line}' is outside any entry or directive")
@@ -371,10 +422,15 @@ def parse_report(text, known=frozenset()):
                 tail.append((ln, t))
             else:
                 body.append(unescape_line(line))
-        if prov.kind == "imported" and prefix == "R" and not any(
-                isinstance(t, Note) and t.kind == "priority" for _, t in tail):
-            raise ReportError(pn, "an imported requirement needs a priority note; stage the source's "
-                                  "priority for the person to approve")
+        if (
+            prov.kind == "imported"
+            and prefix == "R"
+            and not any(isinstance(t, Note) and t.kind == "priority" for _, t in tail)
+        ):
+            raise ReportError(
+                pn,
+                "an imported requirement needs a priority note; stage the source's priority for the person to approve",
+            )
         out.append(NewEntry(n, ph, headline, prov, body, tail))
     if not out:
         raise ReportError(1, "the report is empty")

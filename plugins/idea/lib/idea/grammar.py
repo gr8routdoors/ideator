@@ -2,17 +2,29 @@
 
 PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
 KIND_NAMES = {
-    "R": "requirement", "A": "assumption", "Q": "question", "O": "option",
-    "I": "insight", "CN": "conclusion", "RK": "risk", "D": "discarded entry",
+    "R": "requirement",
+    "A": "assumption",
+    "Q": "question",
+    "O": "option",
+    "I": "insight",
+    "CN": "conclusion",
+    "RK": "risk",
+    "D": "discarded entry",
 }
 # Section keys in file order; "Qr" is the Resolved subsection of Open questions.
 SECTION_KEYS = ["R", "A", "Q", "Qr", "O", "I", "CN", "RK", "D"]
 SECTION_TITLES = {
-    "R": "## Requirements", "A": "## Assumptions", "Q": "## Open questions",
-    "Qr": "### Resolved", "O": "## Options", "I": "## Insights",
-    "CN": "## Conclusions", "RK": "## Risks", "D": "## Discarded",
+    "R": "## Requirements",
+    "A": "## Assumptions",
+    "Q": "## Open questions",
+    "Qr": "### Resolved",
+    "O": "## Options",
+    "I": "## Insights",
+    "CN": "## Conclusions",
+    "RK": "## Risks",
+    "D": "## Discarded",
 }
-NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]   # no D: discarding is a move
+NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]  # no D: discarding is a move
 # G§3: the kinds a new entry with `imported` provenance may have (every new kind).
 IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}
 # G§13: the entry sections of an import staging file, in order (no Resolved, no Discarded).
@@ -40,12 +52,12 @@ ANY = None  # "any kind"
 
 class LinkRule:
     def __init__(self, on, to, cross, sets_aside=False, same_kind=False, idea_ok=False):
-        self.on = on              # kinds it is allowed on, or ANY
-        self.to = to              # kinds it may point to, or ANY
-        self.cross = cross        # may point into another idea
+        self.on = on  # kinds it is allowed on, or ANY
+        self.to = to  # kinds it may point to, or ANY
+        self.cross = cross  # may point into another idea
         self.sets_aside = sets_aside
         self.same_kind = same_kind
-        self.idea_ok = idea_ok    # may name this idea's own ID
+        self.idea_ok = idea_ok  # may name this idea's own ID
 
 
 # G§4 links.
@@ -67,10 +79,31 @@ LINKS = {
     "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, True),
 }
 # Links a report may write (on new entries or by a `link` directive).
-REPORT_LINKS = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
-                "addresses", "meets", "fails", "threatens", "mitigates"]
-LINK_NAMES = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
-              "meets", "fails", "threatens", "mitigates"]
+REPORT_LINKS = [
+    "rests on",
+    "supports",
+    "narrows",
+    "kills",
+    "supersedes",
+    "contradicts",
+    "addresses",
+    "meets",
+    "fails",
+    "threatens",
+    "mitigates",
+]
+LINK_NAMES = [
+    "rests on",
+    "supports",
+    "narrows",
+    "kills",
+    "supersedes",
+    "contradicts",
+    "meets",
+    "fails",
+    "threatens",
+    "mitigates",
+]
 
 # G§3 notes: note -> the kind it belongs on (None: any kind).
 NOTES = {
@@ -113,5 +146,7 @@ KIND_SPECIFIC = {
 # G§5 take-downs from another idea: verb -> the kinds of entry it takes down.
 TAKE_DOWNS = {"invalidate": {"R", "A", "I", "CN"}, "kill": {"Q", "O", "I"}, "close": {"RK"}}
 
-CONTRACT = ("Reading this file makes you current. If you cannot answer "
-            "'what is the next open question?' from this file alone, the file has failed.")
+CONTRACT = (
+    "Reading this file makes you current. If you cannot answer "
+    "'what is the next open question?' from this file alone, the file has failed."
+)

@@ -19,13 +19,17 @@ MAX_STALLED = 5
 DEFAULTS = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
 CHECK_DEFAULTS = {"check_model": "sonnet", "auto_check": True}
 CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
-PERSONA_WARNING = ("Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
-                   "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
-                   "\"persona missing\". Tell the person, so the egm plugin can be installed or repaired.")
-GUARD_REASON = ("Idea files are written only by the idea writer. Use `idea record` (or another idea "
-                "subcommand) with the command prefix from the session-start context instead. Temporary "
-                "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder.")
-SCRATCH = ".scratch"   # the agent's temporary files; the one place in the ideas folder it may write
+PERSONA_WARNING = (
+    "Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
+    "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
+    '"persona missing". Tell the person, so the egm plugin can be installed or repaired.'
+)
+GUARD_REASON = (
+    "Idea files are written only by the idea writer. Use `idea record` (or another idea "
+    "subcommand) with the command prefix from the session-start context instead. Temporary "
+    "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder."
+)
+SCRATCH = ".scratch"  # the agent's temporary files; the one place in the ideas folder it may write
 
 
 def settings(env=None):
@@ -80,7 +84,7 @@ def egm_persona(env=None):
     for key, recs in plugins.items():
         if key != "egm" and not key.startswith("egm@"):
             continue
-        for rec in (recs if isinstance(recs, list) else [recs]):
+        for rec in recs if isinstance(recs, list) else [recs]:
             if isinstance(rec, dict) and isinstance(rec.get("installPath"), str):
                 p = Path(rec["installPath"]).expanduser() / "agents" / "comprehension.md"
                 if p.is_file():
@@ -104,8 +108,16 @@ def prefix(ideas, data, cfg, session_id=None, persona=None):
     """The writer's command prefix. With a session ID, the agent's commands keep check records:
     `--session`, then `--persona` when EGM's persona file was found, then `--no-auto-check`
     when `auto_check` is off (idea-import.md, "The hooks")."""
-    parts = ["python3", shlex.quote(str(BIN)), "--dir", shlex.quote(str(ideas)),
-             "--state", shlex.quote(str(data)), "--default-budget", str(cfg["budget_lines"])]
+    parts = [
+        "python3",
+        shlex.quote(str(BIN)),
+        "--dir",
+        shlex.quote(str(ideas)),
+        "--state",
+        shlex.quote(str(data)),
+        "--default-budget",
+        str(cfg["budget_lines"]),
+    ]
     if session_id:
         parts += ["--session", shlex.quote(str(session_id))]
         if persona:
@@ -145,7 +157,9 @@ def _import_line(m):
         return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
     line = f"- {m['id']} → {m['target']}, {_plural(m['items'], 'item')}"
     if m["blocked"]:
-        line += ", " + ("the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked")
+        line += ", " + (
+            "the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked"
+        )
     return line
 
 
@@ -178,7 +192,7 @@ def session_start(hook_input, env=None):
     if persona_missing:
         head.append(PERSONA_WARNING)
     if not ideas.is_dir():
-        ctx = "\n".join(head + ["No ideas yet."])
+        ctx = "\n".join([*head, "No ideas yet."])
         out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
         if persona_missing:
             out["systemMessage"] = "idea: EGM persona not found; checks use the built-in reviewer brief"
@@ -186,6 +200,7 @@ def session_start(hook_input, env=None):
 
     from .status import status
     from .store import Store
+
     st = status(Store(ideas, data))
     lines = list(head)
     sel = st["selected"]
@@ -198,8 +213,11 @@ def session_start(hook_input, env=None):
         lines.append("No idea is selected: if the work concerns one, offer the active ideas with AskUserQuestion.")
     tail = []
     if st["outside"]:
-        tail.append("Changed outside the writer: " + ", ".join(st["outside"])
-                    + ". Show the person `idea check`, then `idea adopt` if they want the change, otherwise undo it.")
+        tail.append(
+            "Changed outside the writer: "
+            + ", ".join(st["outside"])
+            + ". Show the person `idea check`, then `idea adopt` if they want the change, otherwise undo it."
+        )
     if st["index_differs"]:
         tail.append("index.yml differs from a rebuild: run `idea reindex`.")
 
@@ -210,9 +228,11 @@ def session_start(hook_input, env=None):
             more = len(st["ideas"]) - len(act)
             out.append(f"Active ideas ({len(st['ideas'])}" + (f", {more} not shown" if more else "") + "):")
             for i in act:
-                out.append(f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
-                           f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
-                           f"{_plural(i['warnings'], 'warning')}")
+                out.append(
+                    f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
+                    f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
+                    f"{_plural(i['warnings'], 'warning')}"
+                )
                 cl = _check_line(i)
                 if cl:
                     out.append(cl)
@@ -229,14 +249,22 @@ def session_start(hook_input, env=None):
                 out.append(f"- {s['id']} — {', '.join(s['signals'])}; movements {s['movements']}, thrash {s['thrash']}")
         return out
 
-    for title_len, n_active, n_stalled in [(80, MAX_ACTIVE, MAX_STALLED), (40, MAX_ACTIVE, MAX_STALLED),
-                                           (30, 6, 3), (24, 3, 2), (20, 1, 1), (16, 0, 0)]:
+    for title_len, n_active, n_stalled in [
+        (80, MAX_ACTIVE, MAX_STALLED),
+        (40, MAX_ACTIVE, MAX_STALLED),
+        (30, 6, 3),
+        (24, 3, 2),
+        (20, 1, 1),
+        (16, 0, 0),
+    ]:
         ctx = "\n".join(lines + block(title_len, n_active, n_stalled) + tail)
         if len(ctx) <= CONTEXT_CAP:
             break
     ctx = ctx[:CONTEXT_CAP]
-    msg = (f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
-           f"{len(st['outside'])} changed outside the writer")
+    msg = (
+        f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
+        f"{len(st['outside'])} changed outside the writer"
+    )
     n_imports = len(st.get("imports", []))
     if n_imports:
         msg += f", {n_imports} import" + (" waiting" if n_imports == 1 else "s waiting")
@@ -250,8 +278,7 @@ def session_start(hook_input, env=None):
         msg += " · automatic checks off"
     if persona_missing:
         msg += " · EGM persona not found; checks use the built-in reviewer brief"
-    return {"systemMessage": msg,
-            "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 
 
 def prompt(hook_input, env=None):
@@ -288,8 +315,13 @@ def pre_tool(hook_input, env=None):
         if scratch in p.parents and Path(os.path.realpath(scratch)) == scratch:
             _ignore_scratch(scratch)
             return None
-        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                       "permissionDecisionReason": GUARD_REASON}}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": GUARD_REASON,
+            }
+        }
     return None
 
 

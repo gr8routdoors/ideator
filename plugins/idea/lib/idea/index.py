@@ -40,13 +40,12 @@ def next_idea_number(ideas_dir):
 
 def build(ideas_dir):
     lines = [INDEX_HEAD]
-    for idea_id, p in idea_files(ideas_dir):
+    for _idea_id, p in idea_files(ideas_dir):
         try:
             h, _ = read_header(p.read_text(encoding="utf-8"))
         except (SchemaError, OSError, UnicodeDecodeError):
             continue
-        entry = {"title": h["title"], "status": h["status"], "opened": h["opened"],
-                 "resolves_into": h["resolves_into"]}
+        entry = {"title": h["title"], "status": h["status"], "opened": h["opened"], "resolves_into": h["resolves_into"]}
         lines.append(f"{h['id']}: {json.dumps(entry, ensure_ascii=False)}")
     return "\n".join(lines) + "\n"
 

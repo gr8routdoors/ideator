@@ -9,8 +9,16 @@ file in the exact form.
 import re
 
 from . import grammar as G
-from .document import (NONE_YET, PLACEHOLDER_RE, SchemaError, _parse_entries, _segments, _trim,
-                       escape_line, unescape_line)
+from .document import (
+    NONE_YET,
+    PLACEHOLDER_RE,
+    SchemaError,
+    _parse_entries,
+    _segments,
+    _trim,
+    escape_line,
+    unescape_line,
+)
 from .frontmatter import STAGING_HEADER_FIELDS, read_staging_header, write_staging_header
 from .report import DIRECTIVE_START_RE, ReportError, _parse_directive
 
@@ -21,16 +29,15 @@ _ID = rf"(?:{_PH}|{_EID})"
 _REF = rf"{_ID}(?: in IDEA-\d{{3,}})?"
 _ITEM = rf"(?:{_PH}|C-[1-9][0-9]*)"
 _MOVE_HOW_RE = re.compile(rf"^(?:promoted|demoted|invalidated|killed|reframed) to ({_EID})$")
-EFFECT_LABELS = ["New entries", "Changes", "Reopens", "Re-adds", "Set aside", "Open conflicts added",
-                 "Blocked"]
+EFFECT_LABELS = ["New entries", "Changes", "Reopens", "Re-adds", "Set aside", "Open conflicts added", "Blocked"]
 
 
 class Staging:
     def __init__(self, header, problem=None, sections=None, changes=None, effects=None):
         self.header = header
-        self.problem = list(problem or [])          # for `new` only
+        self.problem = list(problem or [])  # for `new` only
         self.sections = sections or {k: [] for k in G.STAGING_SECTION_KEYS}
-        self.changes = list(changes or [])          # [(C-n, directive text)]
+        self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
 
     @property
@@ -52,8 +59,17 @@ class Staging:
 
 
 def empty_effects():
-    return {"numbers": {}, "changes": [], "reopens": [], "readds": [], "set_aside": [], "conflicts": [],
-            "blocked": [], "warnings": [], "size": {"lines": 0, "limit": 0}}
+    return {
+        "numbers": {},
+        "changes": [],
+        "reopens": [],
+        "readds": [],
+        "set_aside": [],
+        "conflicts": [],
+        "blocked": [],
+        "warnings": [],
+        "size": {"lines": 0, "limit": 0},
+    }
 
 
 def title_line(header):
@@ -74,6 +90,7 @@ def changes_title(header):
 
 # ---------------------------------------------------------------- Effects
 
+
 def _split(text, sep):
     return [] if text == "none" else text.split(sep)
 
@@ -91,7 +108,7 @@ def _parse_effects(lines, first):
         prefix = f"- {label}: "
         if n >= len(lines) or not lines[n].startswith(prefix):
             fail(f"expected the Effects line '{prefix}…'")
-        rest = lines[n][len(prefix):]
+        rest = lines[n][len(prefix) :]
         if rest == "":
             fail(f"the Effects line '{label}' is empty; write 'none'")
         return rest
@@ -124,18 +141,20 @@ def _parse_effects(lines, first):
     value["set_aside"] = [m.group(0) for m in each(_split(rest, ", "), _ID, "an entry")]
     n += 1
     rest = take("Open conflicts added")
-    value["conflicts"] = [m.group(0) for m in each(_split(rest, "; "), rf"{_REF} contradicts {_REF}",
-                                                   "'<entry> contradicts <entry>'")]
+    value["conflicts"] = [
+        m.group(0) for m in each(_split(rest, "; "), rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'")
+    ]
     n += 1
     rest = take("Blocked")
     if rest == "the whole file":
         value["blocked"] = [{"item": None, "message": None}]
     else:
-        value["blocked"] = [{"item": m.group(0), "message": None}
-                            for m in each(_split(rest, ", "), _ITEM, "a placeholder or C-n")]
+        value["blocked"] = [
+            {"item": m.group(0), "message": None} for m in each(_split(rest, ", "), _ITEM, "a placeholder or C-n")
+        ]
     n += 1
     while n < len(lines) and lines[n].startswith("- Warning: "):
-        text = lines[n][len("- Warning: "):]
+        text = lines[n][len("- Warning: ") :]
         if not text.strip():
             fail("a warning line must have text")
         value["warnings"].append(text)
@@ -212,12 +231,13 @@ def same_but_for_numbers(a, b):
 
 # ---------------------------------------------------------------- parse and render
 
+
 def _header_error(text, ex):
     """A header SchemaError with the line number of the field it names, or line 1."""
     msg = str(ex)
     m = re.search(r"field '([^']+)'", msg)
     if m:
-        for i, line in enumerate(text.split("\n")[:len(STAGING_HEADER_FIELDS) + 4], start=1):
+        for i, line in enumerate(text.split("\n")[: len(STAGING_HEADER_FIELDS) + 4], start=1):
             if line.startswith(m.group(1) + ": "):
                 return SchemaError(f"line {i}: {msg}")
         m2 = re.search(r"header line (\d+)", msg)
@@ -234,8 +254,9 @@ def _parse_change(cid, text, lineno):
     except ReportError as ex:
         raise SchemaError(f"line {lineno}: {ex.message}")
     if d.kind in G.TAKE_DOWNS:
-        raise SchemaError(f"line {lineno}: a take-down from another idea is not staged; "
-                          "record it in the target after the merge")
+        raise SchemaError(
+            f"line {lineno}: a take-down from another idea is not staged; record it in the target after the merge"
+        )
 
 
 def parse_staging(text):
@@ -265,11 +286,16 @@ def parse_staging(text):
     need(i < len(lines) and lines[i] == intro_line(header), f"expected the intro line '{intro_line(header)}'")
     i += 1
     segs = _segments(lines, i)
-    expected = (["## Problem"] if header["target"] == "new" else []) \
-        + [G.SECTION_TITLES[k] for k in G.STAGING_SECTION_KEYS] + [changes_title(header), "## Effects"]
+    expected = (
+        (["## Problem"] if header["target"] == "new" else [])
+        + [G.SECTION_TITLES[k] for k in G.STAGING_SECTION_KEYS]
+        + [changes_title(header), "## Effects"]
+    )
     for n, want in enumerate(expected):
         if n >= len(segs):
-            raise SchemaError(f"line {head_lines + len(lines) + 1}: expected section '{want}', found the end of the file")
+            raise SchemaError(
+                f"line {head_lines + len(lines) + 1}: expected section '{want}', found the end of the file"
+            )
         if segs[n][0] != want:
             raise SchemaError(f"line {head_lines + segs[n][2]}: expected section '{want}', found '{segs[n][0]}'")
     if len(segs) > len(expected):
@@ -323,7 +349,7 @@ def render_staging(st):
         if not entries:
             out += [NONE_YET, ""]
         for e in entries:
-            out += e.render() + [""]
+            out += [*e.render(), ""]
     out += [changes_title(st.header), ""]
     out += [f"- {cid} · {d}" for cid, d in st.changes] if st.changes else [NONE_YET]
     out += ["", "## Effects", "", render_effects(st.effects)]
@@ -335,5 +361,13 @@ def placeholders(st):
     return [e.id for e in st.entries()]
 
 
-__all__ = ["Staging", "parse_staging", "render_staging", "render_effects", "same_but_for_numbers",
-           "empty_effects", "placeholders", "PLACEHOLDER_RE"]
+__all__ = [
+    "PLACEHOLDER_RE",
+    "Staging",
+    "empty_effects",
+    "parse_staging",
+    "placeholders",
+    "render_effects",
+    "render_staging",
+    "same_but_for_numbers",
+]

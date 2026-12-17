@@ -124,8 +124,9 @@ def build_parser():
     rb = sub.add_parser("review-bundle", help="prepare a consistency check by hand")
     rb.add_argument("idea")
     rb.add_argument("--full", action="store_true")
-    rb.add_argument("--confirming", action="store_true",
-                    help="list the gated entries of the confirming report (stdin or --report)")
+    rb.add_argument(
+        "--confirming", action="store_true", help="list the gated entries of the confirming report (stdin or --report)"
+    )
     rb.add_argument("--report", metavar="PATH", help="read the confirming report from PATH instead of stdin")
 
     fi = sub.add_parser("findings", help="record, resolve or list a check's findings")
@@ -174,6 +175,7 @@ def main(argv):
     args = build_parser().parse_args(argv)
     if args.command == "hook":
         from idea import hooks
+
         hooks.main(args.name)
         return
     for name in ("dir", "state"):
@@ -202,6 +204,7 @@ def main(argv):
 
     def staging_id(v):
         import re
+
         if not re.match(r"^IMPORT-\d{3,}$", v or ""):
             usage_exit(f"{c} needs IMPORT-NNN")
         return v
@@ -260,8 +263,9 @@ def main(argv):
                     if not args.title or not args.problem:
                         usage_exit("stage --new needs --title and --problem")
                     srcs = sources()
-                    out = STG.stage_new(st, args.title, args.problem, args.resolves_into, budget(args.budget),
-                                        report_text(), srcs, **kw)
+                    out = STG.stage_new(
+                        st, args.title, args.problem, args.resolves_into, budget(args.budget), report_text(), srcs, **kw
+                    )
                 else:
                     if not args.idea:
                         usage_exit("stage needs IDEA-NNN or --new")
@@ -270,7 +274,9 @@ def main(argv):
                     srcs = sources()
                     out = STG.stage(st, args.idea, report_text(), srcs, **kw)
             elif c == "drop":
-                out = STG.drop(st, staging_id(args.staging), [i.strip() for i in args.items.split(",") if i.strip()], **kw)
+                out = STG.drop(
+                    st, staging_id(args.staging), [i.strip() for i in args.items.split(",") if i.strip()], **kw
+                )
             elif c == "replace":
                 out = STG.replace(st, staging_id(args.staging), args.item, sys.stdin.read(), **kw)
             elif c == "merge":
@@ -308,6 +314,7 @@ def main(argv):
                 out = S.select(st, None if args.none else args.idea)
             elif c == "status":
                 from idea import status
+
                 out = status.status(st)
             elif c == "check":
                 problems = S.check(st, args.idea)
@@ -318,12 +325,26 @@ def main(argv):
                     usage_exit("--confirming goes only with --full")
                 if args.report and not args.confirming:
                     usage_exit("--report goes only with --confirming")
-                out = S.review_bundle(st, args.idea, full=args.full, session=args.session, persona=args.persona,
-                                      confirming=report_text() if args.confirming else None)
+                out = S.review_bundle(
+                    st,
+                    args.idea,
+                    full=args.full,
+                    session=args.session,
+                    persona=args.persona,
+                    confirming=report_text() if args.confirming else None,
+                )
             elif c == "findings":
-                out = S.findings(st, args.idea, record=args.record,
-                                 text=sys.stdin.read() if args.record is not None and args.incomplete is None else "",
-                                 incomplete=args.incomplete, resolve=args.resolve, how=args.how, entry=args.entry, **kw)
+                out = S.findings(
+                    st,
+                    args.idea,
+                    record=args.record,
+                    text=sys.stdin.read() if args.record is not None and args.incomplete is None else "",
+                    incomplete=args.incomplete,
+                    resolve=args.resolve,
+                    how=args.how,
+                    entry=args.entry,
+                    **kw,
+                )
             elif c == "reindex":
                 out = S.reindex(st)
             else:

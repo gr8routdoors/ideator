@@ -13,16 +13,20 @@ def _summary(store, idea, path, reader, others=(), now=None):
         text = path.read_text(encoding="utf-8")
     except OSError:
         text = None
-    rec = review.summary(store, idea.id, text, now) or {"open_findings": [], "uncovered": False,
-                                                        "check": None, "lost": False, "persona_missing": False}
+    rec = review.summary(store, idea.id, text, now) or {
+        "open_findings": [],
+        "uncovered": False,
+        "check": None,
+        "lost": False,
+        "persona_missing": False,
+    }
     return {
         "id": idea.id,
         "title": idea.title,
         "path": store.rel(path),
         "last_progress": idea.header["last_progress"],
         "open_questions": sum(1 for q in idea.sections["Q"] if idea.is_standing(q.id)),
-        "open_risks": sum(1 for rk in idea.sections["RK"]
-                          if idea.is_standing(rk.id) and idea.risk_state(rk) == "open"),
+        "open_risks": sum(1 for rk in idea.sections["RK"] if idea.is_standing(rk.id) and idea.risk_state(rk) == "open"),
         "warnings": sum(1 for p in problems if p.severity == "warning"),
         "movements": idea.header["movements"],
         "thrash": idea.thrash(),
@@ -46,9 +50,8 @@ def signals(store, idea, mentioned, today=None):
     if store.root is not None and mentioned is not None and h["update_count"] >= 3:
         landed = idea.id in mentioned
         for v in h["resolves_into"]:
-            if "/" in v or v.endswith(".md"):
-                if (store.root / v).exists():
-                    landed = True
+            if ("/" in v or v.endswith(".md")) and (store.root / v).exists():
+                landed = True
         if not landed:
             out.append("nothing landed")
     if h["update_count"] == 0 and h["opened"] < today:
@@ -102,7 +105,13 @@ def status(store):
     stalled.sort(key=lambda x: (-len(x["signals"]), -x["reports_since_progress"]))
     sel = state.get_active(store.state_dir, store.ideas_dir)
     from .staging import summaries
-    return {"ok": True, "ideas": ideas, "stalled": stalled, "outside": outside,
-            "selected": sel[0] if sel else None,
-            "index_differs": bool(files) and index.differs(store.ideas_dir),
-            "imports": summaries(store)}
+
+    return {
+        "ok": True,
+        "ideas": ideas,
+        "stalled": stalled,
+        "outside": outside,
+        "selected": sel[0] if sel else None,
+        "index_differs": bool(files) and index.differs(store.ideas_dir),
+        "imports": summaries(store),
+    }

@@ -3,20 +3,25 @@
 from pathlib import Path
 
 from . import grammar as G
-from .document import Link, Note, Ref, SchemaError, free_text_error, parse, prefix_of
+from .document import Link, Note, Ref, free_text_error, prefix_of
 
 
 class Problem:
     def __init__(self, idea, entry, severity, code, message):
         self.idea = idea
         self.entry = entry
-        self.severity = severity     # failure | warning | info
+        self.severity = severity  # failure | warning | info
         self.code = code
         self.message = message
 
     def to_dict(self):
-        return {"idea": self.idea, "entry": self.entry, "severity": self.severity,
-                "code": self.code, "message": self.message}
+        return {
+            "idea": self.idea,
+            "entry": self.entry,
+            "severity": self.severity,
+            "code": self.code,
+            "message": self.message,
+        }
 
     def __repr__(self):
         return f"Problem({self.severity} {self.code} {self.idea} {self.entry}: {self.message})"
@@ -123,14 +128,21 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                 kinds = idea.lineage_kinds(e.id)
             if not kinds & allowed:
                 code = "illegal-link" if isinstance(t, Link) else "illegal-note"
-                fail(e.id, code, f"invariant 7: '{name}' is not allowed on {e.id}, which has never been a "
-                                 + " or ".join(G.KIND_NAMES[k] for k in sorted(allowed)))
+                fail(
+                    e.id,
+                    code,
+                    f"invariant 7: '{name}' is not allowed on {e.id}, which has never been a "
+                    + " or ".join(G.KIND_NAMES[k] for k in sorted(allowed)),
+                )
 
     # 8. Resolved exactly when the last answered-by/reopened line is an answered-by, and then it stands.
     for key in ("Q", "Qr"):
         for q in idea.sections[key]:
-            marks = [t for t in q.tail if (isinstance(t, Link) and t.name == "answered by")
-                     or (isinstance(t, Note) and t.kind == "reopened")]
+            marks = [
+                t
+                for t in q.tail
+                if (isinstance(t, Link) and t.name == "answered by") or (isinstance(t, Note) and t.kind == "reopened")
+            ]
             last_answered = bool(marks) and isinstance(marks[-1], Link)
             if key == "Q" and last_answered:
                 fail(q.id, "resolved-state", f"invariant 8: {q.id} has an answer but is under Open questions")
@@ -140,10 +152,18 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                 elif not idea.answer_stands(q, load):
                     ref = idea.latest_answer(q)
                     if (ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load):
-                        warn(q.id, "answer-gone", f"{q.id} is answered by {ref}, which no longer stands; "
-                                                  "the next report to this idea reopens it")
+                        warn(
+                            q.id,
+                            "answer-gone",
+                            f"{q.id} is answered by {ref}, which no longer stands; "
+                            "the next report to this idea reopens it",
+                        )
                     else:
-                        fail(q.id, "resolved-state", f"invariant 8: {q.id} is resolved but its answer {ref} no longer stands")
+                        fail(
+                            q.id,
+                            "resolved-state",
+                            f"invariant 8: {q.id} is resolved but its answer {ref} no longer stands",
+                        )
 
     # 9. Fork links match both ways.
     for q in idea.entries():
@@ -163,27 +183,41 @@ def check_idea(idea, load, path=None, ideas_dir=None):
             end, _ = src.follow(ff.entry)
             e = src.get(end) if end not in (None, "-") else None
             if e is None or not any(r.idea == idea.id for link in e.links("forked to") for r in link.refs):
-                fail(None, "fork-link", f"invariant 9: {ff} has no matching '*forked to:* {idea.id}'; "
-                                        f"run `idea fork --repair {idea.id}`")
+                fail(
+                    None,
+                    "fork-link",
+                    f"invariant 9: {ff} has no matching '*forked to:* {idea.id}'; run `idea fork --repair {idea.id}`",
+                )
 
     # 10. Imported conclusions carry a confirmed-by note.
     for e in idea.sections["CN"]:
         if e.provenance.kind == "imported" and not e.notes("confirmed by"):
-            fail(e.id, "imported-unconfirmed", f"invariant 10: {e.id} is an imported conclusion with no 'confirmed by' note")
+            fail(
+                e.id,
+                "imported-unconfirmed",
+                f"invariant 10: {e.id} is an imported conclusion with no 'confirmed by' note",
+            )
 
     # 11. Set-aside notes name an entry that links to this one with kills or supersedes.
     for e in idea.entries():
         for n in e.notes("set aside"):
             if n.by_idea and n.by_idea != idea.id:
-                continue    # a take-down from another idea: invariant 12
+                continue  # a take-down from another idea: invariant 12
             link_name = "kills" if n.by_op == "killed" else "supersedes"
             end, _ = idea.follow(n.by)
             by = idea.get(end) if end not in (None, "-") else None
-            ok = by is not None and any(idea.follow(r.entry)[0] == e.id
-                                        for link in by.links(link_name) for r in link.refs
-                                        if not r.idea or r.idea == idea.id)
+            ok = by is not None and any(
+                idea.follow(r.entry)[0] == e.id
+                for link in by.links(link_name)
+                for r in link.refs
+                if not r.idea or r.idea == idea.id
+            )
             if not ok:
-                fail(e.id, "set-aside", f"invariant 11: {e.id} is set aside by {n.by}, which has no '{link_name}' link to it")
+                fail(
+                    e.id,
+                    "set-aside",
+                    f"invariant 11: {e.id} is set aside by {n.by}, which has no '{link_name}' link to it",
+                )
 
     # 12. Take-downs from another idea: notes and links match both ways.
     P += take_down_problems(idea, load)
@@ -193,13 +227,19 @@ def check_idea(idea, load, path=None, ideas_dir=None):
         warn(cn, "fails-must", f"{cn} fails {req}, a must requirement")
     for q, answer, by in idea.contradicted_answers(load):
         warn(q, "contradicted-answer", f"{q} is resolved by {answer}, which {by} contradicts")
-    readded_from = {e.provenance.from_refs[0].entry for e in idea.entries()
-                    if e.provenance.kind == "derived" and len(e.provenance.from_refs) == 1
-                    and not e.provenance.from_refs[0].idea}
+    readded_from = {
+        e.provenance.from_refs[0].entry
+        for e in idea.entries()
+        if e.provenance.kind == "derived" and len(e.provenance.from_refs) == 1 and not e.provenance.from_refs[0].idea
+    }
     for row in idea.history:
         if row.op == "pruned" and row.old not in readded_from and idea.answer_taken_down(Ref(row.new, None), load):
-            warn(row.old, "pruned-answer-gone", f"{row.old} was pruned, and its answer {row.new} was taken down "
-                                                "from another idea; the next report to this idea re-adds it")
+            warn(
+                row.old,
+                "pruned-answer-gone",
+                f"{row.old} was pruned, and its answer {row.new} was taken down "
+                "from another idea; the next report to this idea re-adds it",
+            )
     for e in idea.entries():
         for n in e.notes("invalidated by"):
             other = load(n.ref.idea) if load else None
@@ -221,8 +261,13 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                 if tidea is not None and end not in (None, "-") and tidea.taken_down(end):
                     now = end if tidea is idea else f"{end} in {tidea.id}"
                     was = "" if now == str(r) else f", which is now {now},"
-                    info(e.id, "rests-on-taken-down", f"{e.id} rests on {r}{was} taken down from another idea"
-                         if was else f"{e.id} rests on {r}, which was taken down from another idea")
+                    info(
+                        e.id,
+                        "rests-on-taken-down",
+                        f"{e.id} rests on {r}{was} taken down from another idea"
+                        if was
+                        else f"{e.id} rests on {r}, which was taken down from another idea",
+                    )
     for a, b in idea.contradicting_pairs(load):
         info(a, "contradiction", f"{a} contradicts {b}")
     for rk in idea.gone_risks(load):
@@ -255,12 +300,18 @@ def take_down_problems(idea, load):
                 continue
             other, ent = follow(by)
             if other is None:
-                continue    # invariant 4
-            ok = ent is not None and any(r.idea == idea.id and idea.follow(r.entry)[0] == e.id
-                                         for link in ent.links(link_name) for r in link.refs)
+                continue  # invariant 4
+            ok = ent is not None and any(
+                r.idea == idea.id and idea.follow(r.entry)[0] == e.id
+                for link in ent.links(link_name)
+                for r in link.refs
+            )
             if not ok:
-                fail(e.id, f"invariant 12: {e.id} is taken down by {by}, which has no '{link_name}' link to it; "
-                           f"run `idea record --repair {idea.id}`")
+                fail(
+                    e.id,
+                    f"invariant 12: {e.id} is taken down by {by}, which has no '{link_name}' link to it; "
+                    f"run `idea record --repair {idea.id}`",
+                )
         for link in e.links():
             if link.name not in ("invalidates", "kills"):
                 continue
@@ -273,11 +324,13 @@ def take_down_problems(idea, load):
                 if link.name == "invalidates":
                     ok = ent is not None and any(
                         n.ref.idea == idea.id and idea.follow(n.ref.entry)[0] == e.id
-                        for n in ent.notes("invalidated by"))
+                        for n in ent.notes("invalidated by")
+                    )
                     note = "invalidated by"
                 else:
                     ok = ent is not None and any(
-                        n.by_idea == idea.id and idea.follow(n.by)[0] == e.id for n in ent.notes("set aside"))
+                        n.by_idea == idea.id and idea.follow(n.by)[0] == e.id for n in ent.notes("set aside")
+                    )
                     note = "set aside"
                 if not ok:
                     fail(e.id, f"invariant 12: {e.id} {link.name} {r}, which has no '{note}' note naming it")

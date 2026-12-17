@@ -159,8 +159,7 @@ class Graph:
         if aside is not None:
             if aside.by_op != "superseded":
                 return []
-            return [n for n in self.incoming(idea_id).get(ident, [])
-                    if self._is_link(n, "supersedes", node)]
+            return [n for n in self.incoming(idea_id).get(ident, []) if self._is_link(n, "supersedes", node)]
         out = []
         for r in e.provenance.from_refs:
             n = self._ref_node(idea, r)
@@ -270,7 +269,7 @@ def gated_items(report, res, idea):
 
 
 def subject(names):
-    """"CN-2", "CN-2 and CN-3", "CN-2, CN-3 and CN-4"."""
+    """ "CN-2", "CN-2 and CN-3", "CN-2, CN-3 and CN-4"."""
     names = list(names)
     if len(names) <= 1:
         return "".join(names)

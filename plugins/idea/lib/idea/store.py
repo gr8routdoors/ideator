@@ -9,8 +9,7 @@ from pathlib import Path
 from . import clock, closure, digests, gitutil, index, review, state
 from .apply import Refused, apply_report, conflict_message, prunable
 from .check import Problem, check_idea, failures, parse_problem
-from .document import (HistoryRow, Link, Ref, SchemaError, free_text_error, idea_number,
-                       new_idea, parse, render)
+from .document import HistoryRow, Link, Ref, SchemaError, free_text_error, idea_number, new_idea, parse, render
 from .report import ReportError, parse_report
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
@@ -134,6 +133,7 @@ def writing(store, create=False):
 
 # ------------------------------------------------------------------ helpers
 
+
 def _text(value, what, comma=True):
     err = free_text_error(value, what, comma=comma)
     if err:
@@ -144,8 +144,7 @@ def _text(value, what, comma=True):
 def _problem_lines(text):
     if text is None or not text.strip():
         raise Refused("the problem must not be empty")
-    lines = text.replace("\r\n", "\n").strip("\n").split("\n")
-    return lines
+    return text.replace("\r\n", "\n").strip("\n").split("\n")
 
 
 def _budget(n):
@@ -156,8 +155,10 @@ def _budget(n):
 
 def _active(idea, what):
     if idea.status != "active":
-        raise Refused(f"{idea.id} is {idea.status}; {what} needs an active idea",
-                      f"`idea restore {idea.id}` makes it active again, if the person wants that")
+        raise Refused(
+            f"{idea.id} is {idea.status}; {what} needs an active idea",
+            f"`idea restore {idea.id}` makes it active again, if the person wants that",
+        )
 
 
 def _touch(idea):
@@ -165,9 +166,19 @@ def _touch(idea):
 
 
 def _new_header(idea_id, title, today, resolves_into, budget):
-    return {"id": idea_id, "title": title, "status": "active", "opened": today, "updated": today,
-            "last_progress": today, "update_count": 0, "reports_since_progress": 0, "movements": 0,
-            "resolves_into": list(resolves_into), "budget_lines": budget}
+    return {
+        "id": idea_id,
+        "title": title,
+        "status": "active",
+        "opened": today,
+        "updated": today,
+        "last_progress": today,
+        "update_count": 0,
+        "reports_since_progress": 0,
+        "movements": 0,
+        "resolves_into": list(resolves_into),
+        "budget_lines": budget,
+    }
 
 
 def _template():
@@ -184,6 +195,7 @@ def _next_id(store):
 # applies the record gates, writes, prepares a check of each file "The commands" lists, and
 # updates counts.json (idea-import.md, "What the writer keeps"). Without one, none of this runs.
 
+
 def _before(store, s, session, *ids):
     if session is None:
         return
@@ -193,8 +205,9 @@ def _before(store, s, session, *ids):
 
 def _refuse_gate(g, idea_id):
     if g.message:
-        raise Refused(g.message, review.gate_hint(idea_id),
-                      extra={"not_blocking": g.not_blocking} if g.not_blocking else None)
+        raise Refused(
+            g.message, review.gate_hint(idea_id), extra={"not_blocking": g.not_blocking} if g.not_blocking else None
+        )
 
 
 def _canon(res, home_id):
@@ -209,6 +222,7 @@ def _canon(res, home_id):
         if node[1] in added:
             return None
         return (node[0], back.get(node[1], node[1]))
+
     return c
 
 
@@ -225,8 +239,15 @@ def confirm_scope(store, rep, res, new, load):
 
 def _confirm_gate(store, idea_id, before, rep, res, new, load):
     scope = confirm_scope(store, rep, res, new, load)
-    return review.gate(store, idea_id, True, "confirm", idea=before, scope=scope,
-                       stand_in=review.idea_stand_in(store, idea_id, before, scope, _canon(res, idea_id)))
+    return review.gate(
+        store,
+        idea_id,
+        True,
+        "confirm",
+        idea=before,
+        scope=scope,
+        stand_in=review.idea_stand_in(store, idea_id, before, scope, _canon(res, idea_id)),
+    )
 
 
 def g_subject(rep, res, new):
@@ -276,6 +297,7 @@ def _after(store, s, session, out, written, prepare=(), auto_check=True, persona
 
 # ------------------------------------------------------------------ commands
 
+
 def open_idea(store, title, problem, resolves_into=(), budget=None, session=None, auto_check=True, persona=None):
     _text(title, "the title")
     lines = _problem_lines(problem)
@@ -288,7 +310,7 @@ def open_idea(store, title, problem, resolves_into=(), budget=None, session=None
         idea = new_idea(_new_header(idea_id, title, today, resolves_into, budget), lines, template=_template())
         s.save(idea, store.ideas_dir / f"{idea_id}.md")
         out = {"ok": True, "id": idea_id, "selected": True}
-        _before(store, s, session, idea_id)   # the new idea's record starts as a baseline
+        _before(store, s, session, idea_id)  # the new idea's record starts as a baseline
         _after(store, s, session, out, [idea_id])
     state.set_active(store.state_dir, store.ideas_dir, idea_id)
     return out
@@ -358,10 +380,13 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
     except ReportError as ex:
         raise Refused(str(ex), "fix that line of the report; nothing was written")
     if rep.imports():
-        line = next((e.line for e in rep.new_entries if e.provenance.kind == "imported"), None) \
-            or next(d.line for d in rep.directives if d.kind == "cite")
-        raise Refused(f"report line {line}: an imported claim cannot be recorded in {idea_id} directly",
-                      f"imported claims are staged first: run `idea stage {idea_id}`")
+        line = next((e.line for e in rep.new_entries if e.provenance.kind == "imported"), None) or next(
+            d.line for d in rep.directives if d.kind == "cite"
+        )
+        raise Refused(
+            f"report line {line}: an imported claim cannot be recorded in {idea_id} directly",
+            f"imported claims are staged first: run `idea stage {idea_id}`",
+        )
     with writing(store) as s:
         idea, path = s.load(idea_id)
         # A take-down writes into the resolved idea it names: load it now, which refuses
@@ -397,8 +422,10 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
         except Exception as ex:
             if res.others_written:
                 written = ", ".join(o.id for o in res.others_written)
-                raise Refused(f"{idea_id} could not be written after {written} was: {ex}",
-                              f"run `idea record --repair {res.others_written[0].id}`")
+                raise Refused(
+                    f"{idea_id} could not be written after {written} was: {ex}",
+                    f"run `idea record --repair {res.others_written[0].id}`",
+                )
             raise
         checks = {}
         g = gated.get("g")
@@ -407,15 +434,32 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
             checks["stand_in"] = g.stand_in
         if g is not None and g.not_blocking:
             checks["not_blocking"] = g.not_blocking
-        _after(store, s, session, checks, [idea_id] + [o.id for o in res.others_written], [idea_id],
-               auto_check, persona, _contradicts_targets(idea, new))
+        _after(
+            store,
+            s,
+            session,
+            checks,
+            [idea_id] + [o.id for o in res.others_written],
+            [idea_id],
+            auto_check,
+            persona,
+            _contradicts_targets(idea, new),
+        )
     lines = render(new).count("\n")
     budget = None
     if lines > new.header["budget_lines"]:
         budget = {"lines": lines, "budget": new.header["budget_lines"], "prunable": prunable(new, s.reader)}
-    out = {"ok": True, "id": idea_id, "assigned": res.assigned, "moved": res.moved,
-           "reopened": res.reopened, "readded": res.readded, "progress": res.progress,
-           "warnings": res.warnings, "budget": budget}
+    out = {
+        "ok": True,
+        "id": idea_id,
+        "assigned": res.assigned,
+        "moved": res.moved,
+        "reopened": res.reopened,
+        "readded": res.readded,
+        "progress": res.progress,
+        "warnings": res.warnings,
+        "budget": budget,
+    }
     if res.taken_down:
         out["taken_down"] = res.taken_down
     out.update(checks)
@@ -447,8 +491,11 @@ def record_repair(store, idea_id, session=None, auto_check=True, persona=None):
                 ent = other.get(end) if end not in (None, "-") else None
                 if ent is None:
                     raise Refused(f"{by} can no longer be followed to a live entry")
-                if any(r.idea == idea_id and old.follow(r.entry)[0] == e.id
-                       for link in ent.links(link_name) for r in link.refs):
+                if any(
+                    r.idea == idea_id and old.follow(r.entry)[0] == e.id
+                    for link in ent.links(link_name)
+                    for r in link.refs
+                ):
                     continue
                 _active(other, "record --repair")
                 ent.tail.append(Link(link_name, [Ref(e.id, idea_id)]))
@@ -487,14 +534,15 @@ def fork(store, src_id, qid, title, problem=None, budget=None, session=None, aut
         lines = _problem_lines(problem) if problem is not None else [q.headline]
         new_id = _next_id(store)
         today = clock.today()
-        new = new_idea(_new_header(new_id, title, today, [], budget), lines,
-                       forked_from=Ref(qid, src_id), template=_template())
+        new = new_idea(
+            _new_header(new_id, title, today, [], budget), lines, forked_from=Ref(qid, src_id), template=_template()
+        )
         s.save(new, store.ideas_dir / f"{new_id}.md")
         q.tail.append(Link("forked to", [Ref(None, new_id)]))
         _touch(src)
         s.save(src, src_path)
         out = {"ok": True, "id": new_id, "selected": True}
-        _before(store, s, session, new_id)    # the new idea's record starts as a baseline
+        _before(store, s, session, new_id)  # the new idea's record starts as a baseline
         _after(store, s, session, out, [src_id, new_id], [src_id], auto_check, persona)
     state.set_active(store.state_dir, store.ideas_dir, new_id)
     return out
@@ -550,6 +598,7 @@ def set_resolves_into(store, idea_id, add=None, drop=None, session=None, auto_ch
             if drop not in values:
                 raise Refused(f"{idea_id} does not resolve into '{drop}'")
             values.remove(drop)
+
     return _simple_change(store, idea_id, "resolves-into", change, session)
 
 
@@ -565,6 +614,7 @@ def retitle(store, idea_id, title=None, problem=None, session=None, auto_check=T
             idea.header["title"] = title
         if lines is not None:
             idea.problem = lines
+
     return _simple_change(store, idea_id, "retitle", change, session, lines is not None, auto_check, persona)
 
 
@@ -573,6 +623,7 @@ def set_budget(store, idea_id, lines, session=None, auto_check=True, persona=Non
 
     def change(idea):
         idea.header["budget_lines"] = lines
+
     return _simple_change(store, idea_id, "budget", change, session)
 
 
@@ -638,8 +689,15 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         g = None
         if session is not None:
             scope = resolve_scope(store, idea, s.reader)
-            g = review.gate(store, idea_id, True, "resolve", idea=idea, scope=scope,
-                            stand_in=review.idea_stand_in(store, idea_id, idea, scope))
+            g = review.gate(
+                store,
+                idea_id,
+                True,
+                "resolve",
+                idea=idea,
+                scope=scope,
+                stand_in=review.idea_stand_in(store, idea_id, idea, scope),
+            )
             _refuse_gate(g, idea_id)
         conflicts = idea.open_conflicts(s.reader, other_linking(store, s.reader, idea_id))
         if conflicts:
@@ -648,8 +706,9 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         left, risks, fails = open_items(store, idea, s.reader)
         idea.resolution.append(f"{today} · resolved · {summary}")
         if left:
-            idea.resolution.append(f"{today} · left open · " + ", ".join(
-                q + (f" (forked to {f})" if f else "") for q, f in left))
+            idea.resolution.append(
+                f"{today} · left open · " + ", ".join(q + (f" (forked to {f})" if f else "") for q, f in left)
+            )
         if risks:
             idea.resolution.append(f"{today} · risks not closed · " + ", ".join(f"{r} ({st})" for r, st in risks))
         if fails:
@@ -660,9 +719,14 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         if g is not None and g.stand_in:
             review.note_stand_in(store, idea_id, g.stand_in, f"resolving {idea_id}")
         _after(store, s, session, {}, [idea_id])
-    out = {"ok": True, "id": idea_id, "status": "resolved", "left_open": [q for q, _ in left],
-           "risks_not_closed": [{"id": r, "state": st} for r, st in risks],
-           "fails_must": [{"entry": c, "requirement": r} for c, r in fails]}
+    out = {
+        "ok": True,
+        "id": idea_id,
+        "status": "resolved",
+        "left_open": [q for q, _ in left],
+        "risks_not_closed": [{"id": r, "state": st} for r, st in risks],
+        "fails_must": [{"entry": c, "requirement": r} for c, r in fails],
+    }
     if g is not None and g.stand_in:
         out["stand_in"] = g.stand_in
     return out
@@ -717,8 +781,10 @@ def restore(store, idea_id, session=None, auto_check=True, persona=None):
 
 def adopt(store, idea_id, session=None, auto_check=True, persona=None):
     if review.is_staging(idea_id):
-        raise Refused(f"a staging file cannot be adopted; discard it (`idea discard {idea_id}`) and stage again",
-                      f"discard it (`idea discard {idea_id}`) and stage again")
+        raise Refused(
+            f"a staging file cannot be adopted; discard it (`idea discard {idea_id}`) and stage again",
+            f"discard it (`idea discard {idea_id}`) and stage again",
+        )
     with writing(store) as s:
         p = index.find(store.ideas_dir, idea_id)
         if p is None:
@@ -732,8 +798,10 @@ def adopt(store, idea_id, session=None, auto_check=True, persona=None):
         s.reader.overrides[idea_id] = idea
         bad = failures(check_idea(idea, s.reader, path=p))
         if bad:
-            raise Refused(f"{idea_id} cannot be adopted: " + "; ".join(b.message for b in bad[:3]),
-                          "undo the change, or fix the file by hand and adopt again")
+            raise Refused(
+                f"{idea_id} cannot be adopted: " + "; ".join(b.message for b in bad[:3]),
+                "undo the change, or fix the file by hand and adopt again",
+            )
         # The adopted change stays uncovered: the next check covers it.
         _before(store, s, session, idea_id)
         s.written.append(p)
@@ -769,23 +837,27 @@ def _confirming_gate(store, file_id, text, reader):
     except ReportError as ex:
         raise Refused(f"the confirming report: {ex}", "fix that line of the report; nothing was prepared")
     if not rep.confirms():
-        raise Refused("the report given with --confirming confirms no conclusion",
-                      "pass the report that confirms, as it will be sent")
+        raise Refused(
+            "the report given with --confirming confirms no conclusion",
+            "pass the report that confirms, as it will be sent",
+        )
     idea = reader.load(file_id)
     if idea is None:
         raise Refused(f"{file_id} is not a valid idea file", f"run `idea check {file_id}`")
     try:
         new, res = apply_report(idea, rep, True, reader, clock.today(), conflicts=False)
     except Refused as ex:
-        raise Refused(f"the confirming report cannot be applied: {ex.message}",
-                      "fix the report; nothing was prepared")
+        raise Refused(f"the confirming report cannot be applied: {ex.message}", "fix the report; nothing was prepared")
     scope = confirm_scope(store, rep, res, new, reader)
     canon = _canon(res, file_id)
     nodes = [canon(n) for n in scope.nodes]
     nodes = [n for n in nodes if n is not None]
     local = {i for o, i in nodes if o == file_id}
-    return {"gate": scope.what, "gated": [closure.name(n, file_id) for n in nodes],
-            "local": [e.id for e in idea.entries() if e.id in local]}
+    return {
+        "gate": scope.what,
+        "gated": [closure.name(n, file_id) for n in nodes],
+        "local": [e.id for e in idea.entries() if e.id in local],
+    }
 
 
 def review_bundle(store, file_id, full=False, session=None, persona=None, confirming=None):
@@ -797,8 +869,11 @@ def review_bundle(store, file_id, full=False, session=None, persona=None, confir
             raise Refused(f"{file_id} does not exist")
         checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
         if checker.changed(path):
-            hint = (f"a staging file cannot be adopted; discard it (`idea discard {file_id}`) and stage again"
-                    if review.is_staging(file_id) else OUTSIDE_HINT.format(id=file_id))
+            hint = (
+                f"a staging file cannot be adopted; discard it (`idea discard {file_id}`) and stage again"
+                if review.is_staging(file_id)
+                else OUTSIDE_HINT.format(id=file_id)
+            )
             raise Refused(f"{file_id} was changed outside the writer", hint)
         review.bring_up_to_date(store, file_id, checker)
         busy = review.running_refusal(store, file_id)
@@ -813,8 +888,19 @@ def review_bundle(store, file_id, full=False, session=None, persona=None, confir
     return {"ok": True, "review": out}
 
 
-def findings(store, file_id, record=None, text="", incomplete=None, resolve=None, how=None, entry=None,
-             session=None, auto_check=True, persona=None):
+def findings(
+    store,
+    file_id,
+    record=None,
+    text="",
+    incomplete=None,
+    resolve=None,
+    how=None,
+    entry=None,
+    session=None,
+    auto_check=True,
+    persona=None,
+):
     """`findings ID`, `findings ID --record N`, `findings ID --resolve F-n --how TEXT [--entry E]`."""
     with review.locked(store):
         if record is not None:
@@ -832,6 +918,7 @@ def reindex(store):
 
 # ------------------------------------------------------------------ whole-folder check
 
+
 def _record_problems(store, idea, path):
     """What `idea check` lists of a check record, as information: open findings, a lost
     check and, for an active idea, an uncovered change ("Changes to `idea check`")."""
@@ -840,21 +927,35 @@ def _record_problems(store, idea, path):
         return out
     for f in review.read_findings(store, idea.id)["findings"]:
         if f["status"] == "open":
-            out.append(Problem(idea.id, f["item"] if f["item"] != "file" else None, "info", "open-finding",
-                               f"{f['id']} · {f['item']} | {f['problem']} | {f['fix']}"))
+            out.append(
+                Problem(
+                    idea.id,
+                    f["item"] if f["item"] != "file" else None,
+                    "info",
+                    "open-finding",
+                    f"{f['id']} · {f['item']} | {f['problem']} | {f['fix']}",
+                )
+            )
     cj = review.read_check(store, idea.id)
     if review.is_lost(cj.get("running")):
         r = cj["running"]
-        out.append(Problem(idea.id, None, "info", "lost-check",
-                           f"check {r['check']} (session {r.get('session')}, started {r['started']}) was lost; "
-                           "the next write or `review-bundle` prepares a new one"))
+        out.append(
+            Problem(
+                idea.id,
+                None,
+                "info",
+                "lost-check",
+                f"check {r['check']} (session {r.get('session')}, started {r['started']}) was lost; "
+                "the next write or `review-bundle` prepares a new one",
+            )
+        )
     if idea.status == "active":
         d = review.uncovered(store, idea.id, idea)
         if d:
-            what = ", ".join(i for i, _ in d.entries) + (", the problem" if d.problem and d.entries else
-                                                        "the problem" if d.problem else "")
-            out.append(Problem(idea.id, None, "info", "uncovered",
-                               f"changes no consistency check has covered: {what}"))
+            what = ", ".join(i for i, _ in d.entries) + (
+                ", the problem" if d.problem and d.entries else "the problem" if d.problem else ""
+            )
+            out.append(Problem(idea.id, None, "info", "uncovered", f"changes no consistency check has covered: {what}"))
     return out
 
 
@@ -862,6 +963,7 @@ def check(store, idea_id=None):
     """Failures, warnings and information for one idea or staging file, or for every idea,
     every staging file and the index."""
     from . import staging
+
     if idea_id is not None and review.is_staging(idea_id):
         if not staging.staging_path(store, idea_id).is_file():
             raise Refused(f"{idea_id} does not exist")
@@ -887,12 +989,26 @@ def check(store, idea_id=None):
     for i in targets:
         paths = by_id.get(i, [])
         if len(paths) > 1:
-            problems.append(Problem(i, None, "failure", "duplicate-idea",
-                                    f"invariant 3: {i} is used by two files: " + ", ".join(store.rel(p) for p in paths)))
+            problems.append(
+                Problem(
+                    i,
+                    None,
+                    "failure",
+                    "duplicate-idea",
+                    f"invariant 3: {i} is used by two files: " + ", ".join(store.rel(p) for p in paths),
+                )
+            )
         for p in paths:
             if checker.changed(p):
-                problems.append(Problem(i, None, "failure", "changed-outside",
-                                        f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i)))
+                problems.append(
+                    Problem(
+                        i,
+                        None,
+                        "failure",
+                        "changed-outside",
+                        f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i),
+                    )
+                )
         idea = ideas.get(i)
         if idea is None:
             continue
@@ -906,16 +1022,23 @@ def check(store, idea_id=None):
                     if side.endswith(f" in {other.id}"):
                         problems.append(Problem(i, here, "info", "contradiction", a))
             for rk, st, ref in idea.threatened_here(other, reader):
-                problems.append(Problem(i, ref.entry, "info", "risk-elsewhere",
-                                        f"{rk} in {other.id} ({st}) threatens {ref.entry}"))
+                problems.append(
+                    Problem(i, ref.entry, "info", "risk-elsewhere", f"{rk} in {other.id} ({st}) threatens {ref.entry}")
+                )
         problems += _record_problems(store, idea, paths[0])
     if idea_id is None:
         if store.ideas_dir.is_dir() and index.differs(store.ideas_dir):
-            problems.append(Problem(None, None, "failure", "index",
-                                    "index.yml differs from a rebuild from the idea headers; run `idea reindex`"))
+            problems.append(
+                Problem(
+                    None,
+                    None,
+                    "failure",
+                    "index",
+                    "index.yml differs from a rebuild from the idea headers; run `idea reindex`",
+                )
+            )
         for i in index.stored_ids(store.ideas_dir):
             if i not in by_id:
-                problems.append(Problem(i, None, "failure", "missing-file",
-                                        f"index.yml lists {i}, but it has no file"))
+                problems.append(Problem(i, None, "failure", "missing-file", f"index.yml lists {i}, but it has no file"))
         problems += staging.check_problems(store)
     return problems

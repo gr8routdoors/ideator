@@ -37,24 +37,30 @@ LAST_USED_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK", "C"]
 
 
 def _is_last_used(v):
-    return (isinstance(v, dict) and sorted(v) == sorted(LAST_USED_KEYS)
-            and all(_is_int(x) for x in v.values()))
+    return isinstance(v, dict) and sorted(v) == sorted(LAST_USED_KEYS) and all(_is_int(x) for x in v.values())
 
 
 # The header of an import staging file (G§13).
 STAGING_HEADER_FIELDS = [
     ("id", lambda v: isinstance(v, str) and bool(re.match(r"^IMPORT-\d{3,}$", v)), "a staging file ID"),
-    ("target", lambda v: v == "new" or (isinstance(v, str) and bool(re.match(r"^IDEA-\d{3,}$", v))),
-     "an idea ID or \"new\""),
+    (
+        "target",
+        lambda v: v == "new" or (isinstance(v, str) and bool(re.match(r"^IDEA-\d{3,}$", v))),
+        'an idea ID or "new"',
+    ),
     ("title", lambda v: isinstance(v, str) and v != "", "a non-empty string"),
     ("created", _is_date, "a date"),
     ("updated", _is_date, "a date"),
     ("sources", lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "a list of strings"),
-    ("target_digest", lambda v: isinstance(v, str) and bool(re.match(r"^(?:[0-9a-f]{64})?$", v)),
-     "64 lowercase hexadecimal characters, or \"\""),
+    (
+        "target_digest",
+        lambda v: isinstance(v, str) and bool(re.match(r"^(?:[0-9a-f]{64})?$", v)),
+        '64 lowercase hexadecimal characters, or ""',
+    ),
     ("last_used", _is_last_used, "an object of whole numbers with the keys " + ", ".join(LAST_USED_KEYS)),
 ]
-STAGING_NEW_HEADER_FIELDS = STAGING_HEADER_FIELDS + [
+STAGING_NEW_HEADER_FIELDS = [
+    *STAGING_HEADER_FIELDS,
     ("resolves_into", lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "a list of strings"),
     ("budget_lines", _is_int, "a whole number"),
 ]
@@ -98,7 +104,7 @@ def read_header(text, fields=HEADER_FIELDS):
     end = len(fields) + 1
     if end >= len(lines) or lines[end] != "---":
         raise SchemaError("the header must end with a '---' line")
-    return header, "\n".join(lines[end + 1:])
+    return header, "\n".join(lines[end + 1 :])
 
 
 def write_header(header, fields=HEADER_FIELDS) -> str:

@@ -2,6 +2,7 @@ import re
 import unittest
 
 from idea import grammar as G
+
 from tests.helpers import GRAMMAR
 
 
@@ -22,10 +23,22 @@ def grammar_table(heading, header_in_heading=False):
     return rows if header_in_heading else rows[1:]
 
 
-KIND_WORDS = {"requirements": "R", "requirement": "R", "assumptions": "A", "assumption": "A",
-              "questions": "Q", "question": "Q",
-              "options": "O", "option": "O", "insights": "I", "insight": "I",
-              "conclusions": "CN", "conclusion": "CN", "risks": "RK", "risk": "RK"}
+KIND_WORDS = {
+    "requirements": "R",
+    "requirement": "R",
+    "assumptions": "A",
+    "assumption": "A",
+    "questions": "Q",
+    "question": "Q",
+    "options": "O",
+    "option": "O",
+    "insights": "I",
+    "insight": "I",
+    "conclusions": "CN",
+    "conclusion": "CN",
+    "risks": "RK",
+    "risk": "RK",
+}
 
 
 class GrammarTablesTest(unittest.TestCase):
@@ -61,13 +74,12 @@ class GrammarTablesTest(unittest.TestCase):
                 kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", on) if w in KIND_WORDS}
                 self.assertEqual(rule.on, kinds, name)
             self.assertEqual(rule.cross, "another" in to, name)
-            if to.startswith("entries") or to.startswith("standing entries of the same kind"):
+            if to.startswith(("entries", "standing entries of the same kind")):
                 self.assertIsNone(rule.to, name)
             elif name == "forked to":
                 pass
             else:
-                kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", to)
-                         if w in KIND_WORDS}
+                kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", to) if w in KIND_WORDS}
                 self.assertEqual(rule.to, kinds, name)
             self.assertEqual(rule.sets_aside, name in ("kills", "supersedes"), name)
             self.assertEqual(rule.same_kind, "same kind" in to, name)

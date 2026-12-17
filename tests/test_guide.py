@@ -10,15 +10,15 @@ import json
 import re
 import unittest
 
-from tests.helpers import PLUGIN, ROOT
-
 from idea import grammar
 from idea.check import check_idea
 from idea.document import parse, render
 from idea.report import parse_report
 
+from tests.helpers import PLUGIN, ROOT
+
 GUIDE = ROOT / "docs" / "guide"
-PAGES = [ROOT / "README.md"] + sorted(GUIDE.glob("*.md"))
+PAGES = [ROOT / "README.md", *sorted(GUIDE.glob("*.md"))]
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
@@ -144,6 +144,7 @@ class Install(unittest.TestCase):
         def commands(path):
             block = blocks(path.read_text(encoding="utf-8"), "bash")[0]
             return [line.split("#")[0].strip() for line in block.splitlines() if line.strip()]
+
         self.assertEqual(commands(ROOT / "README.md"), commands(GUIDE / "getting-started.md"))
 
 
@@ -210,8 +211,11 @@ class Troubleshooting(unittest.TestCase):
     def test_quoted_messages_exist_in_the_code(self):
         sources = "\n".join(
             p.read_text(encoding="utf-8")
-            for p in list((PLUGIN / "lib" / "idea").glob("*.py"))
-            + [PLUGIN / "hooks" / "run.sh", PLUGIN / "skills" / "idea" / "SKILL.md"]
+            for p in [
+                *list((PLUGIN / "lib" / "idea").glob("*.py")),
+                PLUGIN / "hooks" / "run.sh",
+                PLUGIN / "skills" / "idea" / "SKILL.md",
+            ]
         )
         # Join string literals split over lines ("…; "\n    "the …") as Python does.
         sources = re.sub(r'"\s*\n\s*f?"', "", sources)

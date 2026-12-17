@@ -1,5 +1,4 @@
 import json
-import os
 import unittest
 
 from tests.helpers import make_idea, temp_repo
@@ -17,7 +16,11 @@ class OutsideChangeTest(unittest.TestCase):
     def test_refused_then_adopted_then_accepted(self):
         with temp_repo() as r:
             opened(r)
-            text = r.read("IDEA-001").replace('title: "T"', 'title: "Renamed"').replace("# IDEA-001 — T", "# IDEA-001 — Renamed")
+            text = (
+                r.read("IDEA-001")
+                .replace('title: "T"', 'title: "Renamed"')
+                .replace("# IDEA-001 — T", "# IDEA-001 — Renamed")
+            )
             r.write_raw("IDEA-001", text)
             code, out, _ = r.run("record", "IDEA-001", stdin=f"**I-new1 — i**\n{A}")
             self.assertEqual(code, 1)
@@ -54,8 +57,11 @@ class ForkTest(unittest.TestCase):
         self.cm = temp_repo()
         self.r = self.cm.__enter__()
         opened(self.r)
-        code, out, _ = self.r.run("record", "IDEA-001", stdin=f"**Q-new1 — Separate problem?**\n{A}\n"
-                                                              f"**Q-new2 — Answered?**\n{A}\n**I-new1 — i**\n{A}")
+        _code, _out, _ = self.r.run(
+            "record",
+            "IDEA-001",
+            stdin=f"**Q-new1 — Separate problem?**\n{A}\n**Q-new2 — Answered?**\n{A}\n**I-new1 — i**\n{A}",
+        )
         self.r.run("record", "IDEA-001", "--reconcile", stdin="**answer Q-2 by I-1**")
 
     def tearDown(self):
@@ -63,7 +69,7 @@ class ForkTest(unittest.TestCase):
 
     def test_fork(self):
         r = self.r
-        before = r.read("IDEA-001")
+        r.read("IDEA-001")
         code, out, _ = r.run("fork", "IDEA-001", "--from", "Q-1", "--title", "Separate")
         self.assertEqual(out, {"ok": True, "id": "IDEA-002", "selected": True})
         new = r.read("IDEA-002")
@@ -72,7 +78,7 @@ class ForkTest(unittest.TestCase):
         self.assertIn("update_count: 0", new)
         src = r.read("IDEA-001")
         self.assertIn("*forked to:* IDEA-002", src)
-        self.assertIn("update_count: 2", src)    # fork leaves update_count unchanged
+        self.assertIn("update_count: 2", src)  # fork leaves update_count unchanged
         code, out, _ = r.run("check")
         self.assertEqual(code, 0, out)
         code, out, _ = r.run("fork", "IDEA-001", "--from", "Q-1", "--title", "Again")
@@ -81,7 +87,9 @@ class ForkTest(unittest.TestCase):
         self.assertIn("only an open question", out["error"])
 
     def test_fork_with_problem_and_budget(self):
-        code, out, _ = self.r.run("fork", "IDEA-001", "--from", "Q-1", "--title", "S", "--problem", "Worded differently.", "--budget", "300")
+        _code, _out, _ = self.r.run(
+            "fork", "IDEA-001", "--from", "Q-1", "--title", "S", "--problem", "Worded differently.", "--budget", "300"
+        )
         new = self.r.read("IDEA-002")
         self.assertIn("Worded differently.", new)
         self.assertIn("budget_lines: 300", new)
@@ -96,8 +104,9 @@ class ForkTest(unittest.TestCase):
         self.assertEqual(r.run("adopt", "IDEA-001")[0], 0)
         code, out, _ = r.run("check")
         self.assertEqual(code, 1)
-        self.assertEqual([(p["idea"], p["code"]) for p in out["problems"] if p["severity"] == "failure"],
-                         [("IDEA-002", "fork-link")])
+        self.assertEqual(
+            [(p["idea"], p["code"]) for p in out["problems"] if p["severity"] == "failure"], [("IDEA-002", "fork-link")]
+        )
         code, out, _ = r.run("fork", "--repair", "IDEA-002")
         self.assertEqual(code, 0, out)
         self.assertEqual(r.run("check")[0], 0)
@@ -110,6 +119,7 @@ class CrashRepairTest(unittest.TestCase):
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", forked_from="Q-1 in IDEA-001", update_count=0))
             # adopt is refused while the back link is missing, so record digests the way the writer would.
             from idea import digests
+
             digests.record(str(r.state), r.root, [r.path("IDEA-001"), r.path("IDEA-002")])
             code, out, _ = r.run("fork", "--repair", "IDEA-002")
             self.assertEqual(code, 0, out)
@@ -121,7 +131,9 @@ class CrashRepairTest(unittest.TestCase):
 class SmallCommandsTest(unittest.TestCase):
     def test_open_and_select(self):
         with temp_repo() as r:
-            code, out, _ = r.run("open", "--title", "Retry", "--problem", "Line one.\n# heading-like", "--resolves-into", "SPEC-1")
+            _code, out, _ = r.run(
+                "open", "--title", "Retry", "--problem", "Line one.\n# heading-like", "--resolves-into", "SPEC-1"
+            )
             self.assertEqual(out, {"ok": True, "id": "IDEA-001", "selected": True})
             text = r.read("IDEA-001")
             self.assertIn("## Problem\n\nLine one.\n\\# heading-like\n", text)
@@ -137,7 +149,7 @@ class SmallCommandsTest(unittest.TestCase):
             self.assertEqual(r.run("resolves-into", "IDEA-001", "--add", "docs/x.md")[0], 0)
             self.assertIn('["docs/x.md"]', r.read("IDEA-001"))
             self.assertEqual(r.run("resolves-into", "IDEA-001", "--drop", "docs/x.md")[0], 0)
-            code, out, _ = r.run("resolves-into", "IDEA-001", "--drop", "docs/x.md")
+            _code, out, _ = r.run("resolves-into", "IDEA-001", "--drop", "docs/x.md")
             self.assertIn("does not resolve into", out["error"])
 
     def test_retitle(self):
@@ -149,7 +161,7 @@ class SmallCommandsTest(unittest.TestCase):
             self.assertIn('title: "New title"', text)
             self.assertIn("## Problem\n\nNew problem.\n", text)
             self.assertIn("update_count: 0", text)
-            code, out, _ = r.run("retitle", "IDEA-001", "--title", "a · b")
+            _code, out, _ = r.run("retitle", "IDEA-001", "--title", "a · b")
             self.assertIn("' · '", out["error"])
 
     def test_budget(self):
@@ -157,12 +169,12 @@ class SmallCommandsTest(unittest.TestCase):
             opened(r)
             self.assertEqual(r.run("budget", "IDEA-001", "--lines", "200")[0], 0)
             self.assertIn("budget_lines: 200", r.read("IDEA-001"))
-            code, out, _ = r.run("budget", "IDEA-001", "--lines", "99")
+            _code, out, _ = r.run("budget", "IDEA-001", "--lines", "99")
             self.assertIn("at least 100", out["error"])
 
     def test_default_budget_and_budget_flag(self):
         with temp_repo() as r:
-            code, out, err = r.run("open", "--title", "t", "--problem", "p", "--budget", "150")
+            _code, _out, _err = r.run("open", "--title", "t", "--problem", "p", "--budget", "150")
             self.assertIn("budget_lines: 150", r.read("IDEA-001"))
 
     def test_budget_warning(self):
@@ -175,7 +187,7 @@ class SmallCommandsTest(unittest.TestCase):
             self.assertEqual(out["budget"]["prunable"], ["Q-1"])
             self.assertGreater(out["budget"]["lines"], 100)
             code, out, _ = r.run("prune", "IDEA-001", "--entries", "Q-1")
-            code, out, _ = r.run("record", "IDEA-001", stdin=f"**A-new1 — a**\n{A}")
+            _code, out, _ = r.run("record", "IDEA-001", stdin=f"**A-new1 — a**\n{A}")
             self.assertEqual(out["budget"]["prunable"], [])
 
 

@@ -12,8 +12,8 @@ import unittest
 
 from tests.helpers import FIXTURES, make_idea, run_cli, temp_repo
 
-S1 = "S1"          # the agent's session
-S2 = "S2"          # another session in the same checkout (CUJ 8)
+S1 = "S1"  # the agent's session
+S2 = "S2"  # another session in the same checkout (CUJ 8)
 T = "docs/meetings/2026-12-10-retries.md"
 W = "wiki/Retry-solutioning"
 
@@ -70,64 +70,67 @@ def status_of(r, idea_id):
 
 # ------------------------------------------------------------------ CUJ 6
 
+
 def imp6(passage):
     return f"`imported` · {T}, {passage} · 2026-12-15"
 
 
 # The agent's staging report for the meeting transcript (CUJ 6 step 1): thirteen entries.
 CUJ6_REPORT = f"""**R-new1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**
-{imp6('00:01:42 Priya')}
+{imp6("00:01:42 Priya")}
 *priority:* must · 2026-12-15 · 00:02:13 Priya: "That's a must."
 
 **R-new2 — Every retry shows in the job log.**
-{imp6('00:03:02 Lena')}
+{imp6("00:03:02 Lena")}
 *priority:* should · 2026-12-15 · 00:03:18 Lena: "it's a nice-to-have"
 
 **R-new3 — No new retry library is added.**
-{imp6('00:03:31 Sam')}
+{imp6("00:03:31 Sam")}
 *priority:* should · 2026-12-15 · 00:03:31 Sam: "not a hill I'll die on"
 
 **Q-new1 — Does the vendor send Retry-After on every 429?**
-{imp6('00:06:00 Marco')}
+{imp6("00:06:00 Marco")}
 
 **Q-new2 — When the window runs out with records still failing, does the job send a partial file or fail and page?**
-{imp6('00:11:53 Lena')}
+{imp6("00:11:53 Lena")}
 
 **Q-new3 — Is jitter needed with one job of 32 workers?**
-{imp6('00:12:22 Sam')}
+{imp6("00:12:22 Sam")}
 
 **Q-new4 — Should the rate limit be a configuration value?**
-{imp6('00:16:00 Lena')}
+{imp6("00:16:00 Lena")}
 
 **O-new1 — Retry at the job level, with backoff and jitter capped by the time left in the window.**
-{imp6('00:07:37 Devon')}
+{imp6("00:07:37 Devon")}
 *rests on:* I-new1
 
 **O-new2 — Retry failed records in a second pass at the end of the run.**
-{imp6('00:08:12 Marco')}
+{imp6("00:08:12 Marco")}
 
 **I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay, in every version.**
-{imp6('00:04:59 Sam')}
+{imp6("00:04:59 Sam")}
 
 **CN-new1 — Retry at the job level, not in the vendor client; client retries go to zero.**
-{imp6('00:11:01 Priya')}
+{imp6("00:11:01 Priya")}
 *rests on:* O-new1, I-new1
 
 **CN-new2 — Add the second pass at the end of the run.**
-{imp6('00:11:40 Marco')}
+{imp6("00:11:40 Marco")}
 *rests on:* O-new2
 
 **RK-new1 — Job retries stacked on the client's retries could exceed 600 requests a minute.**
-{imp6('00:09:02 Lena')}
+{imp6("00:09:02 Lena")}
 *rests on:* I-new1
 *threatens:* CN-new1
 """
 
 # The check of step 1 finds two problems (step 2), as the reviewer would word them.
-CUJ6_FINDINGS = ("CN-new2 | rests on O-new2, which the meeting later called not tested (00:11:44 Priya: "
-                 "\"In principle. Not decided.\") | make it an option\n"
-                 "I-new1 | says \"in every version\"; the passage is about the 2019 version (00:05:24 Sam) | "
-                 "cut it down to what Sam said\n")
+CUJ6_FINDINGS = (
+    "CN-new2 | rests on O-new2, which the meeting later called not tested (00:11:44 Priya: "
+    '"In principle. Not decided.") | make it an option\n'
+    'I-new1 | says "in every version"; the passage is about the 2019 version (00:05:24 Sam) | '
+    "cut it down to what Sam said\n"
+)
 
 
 class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
@@ -138,9 +141,21 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
 
             # Step 1: stage the whole transcript as a new idea. Every entry is new, so the
             # writer prepares a full check instead of a quick one.
-            out = ok(r.run("stage", "--new", "--title", "Retrying vendor 429s in the nightly job",
-                           "--problem", "The nightly enrichment job dies when the vendor answers 429.",
-                           "--source", T, str(r.root / T), stdin=CUJ6_REPORT, session=S1))
+            out = ok(
+                r.run(
+                    "stage",
+                    "--new",
+                    "--title",
+                    "Retrying vendor 429s in the nightly job",
+                    "--problem",
+                    "The nightly enrichment job dies when the vendor answers 429.",
+                    "--source",
+                    T,
+                    str(r.root / T),
+                    stdin=CUJ6_REPORT,
+                    session=S1,
+                )
+            )
             self.assertEqual(out["target"], "new")
             self.assertEqual(len(out["items"]["entries"]), 13)
             self.assertEqual(out["numbers"]["R-new1"], "R-1")
@@ -155,17 +170,47 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
 
             # Step 4: Devon's choices. The first replace prepares check 2; the later commands
             # find it running, so their changes wait for the next check.
-            out = ok(r.run("replace", "IMPORT-001", "--item", "R-new2", session=S1, stdin=(
-                f"**R-new2 — Every retry shows in the job log.**\n{imp6('00:03:02 Lena')}\n"
-                "*priority:* must · 2026-12-15 · Devon made it a must\n")))
+            out = ok(
+                r.run(
+                    "replace",
+                    "IMPORT-001",
+                    "--item",
+                    "R-new2",
+                    session=S1,
+                    stdin=(
+                        f"**R-new2 — Every retry shows in the job log.**\n{imp6('00:03:02 Lena')}\n"
+                        "*priority:* must · 2026-12-15 · Devon made it a must\n"
+                    ),
+                )
+            )
             self.assertEqual(out["review"]["check"], 2)
-            out = ok(r.run("replace", "IMPORT-001", "--item", "I-new1", session=S1, stdin=(
-                "**I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay.**\n"
-                f"{imp6('00:04:59 Sam')}\n")))
+            out = ok(
+                r.run(
+                    "replace",
+                    "IMPORT-001",
+                    "--item",
+                    "I-new1",
+                    session=S1,
+                    stdin=(
+                        "**I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay.**\n"
+                        f"{imp6('00:04:59 Sam')}\n"
+                    ),
+                )
+            )
             self.assertEqual(out["review"]["running"], 2)
-            out = ok(r.run("replace", "IMPORT-001", "--item", "CN-new2", session=S1, stdin=(
-                f"**O-new3 — Add the second pass at the end of the run.**\n{imp6('00:11:40 Marco')}\n"
-                "*rests on:* O-new2\n")))
+            out = ok(
+                r.run(
+                    "replace",
+                    "IMPORT-001",
+                    "--item",
+                    "CN-new2",
+                    session=S1,
+                    stdin=(
+                        f"**O-new3 — Add the second pass at the end of the run.**\n{imp6('00:11:40 Marco')}\n"
+                        "*rests on:* O-new2\n"
+                    ),
+                )
+            )
             self.assertEqual(out["replaced"], {"CN-new2": "O-new3"})
             self.assertEqual(out["review"]["running"], 2)
             out = ok(r.run("drop", "IMPORT-001", "--items", "Q-new4", session=S1))
@@ -173,16 +218,42 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
             entries = out["items"]["entries"]
             self.assertEqual(len(entries), 12)
             kinds = [e.split("-")[0] for e in entries]
-            self.assertEqual({k: kinds.count(k) for k in set(kinds)},
-                             {"R": 3, "O": 3, "Q": 3, "I": 1, "RK": 1, "CN": 1})
-            self.assertEqual(entries[entries.index("O-new2") + 1], "O-new3")   # filed last under Options
+            self.assertEqual(
+                {k: kinds.count(k) for k in set(kinds)}, {"R": 3, "O": 3, "Q": 3, "I": 1, "RK": 1, "CN": 1}
+            )
+            self.assertEqual(entries[entries.index("O-new2") + 1], "O-new3")  # filed last under Options
             # The finding on CN-new2 moved to O-new3; both are settled by the changes.
             fs = {f["id"]: f["item"] for f in ok(r.run("findings", "IMPORT-001", session=S1))["findings"]}
             self.assertEqual(fs, {"F-1": "O-new3", "F-2": "I-new1"})
-            ok(r.run("findings", "IMPORT-001", "--resolve", "F-1", "--how", "made an option",
-                     "--entry", "O-new3", session=S1))
-            self.assertEqual(ok(r.run("findings", "IMPORT-001", "--resolve", "F-2", "--how", "cut down to the passage",
-                                      "--entry", "I-new1", session=S1))["open"], 0)
+            ok(
+                r.run(
+                    "findings",
+                    "IMPORT-001",
+                    "--resolve",
+                    "F-1",
+                    "--how",
+                    "made an option",
+                    "--entry",
+                    "O-new3",
+                    session=S1,
+                )
+            )
+            self.assertEqual(
+                ok(
+                    r.run(
+                        "findings",
+                        "IMPORT-001",
+                        "--resolve",
+                        "F-2",
+                        "--how",
+                        "cut down to the passage",
+                        "--entry",
+                        "I-new1",
+                        session=S1,
+                    )
+                )["open"],
+                0,
+            )
             shown = digest(r)
 
             # Step 5: Devon approves. CN-new1 is still staged, so the merge confirms a conclusion
@@ -201,10 +272,13 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
             # Devon's request, and settles no finding of check 1 ("The quick check in place of
             # a full one").
             rf = refused(merge(r, shown))
-            self.assertEqual(rf["error"], "IMPORT-001 needs a full check before a conclusion is confirmed: the quick "
-                                          "checks since check 1 cannot stand in for one (R-new2 changed since check 1 "
-                                          "and settles none of its findings)")
-            self.assertEqual(digest(r), shown)                     # nothing was written
+            self.assertEqual(
+                rf["error"],
+                "IMPORT-001 needs a full check before a conclusion is confirmed: the quick "
+                "checks since check 1 cannot stand in for one (R-new2 changed since check 1 "
+                "and settles none of its findings)",
+            )
+            self.assertEqual(digest(r), shown)  # nothing was written
             out = full_check(r, "IMPORT-001")
             self.assertEqual((out["check"], out["recorded"]), (4, []))
 
@@ -215,17 +289,25 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
             self.assertEqual((rc["created"]["CN-new1"], rc["created"]["O-new3"]), ("CN-1", "O-3"))
             self.assertIs(rc["checked"], True)
             self.assertEqual(rc["sources"][0]["name"], T)
-            self.assertEqual(rc["sources"][0]["sha256"],
-                             hashlib.sha256((r.root / T).read_bytes()).hexdigest())
+            self.assertEqual(rc["sources"][0]["sha256"], hashlib.sha256((r.root / T).read_bytes()).hexdigest())
 
             # Step 6: the idea as merged.
             text = r.read("IDEA-001")
-            self.assertIn("**CN-1 — Retry at the job level, not in the vendor client; client retries go to zero.**\n"
-                          f"{imp6('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15", text)
-            self.assertIn("**R-1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**\n"
-                          "`imported` · docs/meetings/2026-12-10-retries.md, 00:01:42 Priya · 2026-12-15", text)
-            self.assertIn("**R-2 — Every retry shows in the job log.**\n"
-                          f"{imp6('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must", text)
+            self.assertIn(
+                "**CN-1 — Retry at the job level, not in the vendor client; client retries go to zero.**\n"
+                f"{imp6('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15",
+                text,
+            )
+            self.assertIn(
+                "**R-1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**\n"
+                "`imported` · docs/meetings/2026-12-10-retries.md, 00:01:42 Priya · 2026-12-15",
+                text,
+            )
+            self.assertIn(
+                "**R-2 — Every retry shows in the job log.**\n"
+                f"{imp6('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must",
+                text,
+            )
             self.assertIn("**O-3 — Add the second pass at the end of the run.**", text)
             self.assertNotIn("Should the rate limit be a configuration value?", text)
             self.assertNotIn("-new", text)
@@ -235,6 +317,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------ CUJs 7 and 8
+
 
 def imp7(passage):
     return f"`imported` · {W}, {passage} · 2026-12-15"
@@ -251,27 +334,32 @@ def retry_idea():
         Q=["Q-2 — Does the vendor client accept a deadline?"],
         Qr=["Q-1 — Which layer retries vendor 429 responses?\n*answered by:* CN-1"],
         O=["O-1 — Retry in the vendor client.\n*addresses:* Q-1", "O-2 — Retry in the job.\n*addresses:* Q-1"],
-        I=["I-1 — The 429 responses all come between 02:00 and 02:10.\n`discovered` · the vendor dashboard · 2026-12-13"],
-        CN=["CN-1 — Retry in the job, with a fixed one-second wait between attempts.\n*rests on:* O-2\n"
+        I=[
+            "I-1 — The 429 responses all come between 02:00 and 02:10.\n`discovered` · the vendor dashboard · 2026-12-13"
+        ],
+        CN=[
+            "CN-1 — Retry in the job, with a fixed one-second wait between attempts.\n*rests on:* O-2\n"
             "*confirmed by:* Devon · 2026-12-13",
-            "CN-2 — Log every retry with the record and the attempt.\n`derived` · from CN-1 · 2026-12-13"])
+            "CN-2 — Log every retry with the record and the attempt.\n`derived` · from CN-1 · 2026-12-13",
+        ],
+    )
 
 
 # The agent's staging report for the solutioning page (CUJ 7 step 1).
 CUJ7_REPORT = f"""**I-new1 — The vendor client accepts a per-call deadline since version 3.2.**
-{imp7('Vendor behaviour')}
+{imp7("Vendor behaviour")}
 *supports:* A-1
 
 **I-new2 — The vendor now sends Retry-After on every 429.**
-{imp7('Vendor behaviour')}
+{imp7("Vendor behaviour")}
 *contradicts:* CN-1
 
 **O-new1 — Honour Retry-After in the job, and cap the wait at the time left in the window.**
-{imp7('Options')}
+{imp7("Options")}
 *addresses:* Q-1
 
 **O-new2 — Pass the time left in the window to the vendor client as its deadline.**
-{imp7('Options')}
+{imp7("Options")}
 *addresses:* Q-1
 
 **cite R-1** · {W}, Constraints
@@ -286,12 +374,13 @@ def cuj7_until_step5(test, r):
     """CUJ 7 steps 1–5: stage, check, drop C-3, add Q-new1. Return the last staging result."""
     r.write_raw("IDEA-001", retry_idea())
     r.adopt_all()
-    page = r.root.parent / "page.md"                 # the page's text, saved to scratch space
+    page = r.root.parent / "page.md"  # the page's text, saved to scratch space
     page.write_text((FIXTURES / "solutioning-page.md").read_text(encoding="utf-8"))
 
     out = ok(r.run("stage", "IDEA-001", "--source", W, str(page), stdin=CUJ7_REPORT, session=S1))
-    test.assertEqual(out["items"], {"entries": ["O-new1", "O-new2", "I-new1", "I-new2"],
-                                    "changes": ["C-1", "C-2", "C-3"]})
+    test.assertEqual(
+        out["items"], {"entries": ["O-new1", "O-new2", "I-new1", "I-new2"], "changes": ["C-1", "C-2", "C-3"]}
+    )
     # Step 2: Q-1 would reopen and CN-1 is confirmed; no open conflict, since with C-3 CN-1
     # no longer stands. The quick check finds nothing: the contradiction is recorded (OQ7).
     test.assertEqual(out["reopens"], ["Q-1"])
@@ -322,40 +411,53 @@ class Cuj7WikiPageIntoIdeaTest(unittest.TestCase):
             # Step 6: "go ahead". The agent records the drop's check, then the next one, and merges.
             settle(r, "IMPORT-001", {"check": 2})
             rc = ok(merge(r, shown))
-            self.assertEqual(rc["created"], {"Q-new1": "Q-3", "O-new1": "O-3", "O-new2": "O-4",
-                                             "I-new1": "I-2", "I-new2": "I-3"})
-            self.assertEqual(rc["changed"], [{"entry": "R-1", "how": "also in"},
-                                             {"entry": "Q-2", "how": "answered by I-2"}])
+            self.assertEqual(
+                rc["created"], {"Q-new1": "Q-3", "O-new1": "O-3", "O-new2": "O-4", "I-new1": "I-2", "I-new2": "I-3"}
+            )
+            self.assertEqual(
+                rc["changed"], [{"entry": "R-1", "how": "also in"}, {"entry": "Q-2", "how": "answered by I-2"}]
+            )
             self.assertEqual(rc["conflicts"], ["I-3 contradicts CN-1"])
             self.assertIs(rc["checked"], True)
             text = r.read("IDEA-001")
             self.assertIn("*also in:* wiki/Retry-solutioning, Constraints · 2026-12-15", text)
             resolved = text.split("### Resolved")[1].split("## Options")[0]
-            self.assertIn("**Q-1 — Which layer retries vendor 429 responses?**", resolved)     # stays resolved
+            self.assertIn("**Q-1 — Which layer retries vendor 429 responses?**", resolved)  # stays resolved
             open_qs = text.split("## Open questions")[1].split("### Resolved")[0]
             self.assertIn("**Q-3 — Does CN-1 still hold, given I-3?**", open_qs)
 
             # Step 7: an open conflict, and the contradicted-answer warning.
             code, chk, _ = r.run("check", "IDEA-001")
             self.assertEqual(code, 0)
-            self.assertIn(("warning", "contradicted-answer", "Q-1"),
-                          [(p["severity"], p["code"], p["entry"]) for p in chk["problems"]])
+            self.assertIn(
+                ("warning", "contradicted-answer", "Q-1"),
+                [(p["severity"], p["code"], p["entry"]) for p in chk["problems"]],
+            )
             self.assertEqual(status_of(r, "IDEA-001")["open_conflicts"], 1)
             self.assertEqual(counts(r, "IDEA-001")["open_conflicts"], 1)
 
             # Step 8: confirming CN-2 and resolving are refused for the conflict, even after a
             # full check.
             full_check(r, "IDEA-001")
-            conflict = ("IDEA-001 has an open conflict: I-3 contradicts CN-1; settle one side first "
-                        "(invalidate, kill or supersede it)")
+            conflict = (
+                "IDEA-001 has an open conflict: I-3 contradicts CN-1; settle one side first "
+                "(invalidate, kill or supersede it)"
+            )
             rf = refused(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon", session=S1))
             self.assertIn(conflict, rf["error"])
             rf = refused(r.run("resolve", "IDEA-001", "--summary", "Job-level retries.", session=S1))
             self.assertIn(conflict, rf["error"])
 
             # Step 9: the vendor's documentation confirms I-3. CN-1 is invalidated and Q-3 answered.
-            out = ok(r.run("record", "IDEA-001", "--reconcile", session=S1, stdin=(
-                "**move CN-1 → D** · invalidated · contradicted by I-3\n**answer Q-3 by I-3**\n")))
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    "--reconcile",
+                    session=S1,
+                    stdin=("**move CN-1 → D** · invalidated · contradicted by I-3\n**answer Q-3 by I-3**\n"),
+                )
+            )
             self.assertEqual(out["reopened"], ["Q-1"])
             settle(r, "IDEA-001", out["review"])
             self.assertEqual(status_of(r, "IDEA-001")["open_conflicts"], 0)
@@ -376,19 +478,33 @@ class Cuj8IdeaChangedAfterShowingTest(unittest.TestCase):
             out = cuj7_until_step5(self, r)
             settle(r, "IMPORT-001", {"check": 2})
             shown = digest(r)
-            self.assertIn("- New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3",
-                          (r.ideas / ".imports" / "IMPORT-001.md").read_text())
+            self.assertIn(
+                "- New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3",
+                (r.ideas / ".imports" / "IMPORT-001.md").read_text(),
+            )
             # Meanwhile another session adds I-2 and answers Q-2 with it.
-            other = ok(r.run("record", "IDEA-001", "--reconcile", session=S2, stdin=(
-                "**I-new1 — The vendor client accepts a deadline argument.**\n`discovered` · vendor/client.py · 2026-12-15\n"
-                "**answer Q-2 by I-new1**\n")))
-            self.assertEqual(other["review"]["check"], 1)          # IDEA-001's check, left running in S2
+            other = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    "--reconcile",
+                    session=S2,
+                    stdin=(
+                        "**I-new1 — The vendor client accepts a deadline argument.**\n`discovered` · vendor/client.py · 2026-12-15\n"
+                        "**answer Q-2 by I-new1**\n"
+                    ),
+                )
+            )
+            self.assertEqual(other["review"]["check"], 1)  # IDEA-001's check, left running in S2
             before = r.read("IDEA-001")
 
             # Steps 1–2: the merge is refused; C-2 is blocked; nothing is written to IDEA-001.
             rf = refused(merge(r, shown))
-            self.assertEqual(rf["error"], "IDEA-001 has changed since IMPORT-001 was shown, and the import's "
-                                          "effects changed; the staging file was refreshed")
+            self.assertEqual(
+                rf["error"],
+                "IDEA-001 has changed since IMPORT-001 was shown, and the import's "
+                "effects changed; the staging file was refreshed",
+            )
             self.assertIs(rf["effects_changed"], True)
             self.assertEqual([b["item"] for b in rf["blocked"]], ["C-2"])
             self.assertNotEqual(rf["digest"], shown)
@@ -399,7 +515,7 @@ class Cuj8IdeaChangedAfterShowingTest(unittest.TestCase):
             settle(r, "IMPORT-001", rf["review"])
             out = ok(r.run("drop", "IMPORT-001", "--items", "C-2", session=S1))
             self.assertEqual(out["blocked"], [])
-            self.assertNotIn("review", out)                         # dropping C-2 uncovers nothing
+            self.assertNotIn("review", out)  # dropping C-2 uncovers nothing
 
             # Step 4: Devon says "yes"; the merge goes through, but IDEA-001's own check of the
             # other session's report had not finished, so the merge is not covered.
@@ -407,7 +523,7 @@ class Cuj8IdeaChangedAfterShowingTest(unittest.TestCase):
             self.assertEqual((rc["created"]["I-new1"], rc["created"]["I-new2"]), ("I-3", "I-4"))
             self.assertIs(rc["checked"], False)
             self.assertEqual(rc["changed"], [{"entry": "R-1", "how": "also in"}])
-            self.assertEqual(rc["review"]["running"], 1)              # S2's check of IDEA-001 covers the merge
+            self.assertEqual(rc["review"]["running"], 1)  # S2's check of IDEA-001 covers the merge
 
     def test_only_numbers_changed(self):
         with temp_repo() as r:
@@ -415,14 +531,22 @@ class Cuj8IdeaChangedAfterShowingTest(unittest.TestCase):
             settle(r, "IMPORT-001", {"check": 2})
             shown = digest(r)
             # The other session only adds an unrelated entry, and its check is recorded.
-            other = ok(r.run("record", "IDEA-001", session=S2, stdin=(
-                "**I-new1 — The job runs 32 workers.**\n`discovered` · jobs/enrich.yaml · 2026-12-15\n")))
+            other = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    session=S2,
+                    stdin=("**I-new1 — The job runs 32 workers.**\n`discovered` · jobs/enrich.yaml · 2026-12-15\n"),
+                )
+            )
             settle(r, "IDEA-001", other["review"], session=S2)
             # Refused once, for a new check: only numbers changed.
             rf = refused(merge(r, shown))
             self.assertIs(rf["effects_changed"], False)
-            self.assertIn("IMPORT-001 has changes no consistency check has covered: IDEA-001 changed since its "
-                          "last check", rf["error"])
+            self.assertIn(
+                "IMPORT-001 has changes no consistency check has covered: IDEA-001 changed since its last check",
+                rf["error"],
+            )
             self.assertIn("check", rf["review"])
             self.assertEqual(rf["digest"], digest(r))
             # The agent runs that check and merges with the new digest, without asking again.
@@ -434,35 +558,56 @@ class Cuj8IdeaChangedAfterShowingTest(unittest.TestCase):
 
 # ------------------------------------------------------------------ CUJ 11
 
+
 class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
     def test_contradicted_insight(self):
         with temp_repo() as r:
-            r.write_raw("IDEA-001", make_idea(
-                title="Retry policy for batch jobs",
-                Q=["Q-1 — Which layer retries vendor 429 responses?"],
-                O=[f"O-{i} — Option number {i}.\n*addresses:* Q-1" for i in range(1, 5)],
-                I=["I-1 — The vendor client retries 429 responses three times.\n`discovered` · vendor/client.py · 2026-12-13"],
-                CN=["CN-1 — Retries are logged.\n*confirmed by:* Devon · 2026-12-13",
-                    "CN-2 — Retry in the job layer.\n`derived` · from I-1 · 2026-12-13"]))
+            r.write_raw(
+                "IDEA-001",
+                make_idea(
+                    title="Retry policy for batch jobs",
+                    Q=["Q-1 — Which layer retries vendor 429 responses?"],
+                    O=[f"O-{i} — Option number {i}.\n*addresses:* Q-1" for i in range(1, 5)],
+                    I=[
+                        "I-1 — The vendor client retries 429 responses three times.\n`discovered` · vendor/client.py · 2026-12-13"
+                    ],
+                    CN=[
+                        "CN-1 — Retries are logged.\n*confirmed by:* Devon · 2026-12-13",
+                        "CN-2 — Retry in the job layer.\n`derived` · from I-1 · 2026-12-13",
+                    ],
+                ),
+            )
             r.adopt_all()
             S = "`stated` · Devon · 2026-12-16"
             # Step 1: O-5 is recorded at once, with a quick check in the background; two more
             # points recorded while it runs wait for the next check.
-            out = ok(r.run("record", "IDEA-001", session=S1, stdin=(
-                f"**O-new1 — Rely on the vendor client, which does not retry.**\n{S}\n*addresses:* Q-1\n")))
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    session=S1,
+                    stdin=(f"**O-new1 — Rely on the vendor client, which does not retry.**\n{S}\n*addresses:* Q-1\n"),
+                )
+            )
             first = out["review"]
             self.assertEqual(first["kind"], "quick")
             self.assertIn("NEW\n**O-5 — Rely on the vendor client, which does not retry.**", bundle(r, first))
-            self.assertIn("**I-1 — The vendor client retries 429 responses three times.**",
-                          bundle(r, first).split("## The core")[1])
+            self.assertIn(
+                "**I-1 — The vendor client retries 429 responses three times.**",
+                bundle(r, first).split("## The core")[1],
+            )
             for headline in ("Batches stay under 1,000 records.", "The job runs nightly."):
                 out = ok(r.run("record", "IDEA-001", session=S1, stdin=f"**I-new1 — {headline}**\n{S}\n"))
                 self.assertEqual(out["review"]["running"], first["check"])
 
             # Step 2: the check reports the contradiction; recording it numbers it F-1 and
             # prepares the next check, for the two later reports.
-            out = record_check(r, "IDEA-001", first["check"],
-                               "O-5 | contradicts I-1: I-1 says the client retries | invalidate I-1, or change O-5\n")
+            out = record_check(
+                r,
+                "IDEA-001",
+                first["check"],
+                "O-5 | contradicts I-1: I-1 says the client retries | invalidate I-1, or change O-5\n",
+            )
             self.assertEqual([f["id"] for f in out["recorded"]], ["F-1"])
             self.assertEqual(out["open"], 1)
             settle(r, "IDEA-001", out["review"])
@@ -474,20 +619,42 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
             # and the refusal names F-1 as not blocking.
             rf = refused(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon", session=S1))
             self.assertEqual(rf["error"], "IDEA-001 needs a full check before a conclusion is confirmed")
-            self.assertEqual(rf["not_blocking"]["message"],
-                             "1 open finding does not block confirming CN-2: F-1. It blocks resolving IDEA-001.")
+            self.assertEqual(
+                rf["not_blocking"]["message"],
+                "1 open finding does not block confirming CN-2: F-1. It blocks resolving IDEA-001.",
+            )
             # Devon wants it settled first anyway: resolving is blocked by it.
             rf = refused(r.run("resolve", "IDEA-001", "--summary", "x", session=S1))
             self.assertIn("IDEA-001 has an open finding: F-1", rf["error"])
 
             # Step 5: Devon says I-1 is right. O-5 is killed and a corrected option added.
-            out = ok(r.run("record", "IDEA-001", "--reconcile", session=S1, stdin=(
-                "**move O-5 → D** · killed · contradicts I-1\n"
-                f"**O-new1 — Rely on the vendor client's three retries, with none of our own.**\n{S}\n*addresses:* Q-1\n")))
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    "--reconcile",
+                    session=S1,
+                    stdin=(
+                        "**move O-5 → D** · killed · contradicts I-1\n"
+                        f"**O-new1 — Rely on the vendor client's three retries, with none of our own.**\n{S}\n*addresses:* Q-1\n"
+                    ),
+                )
+            )
             self.assertEqual(out["moved"], {"O-5": "D-1"})
             settle(r, "IDEA-001", out["review"])
-            out = ok(r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "O-5 killed; Devon: I-1 holds",
-                           "--entry", "O-5", session=S1))
+            out = ok(
+                r.run(
+                    "findings",
+                    "IDEA-001",
+                    "--resolve",
+                    "F-1",
+                    "--how",
+                    "O-5 killed; Devon: I-1 holds",
+                    "--entry",
+                    "O-5",
+                    session=S1,
+                )
+            )
             self.assertEqual((out["status"], out["open"]), ("resolved", 0))
             text = r.read("IDEA-001")
             self.assertIn("| O-5 | D-1 | killed |", text)
@@ -502,72 +669,144 @@ class Cuj11ChangeContradictsInsightTest(unittest.TestCase):
 
     def test_dismissed_finding_is_listed_in_later_bundles(self):
         with temp_repo() as r:
-            r.write_raw("IDEA-001", make_idea(
-                I=["I-1 — The vendor client retries 429 responses three times.\n`discovered` · vendor/client.py · 2026-12-13"]))
+            r.write_raw(
+                "IDEA-001",
+                make_idea(
+                    I=[
+                        "I-1 — The vendor client retries 429 responses three times.\n`discovered` · vendor/client.py · 2026-12-13"
+                    ]
+                ),
+            )
             r.adopt_all()
-            out = ok(r.run("record", "IDEA-001", session=S1, stdin=(
-                "**O-new1 — Rely on the vendor client, which does not retry.**\n`stated` · Devon · 2026-12-16\n"
-                "*addresses:* IDEA-001\n")))
-            record_check(r, "IDEA-001", out["review"]["check"],
-                         "O-1 | contradicts I-1 | invalidate I-1, or change O-1\n")
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-001",
+                    session=S1,
+                    stdin=(
+                        "**O-new1 — Rely on the vendor client, which does not retry.**\n`stated` · Devon · 2026-12-16\n"
+                        "*addresses:* IDEA-001\n"
+                    ),
+                )
+            )
+            record_check(
+                r, "IDEA-001", out["review"]["check"], "O-1 | contradicts I-1 | invalidate I-1, or change O-1\n"
+            )
             # Devon says only that the finding is wrong: dismissed with --how alone.
-            out = ok(r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "Devon: I-1 is about the old client",
-                           session=S1))
+            out = ok(
+                r.run(
+                    "findings",
+                    "IDEA-001",
+                    "--resolve",
+                    "F-1",
+                    "--how",
+                    "Devon: I-1 is about the old client",
+                    session=S1,
+                )
+            )
             self.assertEqual(out["status"], "dismissed")
             out = ok(r.run("review-bundle", "IDEA-001", "--full", session=S1))
-            self.assertIn("- F-1 · O-1 | contradicts I-1 | dismissed: Devon: I-1 is about the old client",
-                          bundle(r, out["review"]).split("## Open and dismissed findings")[1])
+            self.assertIn(
+                "- F-1 · O-1 | contradicts I-1 | dismissed: Devon: I-1 is about the old client",
+                bundle(r, out["review"]).split("## Open and dismissed findings")[1],
+            )
 
 
 # ------------------------------------------------------------------ CUJ 12
 
+
 class Cuj12ResolvedIdeaOverturnedTest(unittest.TestCase):
     def test_take_down_from_another_idea(self):
         with temp_repo(today="2026-12-20") as r:
-            r.write_raw("IDEA-003", make_idea(
-                id="IDEA-003", title="Handling vendor callbacks", status="resolved",
-                A=["A-2 — The vendor sends each callback at most once."],
-                Qr=["Q-1 — Do callbacks need deduplication?\n*answered by:* CN-1"],
-                CN=["CN-1 — Process callbacks without deduplication.\n*rests on:* A-2\n*confirmed by:* Devon · 2026-11-20"],
-                resolution=["2026-11-20 · resolved · Callbacks are processed as they come."]))
-            r.write_raw("IDEA-012", make_idea(
-                id="IDEA-012", title="Retry policy for the vendor",
-                I=[f"I-{i} — Insight number {i} about the vendor." for i in range(1, 4)],
-                CN=["CN-1 — Retry in the job.\n*confirmed by:* Devon · 2026-12-13",
-                    "CN-2 — Log each retry.\n*confirmed by:* Devon · 2026-12-13",
-                    "CN-3 — Acknowledge each callback within 5 seconds.\n`derived` · from I-1 · 2026-12-13"]))
+            r.write_raw(
+                "IDEA-003",
+                make_idea(
+                    id="IDEA-003",
+                    title="Handling vendor callbacks",
+                    status="resolved",
+                    A=["A-2 — The vendor sends each callback at most once."],
+                    Qr=["Q-1 — Do callbacks need deduplication?\n*answered by:* CN-1"],
+                    CN=[
+                        "CN-1 — Process callbacks without deduplication.\n*rests on:* A-2\n*confirmed by:* Devon · 2026-11-20"
+                    ],
+                    resolution=["2026-11-20 · resolved · Callbacks are processed as they come."],
+                ),
+            )
+            r.write_raw(
+                "IDEA-012",
+                make_idea(
+                    id="IDEA-012",
+                    title="Retry policy for the vendor",
+                    I=[f"I-{i} — Insight number {i} about the vendor." for i in range(1, 4)],
+                    CN=[
+                        "CN-1 — Retry in the job.\n*confirmed by:* Devon · 2026-12-13",
+                        "CN-2 — Log each retry.\n*confirmed by:* Devon · 2026-12-13",
+                        "CN-3 — Acknowledge each callback within 5 seconds.\n`derived` · from I-1 · 2026-12-13",
+                    ],
+                ),
+            )
             r.adopt_all()
             ok(r.run("select", "IDEA-012"))
             resolved_before = r.read("IDEA-003")
 
             # Step 1: I-4 contradicts A-2 in IDEA-003, an open conflict of IDEA-012 only.
-            out = ok(r.run("record", "IDEA-012", session=S1, stdin=(
-                "**I-new1 — The vendor resends a callback it gets no acknowledgement for within 10 seconds.**\n"
-                "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003\n")))
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-012",
+                    session=S1,
+                    stdin=(
+                        "**I-new1 — The vendor resends a callback it gets no acknowledgement for within 10 seconds.**\n"
+                        "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003\n"
+                    ),
+                )
+            )
             settle(r, "IDEA-012", out["review"])
             st = ok(r.run("status"))
             self.assertEqual([(i["id"], i["open_conflicts"]) for i in st["ideas"]], [("IDEA-012", 1)])
             self.assertEqual(counts(r, "IDEA-012")["open_conflicts"], 1)
             self.assertEqual(r.read("IDEA-003"), resolved_before)
-            prompt = run_cli(["hook", "prompt"], stdin=json.dumps({"cwd": str(r.root)}),
-                             env={"CLAUDE_PLUGIN_DATA": str(r.state)})[1]
-            self.assertEqual(prompt["systemMessage"],
-                             "Active idea: IDEA-012 — Retry policy for the vendor · 1 open conflict")
-            self.assertEqual(counts(r, "IDEA-003")["open_conflicts"], 0)      # a resolved idea holds none
+            prompt = run_cli(
+                ["hook", "prompt"], stdin=json.dumps({"cwd": str(r.root)}), env={"CLAUDE_PLUGIN_DATA": str(r.state)}
+            )[1]
+            self.assertEqual(
+                prompt["systemMessage"], "Active idea: IDEA-012 — Retry policy for the vendor · 1 open conflict"
+            )
+            self.assertEqual(counts(r, "IDEA-003")["open_conflicts"], 0)  # a resolved idea holds none
 
             # Step 2: confirming CN-3 is refused, with the resolved-idea hint.
             full_check(r, "IDEA-012")
             rf = refused(r.run("record", "IDEA-012", "--reconcile", stdin="**confirm CN-3** · Devon", session=S1))
-            self.assertIn("IDEA-012 has an open conflict: I-4 contradicts A-2 in IDEA-003; settle one side first "
-                          "(invalidate, kill or supersede it); A-2 in IDEA-003 is in a resolved idea: take it "
-                          "down from here with invalidate", rf["error"])
+            self.assertIn(
+                "IDEA-012 has an open conflict: I-4 contradicts A-2 in IDEA-003; settle one side first "
+                "(invalidate, kill or supersede it); A-2 in IDEA-003 is in a resolved idea: take it "
+                "down from here with invalidate",
+                rf["error"],
+            )
 
             # Step 3: Devon says A-2 no longer holds. The take-down writes both files.
             reason = "the vendor resends unacknowledged callbacks since its December release"
-            out = ok(r.run("record", "IDEA-012", "--reconcile", session=S1,
-                           stdin=f"**invalidate A-2 in IDEA-003 by I-4** · {reason}\n"))
-            self.assertEqual(out["taken_down"], [{"entry": "A-2 in IDEA-003", "how": "invalidated",
-                                                  "rested_on_by": ["CN-1"], "answers": [], "elsewhere": []}])
+            out = ok(
+                r.run(
+                    "record",
+                    "IDEA-012",
+                    "--reconcile",
+                    session=S1,
+                    stdin=f"**invalidate A-2 in IDEA-003 by I-4** · {reason}\n",
+                )
+            )
+            self.assertEqual(
+                out["taken_down"],
+                [
+                    {
+                        "entry": "A-2 in IDEA-003",
+                        "how": "invalidated",
+                        "rested_on_by": ["CN-1"],
+                        "answers": [],
+                        "elsewhere": [],
+                    }
+                ],
+            )
             self.assertEqual(out["review"]["kind"], "quick")
             self.assertIn("CHANGED\n**I-4 —", bundle(r, out["review"]))
             # IDEA-003's record is brought up to date, but no check is prepared for a closed idea.
@@ -576,8 +815,11 @@ class Cuj12ResolvedIdeaOverturnedTest(unittest.TestCase):
             new = r.read("IDEA-012")
             self.assertIn("*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003", new)
             old = r.read("IDEA-003")
-            self.assertIn("**A-2 — The vendor sends each callback at most once.**\n`stated` · Devon · 2026-12-13\n"
-                          "*invalidated by:* 2026-12-20 · I-4 in IDEA-012", old)
+            self.assertIn(
+                "**A-2 — The vendor sends each callback at most once.**\n`stated` · Devon · 2026-12-13\n"
+                "*invalidated by:* 2026-12-20 · I-4 in IDEA-012",
+                old,
+            )
             self.assertIn(f"- 2026-12-20 · invalidated · A-2 by I-4 in IDEA-012 · {reason}", old)
             self.assertIn('updated: "2026-12-20"', old)
             self.assertIn('status: "resolved"', old)
@@ -586,8 +828,19 @@ class Cuj12ResolvedIdeaOverturnedTest(unittest.TestCase):
             self.assertEqual(r.run("check", "IDEA-003")[0], 0)
 
             # Step 4: IDEA-003's main conclusion falls; Devon archives it as superseded.
-            out = ok(r.run("archive", "IDEA-003", "--status", "superseded", "--by", "IDEA-012", "--reason",
-                           "CN-1 rested on A-2, which I-4 in IDEA-012 invalidated", session=S1))
+            out = ok(
+                r.run(
+                    "archive",
+                    "IDEA-003",
+                    "--status",
+                    "superseded",
+                    "--by",
+                    "IDEA-012",
+                    "--reason",
+                    "CN-1 rested on A-2, which I-4 in IDEA-012 invalidated",
+                    session=S1,
+                )
+            )
             self.assertTrue((r.ideas / ".archive" / "IDEA-003.md").exists())
             self.assertFalse((r.ideas / "IDEA-003.md").exists())
 

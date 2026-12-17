@@ -7,7 +7,7 @@ from pathlib import Path
 
 def _git(cwd, *args):
     try:
-        p = subprocess.run(["git", "-C", str(cwd)] + list(args), capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", str(cwd), *list(args)], capture_output=True, text=True)
     except OSError:
         return None
     return p

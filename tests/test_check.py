@@ -2,8 +2,9 @@ import unittest
 
 from idea.check import check_idea
 from idea.document import parse
+
 from tests.helpers import make_idea, set_now, temp_repo
-from tests.test_staging import imp, record_check, S1, setup, stage, STAGED
+from tests.test_staging import S1, STAGED, imp, record_check, setup, stage
 
 
 def problems(text, others=None):
@@ -42,7 +43,9 @@ class InvariantsTest(unittest.TestCase):
     def test_5_history(self):
         live_old = make_idea(I=["I-1 — i"], CN=["CN-1 — c"], history=[("I-1", "CN-1", "promoted", "x")])
         self.assertEqual(codes(live_old), ["history"])
-        self.assertEqual(codes(make_idea(history=[("Q-1", "I-9", "pruned", "q?")])), ["citation", "history"])  # New is also a citation
+        self.assertEqual(
+            codes(make_idea(history=[("Q-1", "I-9", "pruned", "q?")])), ["citation", "history"]
+        )  # New is also a citation
         self.assertEqual(codes(make_idea(I=["I-1 — i"], history=[("Q-1", "I-1", "closed", "x")])), ["history"])
 
     def test_6_moves_and_movements(self):
@@ -60,7 +63,9 @@ class InvariantsTest(unittest.TestCase):
     def test_8_resolved_state(self):
         self.assertEqual(codes(make_idea(Qr=["Q-1 — q?"])), ["resolved-state"])
         self.assertEqual(codes(make_idea(Q=["Q-1 — q?\n*answered by:* I-1"], I=["I-1 — i"])), ["resolved-state"])
-        gone = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-1"], Q=["Q-2 — c?"], history=[("CN-1", "Q-2", "demoted", "x")])
+        gone = make_idea(
+            Qr=["Q-1 — q?\n*answered by:* CN-1"], Q=["Q-2 — c?"], history=[("CN-1", "Q-2", "demoted", "x")]
+        )
         self.assertEqual(codes(gone), ["resolved-state"])
 
     def test_9_fork_links(self):
@@ -70,27 +75,44 @@ class InvariantsTest(unittest.TestCase):
         self.assertEqual(codes(child, {"IDEA-001": src}), ["fork-link"])
 
     def test_10_imported_conclusion(self):
-        self.assertEqual(codes(make_idea(CN=["CN-1 — c\n`imported` · a.md, p1 · 2026-12-13"])), ["imported-unconfirmed"])
+        self.assertEqual(
+            codes(make_idea(CN=["CN-1 — c\n`imported` · a.md, p1 · 2026-12-13"])), ["imported-unconfirmed"]
+        )
 
     def test_11_set_aside(self):
-        self.assertEqual(codes(make_idea(I=["I-1 — i\n*set aside:* 2026-12-13 · killed by I-2", "I-2 — j"])), ["set-aside"])
+        self.assertEqual(
+            codes(make_idea(I=["I-1 — i\n*set aside:* 2026-12-13 · killed by I-2", "I-2 — j"])), ["set-aside"]
+        )
 
 
 class G4ItemsTest(unittest.TestCase):
     def test_warnings_and_information(self):
         text = make_idea(
-            R=["R-1 — r"], CN=["CN-1 — c\n*fails:* R-1\n*contradicts:* I-1"],
+            R=["R-1 — r"],
+            CN=["CN-1 — c\n*fails:* R-1\n*contradicts:* I-1"],
             I=["I-1 — i\n*rests on:* A-1", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-2"],
             D=["D-1 — a", "D-2 — k\n*kills:* I-2"],
             RK=["RK-1 — r\n*threatens:* D-1", "RK-2 — s\n*threatens:* Q-4"],
-            history=[("A-1", "D-1", "invalidated", "x"), ("I-3", "D-2", "killed", "x"), ("Q-4", "CN-1", "pruned", "q?")])
+            history=[
+                ("A-1", "D-1", "invalidated", "x"),
+                ("I-3", "D-2", "killed", "x"),
+                ("Q-4", "CN-1", "pruned", "q?"),
+            ],
+        )
         ps = problems(text)
         self.assertEqual([p.code for p in ps if p.severity == "failure"], [])
         self.assertEqual([p.code for p in ps if p.severity == "warning"], ["fails-must"])
         info = sorted((p.code, p.entry) for p in ps if p.severity == "info")
-        self.assertEqual(info, [("contradiction", "CN-1"), ("rests-on-discarded", "I-1"),
-                                ("risk-targets-gone", "RK-1"), ("risk-targets-gone", "RK-2"),
-                                ("set-aside-by-gone", "I-2")])
+        self.assertEqual(
+            info,
+            [
+                ("contradiction", "CN-1"),
+                ("rests-on-discarded", "I-1"),
+                ("risk-targets-gone", "RK-1"),
+                ("risk-targets-gone", "RK-2"),
+                ("set-aside-by-gone", "I-2"),
+            ],
+        )
 
     def test_cross_idea_answer_gone_is_warning(self):
         here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"])
@@ -105,36 +127,55 @@ class ContradictedAnswerTest(unittest.TestCase):
 
     def test_in_this_idea(self):
         text = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"])
-        self.assertEqual(self.warnings(text),
-                         [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")])
+        self.assertEqual(
+            self.warnings(text), [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")]
+        )
 
     def test_in_the_answers_idea(self):
         here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"])
         other = make_idea(id="IDEA-002", CN=["CN-2 — c"], I=["I-1 — no\n*contradicts:* CN-2"])
-        self.assertEqual(self.warnings(here, {"IDEA-002": other}),
-                         [("contradicted-answer", "Q-1",
-                           "Q-1 is resolved by CN-2 in IDEA-002, which I-1 in IDEA-002 contradicts")])
+        self.assertEqual(
+            self.warnings(here, {"IDEA-002": other}),
+            [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-2 in IDEA-002, which I-1 in IDEA-002 contradicts")],
+        )
 
     def test_link_on_the_answer_itself(self):
         text = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c\n*contradicts:* I-3"], I=["I-3 — no"])
-        self.assertEqual(self.warnings(text),
-                         [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")])
+        self.assertEqual(
+            self.warnings(text), [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")]
+        )
 
     def test_followed_forward_and_none_once_reopened(self):
-        moved = make_idea(Qr=["Q-1 — q?\n*answered by:* I-1"], CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* I-1"],
-                          history=[("I-1", "CN-1", "promoted", "x")])
+        moved = make_idea(
+            Qr=["Q-1 — q?\n*answered by:* I-1"],
+            CN=["CN-1 — c"],
+            I=["I-3 — no\n*contradicts:* I-1"],
+            history=[("I-1", "CN-1", "promoted", "x")],
+        )
         self.assertEqual([w[0] for w in self.warnings(moved)], ["contradicted-answer"])
-        reopened = make_idea(Q=["Q-1 — q?\n*answered by:* CN-1\n*reopened:* 2026-12-14 · answer now CN-1"],
-                             CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"])
+        reopened = make_idea(
+            Q=["Q-1 — q?\n*answered by:* CN-1\n*reopened:* 2026-12-14 · answer now CN-1"],
+            CN=["CN-1 — c"],
+            I=["I-3 — no\n*contradicts:* CN-1"],
+        )
         self.assertEqual(self.warnings(reopened), [])
 
 
-IDEA12 = make_idea(id="IDEA-012", I=["I-4 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
-                                     "I-5 — no dedup\n*contradicts:* O-2 in IDEA-003\n*kills:* O-2 in IDEA-003"])
-IDEA3 = make_idea(id="IDEA-003", status="resolved", resolution=["2026-12-14 · resolved · done"],
-                  A=["A-2 — once\n*invalidated by:* 2026-12-15 · I-4 in IDEA-012"],
-                  O=["O-2 — dedup\n*set aside:* 2026-12-15 · killed by I-5 in IDEA-012"],
-                  CN=["CN-1 — c\n*rests on:* A-2"])
+IDEA12 = make_idea(
+    id="IDEA-012",
+    I=[
+        "I-4 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
+        "I-5 — no dedup\n*contradicts:* O-2 in IDEA-003\n*kills:* O-2 in IDEA-003",
+    ],
+)
+IDEA3 = make_idea(
+    id="IDEA-003",
+    status="resolved",
+    resolution=["2026-12-14 · resolved · done"],
+    A=["A-2 — once\n*invalidated by:* 2026-12-15 · I-4 in IDEA-012"],
+    O=["O-2 — dedup\n*set aside:* 2026-12-15 · killed by I-5 in IDEA-012"],
+    CN=["CN-1 — c\n*rests on:* A-2"],
+)
 
 
 class TakeDownChecksTest(unittest.TestCase):
@@ -153,8 +194,13 @@ class TakeDownChecksTest(unittest.TestCase):
         self.assertIn("invariant 12", ps[0].message)
 
     def test_12_link_without_note(self):
-        bare = make_idea(id="IDEA-003", status="resolved", resolution=["2026-12-14 · resolved · done"],
-                         A=["A-2 — once"], O=["O-2 — dedup"])
+        bare = make_idea(
+            id="IDEA-003",
+            status="resolved",
+            resolution=["2026-12-14 · resolved · done"],
+            A=["A-2 — once"],
+            O=["O-2 — dedup"],
+        )
         ps = [p for p in problems(IDEA12, {"IDEA-003": bare}) if p.severity == "failure"]
         self.assertEqual([(p.code, p.entry) for p in ps], [("take-down-link", "I-4"), ("take-down-link", "I-5")])
         self.assertIn("'invalidated by' note", ps[0].message)
@@ -164,9 +210,14 @@ class TakeDownChecksTest(unittest.TestCase):
         self.assertNotIn("set-aside", codes(IDEA3, {"IDEA-012": IDEA12}))
 
     def test_taking_entry_gone(self):
-        gone = make_idea(id="IDEA-012", D=["D-1 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
-                                           "D-2 — no dedup\n*contradicts:* O-2 in IDEA-003\n*kills:* O-2 in IDEA-003"],
-                         history=[("I-4", "D-1", "invalidated", "x"), ("I-5", "D-2", "killed", "x")])
+        gone = make_idea(
+            id="IDEA-012",
+            D=[
+                "D-1 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
+                "D-2 — no dedup\n*contradicts:* O-2 in IDEA-003\n*kills:* O-2 in IDEA-003",
+            ],
+            history=[("I-4", "D-1", "invalidated", "x"), ("I-5", "D-2", "killed", "x")],
+        )
         ps = problems(IDEA3, {"IDEA-012": gone})
         self.assertEqual(codes(IDEA3, {"IDEA-012": gone}), [])
         info = sorted((p.code, p.entry) for p in ps if p.severity == "info")
@@ -188,17 +239,27 @@ class TakeDownChecksTest(unittest.TestCase):
         self.assertEqual([(p.severity, p.code, p.entry) for p in ps], [("info", "rests-on-taken-down", "CN-2")])
 
     def test_taken_down_answer_and_pruned_question(self):
-        text = make_idea(id="IDEA-003", status="resolved", resolution=["2026-12-14 · resolved · done"],
-                         Qr=["Q-1 — q?\n*answered by:* I-1"],
-                         I=["I-1 — once\n*invalidated by:* 2026-12-15 · I-4 in IDEA-012"],
-                         history=[("Q-2", "I-1", "pruned", "Pruned?")])
-        twelve = make_idea(id="IDEA-012", I=["I-4 — resends\n*contradicts:* I-1 in IDEA-003\n*invalidates:* I-1 in IDEA-003"])
+        text = make_idea(
+            id="IDEA-003",
+            status="resolved",
+            resolution=["2026-12-14 · resolved · done"],
+            Qr=["Q-1 — q?\n*answered by:* I-1"],
+            I=["I-1 — once\n*invalidated by:* 2026-12-15 · I-4 in IDEA-012"],
+            history=[("Q-2", "I-1", "pruned", "Pruned?")],
+        )
+        twelve = make_idea(
+            id="IDEA-012", I=["I-4 — resends\n*contradicts:* I-1 in IDEA-003\n*invalidates:* I-1 in IDEA-003"]
+        )
         ps = problems(text, {"IDEA-012": twelve})
-        self.assertEqual(sorted((p.severity, p.code, p.entry) for p in ps if p.severity != "info"),
-                         [("warning", "answer-gone", "Q-1"), ("warning", "pruned-answer-gone", "Q-2")])
-        readded = text.replace("## Open questions\n\n*(none yet)*",
-                               "## Open questions\n\n**Q-3 — Pruned?**\n`derived` · from Q-2 · 2026-12-15\n"
-                               "*reopened:* 2026-12-15 · answer now I-1")
+        self.assertEqual(
+            sorted((p.severity, p.code, p.entry) for p in ps if p.severity != "info"),
+            [("warning", "answer-gone", "Q-1"), ("warning", "pruned-answer-gone", "Q-2")],
+        )
+        readded = text.replace(
+            "## Open questions\n\n*(none yet)*",
+            "## Open questions\n\n**Q-3 — Pruned?**\n`derived` · from Q-2 · 2026-12-15\n"
+            "*reopened:* 2026-12-15 · answer now I-1",
+        )
         self.assertNotIn("pruned-answer-gone", [p.code for p in problems(readded, {"IDEA-012": twelve})])
 
 
@@ -207,14 +268,18 @@ class FolderCheckTest(unittest.TestCase):
         with temp_repo() as r:
             r.write_raw("IDEA-001", make_idea(), archived=True)
             r.adopt_all() if False else None
-            code, out, _ = r.run("check")
+            _code, out, _ = r.run("check")
             self.assertIn("location", [p["code"] for p in out["problems"]])
 
     def test_merged_branch_duplicates(self):
         with temp_repo() as r:
             r.write_raw("IDEA-001", make_idea(Q=["Q-1 — mine?", "Q-1 — theirs?"]))
             r.write_raw("IDEA-002", make_idea(id="IDEA-002"))
-            r.write_raw("IDEA-002", make_idea(id="IDEA-002", status="abandoned", resolution=["2026-12-13 · abandoned · x"]), archived=True)
+            r.write_raw(
+                "IDEA-002",
+                make_idea(id="IDEA-002", status="abandoned", resolution=["2026-12-13 · abandoned · x"]),
+                archived=True,
+            )
             r.run("reindex")
             r.commit()
             code, out, _ = r.run("check")
@@ -246,7 +311,7 @@ class FolderCheckTest(unittest.TestCase):
             r.run("open", "--title", "T", "--problem", "P")
             r.run("open", "--title", "T2", "--problem", "P")
             r.path("IDEA-002").unlink()
-            code, out, _ = r.run("check")
+            _code, out, _ = r.run("check")
             found = [p["code"] for p in out["problems"]]
             self.assertIn("missing-file", found)
             self.assertIn("index", found)
@@ -258,8 +323,9 @@ class FolderCheckTest(unittest.TestCase):
             r.adopt_all()
             code, out, _ = r.run("check", "IDEA-001")
             self.assertEqual(code, 0)
-            self.assertEqual([(p["severity"], p["code"], p["entry"]) for p in out["problems"]],
-                             [("info", "risk-elsewhere", "CN-1")])
+            self.assertEqual(
+                [(p["severity"], p["code"], p["entry"]) for p in out["problems"]], [("info", "risk-elsewhere", "CN-1")]
+            )
             code, out, _ = r.run("resolve", "IDEA-001", "--summary", "Done")
             self.assertEqual(out["risks_not_closed"], [{"id": "RK-1 in IDEA-002", "state": "open"}])
             self.assertIn("- 2026-12-15 · risks not closed · RK-1 in IDEA-002 (open)", r.read("IDEA-001"))
@@ -275,6 +341,7 @@ class FolderCheckTest(unittest.TestCase):
 
 
 # Release 2, Phase 3: staging files in `idea check` (idea-import.md, step 15).
+
 
 class StagingCheckTest(unittest.TestCase):
     def test_idea_check(self):
@@ -294,9 +361,9 @@ class StagingCheckTest(unittest.TestCase):
             finally:
                 set_now(None)
             # A form error, and a closed target.
-            (r.ideas / ".imports" / "IMPORT-009.md").write_text("---\nid: \"IMPORT-009\"\n---\n")
+            (r.ideas / ".imports" / "IMPORT-009.md").write_text('---\nid: "IMPORT-009"\n---\n')
             r.run("resolve", "IDEA-001", "--summary", "x")
-            code, out, _ = r.run("check")
+            _code, out, _ = r.run("check")
             probs = [(p["idea"], p["severity"], p["code"]) for p in out["problems"]]
             self.assertIn(("IMPORT-009", "failure", "format"), probs)
             self.assertIn(("IMPORT-001", "warning", "staging-target"), probs)

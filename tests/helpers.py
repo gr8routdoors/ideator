@@ -67,8 +67,9 @@ class Repo:
         (d / f"{idea_id}.md").write_text(text, encoding="utf-8")
 
     def git(self, *args):
-        return subprocess.run(["git", "-C", str(self.root)] + list(args), check=True,
-                              capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", "-C", str(self.root), *list(args)], check=True, capture_output=True, text=True
+        ).stdout
 
     def commit(self, msg="commit"):
         self.git("add", "-A")
@@ -109,8 +110,7 @@ def run_cli(args, stdin="", env=None):
     e = dict(os.environ)
     if env:
         e.update(env)
-    p = subprocess.run([sys.executable, str(BIN)] + list(args), input=stdin, capture_output=True,
-                       text=True, env=e)
+    p = subprocess.run([sys.executable, str(BIN), *list(args)], input=stdin, capture_output=True, text=True, env=e)
     try:
         out = json.loads(p.stdout) if p.stdout.strip() else None
     except ValueError:
@@ -132,41 +132,75 @@ def _entry_text(spec):
     return out + rest
 
 
-def make_idea(id="IDEA-001", title="Test idea", status="active", problem="What should we do?",
-              forked_from=None, resolution=(), history=(), opened="2026-12-13", updated="2026-12-13",
-              last_progress="2026-12-13", update_count=1, reports_since_progress=0, movements=None,
-              resolves_into=(), budget_lines=1000, **sections):
+def make_idea(
+    id="IDEA-001",
+    title="Test idea",
+    status="active",
+    problem="What should we do?",
+    forked_from=None,
+    resolution=(),
+    history=(),
+    opened="2026-12-13",
+    updated="2026-12-13",
+    last_progress="2026-12-13",
+    update_count=1,
+    reports_since_progress=0,
+    movements=None,
+    resolves_into=(),
+    budget_lines=1000,
+    **sections,
+):
     """Build an idea file text from a compact description.
 
     Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, D.
     An entry spec is "ID — headline" then optional provenance and body/tail lines.
     History rows are (old, new, op, note) tuples, dated `updated`.
     """
-    from_header_moves = sum(1 for h in history if h[2] in
-                            ("promoted", "demoted", "invalidated", "killed", "reframed"))
+    from_header_moves = sum(1 for h in history if h[2] in ("promoted", "demoted", "invalidated", "killed", "reframed"))
     header = {
-        "id": id, "title": title, "status": status, "opened": opened, "updated": updated,
-        "last_progress": last_progress, "update_count": update_count,
+        "id": id,
+        "title": title,
+        "status": status,
+        "opened": opened,
+        "updated": updated,
+        "last_progress": last_progress,
+        "update_count": update_count,
         "reports_since_progress": reports_since_progress,
         "movements": from_header_moves if movements is None else movements,
-        "resolves_into": list(resolves_into), "budget_lines": budget_lines,
+        "resolves_into": list(resolves_into),
+        "budget_lines": budget_lines,
     }
     out = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in header.items()] + ["---", ""]
     out += [f"# {id} — {title}", ""]
     if forked_from:
         out += [f"*forked from:* {forked_from}", ""]
-    out += ["Reading this file makes you current. If you cannot answer 'what is the next open "
-            "question?' from this file alone, the file has failed.", "", "## Problem", "", problem, ""]
-    titles = [("R", "## Requirements"), ("A", "## Assumptions"), ("Q", "## Open questions"),
-              ("Qr", "### Resolved"), ("O", "## Options"), ("I", "## Insights"),
-              ("CN", "## Conclusions"), ("RK", "## Risks"), ("D", "## Discarded")]
+    out += [
+        "Reading this file makes you current. If you cannot answer 'what is the next open "
+        "question?' from this file alone, the file has failed.",
+        "",
+        "## Problem",
+        "",
+        problem,
+        "",
+    ]
+    titles = [
+        ("R", "## Requirements"),
+        ("A", "## Assumptions"),
+        ("Q", "## Open questions"),
+        ("Qr", "### Resolved"),
+        ("O", "## Options"),
+        ("I", "## Insights"),
+        ("CN", "## Conclusions"),
+        ("RK", "## Risks"),
+        ("D", "## Discarded"),
+    ]
     for key, heading in titles:
         out += [heading, ""]
         specs = sections.get(key) or []
         if not specs:
             out += ["*(none yet)*", ""]
         for s in specs:
-            out += _entry_text(s) + [""]
+            out += [*_entry_text(s), ""]
     out += ["## Resolution", ""]
     out += ["- " + r for r in resolution] if resolution else ["*(none yet)*"]
     out += ["", "## History", ""]
@@ -189,6 +223,7 @@ def grammar_blocks():
 
 # ------------------------------------------------------------------ staging (release 2, Phase 3)
 
+
 def stage(repo, target, report, session=None, extra=()):
     """`idea stage <target>` with the report on stdin; return the staging result (asserting success)."""
     args = ["stage"] + (["--new"] if target == "new" else [target]) + list(extra)
@@ -203,13 +238,21 @@ def stage(repo, target, report, session=None, extra=()):
 REFUSAL_CASES = [
     ("parse error", "**I-new3 — no provenance**\n", "has no provenance line"),
     ("dropped entry still cited", "**link O-1** · supports · I-new9\n", "placeholder I-new9 is used"),
-    ("invariant failure", "**I-new3 — derived from nothing**\n`derived` · from Q-99 · 2026-12-15\n",
-     "invariant 4"),
-    ("imported R without priority", "**R-new1 — r**\n`imported` · wiki/Retry, Constraints · 2026-12-15\n",
-     "needs a priority note"),
-    ("confirmed by on a staged entry", "**CN-new1 — c**\n`imported` · wiki/Retry, Options · 2026-12-15\n"
-     "*confirmed by:* Priya · 2026-12-15\n", "carries no 'confirmed by' note"),
-    ("staged conclusion with an open conflict", "**CN-new1 — Retry in the vendor client.**\n"
-     "`imported` · wiki/Retry, Options · 2026-12-15\n", "has an open conflict"),
+    ("invariant failure", "**I-new3 — derived from nothing**\n`derived` · from Q-99 · 2026-12-15\n", "invariant 4"),
+    (
+        "imported R without priority",
+        "**R-new1 — r**\n`imported` · wiki/Retry, Constraints · 2026-12-15\n",
+        "needs a priority note",
+    ),
+    (
+        "confirmed by on a staged entry",
+        "**CN-new1 — c**\n`imported` · wiki/Retry, Options · 2026-12-15\n*confirmed by:* Priya · 2026-12-15\n",
+        "carries no 'confirmed by' note",
+    ),
+    (
+        "staged conclusion with an open conflict",
+        "**CN-new1 — Retry in the vendor client.**\n`imported` · wiki/Retry, Options · 2026-12-15\n",
+        "has an open conflict",
+    ),
     ("take-down", "**invalidate A-1 in IDEA-002 by I-1** · gone\n", "a take-down writes another idea"),
 ]
