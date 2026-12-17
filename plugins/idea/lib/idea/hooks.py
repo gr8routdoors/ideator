@@ -3,12 +3,16 @@
 Every hook exits 0, so a failure never stops the user's session.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import shlex
 import sys
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+from typing import Any, cast
 
 from . import gitutil, state
 
@@ -16,19 +20,23 @@ BIN = Path(__file__).resolve().parents[2] / "bin" / "idea"
 CONTEXT_CAP = 2000
 MAX_ACTIVE = 10
 MAX_STALLED = 5
-DEFAULTS = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
-CHECK_DEFAULTS = {"check_model": "sonnet", "auto_check": True}
+DEFAULTS: dict[str, Any] = {"ideas_dir": ".ideas", "creation": "suggest", "summaries": True, "budget_lines": 1000}
+CHECK_DEFAULTS: dict[str, Any] = {"check_model": "sonnet", "auto_check": True}
 CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
-PERSONA_WARNING = ("Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
-                   "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
-                   "\"persona missing\". Tell the person, so the egm plugin can be installed or repaired.")
-GUARD_REASON = ("Idea files are written only by the idea writer. Use `idea record` (or another idea "
-                "subcommand) with the command prefix from the session-start context instead. Temporary "
-                "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder.")
-SCRATCH = ".scratch"   # the agent's temporary files; the one place in the ideas folder it may write
+PERSONA_WARNING = (
+    "Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
+    "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
+    '"persona missing". Tell the person, so the egm plugin can be installed or repaired.'
+)
+GUARD_REASON = (
+    "Idea files are written only by the idea writer. Use `idea record` (or another idea "
+    "subcommand) with the command prefix from the session-start context instead. Temporary "
+    "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder."
+)
+SCRATCH = ".scratch"  # the agent's temporary files; the one place in the ideas folder it may write
 
 
-def settings(env=None):
+def settings(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Plugin settings. Claude Code exports only the ones the user has set (Phase 0), so default the rest."""
     env = os.environ if env is None else env
     out = dict(DEFAULTS)
@@ -51,7 +59,7 @@ def settings(env=None):
     return out
 
 
-def check_settings(env=None):
+def check_settings(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Release 2's two settings (idea-import.md, "Settings"), defaulted the same way."""
     env = os.environ if env is None else env
     out = dict(CHECK_DEFAULTS)
@@ -64,31 +72,34 @@ def check_settings(env=None):
     return out
 
 
-def egm_persona(env=None):
+def egm_persona(env: Mapping[str, str] | None = None) -> str | None:
     """EGM's persona file, `agents/comprehension.md` in the install folder Claude Code records
     for the `egm` plugin (`plugins/installed_plugins.json` in Claude Code's configuration
     folder), or None when it is not there."""
     env = os.environ if env is None else env
     conf = Path(env.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")).expanduser()
     try:
-        data = json.loads((conf / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
+        data: Any = json.loads((conf / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    plugins = data.get("plugins") if isinstance(data, dict) else None
+    plugins: Any = cast("dict[str, Any]", data).get("plugins") if isinstance(data, dict) else None
     if not isinstance(plugins, dict):
         return None
-    for key, recs in plugins.items():
+    for key, recs in cast("dict[str, Any]", plugins).items():
         if key != "egm" and not key.startswith("egm@"):
             continue
-        for rec in (recs if isinstance(recs, list) else [recs]):
-            if isinstance(rec, dict) and isinstance(rec.get("installPath"), str):
-                p = Path(rec["installPath"]).expanduser() / "agents" / "comprehension.md"
+        rec_list = cast("list[Any]", recs) if isinstance(recs, list) else [recs]
+        for rec in rec_list:
+            if isinstance(rec, dict) and isinstance(cast("dict[str, Any]", rec).get("installPath"), str):
+                p = Path(cast("dict[str, Any]", rec)["installPath"]).expanduser() / "agents" / "comprehension.md"
                 if p.is_file():
                     return str(p)
     return None
 
 
-def locate(hook_input, env=None):
+def locate(
+    hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None
+) -> tuple[Path, Path, Path, dict[str, Any]]:
     """(repository root, ideas folder, state folder, settings) for a hook's input."""
     env = os.environ if env is None else env
     cfg = settings(env)
@@ -100,12 +111,26 @@ def locate(hook_input, env=None):
     return root, ideas, Path(data).resolve(), cfg
 
 
-def prefix(ideas, data, cfg, session_id=None, persona=None):
+def prefix(
+    ideas: str | Path,
+    data: str | Path,
+    cfg: Mapping[str, Any],
+    session_id: str | None = None,
+    persona: str | None = None,
+) -> str:
     """The writer's command prefix. With a session ID, the agent's commands keep check records:
     `--session`, then `--persona` when EGM's persona file was found, then `--no-auto-check`
     when `auto_check` is off (idea-import.md, "The hooks")."""
-    parts = ["python3", shlex.quote(str(BIN)), "--dir", shlex.quote(str(ideas)),
-             "--state", shlex.quote(str(data)), "--default-budget", str(cfg["budget_lines"])]
+    parts = [
+        "python3",
+        shlex.quote(str(BIN)),
+        "--dir",
+        shlex.quote(str(ideas)),
+        "--state",
+        shlex.quote(str(data)),
+        "--default-budget",
+        str(cfg["budget_lines"]),
+    ]
     if session_id:
         parts += ["--session", shlex.quote(str(session_id))]
         if persona:
@@ -115,17 +140,17 @@ def prefix(ideas, data, cfg, session_id=None, persona=None):
     return " ".join(parts)
 
 
-def _plural(n, word):
+def _plural(n: int, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
-def _short(text, n):
+def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
-def _check_line(i):
+def _check_line(i: Mapping[str, Any]) -> str | None:
     """The context line of an active idea's checks, or None when there is nothing to say."""
-    parts = []
+    parts: list[str] = []
     if i.get("finding_ids"):
         parts.append(f"{_plural(len(i['finding_ids']), 'open finding')} ({', '.join(i['finding_ids'])})")
     if i.get("conflicts"):
@@ -139,22 +164,25 @@ def _check_line(i):
     return ("  checks: " + ", ".join(parts)) if parts else None
 
 
-def _import_line(m):
+def _import_line(m: Mapping[str, Any]) -> str:
     """`- IMPORT-002 → IDEA-001, 7 items, 1 blocked` (idea-import.md, "The hooks")."""
     if m.get("invalid"):
         return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
     line = f"- {m['id']} → {m['target']}, {_plural(m['items'], 'item')}"
     if m["blocked"]:
-        line += ", " + ("the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked")
+        line += ", " + (
+            "the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked"
+        )
     return line
 
 
-def _distinct_conflicts(ideas):
+def _distinct_conflicts(ideas: Iterable[Mapping[str, Any]]) -> int:
     """Open conflicts across the active ideas, a pair between two of them counted once."""
-    seen = set()
+    seen: set[frozenset[tuple[str, str]]] = set()
     for i in ideas:
+        c: str
         for c in i.get("conflicts", []):
-            sides = []
+            sides: list[tuple[str, str]] = []
             for side in c.split(" contradicts "):
                 entry, _, other = side.partition(" in ")
                 sides.append((entry, other or i["id"]))
@@ -162,7 +190,7 @@ def _distinct_conflicts(ideas):
     return len(seen)
 
 
-def session_start(hook_input, env=None):
+def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any]:
     root, ideas, data, cfg = locate(hook_input, env)
     cfg = dict(cfg, **check_settings(env))
     session_id = hook_input.get("session_id")
@@ -172,71 +200,122 @@ def session_start(hook_input, env=None):
         "The idea plugin keeps the reasoning behind decisions in idea files (use the idea skill).",
         "Run every idea command with this prefix, and never edit an idea file directly:",
         prefix(ideas, data, cfg, session_id, persona),
-        f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
-        f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}.",
+        (
+            f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
+            f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}."
+        ),
     ]
     if persona_missing:
         head.append(PERSONA_WARNING)
     if not ideas.is_dir():
-        ctx = "\n".join(head + ["No ideas yet."])
-        out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+        ctx = "\n".join([*head, "No ideas yet."])
+        out: dict[str, Any] = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
         if persona_missing:
             out["systemMessage"] = "idea: EGM persona not found; checks use the built-in reviewer brief"
         return out
 
     from .status import status
     from .store import Store
+
     st = status(Store(ideas, data))
-    lines = list(head)
+    selection = _selection_lines(root, st)
+    ctx = _fitted_context([*head, *selection], st, _status_tail(st))
+    msg = _session_message(st, auto_check=cfg["auto_check"], persona_missing=persona_missing)
+    return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+
+
+def _selection_lines(root: Path, st: dict[str, Any]) -> list[str]:
+    """The selected idea and its file, or a prompt to offer the active ideas."""
     sel = st["selected"]
     if sel:
         p = next((i["path"] for i in st["ideas"] if i["id"] == sel), None)
         title = next((i["title"] for i in st["ideas"] if i["id"] == sel), "")
         full = str((root / p).resolve()) if p and not os.path.isabs(p) else p
-        lines.append(f"Selected idea: {sel} — {_short(title, 60)} ({full}). Read that file before working on it.")
-    elif st["ideas"]:
-        lines.append("No idea is selected: if the work concerns one, offer the active ideas with AskUserQuestion.")
-    tail = []
+        return [f"Selected idea: {sel} — {_short(title, 60)} ({full}). Read that file before working on it."]
+    if st["ideas"]:
+        return ["No idea is selected: if the work concerns one, offer the active ideas with AskUserQuestion."]
+    return []
+
+
+def _status_tail(st: dict[str, Any]) -> list[str]:
+    """What needs repair: files changed outside the writer, a stale index."""
+    tail: list[str] = []
     if st["outside"]:
-        tail.append("Changed outside the writer: " + ", ".join(st["outside"])
-                    + ". Show the person `idea check`, then `idea adopt` if they want the change, otherwise undo it.")
+        tail.append(
+            "Changed outside the writer: "
+            + ", ".join(st["outside"])
+            + ". Show the person `idea check`, then `idea adopt` if they want the change, otherwise undo it."
+        )
     if st["index_differs"]:
         tail.append("index.yml differs from a rebuild: run `idea reindex`.")
+    return tail
 
-    def block(title_len, n_active, n_stalled):
-        out = []
-        act = st["ideas"][:n_active]
-        if st["ideas"]:
-            more = len(st["ideas"]) - len(act)
-            out.append(f"Active ideas ({len(st['ideas'])}" + (f", {more} not shown" if more else "") + "):")
-            for i in act:
-                out.append(f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
-                           f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
-                           f"{_plural(i['warnings'], 'warning')}")
-                cl = _check_line(i)
-                if cl:
-                    out.append(cl)
-        imps = st.get("imports", [])[:n_active]
-        if imps:
-            more = len(st["imports"]) - len(imps)
-            out.append(f"Imports waiting ({len(st['imports'])}" + (f", {more} not shown" if more else "") + "):")
-            for m in imps:
-                out.append(_import_line(m))
-        stl = st["stalled"][:n_stalled]
-        if stl:
-            out.append(f"Stalled ({len(st['stalled'])}):")
-            for s in stl:
-                out.append(f"- {s['id']} — {', '.join(s['signals'])}; movements {s['movements']}, thrash {s['thrash']}")
-        return out
 
-    for title_len, n_active, n_stalled in [(80, MAX_ACTIVE, MAX_STALLED), (40, MAX_ACTIVE, MAX_STALLED),
-                                           (30, 6, 3), (24, 3, 2), (20, 1, 1), (16, 0, 0)]:
-        ctx = "\n".join(lines + block(title_len, n_active, n_stalled) + tail)
+# (title length, active ideas and imports shown, stalled ideas shown), from fullest to tersest.
+_CONTEXT_SIZES = [
+    (80, MAX_ACTIVE, MAX_STALLED),
+    (40, MAX_ACTIVE, MAX_STALLED),
+    (30, 6, 3),
+    (24, 3, 2),
+    (20, 1, 1),
+    (16, 0, 0),
+]
+
+
+def _fitted_context(lines: list[str], st: dict[str, Any], tail: list[str]) -> str:
+    """The fullest status block that fits CONTEXT_CAP, cut to it if none does."""
+    ctx = ""
+    for title_len, n_active, n_stalled in _CONTEXT_SIZES:
+        block = _active_block(st, title_len, n_active) + _imports_block(st, n_active) + _stalled_block(st, n_stalled)
+        ctx = "\n".join(lines + block + tail)
         if len(ctx) <= CONTEXT_CAP:
             break
-    ctx = ctx[:CONTEXT_CAP]
-    msg = (f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
-           f"{len(st['outside'])} changed outside the writer")
+    return ctx[:CONTEXT_CAP]
+
+
+def _active_block(st: dict[str, Any], title_len: int, n_active: int) -> list[str]:
+    out: list[str] = []
+    act = st["ideas"][:n_active]
+    if st["ideas"]:
+        more = len(st["ideas"]) - len(act)
+        out.append(f"Active ideas ({len(st['ideas'])}" + (f", {more} not shown" if more else "") + "):")
+        for i in act:
+            out.append(
+                f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
+                f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
+                f"{_plural(i['warnings'], 'warning')}"
+            )
+            cl = _check_line(i)
+            if cl:
+                out.append(cl)
+    return out
+
+
+def _imports_block(st: dict[str, Any], n_shown: int) -> list[str]:
+    imps = st.get("imports", [])[:n_shown]
+    if not imps:
+        return []
+    more = len(st["imports"]) - len(imps)
+    head = f"Imports waiting ({len(st['imports'])}" + (f", {more} not shown" if more else "") + "):"
+    return [head, *(_import_line(m) for m in imps)]
+
+
+def _stalled_block(st: dict[str, Any], n_shown: int) -> list[str]:
+    stl = st["stalled"][:n_shown]
+    if not stl:
+        return []
+    return [
+        f"Stalled ({len(st['stalled'])}):",
+        *(f"- {s['id']} — {', '.join(s['signals'])}; movements {s['movements']}, thrash {s['thrash']}" for s in stl),
+    ]
+
+
+def _session_message(st: dict[str, Any], *, auto_check: bool, persona_missing: bool) -> str:
+    """The one-line summary shown to the person at session start."""
+    msg = (
+        f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
+        f"{len(st['outside'])} changed outside the writer"
+    )
     n_imports = len(st.get("imports", []))
     if n_imports:
         msg += f", {n_imports} import" + (" waiting" if n_imports == 1 else "s waiting")
@@ -246,15 +325,14 @@ def session_start(hook_input, env=None):
         msg += ", " + _plural(n_findings, "open finding")
     if n_conflicts:
         msg += ", " + _plural(n_conflicts, "open conflict")
-    if not cfg["auto_check"]:
+    if not auto_check:
         msg += " · automatic checks off"
     if persona_missing:
         msg += " · EGM persona not found; checks use the built-in reviewer brief"
-    return {"systemMessage": msg,
-            "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    return msg
 
 
-def prompt(hook_input, env=None):
+def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:
     _root, ideas, data, _cfg = locate(hook_input, env)
     sel = state.get_active(data, ideas)
     if not sel:
@@ -262,7 +340,7 @@ def prompt(hook_input, env=None):
     msg = f"Active idea: {sel[0]} — {sel[1]}"
     # Counts from counts.json, shown only when they were made from the file as it is.
     try:
-        counts = json.loads((ideas / ".review" / sel[0] / "counts.json").read_text(encoding="utf-8"))
+        counts: Any = json.loads((ideas / ".review" / sel[0] / "counts.json").read_text(encoding="utf-8"))
         if counts.get("digest") == hashlib.sha256(Path(sel[2]).read_bytes()).hexdigest():
             if counts.get("open_findings"):
                 msg += " · " + _plural(counts["open_findings"], "open finding")
@@ -273,9 +351,9 @@ def prompt(hook_input, env=None):
     return {"systemMessage": msg}
 
 
-def pre_tool(hook_input, env=None):
+def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:
     _root, ideas, _data, _cfg = locate(hook_input, env)
-    ti = hook_input.get("tool_input") or {}
+    ti: Any = hook_input.get("tool_input") or {}
     raw = ti.get("file_path") or ti.get("notebook_path")
     if not raw:
         return None
@@ -288,12 +366,17 @@ def pre_tool(hook_input, env=None):
         if scratch in p.parents and Path(os.path.realpath(scratch)) == scratch:
             _ignore_scratch(scratch)
             return None
-        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                       "permissionDecisionReason": GUARD_REASON}}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": GUARD_REASON,
+            }
+        }
     return None
 
 
-def _ignore_scratch(scratch):
+def _ignore_scratch(scratch: Path) -> None:
     """The scratch folder ignores itself, so the agent's temporary files are never committed
     (idea-import.md, "Data"). Done before the agent's first write there."""
     try:
@@ -305,13 +388,17 @@ def _ignore_scratch(scratch):
         pass
 
 
-HANDLERS = {"session-start": session_start, "prompt": prompt, "pre-tool": pre_tool}
+HANDLERS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any] | None]] = {
+    "session-start": session_start,
+    "prompt": prompt,
+    "pre-tool": pre_tool,
+}
 
 
-def main(name):
+def main(name: str) -> None:
     try:
         raw = sys.stdin.read()
-        hook_input = json.loads(raw) if raw.strip() else {}
+        hook_input: Any = json.loads(raw) if raw.strip() else {}
         out = HANDLERS[name](hook_input)
         if out is not None:
             sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")

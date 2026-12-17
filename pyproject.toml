@@ -1,0 +1,67 @@
+# Tool configuration for the idea plugin's Python: the writer (plugins/idea/bin/idea and
+# plugins/idea/lib/idea) and its tests. Not a package: the plugin ships as files.
+
+[tool.pyright]
+include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests"]
+extraPaths = ["plugins/idea/lib"]
+pythonVersion = "3.9"
+typeCheckingMode = "strict"
+
+[tool.ruff]
+include = ["plugins/idea/lib/**/*.py", "plugins/idea/bin/idea", "tests/**/*.py"]
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "FA",       # future annotations
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "RUF",      # ruff-specific
+    "PIE",      # misc lints
+    "PGH",      # pygrep hooks (no blanket ignores)
+    "ISC",      # implicit string concatenation
+    "T10",      # debugger left in
+    "RET",      # return statements
+    "PERF",     # performance anti-patterns
+    "PLE",      # pylint errors
+    "PLW",      # pylint warnings
+    "N",        # pep8 naming
+    "A",        # shadowed builtins
+    "ARG",      # unused arguments
+    "FBT",      # boolean flags must be passed by keyword
+    "SLF",      # no reaching into another module's or object's privates
+    "FURB",     # modern idioms
+    "ERA",      # no commented-out code
+    "C90",      # cyclomatic complexity
+    "PLR0911",  # too many returns
+    "PLR0912",  # too many branches
+    "PLR0915",  # too many statements
+]
+ignore = [
+    "E501",     # the formatter owns line length; long messages and regexes stay on one line
+    "N818",     # `Refused` is the domain's word for a refusal; an "Error" suffix would not read better
+    "PERF203",  # try/except in a loop costs nothing on 3.11+, and the loops are short
+]
+# The en dash is used on purpose, in section ranges such as "G§3–G§6".
+allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+# `self.assertIs(out["ok"], True)` checks that the writer printed a JSON boolean, not just a truthy value.
+"tests/**" = ["FBT003"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-branches = 15
+max-returns = 15
+max-statements = 50
+
+[tool.ruff.lint.flake8-implicit-str-concat]
+allow-multiline = true

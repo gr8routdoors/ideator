@@ -4,10 +4,14 @@ The text form is G§9. `render(parse(text)) == text` for every file the writer
 produces.
 """
 
+from __future__ import annotations
+
 import datetime
 import re
+from collections.abc import Container, Iterable, Iterator
+from typing import Any, Callable, NoReturn, Optional, Union
 
-from . import grammar as G
+from . import grammar
 from .frontmatter import SchemaError, read_header, write_header
 
 DATE = r"\d{4}-\d\d-\d\d"
@@ -34,8 +38,12 @@ HISTORY_HEAD = ["| Old | New | Operation | Date | Note |", "|---|---|---|---|---
 NONE_YET = "*(none yet)*"
 RESOLUTION_RES = [
     re.compile(rf"^- ({DATE}) · resolved · (.+)$"),
-    re.compile(rf"^- ({DATE}) · left open · ({ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)(, {ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)*$"),
-    re.compile(rf"^- ({DATE}) · risks not closed · {ENTRY_REF} \((?:open|mitigated|accepted)\)(, {ENTRY_REF} \((?:open|mitigated|accepted)\))*$"),
+    re.compile(
+        rf"^- ({DATE}) · left open · ({ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)(, {ENTRY_ID}(?: \(forked to {IDEA_ID}\))?)*$"
+    ),
+    re.compile(
+        rf"^- ({DATE}) · risks not closed · {ENTRY_REF} \((?:open|mitigated|accepted)\)(, {ENTRY_REF} \((?:open|mitigated|accepted)\))*$"
+    ),
     re.compile(rf"^- ({DATE}) · fails a must · {ENTRY_ID} fails {ENTRY_REF}(, {ENTRY_ID} fails {ENTRY_REF})*$"),
     re.compile(rf"^- ({DATE}) · abandoned · (.+)$"),
     re.compile(rf"^- ({DATE}) · superseded by ({IDEA_ID}) · (.+)$"),
@@ -44,19 +52,19 @@ RESOLUTION_RES = [
 ]
 
 
-def prefix_of(ident):
+def prefix_of(ident: str) -> str:
     return ident.rsplit("-", 1)[0]
 
 
-def number_of(ident):
+def number_of(ident: str) -> int:
     return int(ident.rsplit("-", 1)[1])
 
 
-def idea_number(idea_id):
+def idea_number(idea_id: str) -> int:
     return int(idea_id.split("-", 1)[1])
 
 
-def valid_date(s):
+def valid_date(s: str) -> bool:
     try:
         datetime.date.fromisoformat(s)
         return bool(re.match(rf"^{DATE}$", s))
@@ -66,7 +74,8 @@ def valid_date(s):
 
 # ---------------------------------------------------------------- free text
 
-def free_text_error(text, what, comma=True, empty_ok=False):
+
+def free_text_error(text: str | None, what: str, *, comma: bool = True, empty_ok: bool = False) -> str | None:
     """G§9 free text: one line, no ' · '; person and document no ', '."""
     if text is None or (text.strip() == "" and not empty_ok):
         return f"{what} must not be empty"
@@ -81,7 +90,7 @@ def free_text_error(text, what, comma=True, empty_ok=False):
     return None
 
 
-def headline_error(text):
+def headline_error(text: str) -> str | None:
     err = free_text_error(text, "a headline")
     if err:
         return err
@@ -90,39 +99,40 @@ def headline_error(text):
     return None
 
 
-def escape_line(line):
+def escape_line(line: str) -> str:
     if line and line[0] in "\\*#|":
         return "\\" + line
     return line
 
 
-def unescape_line(line):
+def unescape_line(line: str) -> str:
     if line.startswith("\\"):
         return line[1:]
     return line
 
 
-def escape_note(text):
+def escape_note(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def unescape_note(text):
+def unescape_note(text: str) -> str:
     return text.replace("\\|", "|")
 
 
 # ---------------------------------------------------------------- model
+
 
 class Ref:
     """An entry in this idea (`Q-1`), in another (`Q-1 in IDEA-002`), or an idea (`IDEA-002`)."""
 
     __slots__ = ("entry", "idea")
 
-    def __init__(self, entry=None, idea=None):
+    def __init__(self, entry: str | None = None, idea: str | None = None) -> None:
         self.entry = entry
         self.idea = idea
 
     @classmethod
-    def parse(cls, text):
+    def parse(cls, text: str) -> Ref:
         text = text.strip()
         if IDEA_ID_RE.match(text):
             return cls(None, text)
@@ -131,48 +141,60 @@ class Ref:
             raise SchemaError(f"'{text}' is not an entry reference")
         return cls(m.group(1), m.group(2))
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self.entry is None:
-            return self.idea
+            return str(self.idea)
         return self.entry + (f" in {self.idea}" if self.idea else "")
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return isinstance(other, Ref) and (self.entry, self.idea) == (other.entry, other.idea)
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self.entry, self.idea))
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Ref({str(self)!r})"
 
 
 class Link:
-    def __init__(self, name, refs):
+    def __init__(self, name: str, refs: Iterable[Ref]) -> None:
         self.name = name
         self.refs = list(refs)
 
-    def render(self):
+    def render(self) -> str:
         return f"*{self.name}:* " + ", ".join(str(r) for r in self.refs)
 
 
 class Note:
     """A dated note. Fields used depend on kind (G§9 note-line)."""
 
-    def __init__(self, kind, date, person=None, value=None, reason=None, ref=None, by_op=None, by=None,
-                 document=None, passage=None, by_idea=None):
+    def __init__(
+        self,
+        kind: str,
+        date: str,
+        person: str | None = None,
+        value: str | None = None,
+        reason: str | None = None,
+        ref: Ref | None = None,
+        by_op: str | None = None,
+        by: str | None = None,
+        document: str | None = None,
+        passage: str | None = None,
+        by_idea: str | None = None,
+    ) -> None:
         self.kind = kind
         self.date = date
         self.person = person
-        self.value = value      # priority or state
+        self.value = value  # priority or state
         self.reason = reason
-        self.ref = ref          # reopened: answer now; invalidated by: the entry, with its idea
-        self.by_op = by_op      # set aside: "killed" | "superseded"
-        self.by = by            # set aside: entry id
+        self.ref = ref  # reopened: answer now; invalidated by: the entry, with its idea
+        self.by_op = by_op  # set aside: "killed" | "superseded"
+        self.by = by  # set aside: entry id
         self.document = document  # also in
-        self.passage = passage    # also in
-        self.by_idea = by_idea    # set aside: the idea of `by`, when another idea (a take-down)
+        self.passage = passage  # also in
+        self.by_idea = by_idea  # set aside: the idea of `by`, when another idea (a take-down)
 
-    def render(self):
+    def render(self) -> str:
         k = self.kind
         if k == "confirmed by":
             return f"*confirmed by:* {self.person} · {self.date}"
@@ -182,7 +204,8 @@ class Note:
             return f"*reopened:* {self.date} · answer now {self.ref}"
         if k == "set aside":
             return f"*set aside:* {self.date} · {self.by_op} by {self.by}" + (
-                f" in {self.by_idea}" if self.by_idea else "")
+                f" in {self.by_idea}" if self.by_idea else ""
+            )
         if k == "also in":
             return f"*also in:* {self.document}, {self.passage} · {self.date}"
         if k == "invalidated by":
@@ -194,7 +217,138 @@ class Note:
         raise ValueError(k)
 
 
-def parse_tail(line, allow_names=None):
+# A line of an entry's tail.
+TailItem = Union[Link, Note]
+
+
+def _parse_link(name: str, rest: str) -> Link:
+    refs = [Ref.parse(p) for p in rest.split(", ")]
+    for r in refs:
+        if r.entry is None and name != "addresses":
+            raise SchemaError(f"'{name}' must point to entries, not '{r}'")
+    return Link(name, refs)
+
+
+def _parse_answered_by(rest: str) -> Link:
+    r = Ref.parse(rest)
+    if r.entry is None:
+        raise SchemaError("'answered by' must point to an entry")
+    return Link("answered by", [r])
+
+
+def _parse_forked_to(rest: str) -> Link:
+    if not IDEA_ID_RE.match(rest):
+        raise SchemaError("'forked to' must name one idea ID")
+    return Link("forked to", [Ref(None, rest)])
+
+
+def _parse_invalidates(rest: str) -> Link:
+    m = REF_RE.match(rest)
+    if not m or not m.group(2):
+        raise SchemaError("'invalidates' must be '<entry> in <idea>'")
+    return Link("invalidates", [Ref(m.group(1), m.group(2))])
+
+
+def _parse_also_in(rest: str) -> Note:
+    src, sep, date = rest.rpartition(SEP)
+    doc, sep2, passage = src.partition(", ")
+    if (
+        not sep
+        or not sep2
+        or not valid_date(date)
+        or free_text_error(doc, "a document", comma=False)
+        or free_text_error(passage, "a passage")
+    ):
+        raise SchemaError("'also in' must be '<document>, <passage> · <date>'")
+    return Note("also in", date, document=doc, passage=passage)
+
+
+def _parse_invalidated_by(rest: str) -> Note:
+    parts = rest.split(SEP)
+    m = REF_RE.match(parts[1]) if len(parts) == 2 else None
+    if not m or not m.group(2) or not valid_date(parts[0]):
+        raise SchemaError("'invalidated by' must be '<date> · <entry> in <idea>'")
+    return Note("invalidated by", parts[0], ref=Ref(m.group(1), m.group(2)))
+
+
+def _parse_confirmed_by(rest: str) -> Note:
+    parts = rest.split(SEP)
+    if len(parts) != 2 or not valid_date(parts[1]) or free_text_error(parts[0], "a person", comma=False):
+        raise SchemaError("'confirmed by' must be '<person> · <date>'")
+    return Note("confirmed by", parts[1], person=parts[0])
+
+
+def _parse_priority(rest: str) -> Note:
+    parts = rest.split(SEP)
+    if (
+        len(parts) != 3
+        or parts[0] not in grammar.PRIORITIES
+        or not valid_date(parts[1])
+        or free_text_error(parts[2], "a reason")
+    ):
+        raise SchemaError("'priority' must be '<must|should|could|won't> · <date> · <reason>'")
+    return Note("priority", parts[1], value=parts[0], reason=parts[2])
+
+
+def _parse_reopened(rest: str) -> Note:
+    parts = rest.split(SEP)
+    if len(parts) != 2 or not valid_date(parts[0]) or not parts[1].startswith("answer now "):
+        raise SchemaError("'reopened' must be '<date> · answer now <entry>'")
+    r = Ref.parse(parts[1][len("answer now ") :])
+    if r.entry is None:
+        raise SchemaError("'reopened' must name an entry")
+    return Note("reopened", parts[0], ref=r)
+
+
+def _parse_set_aside(rest: str) -> Note:
+    parts = rest.split(SEP)
+    m = re.match(rf"^(killed|superseded) by ({ENTRY_ID})(?: in ({IDEA_ID}))?$", parts[1]) if len(parts) == 2 else None
+    if not m or not valid_date(parts[0]):
+        raise SchemaError("'set aside' must be '<date> · killed by <entry>' or '<date> · superseded by <entry>'")
+    return Note("set aside", parts[0], by_op=m.group(1), by=m.group(2), by_idea=m.group(3))
+
+
+def _parse_state(rest: str) -> Note:
+    parts = rest.split(SEP)
+    if parts and parts[0] == "accepted":
+        return _parse_accepted_state(parts)
+    if (
+        len(parts) != 3
+        or parts[0] not in ("open", "mitigated")
+        or not valid_date(parts[1])
+        or free_text_error(parts[2], "a reason")
+    ):
+        raise SchemaError("'state' must be '<open|mitigated> · <date> · <reason>'")
+    return Note("state", parts[1], value=parts[0], reason=parts[2])
+
+
+def _parse_accepted_state(parts: list[str]) -> Note:
+    if (
+        len(parts) != 4
+        or not valid_date(parts[1])
+        or free_text_error(parts[2], "a person", comma=False)
+        or free_text_error(parts[3], "a reason")
+    ):
+        raise SchemaError("'state: accepted' must be 'accepted · <date> · <person> · <reason>'")
+    return Note("state", parts[1], value="accepted", person=parts[2], reason=parts[3])
+
+
+# The links and notes with a grammar of their own; every other link is a list of references.
+_TAIL_PARSERS: dict[str, Callable[[str], TailItem]] = {
+    "answered by": _parse_answered_by,
+    "forked to": _parse_forked_to,
+    "invalidates": _parse_invalidates,
+    "also in": _parse_also_in,
+    "invalidated by": _parse_invalidated_by,
+    "confirmed by": _parse_confirmed_by,
+    "priority": _parse_priority,
+    "reopened": _parse_reopened,
+    "set aside": _parse_set_aside,
+    "state": _parse_state,
+}
+
+
+def parse_tail(line: str, allow_names: Container[str] | None = None) -> TailItem:
     """Parse one tail line (a link or a note). Raise SchemaError with the rule."""
     m = TAIL_RE.match(line)
     if not m:
@@ -202,79 +356,25 @@ def parse_tail(line, allow_names=None):
     name, rest = m.group(1), m.group(2)
     if allow_names is not None and name not in allow_names:
         raise SchemaError(f"'{name}' is not allowed here")
-    if name in G.LINK_NAMES or name == "addresses":
-        refs = [Ref.parse(p) for p in rest.split(", ")]
-        for r in refs:
-            if r.entry is None and name != "addresses":
-                raise SchemaError(f"'{name}' must point to entries, not '{r}'")
-        return Link(name, refs)
-    if name == "answered by":
-        r = Ref.parse(rest)
-        if r.entry is None:
-            raise SchemaError("'answered by' must point to an entry")
-        return Link(name, [r])
-    if name == "forked to":
-        if not IDEA_ID_RE.match(rest):
-            raise SchemaError("'forked to' must name one idea ID")
-        return Link(name, [Ref(None, rest)])
-    if name == "invalidates":
-        m2 = REF_RE.match(rest)
-        if not m2 or not m2.group(2):
-            raise SchemaError("'invalidates' must be '<entry> in <idea>'")
-        return Link(name, [Ref(m2.group(1), m2.group(2))])
-    if name == "also in":
-        src, sep, date = rest.rpartition(SEP)
-        doc, sep2, passage = src.partition(", ")
-        if (not sep or not sep2 or not valid_date(date) or free_text_error(doc, "a document", comma=False)
-                or free_text_error(passage, "a passage")):
-            raise SchemaError("'also in' must be '<document>, <passage> · <date>'")
-        return Note(name, date, document=doc, passage=passage)
-    parts = rest.split(SEP)
-    if name == "invalidated by":
-        m2 = REF_RE.match(parts[1]) if len(parts) == 2 else None
-        if not m2 or not m2.group(2) or not valid_date(parts[0]):
-            raise SchemaError("'invalidated by' must be '<date> · <entry> in <idea>'")
-        return Note(name, parts[0], ref=Ref(m2.group(1), m2.group(2)))
-    if name == "confirmed by":
-        if len(parts) != 2 or not valid_date(parts[1]) or free_text_error(parts[0], "a person", comma=False):
-            raise SchemaError("'confirmed by' must be '<person> · <date>'")
-        return Note(name, parts[1], person=parts[0])
-    if name == "priority":
-        if len(parts) != 3 or parts[0] not in G.PRIORITIES or not valid_date(parts[1]) or free_text_error(parts[2], "a reason"):
-            raise SchemaError("'priority' must be '<must|should|could|won't> · <date> · <reason>'")
-        return Note(name, parts[1], value=parts[0], reason=parts[2])
-    if name == "reopened":
-        if len(parts) != 2 or not valid_date(parts[0]) or not parts[1].startswith("answer now "):
-            raise SchemaError("'reopened' must be '<date> · answer now <entry>'")
-        r = Ref.parse(parts[1][len("answer now "):])
-        if r.entry is None:
-            raise SchemaError("'reopened' must name an entry")
-        return Note(name, parts[0], ref=r)
-    if name == "set aside":
-        m2 = re.match(rf"^(killed|superseded) by ({ENTRY_ID})(?: in ({IDEA_ID}))?$", parts[1]) if len(parts) == 2 else None
-        if not m2 or not valid_date(parts[0]):
-            raise SchemaError("'set aside' must be '<date> · killed by <entry>' or '<date> · superseded by <entry>'")
-        return Note(name, parts[0], by_op=m2.group(1), by=m2.group(2), by_idea=m2.group(3))
-    if name == "state":
-        if parts and parts[0] == "accepted":
-            if len(parts) != 4 or not valid_date(parts[1]) or free_text_error(parts[2], "a person", comma=False) or free_text_error(parts[3], "a reason"):
-                raise SchemaError("'state: accepted' must be 'accepted · <date> · <person> · <reason>'")
-            return Note(name, parts[1], value="accepted", person=parts[2], reason=parts[3])
-        if len(parts) != 3 or parts[0] not in ("open", "mitigated") or not valid_date(parts[1]) or free_text_error(parts[2], "a reason"):
-            raise SchemaError("'state' must be '<open|mitigated> · <date> · <reason>'")
-        return Note(name, parts[1], value=parts[0], reason=parts[2])
-    raise SchemaError(f"unknown link or note '{name}'")
+    if name in grammar.LINK_NAMES or name == "addresses":
+        return _parse_link(name, rest)
+    parser = _TAIL_PARSERS.get(name)
+    if parser is None:
+        raise SchemaError(f"unknown link or note '{name}'")
+    return parser(rest)
 
 
 class Provenance:
-    def __init__(self, kind, source=None, from_refs=None, date=None):
+    def __init__(
+        self, kind: str, source: str | None = None, from_refs: list[Ref] | None = None, date: str | None = None
+    ) -> None:
         self.kind = kind
-        self.source = source            # person, location or "document, passage"
+        self.source = source  # person, location or "document, passage"
         self.from_refs = from_refs or []
         self.date = date
 
     @classmethod
-    def parse(cls, line):
+    def parse(cls, line: str) -> Provenance:
         m = re.match(r"^`(stated|discovered|derived|assumed|imported)` · (.*)$", line)
         if not m:
             raise SchemaError(f"'{line}' is not a provenance line")
@@ -304,7 +404,7 @@ class Provenance:
             raise SchemaError(err)
         return cls(kind, mid, None, date)
 
-    def render(self):
+    def render(self) -> str:
         if self.kind == "derived":
             mid = "from " + ", ".join(str(r) for r in self.from_refs)
         elif self.kind == "assumed":
@@ -315,33 +415,44 @@ class Provenance:
 
 
 class Entry:
-    def __init__(self, ident, headline, provenance, body=None, tail=None):
+    def __init__(
+        self,
+        ident: str,
+        headline: str,
+        provenance: Provenance,
+        body: Iterable[str] | None = None,
+        tail: Iterable[TailItem] | None = None,
+    ) -> None:
         self.id = ident
         self.headline = headline
         self.provenance = provenance
         self.body = list(body or [])
         self.tail = list(tail or [])
-        self.resolved = False   # questions only: in Resolved
+        self.resolved = False  # questions only: in Resolved
 
     @property
-    def prefix(self):
+    def prefix(self) -> str:
         return prefix_of(self.id)
 
     @property
-    def number(self):
+    def number(self) -> int:
         return number_of(self.id)
 
-    def links(self, name=None):
+    def links(self, name: str | None = None) -> list[Link]:
         return [t for t in self.tail if isinstance(t, Link) and (name is None or t.name == name)]
 
-    def notes(self, kind=None):
+    def notes(self, kind: str | None = None) -> list[Note]:
         return [t for t in self.tail if isinstance(t, Note) and (kind is None or t.kind == kind)]
 
-    def latest_note(self, kind):
+    def latest_note(self, kind: str) -> Note | None:
         ns = self.notes(kind)
         return ns[-1] if ns else None
 
-    def render(self):
+    def cited(self) -> list[Ref]:
+        """What the entry cites: its provenance's `from` refs, then its links' refs."""
+        return list(self.provenance.from_refs) + [r for link in self.links() for r in link.refs]
+
+    def render(self) -> list[str]:
         out = [f"**{self.id} — {self.headline}**", self.provenance.render()]
         out += [escape_line(b) for b in self.body]
         out += [t.render() for t in self.tail]
@@ -349,55 +460,64 @@ class Entry:
 
 
 class HistoryRow:
-    def __init__(self, old, new, op, date, note):
+    def __init__(self, old: str, new: str, op: str, date: str, note: str) -> None:
         self.old = old
         self.new = new
         self.op = op
         self.date = date
-        self.note = note    # unescaped text
+        self.note = note  # unescaped text
 
-    def render(self):
+    def render(self) -> str:
         return f"| {self.old} | {self.new} | {self.op} | {self.date} | {escape_note(self.note)} |"
 
 
 class Idea:
-    def __init__(self, header, forked_from=None, problem=None):
+    def __init__(
+        self, header: dict[str, Any], forked_from: Ref | None = None, problem: Iterable[str] | None = None
+    ) -> None:
         self.header = header
-        self.forked_from = forked_from   # Ref(entry, idea) or None
+        self.forked_from = forked_from  # Ref(entry, idea) or None
         self.problem = list(problem or [])
-        self.sections = {k: [] for k in G.SECTION_KEYS}
-        self.resolution = []             # lines without the leading "- "
-        self.history = []
+        self.sections: dict[str, list[Entry]] = {k: [] for k in grammar.SECTION_KEYS}
+        self.resolution: list[str] = []  # lines without the leading "- "
+        self.history: list[HistoryRow] = []
 
     # ---- basic access
     @property
-    def id(self):
+    def id(self) -> str:
         return self.header["id"]
 
     @property
-    def title(self):
+    def title(self) -> str:
         return self.header["title"]
 
     @property
-    def status(self):
+    def status(self) -> str:
         return self.header["status"]
 
-    def entries(self):
-        for k in G.SECTION_KEYS:
+    def entries(self) -> Iterator[Entry]:
+        for k in grammar.SECTION_KEYS:
             yield from self.sections[k]
 
-    def get(self, ident):
+    def get(self, ident: str | None) -> Entry | None:
         for e in self.entries():
             if e.id == ident:
                 return e
         return None
 
-    def section_key(self, entry):
+    def entry(self, ident: str | None) -> Entry:
+        """The live entry `ident`, which the caller knows is there (KeyError if it is not)."""
+        e = self.get(ident)
+        if e is None:
+            raise KeyError(ident)
+        return e
+
+    def section_key(self, entry: Entry) -> str:
         if entry.prefix == "Q":
             return "Qr" if entry.resolved else "Q"
         return entry.prefix
 
-    def add_entry(self, entry):
+    def add_entry(self, entry: Entry) -> None:
         """File at its number's place in its section (normally the end)."""
         lst = self.sections[self.section_key(entry)]
         i = len(lst)
@@ -405,38 +525,38 @@ class Idea:
             i -= 1
         lst.insert(i, entry)
 
-    def remove_entry(self, entry):
+    def remove_entry(self, entry: Entry) -> None:
         self.sections[self.section_key(entry)].remove(entry)
 
-    def set_resolved(self, q, resolved):
+    def set_resolved(self, q: Entry, *, resolved: bool) -> None:
         self.remove_entry(q)
         q.resolved = resolved
         self.add_entry(q)
 
     # ---- identity (G§6)
-    def live(self):
+    def live(self) -> set[str]:
         return {e.id for e in self.entries()}
 
-    def allocated(self):
+    def allocated(self) -> set[str]:
         return self.live() | {r.old for r in self.history}
 
-    def is_allocated(self, ident):
+    def is_allocated(self, ident: str) -> bool:
         return self.get(ident) is not None or any(r.old == ident for r in self.history)
 
-    def next_number(self, prefix):
+    def next_number(self, prefix: str) -> int:
         nums = [number_of(i) for i in self.allocated() if prefix_of(i) == prefix]
         return max(nums, default=0) + 1
 
-    def row_for(self, old):
+    def row_for(self, old: str | None) -> HistoryRow | None:
         for r in self.history:
             if r.old == old:
                 return r
         return None
 
-    def follow(self, ident):
+    def follow(self, ident: str | None) -> tuple[str | None, list[str]]:
         """Follow History forward. Return (end, path): end is a live ID, '-' or None (dead end)."""
-        path = []
-        seen = set()
+        path: list[str] = []
+        seen: set[str | None] = set()
         cur = ident
         while True:
             if self.get(cur) is not None:
@@ -452,69 +572,77 @@ class Idea:
                 return "-", path
             cur = row.new
 
-    def is_standing(self, ident):
-        e = self.get(ident)
-        return (e is not None and e.prefix != "D" and not e.notes("set aside")
-                and not e.notes("invalidated by"))
+    def live_end(self, ident: str | None) -> str | None:
+        """Where `ident` ends up when followed, or None when it ends nowhere live."""
+        end, _ = self.follow(ident)
+        return None if end in (None, "-") else end
 
-    def taken_down(self, entry):
+    def live_entry(self, ident: str | None) -> Entry | None:
+        """The live entry `ident` ends up at when followed, or None."""
+        end = self.live_end(ident)
+        return None if end is None else self.get(end)
+
+    def is_standing(self, ident: str | None) -> bool:
+        e = self.get(ident)
+        return e is not None and e.prefix != "D" and not e.notes("set aside") and not e.notes("invalidated by")
+
+    def taken_down(self, entry: str | Entry | None) -> bool:
         """Taken down from another idea (G§3): an `invalidated by` note, or a `set aside`
         note naming an entry of another idea."""
         e = self.get(entry) if isinstance(entry, str) else entry
         if e is None:
             return False
-        return bool(e.notes("invalidated by")) or any(
-            n.by_idea and n.by_idea != self.id for n in e.notes("set aside"))
+        return bool(e.notes("invalidated by")) or any(n.by_idea and n.by_idea != self.id for n in e.notes("set aside"))
 
-    def is_open_question(self, ident):
+    def is_open_question(self, ident: str | None) -> bool:
         e = self.get(ident)
         return e is not None and e.prefix == "Q" and not e.resolved and self.is_standing(ident)
 
-    def priority(self, r):
-        n = self.get(r).latest_note("priority") if isinstance(r, str) else r.latest_note("priority")
-        return n.value if n else "must"
+    def priority(self, r: str | Entry) -> str:
+        n = self.entry(r).latest_note("priority") if isinstance(r, str) else r.latest_note("priority")
+        return n.value if n and n.value is not None else "must"
 
-    def risk_state(self, rk):
-        e = self.get(rk) if isinstance(rk, str) else rk
+    def risk_state(self, rk: str | Entry) -> str:
+        e = self.entry(rk) if isinstance(rk, str) else rk
         n = e.latest_note("state")
-        return n.value if n else "open"
+        return n.value if n and n.value is not None else "open"
 
-    def lineage(self, ident):
+    def lineage(self, ident: str) -> list[HistoryRow]:
         """History rows (move operations) leading back to the entry's first identifier, oldest first."""
-        rows = []
+        rows: list[HistoryRow] = []
         cur = ident
-        seen = set()
+        seen: set[str] = set()
         while cur not in seen:
             seen.add(cur)
-            row = next((r for r in self.history if r.new == cur and r.op in G.MOVE_OPERATIONS), None)
+            row = next((r for r in self.history if r.new == cur and r.op in grammar.MOVE_OPERATIONS), None)
             if row is None:
                 break
             rows.append(row)
             cur = row.old
         return list(reversed(rows))
 
-    def lineage_kinds(self, ident):
+    def lineage_kinds(self, ident: str) -> set[str]:
         rows = self.lineage(ident)
         kinds = {prefix_of(ident)}
         for r in rows:
             kinds.add(prefix_of(r.old))
         return kinds
 
-    def thrash(self):
+    def thrash(self) -> int:
         """Moves that reverse an earlier move in the same lineage (G§6)."""
         count = 0
         for row in self.history:
-            if row.op not in G.MOVE_OPERATIONS:
+            if row.op not in grammar.MOVE_OPERATIONS:
                 continue
             earlier = [r.op for r in self.lineage(row.old)]
-            if row.op in ("demoted", "invalidated") and "promoted" in earlier:
-                count += 1
-            elif row.op == "promoted" and "demoted" in earlier:
+            if (row.op in ("demoted", "invalidated") and "promoted" in earlier) or (
+                row.op == "promoted" and "demoted" in earlier
+            ):
                 count += 1
         return count
 
     # ---- following refs possibly into other ideas
-    def resolve_ref(self, ref, load):
+    def resolve_ref(self, ref: Ref, load: Load | None) -> tuple[Idea | None, str | None]:
         """(idea, end) for a ref: end is a live ID, '-' or None; idea None if missing."""
         if ref.idea and ref.idea != self.id:
             other = load(ref.idea) if load else None
@@ -525,7 +653,7 @@ class Idea:
         end, _ = self.follow(ref.entry)
         return self, end
 
-    def answer_entity_stands(self, ref, load, depth=0):
+    def answer_entity_stands(self, ref: Ref, load: Load | None, depth: int = 0) -> bool:
         """An answer stands if it ends at a standing I or CN, or one set aside by a
         `supersedes` whose superseding entry stands (G§5)."""
         if depth > 50:
@@ -533,7 +661,7 @@ class Idea:
         idea, end = self.resolve_ref(ref, load)
         if idea is None or end in (None, "-"):
             return False
-        e = idea.get(end)
+        e = idea.entry(end)
         if e.prefix not in ("I", "CN") or e.notes("invalidated by"):
             return False
         aside = e.latest_note("set aside")
@@ -543,7 +671,7 @@ class Idea:
             return False
         return idea.answer_entity_stands(Ref(aside.by, None), load, depth + 1)
 
-    def answer_taken_down(self, ref, load, depth=0):
+    def answer_taken_down(self, ref: Ref, load: Load | None, depth: int = 0) -> bool:
         """The answer does not stand because an entry on its chain (followed forward, and
         through the superseder of a superseded answer) is taken down from another idea (G§5)."""
         if depth > 50:
@@ -551,7 +679,7 @@ class Idea:
         idea, end = self.resolve_ref(ref, load)
         if idea is None or end in (None, "-"):
             return False
-        e = idea.get(end)
+        e = idea.entry(end)
         if idea.taken_down(e):
             return True
         aside = e.latest_note("set aside")
@@ -559,26 +687,25 @@ class Idea:
             return idea.answer_taken_down(Ref(aside.by, None), load, depth + 1)
         return False
 
-    def latest_answer(self, q):
+    def latest_answer(self, q: Entry) -> Ref | None:
         links = q.links("answered by")
         return links[-1].refs[0] if links else None
 
-    def answer_stands(self, q, load=None):
-        q = self.get(q) if isinstance(q, str) else q
-        ref = self.latest_answer(q)
+    def answer_stands(self, q: str | Entry, load: Load | None = None) -> bool:
+        ref = self.latest_answer(self.entry(q) if isinstance(q, str) else q)
         return ref is not None and self.answer_entity_stands(ref, load)
 
-    def answer_now(self, ref, load):
+    def answer_now(self, ref: Ref, load: Load | None) -> Ref:
         """The 'answer now' identifier for a reopened note."""
         idea, end = self.resolve_ref(ref, load)
-        if end in (None, "-"):
+        if idea is None or end in (None, "-"):
             return ref
         if idea is not self:
             return Ref(end, idea.id)
         return Ref(end, None)
 
     # ---- citations (G§4)
-    def citations(self):
+    def citations(self) -> Iterator[tuple[Entry | None, Ref, str]]:
         """Yield (entry or None, Ref, place) for every citation of entries."""
         if self.forked_from:
             yield None, self.forked_from, "forked from"
@@ -590,11 +717,11 @@ class Idea:
                     for r in t.refs:
                         if r.entry is not None:
                             yield e, r, t.name
-                elif t.kind == "reopened":
+                elif t.kind == "reopened" and t.ref is not None:
                     yield e, t.ref, "reopened"
                 elif t.kind == "set aside":
                     yield e, Ref(t.by, t.by_idea), "set aside"
-                elif t.kind == "invalidated by":
+                elif t.kind == "invalidated by" and t.ref is not None:
                     yield e, t.ref, "invalidated by"
         for row in self.history:
             yield None, Ref(row.old, None), "History Old"
@@ -602,9 +729,9 @@ class Idea:
                 yield None, Ref(row.new, None), "History New"
 
     # ---- G§4 queries
-    def fails_must(self, load=None):
+    def fails_must(self, load: Load | None = None) -> list[tuple[str, Ref]]:
         """[(conclusion id, requirement ref)] for standing conclusions failing standing must requirements."""
-        out = []
+        out: list[tuple[str, Ref]] = []
         for e in self.sections["CN"]:
             if not self.is_standing(e.id):
                 continue
@@ -613,12 +740,12 @@ class Idea:
                     idea, end = self.resolve_ref(r, load)
                     if idea is None or end in (None, "-"):
                         continue
-                    req = idea.get(end)
+                    req = idea.entry(end)
                     if req.prefix == "R" and idea.is_standing(end) and idea.priority(req) == "must":
                         out.append((e.id, Ref(end, None if idea is self else idea.id)))
         return out
 
-    def ref_gone(self, ref, load):
+    def ref_gone(self, ref: Ref, load: Load | None) -> bool:
         """Followed forward, ends at a discarded entry or a closed risk, or passes a pruned row."""
         if ref.idea and ref.idea != self.id:
             idea = load(ref.idea) if load else None
@@ -629,31 +756,31 @@ class Idea:
         end, path = idea.follow(ref.entry)
         if end in (None, "-") or "pruned" in path:
             return True
-        return idea.get(end).prefix == "D"
+        return idea.entry(end).prefix == "D"
 
-    def gone_risks(self, load=None):
-        out = []
+    def gone_risks(self, load: Load | None = None) -> list[str]:
+        out: list[str] = []
         for e in self.sections["RK"]:
             refs = [r for link in e.links("threatens") for r in link.refs]
             if refs and all(self.ref_gone(r, load) for r in refs):
                 out.append(e.id)
         return out
 
-    def resting_on_discarded(self, load=None):
-        out = []
+    def resting_on_discarded(self, load: Load | None = None) -> list[tuple[str, Ref, Ref]]:
+        out: list[tuple[str, Ref, Ref]] = []
         for e in self.entries():
             if e.prefix == "D":
                 continue
             for link in e.links("rests on"):
                 for r in link.refs:
                     idea, end = self.resolve_ref(r, load)
-                    if idea is not None and end not in (None, "-") and idea.get(end).prefix == "D":
+                    if idea is not None and end not in (None, "-") and idea.entry(end).prefix == "D":
                         out.append((e.id, r, Ref(end, None if idea is self else idea.id)))
         return out
 
-    def contradicting_pairs(self, load=None):
-        out = []
-        seen = set()
+    def contradicting_pairs(self, load: Load | None = None) -> list[tuple[str, Ref]]:
+        out: list[tuple[str, Ref]] = []
+        seen: set[frozenset[str]] = set()
         for e in self.entries():
             if not self.is_standing(e.id):
                 continue
@@ -669,11 +796,11 @@ class Idea:
                         out.append((e.id, other))
         return out
 
-    def contradicted_answers(self, load=None):
+    def contradicted_answers(self, load: Load | None = None) -> list[tuple[str, str, str]]:
         """[(question, answer, contradicting entry)] for each resolved question here whose
         answer, followed forward, a standing entry contradicts: in this idea, in the answer's
         idea, or by a `contradicts` link on the answer itself (G§4)."""
-        out = []
+        out: list[tuple[str, str, str]] = []
         for q in self.sections["Qr"]:
             ref = self.latest_answer(q)
             if ref is None:
@@ -682,47 +809,39 @@ class Idea:
             if aidea is None or aend in (None, "-"):
                 continue
             answer = Ref(aend, None if aidea is self else aidea.id)
-            found = []
-
-            def name(idea, ident):
-                return ident if idea is self else f"{ident} in {idea.id}"
-
-            for idea in ([self] if aidea is self else [self, aidea]):
-                for e in idea.entries():
-                    if not idea.is_standing(e.id):
-                        continue
-                    for link in e.links("contradicts"):
-                        for r in link.refs:
-                            tidea, tend = idea.resolve_ref(r, load)
-                            if tidea is not None and tidea.id == aidea.id and tend == aend:
-                                found.append(name(idea, e.id))
-            for link in aidea.get(aend).links("contradicts"):
-                for r in link.refs:
-                    tidea, tend = aidea.resolve_ref(r, load)
-                    if tidea is None or tend in (None, "-") or not tidea.is_standing(tend):
-                        continue
-                    found.append(name(tidea, tend))
-            seen = set()
-            for f in found:
-                if f not in seen:
-                    seen.add(f)
-                    out.append((q.id, str(answer), f))
+            out += [(q.id, str(answer), f) for f in self._contradictions_of(aidea, aend, load)]
         return out
 
-    def open_conflicts(self, load=None, others=()):
+    def _contradictions_of(self, aidea: Idea, aend: str, load: Load | None) -> list[str]:
+        """The standing entries contradicting `aend` of `aidea`, named as seen from here, once each."""
+
+        def name(idea: Idea, ident: str) -> str:
+            return ident if idea is self else f"{ident} in {idea.id}"
+
+        found = [
+            name(idea, ident)
+            for idea in ([self] if aidea is self else [self, aidea])
+            for ident in _standing_entries_contradicting(idea, aidea.id, aend, load)
+        ]
+        found += [name(tidea, tend) for tidea, tend in _standing_entries_contradicted_by(aidea, aend, load)]
+        return list(dict.fromkeys(found))
+
+    def open_conflicts(self, load: Load | None = None, others: Iterable[str] = ()) -> list[str]:
         """This idea's open conflicts (G§4), as "<a> contradicts <b>", where a carries the link
         and a side in another idea has " in IDEA-NNN". `others` names the active and resolved
         ideas whose links into this idea count; each is read through `load`."""
-        out = []
-        seen = set()
+        out: list[str] = []
+        seen: set[frozenset[tuple[str | None, str]]] = set()
 
-        def add(a, a_idea, b, b_idea):
+        def add(a: str | None, a_idea: str, b: str | None, b_idea: str) -> None:
             key = frozenset([(a, a_idea), (b, b_idea)])
             if key in seen:
                 return
             seen.add(key)
-            out.append(f"{a if a_idea == self.id else a + ' in ' + a_idea} contradicts "
-                       f"{b if b_idea == self.id else b + ' in ' + b_idea}")
+            out.append(
+                f"{a if a_idea == self.id else f'{a} in {a_idea}'} contradicts "
+                f"{b if b_idea == self.id else f'{b} in {b_idea}'}"
+            )
 
         for a, other in self.contradicting_pairs(load):
             if other.idea and other.idea != self.id:
@@ -749,23 +868,23 @@ class Idea:
                         add(e.id, oid, end, self.id)
         return out
 
-    def set_aside_by_non_standing(self, load=None):
-        out = []
+    def set_aside_by_non_standing(self, load: Load | None = None) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
         for e in self.entries():
             for n in e.notes("set aside"):
-                idea = self
+                idea: Idea | None = self
                 if n.by_idea and n.by_idea != self.id:
                     idea = load(n.by_idea) if load else None
                     if idea is None:
                         continue
                 end, _ = idea.follow(n.by)
                 if end in (None, "-") or not idea.is_standing(end):
-                    out.append((e.id, n.by + (f" in {n.by_idea}" if idea is not self else "")))
+                    out.append((e.id, f"{n.by}" + (f" in {n.by_idea}" if idea is not self else "")))
         return out
 
-    def threatened_here(self, other, load=None):
+    def threatened_here(self, other: Idea) -> list[tuple[str, str, Ref]]:
         """Risks in `other` (not closed, standing) that threaten live entries of this idea."""
-        out = []
+        out: list[tuple[str, str, Ref]] = []
         for rk in other.sections["RK"]:
             if not other.is_standing(rk.id):
                 continue
@@ -778,38 +897,66 @@ class Idea:
         return out
 
     # ---- size
-    def line_count(self):
+    def line_count(self) -> int:
         return render(self).count("\n")
+
+
+# Reads another idea by ID (None when it is missing).
+Load = Callable[[str], Optional[Idea]]
+
+
+def _standing_entries_contradicting(idea: Idea, target_idea: str, target: str, load: Load | None) -> Iterator[str]:
+    """The standing entries of `idea` with a `contradicts` link to `target` in `target_idea`."""
+    for e in idea.entries():
+        if not idea.is_standing(e.id):
+            continue
+        for link in e.links("contradicts"):
+            for r in link.refs:
+                tidea, tend = idea.resolve_ref(r, load)
+                if tidea is not None and tidea.id == target_idea and tend == target:
+                    yield e.id
+
+
+def _standing_entries_contradicted_by(idea: Idea, ident: str, load: Load | None) -> Iterator[tuple[Idea, str]]:
+    """The standing entries, with their ideas, that `ident`'s `contradicts` links point to."""
+    for link in idea.entry(ident).links("contradicts"):
+        for r in link.refs:
+            tidea, tend = idea.resolve_ref(r, load)
+            if tidea is None or tend in (None, "-") or not tidea.is_standing(tend):
+                continue
+            yield tidea, tend
 
 
 # ---------------------------------------------------------------- placeholders
 
+
 class Fakes:
     """Swap placeholders for parseable identifiers while checking provenance and tail lines."""
 
-    def __init__(self):
-        self.to_fake = {}
-        self.from_fake = {}
+    def __init__(self) -> None:
+        self.to_fake: dict[str, str] = {}
+        self.from_fake: dict[str, str] = {}
 
-    def hide(self, text):
-        def rep(m):
+    def hide(self, text: str) -> str:
+        def rep(m: re.Match[str]) -> str:
             ph = m.group(0)
             if ph not in self.to_fake:
                 fake = f"{m.group(1)}-{FAKE_BASE + len(self.to_fake) + 1}"
                 self.to_fake[ph] = fake
                 self.from_fake[fake] = ph
             return self.to_fake[ph]
+
         return PLACEHOLDER_RE.sub(rep, text)
 
-    def show_ref(self, ref):
-        return Ref(self.from_fake.get(ref.entry, ref.entry), ref.idea)
+    def show_ref(self, ref: Ref) -> Ref:
+        return Ref(self.from_fake.get(ref.entry, ref.entry) if ref.entry is not None else None, ref.idea)
 
-    def show_text(self, text):
+    def show_text(self, text: str | None) -> str | None:
         if not text or not self.from_fake:
             return text
         return re.sub(r"\b(?:CN|RK|R|A|Q|O|I|D)-\d+\b", lambda m: self.from_fake.get(m.group(0), m.group(0)), text)
 
-    def show(self, item):
+    def show(self, item: TailItem) -> TailItem:
         if isinstance(item, Link):
             return Link(item.name, [self.show_ref(r) for r in item.refs])
         if item.ref is not None:
@@ -823,14 +970,15 @@ class Fakes:
 
 # ---------------------------------------------------------------- parse
 
-def _segments(lines, start):
+
+def split_sections(lines: list[str], start: int) -> list[tuple[str, list[str], int]]:
     """Split body lines from `start` into (heading, content lines, first line number)."""
-    segs = []
-    cur = None
+    segs: list[tuple[str, list[str], int]] = []
+    cur: tuple[str, list[str], int] | None = None
     for i in range(start, len(lines)):
         line = lines[i]
-        if line.startswith("## ") or line.startswith("### "):
-            cur = [line, [], i + 1]
+        if line.startswith(("## ", "### ")):
+            cur = (line, [], i + 1)
             segs.append(cur)
         elif cur is None:
             if line.strip():
@@ -840,7 +988,7 @@ def _segments(lines, start):
     return segs
 
 
-def _trim(content):
+def trim_blank_lines(content: list[str]) -> list[str]:
     while content and content[0] == "":
         content = content[1:]
     while content and content[-1] == "":
@@ -848,140 +996,225 @@ def _trim(content):
     return content
 
 
-def _parse_entries(key, content, lineno, placeholders=False):
+def parse_entries(key: str, content: list[str], lineno: int, *, placeholders: bool = False) -> list[Entry]:
     """Entries of one section. With `placeholders`, headings and citations use placeholders
     (a staging file, G§13) and a heading with a real number is refused."""
     if content == [NONE_YET]:
         return []
     if not content:
-        raise SchemaError(f"line {lineno}: section '{G.SECTION_TITLES[key]}' is empty; write '{NONE_YET}'")
-    heading_re = PLACEHOLDER_HEADING_RE if placeholders else HEADING_RE
+        raise SchemaError(f"line {lineno}: section '{grammar.SECTION_TITLES[key]}' is empty; write '{NONE_YET}'")
     fakes = Fakes() if placeholders else None
-    chunks = []
+    return [
+        _parse_entry(key, ln, trim_blank_lines(raw), fakes) for ln, raw in _entry_chunks(key, content, lineno, fakes)
+    ]
+
+
+def _heading_re(fakes: Fakes | None) -> re.Pattern[str]:
+    return HEADING_RE if fakes is None else PLACEHOLDER_HEADING_RE
+
+
+def _entry_chunks(key: str, content: list[str], lineno: int, fakes: Fakes | None) -> list[tuple[int, list[str]]]:
+    """The section's lines cut at each entry heading, with the heading's line number."""
+    heading_re = _heading_re(fakes)
+    chunks: list[tuple[int, list[str]]] = []
     for off, line in enumerate(content):
-        if placeholders and HEADING_RE.match(line):
-            raise SchemaError(f"line {lineno + off + 1}: a staged entry is headed by a placeholder, "
-                              "not a real number")
+        if fakes is not None and HEADING_RE.match(line):
+            raise SchemaError(f"line {lineno + off + 1}: a staged entry is headed by a placeholder, not a real number")
         if heading_re.match(line):
-            chunks.append([lineno + off + 1, [line]])
+            chunks.append((lineno + off + 1, [line]))
         elif not chunks:
-            raise SchemaError(f"line {lineno + off + 1}: text outside an entry in '{G.SECTION_TITLES[key]}'")
+            raise SchemaError(f"line {lineno + off + 1}: text outside an entry in '{grammar.SECTION_TITLES[key]}'")
         else:
             chunks[-1][1].append(line)
-    entries = []
-    want = "Q" if key == "Qr" else key
-    for ln, chunk in chunks:
-        chunk = _trim(chunk)
-        m = heading_re.match(chunk[0])
-        prefix, num, headline = m.group(1), m.group(2), m.group(3)
-        ident = f"{prefix}-new{num}" if placeholders else f"{prefix}-{num}"
-        if prefix != want:
-            raise SchemaError(f"line {ln}: {ident} is filed under '{G.SECTION_TITLES[key]}'")
-        if len(chunk) < 2:
-            raise SchemaError(f"line {ln}: {ident} has no provenance line")
+    return chunks
+
+
+def _parse_entry(key: str, ln: int, chunk: list[str], fakes: Fakes | None) -> Entry:
+    """One entry (G§9): heading, provenance line, body, then links and notes."""
+    m = _heading_re(fakes).match(chunk[0])
+    if m is None:  # every chunk starts at a line heading_re matched, and trim_blank_lines keeps it
+        raise SchemaError(f"line {ln}: expected an entry heading")
+    prefix, num, headline = m.group(1), m.group(2), m.group(3)
+    ident = f"{prefix}-{num}" if fakes is None else f"{prefix}-new{num}"
+    if prefix != ("Q" if key == "Qr" else key):
+        raise SchemaError(f"line {ln}: {ident} is filed under '{grammar.SECTION_TITLES[key]}'")
+    if len(chunk) < 2:
+        raise SchemaError(f"line {ln}: {ident} has no provenance line")
+    prov = _parse_entry_provenance(ln + 1, chunk[1], fakes)
+    body, tail = _parse_body_and_tail(ident, ln + 2, chunk[2:], fakes)
+    e = Entry(ident, headline, prov, body, tail)
+    e.resolved = key == "Qr"
+    return e
+
+
+def _parse_entry_provenance(ln: int, line: str, fakes: Fakes | None) -> Provenance:
+    try:
+        prov = Provenance.parse(fakes.hide(line) if fakes else line)
+    except SchemaError as ex:
+        raise SchemaError(f"line {ln}: {ex}") from ex
+    if fakes:
+        prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
+        prov.source = fakes.show_text(prov.source)
+    return prov
+
+
+def _parse_body_and_tail(
+    ident: str, ln: int, lines: list[str], fakes: Fakes | None
+) -> tuple[list[str], list[TailItem]]:
+    """The body lines, then from the first line starting with '*' on, the links and notes."""
+    body: list[str] = []
+    tail: list[TailItem] = []
+    for j, line in enumerate(lines):
+        if not tail and not line.startswith("*"):
+            body.append(unescape_line(line))
+            continue
+        if not line.startswith("*"):
+            raise SchemaError(f"line {ln + j}: body text after the links and notes of {ident}")
         try:
-            prov = Provenance.parse(fakes.hide(chunk[1]) if fakes else chunk[1])
+            tail.append(fakes.show(parse_tail(fakes.hide(line))) if fakes else parse_tail(line))
         except SchemaError as ex:
-            raise SchemaError(f"line {ln + 1}: {ex}")
-        if fakes:
-            prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
-            prov.source = fakes.show_text(prov.source)
-        rest = chunk[2:]
-        body, tail = [], []
-        in_tail = False
-        for j, line in enumerate(rest):
-            if not in_tail and line.startswith("*"):
-                in_tail = True
-            if in_tail:
-                if not line.startswith("*"):
-                    raise SchemaError(f"line {ln + 2 + j}: body text after the links and notes of {ident}")
-                try:
-                    tail.append(fakes.show(parse_tail(fakes.hide(line))) if fakes else parse_tail(line))
-                except SchemaError as ex:
-                    raise SchemaError(f"line {ln + 2 + j}: {ex}")
-            else:
-                body.append(unescape_line(line))
-        e = Entry(ident, headline, prov, body, tail)
-        e.resolved = key == "Qr"
-        entries.append(e)
-    return entries
+            raise SchemaError(f"line {ln + j}: {ex}") from ex
+    return body, tail
 
 
-def parse(text):
+_HEADER_LINES = 13  # the header is 13 lines
+_SECTION_ORDER = [
+    "## Problem",
+    *(grammar.SECTION_TITLES[k] for k in grammar.SECTION_KEYS),
+    "## Resolution",
+    "## History",
+]
+
+
+class _BodyLines:
+    """The body's lines with a cursor; failures name the line in the whole file."""
+
+    def __init__(self, lines: list[str]) -> None:
+        self.lines = lines
+        self.i = 0
+
+    def fail(self, msg: str) -> NoReturn:
+        raise SchemaError(f"line {_HEADER_LINES + self.i + 1}: {msg}")
+
+    def current(self) -> str | None:
+        return self.lines[self.i] if self.i < len(self.lines) else None
+
+    def expect(self, want: str, msg: str) -> None:
+        if self.current() != want:
+            self.fail(msg)
+        self.i += 1
+
+
+def parse(text: str) -> Idea:
     """Parse a whole idea file. Raise SchemaError (invariant 1) with a line number."""
     if not text.endswith("\n"):
         raise SchemaError("the file must end with a line break")
     header, body = read_header(text)
-    head_lines = 13  # the header is 13 lines
     lines = body.split("\n")
     if lines and lines[-1] == "":
         lines = lines[:-1]
-    i = 0
-
-    def need(cond, msg):
-        if not cond:
-            raise SchemaError(f"line {head_lines + i + 1}: {msg}")
-
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the header")
-    i += 1
-    need(i < len(lines), "the title line is missing")
-    m = TITLE_RE.match(lines[i])
-    need(m is not None, "expected the title line '# IDEA-NNN — <title>'")
-    need(m.group(1) == header["id"], "the title line's ID differs from the header's")
-    need(m.group(2) == header["title"], "the title line differs from the header's title")
-    i += 1
-    need(i < len(lines) and lines[i] == "", "expected a blank line after the title")
-    i += 1
-    forked_from = None
-    if i < len(lines) and lines[i].startswith("*forked from:*"):
-        fm = FORKED_FROM_RE.match(lines[i])
-        need(fm is not None, "expected '*forked from:* Q-n in IDEA-NNN'")
-        forked_from = Ref(fm.group(1), fm.group(2))
-        i += 1
-        need(i < len(lines) and lines[i] == "", "expected a blank line after the forked-from line")
-        i += 1
-    need(i < len(lines) and lines[i] == G.CONTRACT, "expected the re-entry contract")
-    i += 1
-    segs = _segments(lines, i)
-    expected = ["## Problem"] + [G.SECTION_TITLES[k] for k in G.SECTION_KEYS] + ["## Resolution", "## History"]
-    got = [s[0] for s in segs]
-    if got != expected:
-        for n, (want, have) in enumerate(zip(expected, got + [None] * len(expected))):
-            if want != have:
-                raise SchemaError(f"expected section '{want}', found {('`' + have + '`') if have else 'the end of the file'}")
+    cursor = _BodyLines(lines)
+    forked_from = _parse_preamble(cursor, header)
+    segs = split_sections(lines, cursor.i)
+    _check_section_order([s[0] for s in segs])
     idea = Idea(header, forked_from)
-    for heading, content, ln in segs:
-        ln = ln + head_lines
-        content = _trim(content)
-        if heading == "## Problem":
-            if not content:
-                raise SchemaError(f"line {ln}: the Problem section is empty")
-            idea.problem = [unescape_line(c) for c in content]
-        elif heading == "## Resolution":
-            if content != [NONE_YET]:
-                for off, c in enumerate(content):
-                    if not any(r.match(c) for r in RESOLUTION_RES):
-                        raise SchemaError(f"line {ln + off + 2}: '{c}' is not a resolution line")
-                    idea.resolution.append(c[2:])
-        elif heading == "## History":
-            if content != [NONE_YET]:
-                if content[:2] != HISTORY_HEAD:
-                    raise SchemaError(f"line {ln + 2}: expected the History table header")
-                for off, c in enumerate(content[2:]):
-                    hm = HISTORY_RE.match(c)
-                    if not hm or hm.group(3) not in G.HISTORY_OPERATIONS or not valid_date(hm.group(4)):
-                        raise SchemaError(f"line {ln + off + 4}: '{c}' is not a History row")
-                    idea.history.append(HistoryRow(hm.group(1), hm.group(2), hm.group(3), hm.group(4), unescape_note(hm.group(5))))
-        else:
-            key = next(k for k in G.SECTION_KEYS if G.SECTION_TITLES[k] == heading)
-            idea.sections[key] = _parse_entries(key, content, ln)
+    for heading, seg_content, seg_ln in segs:
+        _parse_section(idea, heading, trim_blank_lines(seg_content), seg_ln + _HEADER_LINES)
     return idea
+
+
+def _parse_preamble(cursor: _BodyLines, header: dict[str, Any]) -> Ref | None:
+    """The lines between the header and '## Problem'; returns the forked-from reference."""
+    cursor.expect("", "expected a blank line after the header")
+    _parse_title_line(cursor, header)
+    cursor.expect("", "expected a blank line after the title")
+    forked_from = _parse_forked_from(cursor)
+    cursor.expect(grammar.CONTRACT, "expected the re-entry contract")
+    return forked_from
+
+
+def _parse_title_line(cursor: _BodyLines, header: dict[str, Any]) -> None:
+    line = cursor.current()
+    if line is None:
+        cursor.fail("the title line is missing")
+    m = TITLE_RE.match(line)
+    if m is None:
+        cursor.fail("expected the title line '# IDEA-NNN — <title>'")
+    if m.group(1) != header["id"]:
+        cursor.fail("the title line's ID differs from the header's")
+    if m.group(2) != header["title"]:
+        cursor.fail("the title line differs from the header's title")
+    cursor.i += 1
+
+
+def _parse_forked_from(cursor: _BodyLines) -> Ref | None:
+    line = cursor.current()
+    if line is None or not line.startswith("*forked from:*"):
+        return None
+    m = FORKED_FROM_RE.match(line)
+    if m is None:
+        cursor.fail("expected '*forked from:* Q-n in IDEA-NNN'")
+    cursor.i += 1
+    cursor.expect("", "expected a blank line after the forked-from line")
+    return Ref(m.group(1), m.group(2))
+
+
+def _check_section_order(got: list[str]) -> None:
+    for want, have in zip(_SECTION_ORDER, got + [None] * len(_SECTION_ORDER)):
+        if want != have:
+            raise SchemaError(
+                f"expected section '{want}', found {('`' + have + '`') if have else 'the end of the file'}"
+            )
+
+
+def _parse_section(idea: Idea, heading: str, content: list[str], ln: int) -> None:
+    parse_special = _SPECIAL_SECTIONS.get(heading)
+    if parse_special is not None:
+        parse_special(idea, content, ln)
+        return
+    key = next(k for k in grammar.SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
+    idea.sections[key] = parse_entries(key, content, ln)
+
+
+def _parse_problem(idea: Idea, content: list[str], ln: int) -> None:
+    if not content:
+        raise SchemaError(f"line {ln}: the Problem section is empty")
+    idea.problem = [unescape_line(c) for c in content]
+
+
+def _parse_resolution(idea: Idea, content: list[str], ln: int) -> None:
+    if content == [NONE_YET]:
+        return
+    for off, c in enumerate(content):
+        if not any(r.match(c) for r in RESOLUTION_RES):
+            raise SchemaError(f"line {ln + off + 2}: '{c}' is not a resolution line")
+        idea.resolution.append(c[2:])
+
+
+def _parse_history(idea: Idea, content: list[str], ln: int) -> None:
+    if content == [NONE_YET]:
+        return
+    if content[:2] != HISTORY_HEAD:
+        raise SchemaError(f"line {ln + 2}: expected the History table header")
+    for off, c in enumerate(content[2:]):
+        m = HISTORY_RE.match(c)
+        if not m or m.group(3) not in grammar.HISTORY_OPERATIONS or not valid_date(m.group(4)):
+            raise SchemaError(f"line {ln + off + 4}: '{c}' is not a History row")
+        idea.history.append(HistoryRow(m.group(1), m.group(2), m.group(3), m.group(4), unescape_note(m.group(5))))
+
+
+_SPECIAL_SECTIONS: dict[str, Callable[[Idea, list[str], int], None]] = {
+    "## Problem": _parse_problem,
+    "## Resolution": _parse_resolution,
+    "## History": _parse_history,
+}
 
 
 # ---------------------------------------------------------------- render
 
-def render(idea):
-    out = []
+
+def render(idea: Idea) -> str:
+    out: list[str] = []
     out.append(write_header(idea.header).rstrip("\n"))
     out.append("")
     out.append(f"# {idea.id} — {idea.title}")
@@ -989,14 +1222,14 @@ def render(idea):
     if idea.forked_from:
         out.append(f"*forked from:* {idea.forked_from}")
         out.append("")
-    out.append(G.CONTRACT)
+    out.append(grammar.CONTRACT)
     out.append("")
     out.append("## Problem")
     out.append("")
     out += [escape_line(p) for p in idea.problem]
     out.append("")
-    for key in G.SECTION_KEYS:
-        out.append(G.SECTION_TITLES[key])
+    for key in grammar.SECTION_KEYS:
+        out.append(grammar.SECTION_TITLES[key])
         out.append("")
         entries = idea.sections[key]
         if not entries:
@@ -1022,13 +1255,16 @@ def render(idea):
     return "\n".join(out) + "\n"
 
 
-def new_idea(header, problem, forked_from=None, template=None):
+def new_idea(
+    header: dict[str, Any], problem: list[str], forked_from: Ref | None = None, template: str | None = None
+) -> Idea:
     """A new idea from the body template (templates/idea.md)."""
     import string
+
     if template is None:
         return Idea(header, forked_from, problem)
     ff = f"*forked from:* {forked_from}\n\n" if forked_from else ""
     body = string.Template(template).substitute(
-        id=header["id"], title=header["title"], forked_from=ff,
-        problem="\n".join(escape_line(p) for p in problem))
+        id=header["id"], title=header["title"], forked_from=ff, problem="\n".join(escape_line(p) for p in problem)
+    )
     return parse(write_header(header) + "\n" + body)

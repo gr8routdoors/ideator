@@ -1,15 +1,18 @@
+from __future__ import annotations
+
 import re
 import unittest
 
-from idea import grammar as G
+from idea import grammar
+
 from tests.helpers import GRAMMAR
 
 
-def grammar_table(heading, header_in_heading=False):
+def grammar_table(heading: str, *, header_in_heading: bool = False) -> list[list[str]]:
     """Rows of the first table after a line containing `heading` in idea-grammar.md."""
     text = GRAMMAR.read_text(encoding="utf-8")
     after = text.split(heading, 1)[1]
-    rows = []
+    rows: list[list[str]] = []
     started = False
     for line in after.split("\n"):
         if line.startswith("|"):
@@ -22,19 +25,31 @@ def grammar_table(heading, header_in_heading=False):
     return rows if header_in_heading else rows[1:]
 
 
-KIND_WORDS = {"requirements": "R", "requirement": "R", "assumptions": "A", "assumption": "A",
-              "questions": "Q", "question": "Q",
-              "options": "O", "option": "O", "insights": "I", "insight": "I",
-              "conclusions": "CN", "conclusion": "CN", "risks": "RK", "risk": "RK"}
+KIND_WORDS = {
+    "requirements": "R",
+    "requirement": "R",
+    "assumptions": "A",
+    "assumption": "A",
+    "questions": "Q",
+    "question": "Q",
+    "options": "O",
+    "option": "O",
+    "insights": "I",
+    "insight": "I",
+    "conclusions": "CN",
+    "conclusion": "CN",
+    "risks": "RK",
+    "risk": "RK",
+}
 
 
 class GrammarTablesTest(unittest.TestCase):
     def test_legal_moves_match_grammar(self):
         rows = grammar_table("**Legal moves.**")
-        from_doc = {}
-        for op, pairs, _meaning in rows:
-            op = op.strip("`")
-            found = set()
+        from_doc: dict[str, set[tuple[str, str]]] = {}
+        for cell, pairs, _meaning in rows:
+            op = cell.strip("`")
+            found: set[tuple[str, str]] = set()
             for a, b in re.findall(r"`([A-Z]+)`→`([A-Z]+)`", pairs):
                 found.add((a, b))
             m = re.match(r"^`R`, `A`, `I`, `CN` → `D`$", pairs)
@@ -44,45 +59,44 @@ class GrammarTablesTest(unittest.TestCase):
             if m:
                 found = {(k, "D") for k in ("Q", "O", "I")}
             from_doc[op] = found
-        self.assertEqual(from_doc, G.LEGAL_MOVES)
+        self.assertEqual(from_doc, grammar.LEGAL_MOVES)
 
     def test_links_match_grammar(self):
-        rows = grammar_table("| Link | Meaning | Allowed on | Points to |", True)
-        names = set()
-        for name, _meaning, on, to in rows:
-            name = name.strip("`")
+        rows = grammar_table("| Link | Meaning | Allowed on | Points to |", header_in_heading=True)
+        names: set[str] = set()
+        for cell, _meaning, on, to in rows:
+            name = cell.strip("`")
             names.add(name)
             if name == "forked from":
                 continue
-            rule = G.LINKS[name]
+            rule = grammar.LINKS[name]
             if on == "any kind":
                 self.assertIsNone(rule.on, name)
             else:
                 kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", on) if w in KIND_WORDS}
                 self.assertEqual(rule.on, kinds, name)
             self.assertEqual(rule.cross, "another" in to, name)
-            if to.startswith("entries") or to.startswith("standing entries of the same kind"):
+            if to.startswith(("entries", "standing entries of the same kind")):
                 self.assertIsNone(rule.to, name)
             elif name == "forked to":
                 pass
             else:
-                kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", to)
-                         if w in KIND_WORDS}
+                kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", to) if w in KIND_WORDS}
                 self.assertEqual(rule.to, kinds, name)
             self.assertEqual(rule.sets_aside, name in ("kills", "supersedes"), name)
             self.assertEqual(rule.same_kind, "same kind" in to, name)
             self.assertEqual(rule.idea_ok, "own ID" in to, name)
-        self.assertEqual(names - {"forked from"}, set(G.LINKS))
+        self.assertEqual(names - {"forked from"}, set(grammar.LINKS))
 
     def test_notes_match_grammar(self):
-        rows = grammar_table("| Note | On | Meaning |", True)
+        rows = grammar_table("| Note | On | Meaning |", header_in_heading=True)
         doc = {}
         for name, on, _ in rows:
             doc[name.strip("`")] = None if on == "any kind" else KIND_WORDS[on]
-        self.assertEqual(doc, G.NOTES)
+        self.assertEqual(doc, grammar.NOTES)
 
     def test_move_operations(self):
-        self.assertEqual(G.MOVE_OPERATIONS, {"promoted", "demoted", "invalidated", "killed", "reframed"})
+        self.assertEqual(grammar.MOVE_OPERATIONS, {"promoted", "demoted", "invalidated", "killed", "reframed"})
 
 
 if __name__ == "__main__":

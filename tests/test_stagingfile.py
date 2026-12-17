@@ -1,16 +1,20 @@
+from __future__ import annotations
+
 import copy
 import re
 import unittest
+from typing import Any
 
 from idea.frontmatter import SchemaError
 from idea.stagingfile import parse_staging, render_effects, render_staging, same_but_for_numbers
+
 from tests.helpers import GRAMMAR
 
 
-def g13_example():
+def g13_example() -> str:
     text = GRAMMAR.read_text(encoding="utf-8")
     section = text.split("### 13. Import staging files", 1)[1].split("\n## Choices made in this grammar", 1)[0]
-    return re.findall(r"```text\n(---\n.*?)```", section, re.S)[0]
+    return re.findall(r"```text\n(---\n.*?)```", section, re.DOTALL)[0]
 
 
 LAST = '{"R": 1, "A": 0, "Q": 0, "O": 0, "I": 2, "CN": 1, "RK": 0, "C": 2}'
@@ -88,12 +92,20 @@ Sam read it from the vendor's docs.
 - Size after merge: 61 of 1000 lines
 """
 
-EFFECTS = {"numbers": {"I-new1": "I-2"},
-           "changes": [{"entry": "CN-1", "how": "demoted to O-3", "item": "C-1"},
-                       {"entry": "R-1", "how": "also in", "item": "C-2"}],
-           "reopens": ["Q-1"], "readds": [{"id": "Q-4", "from": "Q-2"}], "set_aside": ["O-1"],
-           "conflicts": ["I-new1 contradicts CN-2"], "blocked": [{"item": "C-3", "message": "x"}],
-           "warnings": ["Q-1 is resolved by O-3, which I-new1 contradicts"], "size": {"lines": 200, "limit": 1000}}
+EFFECTS: dict[str, Any] = {
+    "numbers": {"I-new1": "I-2"},
+    "changes": [
+        {"entry": "CN-1", "how": "demoted to O-3", "item": "C-1"},
+        {"entry": "R-1", "how": "also in", "item": "C-2"},
+    ],
+    "reopens": ["Q-1"],
+    "readds": [{"id": "Q-4", "from": "Q-2"}],
+    "set_aside": ["O-1"],
+    "conflicts": ["I-new1 contradicts CN-2"],
+    "blocked": [{"item": "C-3", "message": "x"}],
+    "warnings": ["Q-1 is resolved by O-3, which I-new1 contradicts"],
+    "size": {"lines": 200, "limit": 1000},
+}
 
 
 class RoundTripTest(unittest.TestCase):
@@ -131,7 +143,7 @@ class RoundTripTest(unittest.TestCase):
 
 
 class RefusalTest(unittest.TestCase):
-    def bad(self, old, new, text=None):
+    def bad(self, old: str, new: str, text: str | None = None) -> str:
         text = text or g13_example()
         assert old in text, old
         with self.assertRaises(SchemaError) as cm:
@@ -147,12 +159,16 @@ class RefusalTest(unittest.TestCase):
         self.assertIn("'### Resolved'", self.bad("## Options\n", "### Resolved\n\n*(none yet)*\n\n## Options\n"))
 
     def test_missing_intro(self):
-        self.assertIn("intro line", self.bad("Nothing in this file is in IDEA-001 yet. It is merged when the person "
-                                             "approves it.\n\n", ""))
+        self.assertIn(
+            "intro line",
+            self.bad("Nothing in this file is in IDEA-001 yet. It is merged when the person approves it.\n\n", ""),
+        )
 
     def test_header_out_of_order(self):
-        self.assertIn("out of order", self.bad('created: "2026-12-15"\nupdated: "2026-12-15"',
-                                               'updated: "2026-12-15"\ncreated: "2026-12-15"'))
+        self.assertIn(
+            "out of order",
+            self.bad('created: "2026-12-15"\nupdated: "2026-12-15"', 'updated: "2026-12-15"\ncreated: "2026-12-15"'),
+        )
 
     def test_budget_lines_on_target(self):
         self.assertIn("budget_lines", self.bad("last_used:", "budget_lines: 1000\nlast_used:"))
@@ -160,8 +176,10 @@ class RefusalTest(unittest.TestCase):
     def test_malformed_change_line(self):
         self.assertIn("change line", self.bad("- C-2 · **answer", "- C-2 **answer"))
         self.assertIn("not a report directive", self.bad("- C-2 · **answer Q-2 by I-new1**", "- C-2 · **ask Q-2**"))
-        self.assertIn("take-down", self.bad("- C-2 · **answer Q-2 by I-new1**",
-                                            "- C-2 · **invalidate A-2 in IDEA-003 by I-1** · x"))
+        self.assertIn(
+            "take-down",
+            self.bad("- C-2 · **answer Q-2 by I-new1**", "- C-2 · **invalidate A-2 in IDEA-003 by I-1** · x"),
+        )
 
     def test_malformed_effects_line(self):
         self.assertIn("Reopens", self.bad("- Reopens: none\n", ""))
@@ -176,7 +194,7 @@ class RefusalTest(unittest.TestCase):
 
 
 class SameButForNumbersTest(unittest.TestCase):
-    def changed(self, **kw):
+    def changed(self, **kw: Any) -> dict[str, Any]:
         b = copy.deepcopy(EFFECTS)
         for k, v in kw.items():
             b[k] = v
@@ -185,9 +203,13 @@ class SameButForNumbersTest(unittest.TestCase):
     def test_numbers_only(self):
         self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(numbers={"I-new1": "I-3"})))
         self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(size={"lines": 230, "limit": 1000})))
-        moved = self.changed(changes=[{"entry": "CN-1", "how": "demoted to O-4", "item": "C-1"},
-                                      {"entry": "R-1", "how": "also in", "item": "C-2"}],
-                             warnings=["Q-1 is resolved by O-4, which I-new1 contradicts"])
+        moved = self.changed(
+            changes=[
+                {"entry": "CN-1", "how": "demoted to O-4", "item": "C-1"},
+                {"entry": "R-1", "how": "also in", "item": "C-2"},
+            ],
+            warnings=["Q-1 is resolved by O-4, which I-new1 contradicts"],
+        )
         self.assertTrue(same_but_for_numbers(EFFECTS, moved))
         self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(readds=[{"id": "Q-5", "from": "Q-2"}])))
         self.assertTrue(same_but_for_numbers(EFFECTS, self.changed(blocked=[{"item": "C-3", "message": None}])))

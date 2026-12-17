@@ -1,16 +1,23 @@
-import unittest
+from __future__ import annotations
 
 import os
+import unittest
 from unittest import mock
 
-from tests.helpers import make_idea, temp_repo
+from idea.index import PathLike
+
+from tests.helpers import Repo, make_idea, temp_repo
 
 A = "`assumed` · - · 2026-12-15"
 
 
-def setup_answered(r):
+def setup_answered(r: Repo) -> None:
     r.run("open", "--title", "T", "--problem", "P")
-    r.run("record", "IDEA-001", stdin=f"**Q-new1 — a?**\n{A}\n**Q-new2 — b?**\n{A}\n**I-new1 — i**\n{A}\n**CN-new1 — c**\n{A}")
+    r.run(
+        "record",
+        "IDEA-001",
+        stdin=f"**Q-new1 — a?**\n{A}\n**Q-new2 — b?**\n{A}\n**I-new1 — i**\n{A}\n**CN-new1 — c**\n{A}",
+    )
     r.run("record", "IDEA-001", "--reconcile", stdin="**answer Q-1 by I-1**")
 
 
@@ -20,7 +27,7 @@ class PruneTest(unittest.TestCase):
             setup_answered(r)
             self.assertIn("not answered", r.run("prune", "IDEA-001", "--entries", "Q-2")[1]["error"])
             self.assertIn("not a question", r.run("prune", "IDEA-001", "--entries", "I-1")[1]["error"])
-            code, out, _ = r.run("prune", "IDEA-001", "--entries", "Q-1")
+            _code, out, _ = r.run("prune", "IDEA-001", "--entries", "Q-1")
             self.assertEqual(out["pruned"], ["Q-1"])
             self.assertIn("| Q-1 | I-1 | pruned | 2026-12-15 | a? |", r.read("IDEA-001"))
             self.assertIn("update_count: 2", r.read("IDEA-001"))
@@ -43,9 +50,13 @@ class ResolveTest(unittest.TestCase):
     def test_resolve_lists_and_closes(self):
         with temp_repo() as r:
             r.run("open", "--title", "T", "--problem", "P")
-            r.run("record", "IDEA-001", stdin=f"**R-new1 — r**\n{A}\n**Q-new1 — open?**\n{A}\n**Q-new2 — forked?**\n{A}\n"
-                                              f"**CN-new1 — c**\n{A}\n*fails:* R-new1\n**RK-new1 — risk**\n{A}\n*threatens:* CN-new1\n"
-                                              f"**Q-new3 — killed?**\n{A}\n**I-new1 — k**\n{A}")
+            r.run(
+                "record",
+                "IDEA-001",
+                stdin=f"**R-new1 — r**\n{A}\n**Q-new1 — open?**\n{A}\n**Q-new2 — forked?**\n{A}\n"
+                f"**CN-new1 — c**\n{A}\n*fails:* R-new1\n**RK-new1 — risk**\n{A}\n*threatens:* CN-new1\n"
+                f"**Q-new3 — killed?**\n{A}\n**I-new1 — k**\n{A}",
+            )
             r.run("record", "IDEA-001", "--reconcile", stdin="**link I-1** · kills · Q-3")
             r.run("fork", "IDEA-001", "--from", "Q-2", "--title", "Fork")
             code, out, _ = r.run("resolve", "IDEA-001", "--summary", "Good enough")
@@ -54,11 +65,14 @@ class ResolveTest(unittest.TestCase):
             self.assertEqual(out["risks_not_closed"], [{"id": "RK-1", "state": "open"}])
             self.assertEqual(out["fails_must"], [{"entry": "CN-1", "requirement": "R-1"}])
             text = r.read("IDEA-001")
-            self.assertIn("## Resolution\n\n"
-                          "- 2026-12-15 · resolved · Good enough\n"
-                          "- 2026-12-15 · left open · Q-1, Q-2 (forked to IDEA-002)\n"
-                          "- 2026-12-15 · risks not closed · RK-1 (open)\n"
-                          "- 2026-12-15 · fails a must · CN-1 fails R-1\n", text)
+            self.assertIn(
+                "## Resolution\n\n"
+                "- 2026-12-15 · resolved · Good enough\n"
+                "- 2026-12-15 · left open · Q-1, Q-2 (forked to IDEA-002)\n"
+                "- 2026-12-15 · risks not closed · RK-1 (open)\n"
+                "- 2026-12-15 · fails a must · CN-1 fails R-1\n",
+                text,
+            )
             self.assertTrue((r.ideas / "IDEA-001.md").exists())
             self.assertIn('status: "resolved"', text)
             self.assertEqual(r.run("check")[0], 0)
@@ -73,10 +87,15 @@ class ArchiveRestoreTest(unittest.TestCase):
             self.assertEqual(out["path"], ".ideas/.archive/IDEA-001.md")
             self.assertFalse((r.ideas / "IDEA-001.md").exists())
             self.assertIn("- 2026-12-15 · abandoned · Lost interest", r.read("IDEA-001"))
-            code, out, _ = r.run("archive", "IDEA-002", "--status", "superseded", "--by", "IDEA-001", "--reason", "Merged")
+            code, out, _ = r.run(
+                "archive", "IDEA-002", "--status", "superseded", "--by", "IDEA-001", "--reason", "Merged"
+            )
             self.assertEqual(code, 0, out)  # --by may name an idea in any status
             self.assertIn("- 2026-12-15 · superseded by IDEA-001 · Merged", r.read("IDEA-002"))
-            self.assertIn("does not exist", r.run("archive", "IDEA-003", "--status", "superseded", "--by", "IDEA-009", "--reason", "x")[1]["error"])
+            self.assertIn(
+                "does not exist",
+                r.run("archive", "IDEA-003", "--status", "superseded", "--by", "IDEA-009", "--reason", "x")[1]["error"],
+            )
             for i in ("IDEA-001", "IDEA-002"):
                 code, out, _ = r.run("restore", i)
                 self.assertEqual((out["status"], out["path"]), ("active", f".ideas/{i}.md"))
@@ -88,10 +107,15 @@ class ArchiveRestoreTest(unittest.TestCase):
             r.run("open", "--title", "One", "--problem", "P")
             r.run("open", "--title", "Two", "--problem", "P")
             r.run("resolve", "IDEA-001", "--summary", "done")
-            self.assertIn("needs an active idea", r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")[1]["error"])
-            code, out, _ = r.run("archive", "IDEA-001", "--status", "superseded", "--by", "IDEA-002", "--reason", "newer")
+            self.assertIn(
+                "needs an active idea",
+                r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")[1]["error"],
+            )
+            code, _out, _ = r.run(
+                "archive", "IDEA-001", "--status", "superseded", "--by", "IDEA-002", "--reason", "newer"
+            )
             self.assertEqual(code, 0)
-            code, out, _ = r.run("restore", "IDEA-001")
+            code, _out, _ = r.run("restore", "IDEA-001")
             self.assertEqual(code, 0)
             self.assertIn("already active", r.run("restore", "IDEA-001")[1]["error"])
 
@@ -100,11 +124,16 @@ class ArchiveRestoreTest(unittest.TestCase):
             r.run("open", "--title", "One", "--problem", "P")
             r.run("record", "IDEA-001", stdin=f"**Q-new1 — q?**\n{A}")
             r.run("resolve", "IDEA-001", "--summary", "done")
-            cmds = [("record", "IDEA-001"), ("fork", "IDEA-001", "--from", "Q-1", "--title", "x"),
-                    ("resolves-into", "IDEA-001", "--add", "x"), ("retitle", "IDEA-001", "--title", "x"),
-                    ("budget", "IDEA-001", "--lines", "200"), ("prune", "IDEA-001", "--entries", "Q-1"),
-                    ("resolve", "IDEA-001", "--summary", "x"),
-                    ("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")]
+            cmds = [
+                ("record", "IDEA-001"),
+                ("fork", "IDEA-001", "--from", "Q-1", "--title", "x"),
+                ("resolves-into", "IDEA-001", "--add", "x"),
+                ("retitle", "IDEA-001", "--title", "x"),
+                ("budget", "IDEA-001", "--lines", "200"),
+                ("prune", "IDEA-001", "--entries", "Q-1"),
+                ("resolve", "IDEA-001", "--summary", "x"),
+                ("archive", "IDEA-001", "--status", "abandoned", "--reason", "x"),
+            ]
             for c in cmds:
                 code, out, _ = r.run(*c, stdin=f"**I-new1 — i**\n{A}")
                 self.assertEqual(code, 1, c)
@@ -146,8 +175,9 @@ class OpenConflictLifecycleTest(unittest.TestCase):
                 code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
                 self.assertIn(pair, out["error"])
                 code, out, _ = r.run("check", "IDEA-001")
-                self.assertIn(("info", "contradiction", pair),
-                              [(p["severity"], p["code"], p["message"]) for p in out["problems"]])
+                self.assertIn(
+                    ("info", "contradiction", pair), [(p["severity"], p["code"], p["message"]) for p in out["problems"]]
+                )
                 r.run("archive", "IDEA-002", "--status", "abandoned", "--reason", "x")
                 code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
                 self.assertEqual(code, 0, out)
@@ -159,22 +189,34 @@ class OpenConflictLifecycleTest(unittest.TestCase):
             r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"]))
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"]))
             r.adopt_all()
-            self.assertEqual(r.run("record", "IDEA-002", "--reconcile", stdin="**move I-2 → D** · invalidated · wrong")[0], 0)
+            self.assertEqual(
+                r.run("record", "IDEA-002", "--reconcile", stdin="**move I-2 → D** · invalidated · wrong")[0], 0
+            )
             self.assertEqual(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")[0], 0)
             self.assertEqual(r.run("resolve", "IDEA-001", "--summary", "done")[0], 0)
 
 
-def cuj12(r):
-    r.write_raw("IDEA-003", make_idea(
-        id="IDEA-003", status="resolved", resolution=["2026-11-20 · resolved · done"],
-        A=["A-2 — The vendor sends each callback at most once."],
-        Qr=["Q-1 — How are callbacks processed?\n*answered by:* CN-1"],
-        CN=["CN-1 — Process callbacks without deduplication.\n*rests on:* A-2"]))
+def cuj12(r: Repo) -> None:
+    r.write_raw(
+        "IDEA-003",
+        make_idea(
+            id="IDEA-003",
+            status="resolved",
+            resolution=["2026-11-20 · resolved · done"],
+            A=["A-2 — The vendor sends each callback at most once."],
+            Qr=["Q-1 — How are callbacks processed?\n*answered by:* CN-1"],
+            CN=["CN-1 — Process callbacks without deduplication.\n*rests on:* A-2"],
+        ),
+    )
     r.write_raw("IDEA-007", make_idea(id="IDEA-007", CN=["CN-2 — Skip dedup here too.\n*rests on:* A-2 in IDEA-003"]))
     r.write_raw("IDEA-012", make_idea(id="IDEA-012", CN=["CN-3 — Retry with backoff."]))
     r.adopt_all()
-    code, out, _ = r.run("record", "IDEA-012", stdin="**I-new1 — The vendor resends unacknowledged callbacks.**\n"
-                                                      "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003")
+    code, out, _ = r.run(
+        "record",
+        "IDEA-012",
+        stdin="**I-new1 — The vendor resends unacknowledged callbacks.**\n"
+        "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003",
+    )
     assert code == 0, out
 
 
@@ -194,11 +236,24 @@ class TakeDownLifecycleTest(unittest.TestCase):
             self.assertEqual(r.read("IDEA-003"), three)
             code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin=TAKE_DOWN + "\n**confirm CN-3** · Devon")
             self.assertEqual(code, 0, out)
-            self.assertEqual(out["taken_down"], [{"entry": "A-2 in IDEA-003", "how": "invalidated", "rested_on_by": ["CN-1"],
-                                                  "answers": [], "elsewhere": ["CN-2 in IDEA-007"]}])
+            self.assertEqual(
+                out["taken_down"],
+                [
+                    {
+                        "entry": "A-2 in IDEA-003",
+                        "how": "invalidated",
+                        "rested_on_by": ["CN-1"],
+                        "answers": [],
+                        "elsewhere": ["CN-2 in IDEA-007"],
+                    }
+                ],
+            )
             text = r.read("IDEA-003")
             self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", text)
-            self.assertIn("- 2026-12-20 · invalidated · A-2 by I-1 in IDEA-012 · the vendor resends unacknowledged callbacks", text)
+            self.assertIn(
+                "- 2026-12-20 · invalidated · A-2 by I-1 in IDEA-012 · the vendor resends unacknowledged callbacks",
+                text,
+            )
             self.assertIn('updated: "2026-12-20"', text)
             self.assertIn('status: "resolved"', text)
             self.assertIn("*invalidates:* A-2 in IDEA-003", r.read("IDEA-012"))
@@ -219,21 +274,22 @@ class TakeDownLifecycleTest(unittest.TestCase):
             self.assertEqual(r.read("IDEA-012"), twelve)
 
     def test_write_cut_short_and_repair(self):
-        from idea import index, store as S
+        from idea import index, store
+
         with temp_repo("2026-12-20") as r:
             cuj12(r)
-            st = S.Store(r.ideas, r.state)
+            st = store.Store(r.ideas, r.state)
             twelve = r.read("IDEA-012")
             real = index.atomic_write
 
-            def failing(path, text):
+            def failing(path: PathLike, text: str) -> None:
                 if os.path.basename(str(path)) == "IDEA-012.md":
                     raise OSError("disk full")
                 return real(path, text)
 
-            with mock.patch.object(index, "atomic_write", failing):
-                with self.assertRaises(S.Refused) as cm:
-                    S.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
+            with mock.patch.object(index, "atomic_write", failing), self.assertRaises(store.Refused) as cm:
+                store.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
+            assert cm.exception.hint is not None
             self.assertIn("run `idea record --repair IDEA-003`", cm.exception.hint)
             self.assertEqual(r.read("IDEA-012"), twelve)
             self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", r.read("IDEA-003"))

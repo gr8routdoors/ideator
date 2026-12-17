@@ -1,18 +1,32 @@
 """The rule tables of the grammar (idea-grammar.md), as data."""
 
+from __future__ import annotations
+
 PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
 KIND_NAMES = {
-    "R": "requirement", "A": "assumption", "Q": "question", "O": "option",
-    "I": "insight", "CN": "conclusion", "RK": "risk", "D": "discarded entry",
+    "R": "requirement",
+    "A": "assumption",
+    "Q": "question",
+    "O": "option",
+    "I": "insight",
+    "CN": "conclusion",
+    "RK": "risk",
+    "D": "discarded entry",
 }
 # Section keys in file order; "Qr" is the Resolved subsection of Open questions.
 SECTION_KEYS = ["R", "A", "Q", "Qr", "O", "I", "CN", "RK", "D"]
 SECTION_TITLES = {
-    "R": "## Requirements", "A": "## Assumptions", "Q": "## Open questions",
-    "Qr": "### Resolved", "O": "## Options", "I": "## Insights",
-    "CN": "## Conclusions", "RK": "## Risks", "D": "## Discarded",
+    "R": "## Requirements",
+    "A": "## Assumptions",
+    "Q": "## Open questions",
+    "Qr": "### Resolved",
+    "O": "## Options",
+    "I": "## Insights",
+    "CN": "## Conclusions",
+    "RK": "## Risks",
+    "D": "## Discarded",
 }
-NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]   # no D: discarding is a move
+NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]  # no D: discarding is a move
 # G§3: the kinds a new entry with `imported` provenance may have (every new kind).
 IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}
 # G§13: the entry sections of an import staging file, in order (no Resolved, no Discarded).
@@ -35,45 +49,75 @@ MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
 HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened"}
 DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
 
-ANY = None  # "any kind"
+ANY: set[str] | None = None  # "any kind"
 
 
 class LinkRule:
-    def __init__(self, on, to, cross, sets_aside=False, same_kind=False, idea_ok=False):
-        self.on = on              # kinds it is allowed on, or ANY
-        self.to = to              # kinds it may point to, or ANY
-        self.cross = cross        # may point into another idea
+    def __init__(
+        self,
+        on: set[str] | None,
+        to: set[str] | None,
+        *,
+        cross: bool,
+        sets_aside: bool = False,
+        same_kind: bool = False,
+        idea_ok: bool = False,
+    ) -> None:
+        self.on = on  # kinds it is allowed on, or ANY
+        self.to = to  # kinds it may point to, or ANY
+        self.cross = cross  # may point into another idea
         self.sets_aside = sets_aside
         self.same_kind = same_kind
-        self.idea_ok = idea_ok    # may name this idea's own ID
+        self.idea_ok = idea_ok  # may name this idea's own ID
 
 
 # G§4 links.
 LINKS = {
-    "rests on": LinkRule(ANY, ANY, True),
-    "supports": LinkRule(ANY, ANY, True),
-    "narrows": LinkRule(ANY, ANY, True),
-    "kills": LinkRule(ANY, {"Q", "O", "I"}, False, sets_aside=True),
-    "supersedes": LinkRule(ANY, ANY, False, sets_aside=True, same_kind=True),
-    "contradicts": LinkRule(ANY, ANY, True),
-    "addresses": LinkRule({"O"}, {"Q"}, False, idea_ok=True),
-    "meets": LinkRule({"O", "CN"}, {"R"}, True),
-    "fails": LinkRule({"O", "CN"}, {"R"}, True),
-    "threatens": LinkRule({"RK"}, ANY, True),
-    "mitigates": LinkRule(ANY, {"RK"}, True),
-    "answered by": LinkRule({"Q"}, {"I", "CN"}, True),
-    "forked to": LinkRule({"Q"}, ANY, False),
+    "rests on": LinkRule(ANY, ANY, cross=True),
+    "supports": LinkRule(ANY, ANY, cross=True),
+    "narrows": LinkRule(ANY, ANY, cross=True),
+    "kills": LinkRule(ANY, {"Q", "O", "I"}, cross=False, sets_aside=True),
+    "supersedes": LinkRule(ANY, ANY, cross=False, sets_aside=True, same_kind=True),
+    "contradicts": LinkRule(ANY, ANY, cross=True),
+    "addresses": LinkRule({"O"}, {"Q"}, cross=False, idea_ok=True),
+    "meets": LinkRule({"O", "CN"}, {"R"}, cross=True),
+    "fails": LinkRule({"O", "CN"}, {"R"}, cross=True),
+    "threatens": LinkRule({"RK"}, ANY, cross=True),
+    "mitigates": LinkRule(ANY, {"RK"}, cross=True),
+    "answered by": LinkRule({"Q"}, {"I", "CN"}, cross=True),
+    "forked to": LinkRule({"Q"}, ANY, cross=False),
     # Written only by a take-down from another idea (G§5), never by a report link.
-    "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, True),
+    "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, cross=True),
 }
 # Links a report may write (on new entries or by a `link` directive).
-REPORT_LINKS = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
-                "addresses", "meets", "fails", "threatens", "mitigates"]
-LINK_NAMES = ["rests on", "supports", "narrows", "kills", "supersedes", "contradicts",
-              "meets", "fails", "threatens", "mitigates"]
+REPORT_LINKS = [
+    "rests on",
+    "supports",
+    "narrows",
+    "kills",
+    "supersedes",
+    "contradicts",
+    "addresses",
+    "meets",
+    "fails",
+    "threatens",
+    "mitigates",
+]
+LINK_NAMES = [
+    "rests on",
+    "supports",
+    "narrows",
+    "kills",
+    "supersedes",
+    "contradicts",
+    "meets",
+    "fails",
+    "threatens",
+    "mitigates",
+]
 
 # G§3 notes: note -> the kind it belongs on (None: any kind).
-NOTES = {
+NOTES: dict[str, str | None] = {
     "confirmed by": "CN",
     "priority": "R",
     "reopened": "Q",
@@ -113,5 +157,7 @@ KIND_SPECIFIC = {
 # G§5 take-downs from another idea: verb -> the kinds of entry it takes down.
 TAKE_DOWNS = {"invalidate": {"R", "A", "I", "CN"}, "kill": {"Q", "O", "I"}, "close": {"RK"}}
 
-CONTRACT = ("Reading this file makes you current. If you cannot answer "
-            "'what is the next open question?' from this file alone, the file has failed.")
+CONTRACT = (
+    "Reading this file makes you current. If you cannot answer "
+    "'what is the next open question?' from this file alone, the file has failed."
+)

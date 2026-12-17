@@ -1,28 +1,43 @@
 """Active ideas and the stalled ranking (idea-plugin.md, "Stalled ranking")."""
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from . import clock, digests, gitutil, index, review, state
 from .check import check_idea
+from .document import Idea
+
+if TYPE_CHECKING:
+    from .store import Reader, Store
 
 
-def _summary(store, idea, path, reader, others=(), now=None):
+def _summary(
+    store: Store, idea: Idea, path: Path, reader: Reader, others: Iterable[str] = (), now: str | None = None
+) -> dict[str, Any]:
     problems = check_idea(idea, reader)
     conflicts = idea.open_conflicts(reader, others)
+    text: str | None
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
         text = None
-    rec = review.summary(store, idea.id, text, now) or {"open_findings": [], "uncovered": False,
-                                                        "check": None, "lost": False, "persona_missing": False}
+    rec: dict[str, Any] = review.summary(store, idea.id, text, now) or {
+        "open_findings": [],
+        "uncovered": False,
+        "check": None,
+        "lost": False,
+        "persona_missing": False,
+    }
     return {
         "id": idea.id,
         "title": idea.title,
         "path": store.rel(path),
         "last_progress": idea.header["last_progress"],
         "open_questions": sum(1 for q in idea.sections["Q"] if idea.is_standing(q.id)),
-        "open_risks": sum(1 for rk in idea.sections["RK"]
-                          if idea.is_standing(rk.id) and idea.risk_state(rk) == "open"),
+        "open_risks": sum(1 for rk in idea.sections["RK"] if idea.is_standing(rk.id) and idea.risk_state(rk) == "open"),
         "warnings": sum(1 for p in problems if p.severity == "warning"),
         "movements": idea.header["movements"],
         "thrash": idea.thrash(),
@@ -38,17 +53,16 @@ def _summary(store, idea, path, reader, others=(), now=None):
     }
 
 
-def signals(store, idea, mentioned, today=None):
+def signals(store: Store, idea: Idea, mentioned: set[str] | None, today: str | None = None) -> list[str]:
     """The stalled signals an active idea trips."""
     today = today or clock.today()
     h = idea.header
-    out = []
+    out: list[str] = []
     if store.root is not None and mentioned is not None and h["update_count"] >= 3:
         landed = idea.id in mentioned
         for v in h["resolves_into"]:
-            if "/" in v or v.endswith(".md"):
-                if (store.root / v).exists():
-                    landed = True
+            if ("/" in v or v.endswith(".md")) and (store.root / v).exists():
+                landed = True
         if not landed:
             out.append("nothing landed")
     if h["update_count"] == 0 and h["opened"] < today:
@@ -58,9 +72,10 @@ def signals(store, idea, mentioned, today=None):
     return out
 
 
-def mentioned_ids(store):
+def mentioned_ids(store: Store) -> set[str] | None:
     if store.root is None:
         return None
+    rel: str | None
     try:
         rel = str(Path(store.ideas_dir).resolve().relative_to(store.root))
     except ValueError:
@@ -68,19 +83,21 @@ def mentioned_ids(store):
     return gitutil.grep_idea_ids(store.root, rel)
 
 
-def status(store):
+def status(store: Store) -> dict[str, Any]:
     reader = store.reader()
     checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
-    ideas, stalled, outside = [], [], []
-    mentioned = None
+    ideas: list[dict[str, Any]] = []
+    stalled: list[dict[str, Any]] = []
+    outside: list[str] = []
+    mentioned: set[str] | None = None
     files = index.idea_files(store.ideas_dir)
-    loaded = []
+    loaded: list[tuple[str, Path, Idea | None]] = []
     for idea_id, path in files:
         if checker.changed(path):
             outside.append(idea_id)
         loaded.append((idea_id, path, reader.load(idea_id)))
     # Open conflicts: links in active and resolved ideas count, read from the ideas loaded here.
-    into = {}
+    into: dict[str, list[str]] = {}
     for i, _p, idea in loaded:
         if idea is not None and idea.status in ("active", "resolved"):
             for e in idea.entries():
@@ -102,7 +119,13 @@ def status(store):
     stalled.sort(key=lambda x: (-len(x["signals"]), -x["reports_since_progress"]))
     sel = state.get_active(store.state_dir, store.ideas_dir)
     from .staging import summaries
-    return {"ok": True, "ideas": ideas, "stalled": stalled, "outside": outside,
-            "selected": sel[0] if sel else None,
-            "index_differs": bool(files) and index.differs(store.ideas_dir),
-            "imports": summaries(store)}
+
+    return {
+        "ok": True,
+        "ideas": ideas,
+        "stalled": stalled,
+        "outside": outside,
+        "selected": sel[0] if sel else None,
+        "index_differs": bool(files) and index.differs(store.ideas_dir),
+        "imports": summaries(store),
+    }

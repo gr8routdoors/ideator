@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import unittest
 
 from idea import index
+
 from tests.helpers import temp_repo
 
 
@@ -11,15 +14,17 @@ class IndexTest(unittest.TestCase):
             r.run("open", "--title", "Two «unicode»", "--problem", "p", "--resolves-into", "docs/a.md")
             stored = (r.ideas / "index.yml").read_text(encoding="utf-8")
             self.assertEqual(stored, index.build(r.ideas))
-            self.assertEqual(stored.splitlines()[2],
-                             'IDEA-002: {"title": "Two «unicode»", "status": "active", "opened": "2026-12-15", '
-                             '"resolves_into": ["docs/a.md"]}')
+            self.assertEqual(
+                stored.splitlines()[2],
+                'IDEA-002: {"title": "Two «unicode»", "status": "active", "opened": "2026-12-15", '
+                '"resolves_into": ["docs/a.md"]}',
+            )
 
     def test_conflict_markers_replaced_by_next_write(self):
         with temp_repo() as r:
             r.run("open", "--title", "One", "--problem", "p")
             (r.ideas / "index.yml").write_text("<<<<<<< HEAD\nIDEA-001: {}\n=======\n>>>>>>> other\n")
-            code, out, _ = r.run("check")
+            _code, out, _ = r.run("check")
             self.assertIn("index", [p["code"] for p in out["problems"]])
             r.run("open", "--title", "Two", "--problem", "p")
             self.assertEqual((r.ideas / "index.yml").read_text(), index.build(r.ideas))
@@ -31,7 +36,7 @@ class IndexTest(unittest.TestCase):
             r.run("open", "--title", "Two", "--problem", "p")
             r.run("archive", "IDEA-002", "--status", "abandoned", "--reason", "no")
             self.assertTrue((r.ideas / ".archive" / "IDEA-002.md").exists())
-            code, out, _ = r.run("open", "--title", "Three", "--problem", "p")
+            _code, out, _ = r.run("open", "--title", "Three", "--problem", "p")
             self.assertEqual(out["id"], "IDEA-003")
             self.assertEqual(index.next_idea_number(r.ideas), 4)
 

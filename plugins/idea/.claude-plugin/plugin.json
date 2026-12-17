@@ -1,6 +1,6 @@
 {
   "name": "idea",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Track a hard problem and the reasoning through it in one Markdown file per idea: requirements, assumptions, questions, options, insights, conclusions and risks, each with where it came from, kept by a deterministic writer. Import transcripts and documents through a staging file the person approves, and check every change for contradictions.",
   "author": {"name": "Devon"},
   "license": "Apache-2.0",
