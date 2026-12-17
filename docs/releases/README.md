@@ -29,7 +29,7 @@ Every release gets its notes written here, in the repository, before it is tagge
 | Release | Tag | Target | Notes |
 |---|---|---|---|
 | 0.1.0 | `v0.1.0` | `trunk` at `b375894` | [`v0.1.0.md`](v0.1.0.md) |
-| 0.2.0 | `v0.2.0` | `trunk` at the commit that merges the user guide (same code as `c6ac247`) | [`v0.2.0.md`](v0.2.0.md) |
+| 0.2.0 | `v0.2.0` | `trunk` at `3ae7ba4` (same code as `c6ac247`) | [`v0.2.0.md`](v0.2.0.md) |
 
 ## Keeping the user guide current
 
