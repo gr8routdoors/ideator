@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
 KIND_NAMES = {
     "R": "requirement",
@@ -51,7 +49,7 @@ MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
 HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened"}
 DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
 
-ANY: Optional[set[str]] = None  # "any kind"
+ANY: set[str] | None = None  # "any kind"
 
 
 class LinkRule:

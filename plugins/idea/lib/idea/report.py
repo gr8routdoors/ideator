@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
+from dataclasses import dataclass
 from typing import Any, Union, cast, overload
 
 from . import grammar
@@ -194,8 +195,19 @@ class Report:
 
 # ------------------------------------------------------------------ parsing
 
-# A new entry as first read: [line, placeholder, headline, [(line, raw line)]].
-_RawEntry = list[Any]
+
+@dataclass
+class _RawEntry:
+    """A new entry as first read: its heading, then its raw lines with their numbers."""
+
+    line: int
+    placeholder: str
+    headline: str
+    lines: list[tuple[int, str]]
+
+    @property
+    def prefix(self) -> str:
+        return self.placeholder.split("-")[0]
 
 
 def _ref(text: str, line: int) -> Ref:
@@ -214,85 +226,101 @@ def _free(text: str, what: str, line: int, *, comma: bool = True) -> str:
     return text
 
 
+# ------------------------------------------------------------------ directives
+
+
 def parse_directive(line: str, n: int) -> Directive:
     start = DIRECTIVE_START_RE.match(line)
     if start is None:  # the caller matched DIRECTIVE_START_RE already
         raise ReportError(n, "not a directive")
-    kind = start.group(1)
-    if kind == "move":
-        m = re.match(rf'^\*\*move ({RID}){ARROW}(\S+?)(?: as "(.*)")?\*\* · ([^ ]+) · (.*)$', line)
-        if not m:
-            raise ReportError(
-                n, "a move must be '**move <entry> → <kind> [as \"<headline>\"]** · <operation> · <reason>'"
-            )
-        target, headline, op, reason = m.group(2), m.group(3), m.group(4), m.group(5)
-        if target not in grammar.MOVE_TARGETS:
-            raise ReportError(n, f"'{target}' is not a kind an entry can move to ({', '.join(grammar.MOVE_TARGETS)})")
-        if op not in grammar.MOVE_OPERATIONS:
-            raise ReportError(n, f"unknown operation '{op}' (promoted, demoted, invalidated, killed or reframed)")
-        if headline is not None:
-            err = headline_error(headline)
-            if err:
-                raise ReportError(n, err)
-        return Directive(
-            n, "move", entry=m.group(1), target=target, headline=headline, op=op, reason=_free(reason, "a reason", n)
-        )
-    if kind == "merge":
-        m = re.match(rf"^\*\*merge ({RID}){ARROW}({RID})\*\* · (.*)$", line)
-        if not m:
-            raise ReportError(n, "a merge must be '**merge <entry> → <entry>** · <reason>'")
-        return Directive(n, "merge", entry=m.group(1), into=m.group(2), reason=_free(m.group(3), "a reason", n))
-    if kind == "answer":
-        m = re.match(rf"^\*\*answer ({RID}) by ({RREF})\*\*$", line)
-        if not m:
-            raise ReportError(n, "an answer must be '**answer <question> by <entry>**'")
-        return Directive(n, "answer", entry=m.group(1), by=_ref(m.group(2), n))
-    if kind == "link":
-        m = re.match(rf"^\*\*link ({RID})\*\* · ([a-z ]+) · (.*)$", line)
-        if not m:
-            raise ReportError(n, "a link must be '**link <entry>** · <link> · <entries>'")
-        name = m.group(2)
-        if name == "invalidates":
-            raise ReportError(n, "invalidates is written by **invalidate**")
-        if name not in grammar.REPORT_LINKS:
-            raise ReportError(n, f"unknown link '{name}'")
-        refs: list[Ref] = []
-        for raw_part in m.group(3).split(", "):
-            part = raw_part.strip()
-            if name == "addresses" and re.match(rf"^{IDEA_ID}$", part):
-                refs.append(Ref(None, part))
-            else:
-                refs.append(_ref(part, n))
-        return Directive(n, "link", entry=m.group(1), name=name, refs=refs)
-    if kind == "confirm":
-        m = re.match(rf"^\*\*confirm ({RID})\*\* · (.*)$", line)
-        if not m:
-            raise ReportError(n, "a confirm must be '**confirm <conclusion>** · <person>'")
-        return Directive(n, "confirm", entry=m.group(1), person=_free(m.group(2), "a person", n, comma=False))
-    if kind == "prioritize":
-        m = re.match(rf"^\*\*prioritize ({RID})\*\* · ([^ ]+) · (.*)$", line)
-        if not m:
-            raise ReportError(n, "a prioritize must be '**prioritize <requirement>** · <priority> · <reason>'")
-        if m.group(2) not in grammar.PRIORITIES:
-            raise ReportError(n, f"unknown priority '{m.group(2)}' (must, should, could or won't)")
-        return Directive(
-            n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n)
-        )
-    if kind == "cite":
-        m = re.match(rf"^\*\*cite ({RID})\*\* · (.*)$", line)
-        if not m:
-            raise ReportError(n, "a cite must be '**cite <entry>** · <document>, <passage>'")
-        doc, sep, passage = m.group(2).partition(", ")
-        if not sep:
-            raise ReportError(n, "cite needs a document and a passage, separated by ', '")
-        return Directive(
-            n,
-            "cite",
-            entry=m.group(1),
-            document=_free(doc, "a document", n, comma=False),
-            passage=_free(passage, "a passage", n),
-        )
-    if kind in grammar.TAKE_DOWNS:
+    return _DIRECTIVE_PARSERS[start.group(1)](line, n)
+
+
+def _parse_move(line: str, n: int) -> Directive:
+    m = re.match(rf'^\*\*move ({RID}){ARROW}(\S+?)(?: as "(.*)")?\*\* · ([^ ]+) · (.*)$', line)
+    if not m:
+        raise ReportError(n, "a move must be '**move <entry> → <kind> [as \"<headline>\"]** · <operation> · <reason>'")
+    target, headline, op, reason = m.group(2), m.group(3), m.group(4), m.group(5)
+    if target not in grammar.MOVE_TARGETS:
+        raise ReportError(n, f"'{target}' is not a kind an entry can move to ({', '.join(grammar.MOVE_TARGETS)})")
+    if op not in grammar.MOVE_OPERATIONS:
+        raise ReportError(n, f"unknown operation '{op}' (promoted, demoted, invalidated, killed or reframed)")
+    if headline is not None:
+        err = headline_error(headline)
+        if err:
+            raise ReportError(n, err)
+    return Directive(
+        n, "move", entry=m.group(1), target=target, headline=headline, op=op, reason=_free(reason, "a reason", n)
+    )
+
+
+def _parse_merge(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*merge ({RID}){ARROW}({RID})\*\* · (.*)$", line)
+    if not m:
+        raise ReportError(n, "a merge must be '**merge <entry> → <entry>** · <reason>'")
+    return Directive(n, "merge", entry=m.group(1), into=m.group(2), reason=_free(m.group(3), "a reason", n))
+
+
+def _parse_answer(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*answer ({RID}) by ({RREF})\*\*$", line)
+    if not m:
+        raise ReportError(n, "an answer must be '**answer <question> by <entry>**'")
+    return Directive(n, "answer", entry=m.group(1), by=_ref(m.group(2), n))
+
+
+def _parse_link(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*link ({RID})\*\* · ([a-z ]+) · (.*)$", line)
+    if not m:
+        raise ReportError(n, "a link must be '**link <entry>** · <link> · <entries>'")
+    name = m.group(2)
+    if name == "invalidates":
+        raise ReportError(n, "invalidates is written by **invalidate**")
+    if name not in grammar.REPORT_LINKS:
+        raise ReportError(n, f"unknown link '{name}'")
+    refs = [_link_target(name, part.strip(), n) for part in m.group(3).split(", ")]
+    return Directive(n, "link", entry=m.group(1), name=name, refs=refs)
+
+
+def _link_target(name: str, part: str, n: int) -> Ref:
+    if name == "addresses" and re.match(rf"^{IDEA_ID}$", part):
+        return Ref(None, part)
+    return _ref(part, n)
+
+
+def _parse_confirm(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*confirm ({RID})\*\* · (.*)$", line)
+    if not m:
+        raise ReportError(n, "a confirm must be '**confirm <conclusion>** · <person>'")
+    return Directive(n, "confirm", entry=m.group(1), person=_free(m.group(2), "a person", n, comma=False))
+
+
+def _parse_prioritize(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*prioritize ({RID})\*\* · ([^ ]+) · (.*)$", line)
+    if not m:
+        raise ReportError(n, "a prioritize must be '**prioritize <requirement>** · <priority> · <reason>'")
+    if m.group(2) not in grammar.PRIORITIES:
+        raise ReportError(n, f"unknown priority '{m.group(2)}' (must, should, could or won't)")
+    return Directive(n, "prioritize", entry=m.group(1), priority=m.group(2), reason=_free(m.group(3), "a reason", n))
+
+
+def _parse_cite(line: str, n: int) -> Directive:
+    m = re.match(rf"^\*\*cite ({RID})\*\* · (.*)$", line)
+    if not m:
+        raise ReportError(n, "a cite must be '**cite <entry>** · <document>, <passage>'")
+    doc, sep, passage = m.group(2).partition(", ")
+    if not sep:
+        raise ReportError(n, "cite needs a document and a passage, separated by ', '")
+    return Directive(
+        n,
+        "cite",
+        entry=m.group(1),
+        document=_free(doc, "a document", n, comma=False),
+        passage=_free(passage, "a passage", n),
+    )
+
+
+def _take_down_parser(kind: str) -> Callable[[str, int], Directive]:
+    def parse(line: str, n: int) -> Directive:
         m = re.match(rf"^\*\*{kind} ({RID}) in ({IDEA_ID}) by ({RID})\*\* · (.*)$", line)
         if not m:
             raise ReportError(n, f"a take-down must be '**{kind} <entry> in <idea> by <entry>** · <reason>'")
@@ -303,23 +331,17 @@ def parse_directive(line: str, n: int) -> Directive:
         return Directive(
             n, kind, entry=m.group(1), idea=m.group(2), by=m.group(3), reason=_free(m.group(4), "a reason", n)
         )
-    # risk
+
+    return parse
+
+
+def _parse_risk(line: str, n: int) -> Directive:
     m = re.match(rf"^\*\*risk ({RID}){ARROW}(open|mitigated|closed)\*\* · (.*)$", line)
     if m:
         return Directive(n, "risk", entry=m.group(1), state=m.group(2), reason=_free(m.group(3), "a reason", n))
     m = re.match(rf"^\*\*risk ({RID}){ARROW}accepted\*\* · (.*)$", line)
     if m:
-        parts = m.group(2).split(" · ")
-        if len(parts) != 2:
-            raise ReportError(n, "an accepted risk must be '**risk <risk> → accepted** · <person> · <reason>'")
-        return Directive(
-            n,
-            "risk",
-            entry=m.group(1),
-            state="accepted",
-            person=_free(parts[0], "a person", n, comma=False),
-            reason=_free(parts[1], "a reason", n),
-        )
+        return _accepted_risk(m.group(1), m.group(2), n)
     m = re.match(rf"^\*\*risk ({RID}){ARROW}happened as ({RID})\*\* · (.*)$", line)
     if m:
         return Directive(
@@ -333,132 +355,179 @@ def parse_directive(line: str, n: int) -> Directive:
     raise ReportError(n, "a risk directive must be '**risk <risk> → <state>** · <reason>'")
 
 
+def _accepted_risk(entry: str, rest: str, n: int) -> Directive:
+    parts = rest.split(" · ")
+    if len(parts) != 2:
+        raise ReportError(n, "an accepted risk must be '**risk <risk> → accepted** · <person> · <reason>'")
+    return Directive(
+        n,
+        "risk",
+        entry=entry,
+        state="accepted",
+        person=_free(parts[0], "a person", n, comma=False),
+        reason=_free(parts[1], "a reason", n),
+    )
+
+
+_DIRECTIVE_PARSERS: dict[str, Callable[[str, int], Directive]] = {
+    "move": _parse_move,
+    "merge": _parse_merge,
+    "answer": _parse_answer,
+    "link": _parse_link,
+    "confirm": _parse_confirm,
+    "prioritize": _parse_prioritize,
+    "cite": _parse_cite,
+    "risk": _parse_risk,
+    **{kind: _take_down_parser(kind) for kind in grammar.TAKE_DOWNS},
+}
+
+
+# ------------------------------------------------------------------ reports
+
+
 def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
     """Parse and check a report's form (G§10 step 1). Raise ReportError naming the line and rule.
 
     A placeholder in `known` (already staged) may be cited without being defined here.
     """
     lines = text.replace("\r\n", "\n").split("\n")
+    items = _read_items(lines)
+    _check_placeholders(lines, [i for i in items if isinstance(i, _RawEntry)], known)
+    fakes = Fakes()
+    out = [_new_entry(i, fakes) if isinstance(i, _RawEntry) else i for i in items]
+    if not out:
+        raise ReportError(1, "the report is empty")
+    return Report(out, _placeholder_order(text))
+
+
+def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
+    """Split the report into directives and new entries, each new entry with its raw lines."""
     items: list[Directive | _RawEntry] = []
-    cur: _RawEntry | None = None  # [line, placeholder, headline, raw lines]
-    raw_entries: list[_RawEntry] = []
-
-    def close() -> None:
-        nonlocal cur
-        if cur is not None:
-            raw_entries.append(cur)
-            items.append(cur)
-        cur = None
-
+    cur: _RawEntry | None = None
     for n, line in enumerate(lines, start=1):
         if DIRECTIVE_START_RE.match(line):
-            close()
             items.append(parse_directive(line, n))
-            continue
-        m = NEW_HEADING_RE.match(line)
-        if m:
-            close()
-            if m.group(1) == "D":
-                raise ReportError(n, "a discarded entry cannot be added; discarding is a move")
-            err = headline_error(m.group(3))
-            if err:
-                raise ReportError(n, err)
-            cur = [n, f"{m.group(1)}-new{m.group(2)}", m.group(3), []]
-            continue
-        if REAL_HEADING_RE.match(line):
+            cur = None
+        elif NEW_HEADING_RE.match(line):
+            cur = _new_heading(line, n)
+            items.append(cur)
+        elif REAL_HEADING_RE.match(line):
             raise ReportError(
                 n,
                 "a heading with a real number: a report cannot rewrite an existing entry; "
                 "add a new entry that supersedes it, or move it",
             )
-        if cur is None:
-            if line.strip():
-                raise ReportError(n, f"'{line}' is outside any entry or directive")
-            continue
-        cur[3].append((n, line))
-    close()
+        elif cur is not None:
+            cur.lines.append((n, line))
+        elif line.strip():
+            raise ReportError(n, f"'{line}' is outside any entry or directive")
+    return items
 
-    # Placeholders: order of first appearance, defined exactly once.
-    order: list[str] = []
-    for m in PLACEHOLDER_RE.finditer(text):
-        if m.group(0) not in order:
-            order.append(m.group(0))
-    defined: dict[str, int] = {}
+
+def _new_heading(line: str, n: int) -> _RawEntry:
+    m = NEW_HEADING_RE.match(line)
+    if m is None:  # the caller matched NEW_HEADING_RE already
+        raise ReportError(n, "not a new entry")
+    if m.group(1) == "D":
+        raise ReportError(n, "a discarded entry cannot be added; discarding is a move")
+    err = headline_error(m.group(3))
+    if err:
+        raise ReportError(n, err)
+    return _RawEntry(n, f"{m.group(1)}-new{m.group(2)}", m.group(3), [])
+
+
+def _placeholder_order(text: str) -> list[str]:
+    """Placeholders in order of first appearance."""
+    return list(dict.fromkeys(m.group(0) for m in PLACEHOLDER_RE.finditer(text)))
+
+
+def _check_placeholders(lines: list[str], raw_entries: list[_RawEntry], known: Collection[str]) -> None:
+    """Each placeholder is defined exactly once, here or (if `known`) in an earlier report."""
+    defined: set[str] = set()
     for e in raw_entries:
-        if e[1] in defined:
-            raise ReportError(e[0], f"placeholder {e[1]} is defined twice")
-        defined[e[1]] = e[0]
+        if e.placeholder in defined:
+            raise ReportError(e.line, f"placeholder {e.placeholder} is defined twice")
+        defined.add(e.placeholder)
     for n, line in enumerate(lines, start=1):
         for m in PLACEHOLDER_RE.finditer(line):
             if m.group(0) not in defined and m.group(0) not in known:
                 raise ReportError(n, f"placeholder {m.group(0)} is used but no new entry defines it")
 
-    # Build new entries.
-    fakes = Fakes()
-    out: list[ReportItem] = []
-    for it in items:
-        if isinstance(it, Directive):
-            out.append(it)
-            continue
-        n, ph, headline, raw = it
-        while raw and raw[-1][1].strip() == "":
-            raw.pop()
-        prefix = ph.split("-")[0]
-        if not raw:
-            raise ReportError(n, f"{ph} has no provenance line")
-        pn, pline = raw[0]
-        try:
-            prov = Provenance.parse(fakes.hide(pline))
-        except SchemaError as ex:
-            raise ReportError(pn, str(ex)) from ex
-        prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
-        prov.source = fakes.show_text(prov.source)
-        if prov.kind == "imported" and prefix not in grammar.IMPORTED_KINDS:
-            raise ReportError(pn, f"an imported claim cannot enter as a {grammar.KIND_NAMES[prefix]}")
-        body: list[str] = []
-        tail: list[tuple[int, TailItem]] = []
-        in_tail = False
-        for ln, line in raw[1:]:
-            if not in_tail and line.startswith("*"):
-                in_tail = True
-            if in_tail:
-                if not line.startswith("*"):
-                    raise ReportError(ln, f"body text after the links and notes of {ph}")
-                try:
-                    t = fakes.show(parse_tail(fakes.hide(line)))
-                except SchemaError as ex:
-                    raise ReportError(ln, str(ex)) from ex
-                if isinstance(t, Link):
-                    if t.name == "invalidates":
-                        raise ReportError(ln, "invalidates is written by **invalidate**")
-                    if t.name not in grammar.REPORT_LINKS:
-                        raise ReportError(ln, f"'{t.name}' is written by the writer, not in a report")
-                    rule = grammar.LINKS[t.name]
-                    if rule.on is not None and prefix not in rule.on:
-                        raise ReportError(ln, f"'{t.name}' is not allowed on a {grammar.KIND_NAMES[prefix]}")
-                    for r in t.refs:
-                        if r.idea and PLACEHOLDER_RE.match(r.entry or ""):
-                            raise ReportError(ln, "a placeholder names a new entry in this idea")
-                else:
-                    if t.kind == "also in":
-                        raise ReportError(ln, "use **cite** on the entry")
-                    if t.kind not in grammar.RECONCILING["new_entry_notes"]:
-                        raise ReportError(ln, f"a '{t.kind}' note is written by the writer, not in a report")
-                    if grammar.NOTES[t.kind] != prefix:
-                        raise ReportError(ln, f"a '{t.kind}' note is not allowed on a {grammar.KIND_NAMES[prefix]}")
-                tail.append((ln, t))
-            else:
-                body.append(unescape_line(line))
-        if (
-            prov.kind == "imported"
-            and prefix == "R"
-            and not any(isinstance(t, Note) and t.kind == "priority" for _, t in tail)
-        ):
-            raise ReportError(
-                pn,
-                "an imported requirement needs a priority note; stage the source's priority for the person to approve",
-            )
-        out.append(NewEntry(n, ph, headline, prov, body, tail))
-    if not out:
-        raise ReportError(1, "the report is empty")
-    return Report(out, order)
+
+def _new_entry(raw: _RawEntry, fakes: Fakes) -> NewEntry:
+    while raw.lines and raw.lines[-1][1].strip() == "":
+        raw.lines.pop()
+    if not raw.lines:
+        raise ReportError(raw.line, f"{raw.placeholder} has no provenance line")
+    pn, pline = raw.lines[0]
+    prov = _provenance(pline, pn, raw.prefix, fakes)
+    body, tail = _body_and_tail(raw, fakes)
+    if (
+        prov.kind == "imported"
+        and raw.prefix == "R"
+        and not any(isinstance(t, Note) and t.kind == "priority" for _, t in tail)
+    ):
+        raise ReportError(
+            pn,
+            "an imported requirement needs a priority note; stage the source's priority for the person to approve",
+        )
+    return NewEntry(raw.line, raw.placeholder, raw.headline, prov, body, tail)
+
+
+def _provenance(line: str, n: int, prefix: str, fakes: Fakes) -> Provenance:
+    try:
+        prov = Provenance.parse(fakes.hide(line))
+    except SchemaError as ex:
+        raise ReportError(n, str(ex)) from ex
+    prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
+    prov.source = fakes.show_text(prov.source)
+    if prov.kind == "imported" and prefix not in grammar.IMPORTED_KINDS:
+        raise ReportError(n, f"an imported claim cannot enter as a {grammar.KIND_NAMES[prefix]}")
+    return prov
+
+
+def _body_and_tail(raw: _RawEntry, fakes: Fakes) -> tuple[list[str], list[tuple[int, TailItem]]]:
+    """The body lines, then the links and notes: once a line starts with `*`, every later line must."""
+    body: list[str] = []
+    tail: list[tuple[int, TailItem]] = []
+    for ln, line in raw.lines[1:]:
+        if not tail and not line.startswith("*"):
+            body.append(unescape_line(line))
+        elif not line.startswith("*"):
+            raise ReportError(ln, f"body text after the links and notes of {raw.placeholder}")
+        else:
+            tail.append((ln, _tail_item(line, ln, raw.prefix, fakes)))
+    return body, tail
+
+
+def _tail_item(line: str, ln: int, prefix: str, fakes: Fakes) -> TailItem:
+    try:
+        t = fakes.show(parse_tail(fakes.hide(line)))
+    except SchemaError as ex:
+        raise ReportError(ln, str(ex)) from ex
+    if isinstance(t, Link):
+        _check_new_entry_link(t, ln, prefix)
+    else:
+        _check_new_entry_note(t, ln, prefix)
+    return t
+
+
+def _check_new_entry_link(link: Link, ln: int, prefix: str) -> None:
+    if link.name == "invalidates":
+        raise ReportError(ln, "invalidates is written by **invalidate**")
+    if link.name not in grammar.REPORT_LINKS:
+        raise ReportError(ln, f"'{link.name}' is written by the writer, not in a report")
+    rule = grammar.LINKS[link.name]
+    if rule.on is not None and prefix not in rule.on:
+        raise ReportError(ln, f"'{link.name}' is not allowed on a {grammar.KIND_NAMES[prefix]}")
+    if any(r.idea and PLACEHOLDER_RE.match(r.entry or "") for r in link.refs):
+        raise ReportError(ln, "a placeholder names a new entry in this idea")
+
+
+def _check_new_entry_note(note: Note, ln: int, prefix: str) -> None:
+    if note.kind == "also in":
+        raise ReportError(ln, "use **cite** on the entry")
+    if note.kind not in grammar.RECONCILING["new_entry_notes"]:
+        raise ReportError(ln, f"a '{note.kind}' note is written by the writer, not in a report")
+    if grammar.NOTES[note.kind] != prefix:
+        raise ReportError(ln, f"a '{note.kind}' note is not allowed on a {grammar.KIND_NAMES[prefix]}")

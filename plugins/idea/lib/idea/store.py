@@ -234,7 +234,7 @@ def _refuse_gate(g: review.GateResult, idea_id: str) -> None:
 def _canon(res: Result | None, home_id: str) -> Callable[[Node], Node | None]:
     """A node of the idea as a report leaves it, in the terms of the idea before the report:
     an entry the report adds is None; one it moves, its identifier before."""
-    added = set(res.assigned.values()) if res is not None else set()
+    added: set[str] = set(res.assigned.values()) if res is not None else set()
     back = {v: k for k, v in res.moved.items()} if res is not None else {}
 
     def c(node: Node) -> Node | None:
@@ -289,7 +289,7 @@ def resolve_scope(store: Store, idea: Idea, load: Load) -> review.Scope:
 
 def contradicts_targets(*ideas: Idea | None) -> list[str]:
     """The other ideas that the `contradicts` links of these ideas point into."""
-    out = []
+    out: list[str] = []
     for idea in ideas:
         if idea is None:
             continue
@@ -322,7 +322,7 @@ def _after(
             r = review.prepare(store, i, session, persona=persona, reader=s.reader)
             if r is not None:
                 out["review"] = r
-    done = set()
+    done: set[str] = set()
     for i in list(written) + list(linked):
         if i not in done and index.find(store.ideas_dir, i) is not None:
             done.add(i)
@@ -369,7 +369,7 @@ def other_linking(store: Store, reader: Reader, idea_id: str) -> list[str]:
     those with a `*contradicts:*` line naming ` in <idea_id>`.
     """
     pattern = re.compile(rf"^\*contradicts:\* .*\bin {re.escape(idea_id)}(?:,|$)", re.MULTILINE)
-    out = []
+    out: list[str] = []
     for oid, p in index.idea_files(store.ideas_dir):
         if oid == idea_id:
             continue
@@ -387,7 +387,7 @@ def other_linking(store: Store, reader: Reader, idea_id: str) -> list[str]:
 def _elsewhere(store: Store, reader: Reader, entry: str, old_idea: Idea, except_ids: Iterable[str]) -> list[str]:
     """Entries of other active ideas that `rest on` the taken-down entry, and their questions
     it answers (idea-import.md, "Conflicts with a resolved idea")."""
-    out = []
+    out: list[str] = []
     needle = f" in {old_idea.id}"
     for oid, p in index.idea_files(store.ideas_dir):
         if oid in except_ids:
@@ -417,16 +417,7 @@ def _elsewhere(store: Store, reader: Reader, entry: str, old_idea: Idea, except_
     return out
 
 
-def record(
-    store: Store,
-    idea_id: str,
-    report_text: str,
-    *,
-    reconcile: bool = False,
-    session: str | None = None,
-    auto_check: bool = True,
-    persona: str | None = None,
-) -> dict[str, Any]:
+def _parsed_report(report_text: str, idea_id: str) -> Report:
     try:
         rep = parse_report(report_text)
     except ReportError as ex:
@@ -439,55 +430,103 @@ def record(
             f"report line {line}: an imported claim cannot be recorded in {idea_id} directly",
             f"imported claims are staged first: run `idea stage {idea_id}`",
         )
+    return rep
+
+
+def _taken_down_ideas(store: Store, s: Session, rep: Report, idea_id: str) -> dict[str, tuple[Idea, Path]]:
+    """The resolved ideas the report's take-downs name, loaded: a take-down writes into the
+    resolved idea it names, so loading it now refuses an outside change and makes the reader
+    return it."""
+    olds: dict[str, tuple[Idea, Path]] = {}
+    for d in rep.take_downs():
+        if d.idea != idea_id and d.idea not in olds and index.find(store.ideas_dir, d.idea) is not None:
+            olds[d.idea] = s.load(d.idea)
+    return olds
+
+
+def _apply_gated(
+    store: Store, s: Session, idea_id: str, idea: Idea, rep: Report, *, reconcile: bool, gated: bool
+) -> tuple[Idea, Result, review.GateResult | None]:
+    """Apply the report. The record gates are applied to the idea as the report would leave it,
+    before the open-conflict rule; a report that cannot be applied is gated as the idea stands."""
+    others = other_linking(store, s.reader, idea_id) if rep.confirms() else ()
+    gate_results: list[review.GateResult] = []
+
+    def on_gate(new_idea: Idea, res_so_far: Result, load: Load) -> None:
+        gate_results.append(_confirm_gate(store, idea_id, idea, rep, res_so_far, new_idea, load))
+        _refuse_gate(gate_results[-1], idea_id)
+
+    hook = on_gate if gated else None
+    try:
+        new, res = apply_report(
+            idea, rep, reconcile=reconcile, load=s.reader, today=clock.today(), others=others, gate=hook
+        )
+    except Refused:
+        if hook is not None and not gate_results:
+            _refuse_gate(_confirm_gate(store, idea_id, idea, rep, None, idea, s.reader), idea_id)
+        raise
+    return new, res, gate_results[-1] if gate_results else None
+
+
+def _save_recorded(
+    s: Session, idea_id: str, new: Idea, path: Path, res: Result, olds: dict[str, tuple[Idea, Path]]
+) -> None:
+    """Write the resolved ideas the take-downs changed, then the idea."""
+    for other in res.others_written:
+        s.save(other, olds[other.id][1])
+    try:
+        s.save(new, path)
+    except Exception as ex:
+        if res.others_written:
+            written = ", ".join(o.id for o in res.others_written)
+            raise Refused(
+                f"{idea_id} could not be written after {written} was: {ex}",
+                f"run `idea record --repair {res.others_written[0].id}`",
+            ) from ex
+        raise
+
+
+def _gate_checks(
+    store: Store, idea_id: str, g: review.GateResult | None, rep: Report, res: Result, new: Idea
+) -> dict[str, Any]:
+    checks: dict[str, Any] = {}
+    if g is not None and g.stand_in:
+        review.note_stand_in(store, idea_id, g.stand_in, f"confirming {closure.subject(g_subject(rep, res, new))}")
+        checks["stand_in"] = g.stand_in
+    if g is not None and g.not_blocking:
+        checks["not_blocking"] = g.not_blocking
+    return checks
+
+
+def _over_budget(new: Idea, reader: Reader) -> dict[str, Any] | None:
+    lines = render(new).count("\n")
+    if lines > new.header["budget_lines"]:
+        return {"lines": lines, "budget": new.header["budget_lines"], "prunable": prunable(new, reader)}
+    return None
+
+
+def record(
+    store: Store,
+    idea_id: str,
+    report_text: str,
+    *,
+    reconcile: bool = False,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
+    rep = _parsed_report(report_text, idea_id)
     with writing(store) as s:
         idea, path = s.load(idea_id)
-        # A take-down writes into the resolved idea it names: load it now, which refuses
-        # an outside change and makes the reader return it.
-        olds = {}
-        for d in rep.take_downs():
-            if d.idea != idea_id and d.idea not in olds and index.find(store.ideas_dir, d.idea) is not None:
-                olds[d.idea] = s.load(d.idea)
+        olds = _taken_down_ideas(store, s, rep, idea_id)
         _before(store, s, session, idea_id, *olds)
-        others = other_linking(store, s.reader, idea_id) if rep.confirms() else ()
-        # The record gates are applied to the idea as the report would leave it, before the
-        # open-conflict rule; a report that cannot be applied is gated as the idea stands.
-        gated = {}
-
-        def on_gate(new_idea, res_so_far, load):
-            gated["g"] = _confirm_gate(store, idea_id, idea, rep, res_so_far, new_idea, load)
-            _refuse_gate(gated["g"], idea_id)
-
-        hook = on_gate if session is not None and rep.confirms() else None
-        try:
-            new, res = apply_report(
-                idea, rep, reconcile=reconcile, load=s.reader, today=clock.today(), others=others, gate=hook
-            )
-        except Refused:
-            if hook is not None and "g" not in gated:
-                _refuse_gate(_confirm_gate(store, idea_id, idea, rep, None, idea, s.reader), idea_id)
-            raise
+        gated = session is not None and bool(rep.confirms())
+        new, res, g = _apply_gated(store, s, idea_id, idea, rep, reconcile=reconcile, gated=gated)
         for td in res.taken_down:
             entry, _, old_id = td["entry"].partition(" in ")
             td["elsewhere"] = _elsewhere(store, s.reader, entry, olds[old_id][0], {idea_id, old_id})
-        for other in res.others_written:
-            s.save(other, olds[other.id][1])
-        try:
-            s.save(new, path)
-        except Exception as ex:
-            if res.others_written:
-                written = ", ".join(o.id for o in res.others_written)
-                raise Refused(
-                    f"{idea_id} could not be written after {written} was: {ex}",
-                    f"run `idea record --repair {res.others_written[0].id}`",
-                ) from ex
-            raise
-        checks = {}
-        g = gated.get("g")
-        if g is not None and g.stand_in:
-            review.note_stand_in(store, idea_id, g.stand_in, f"confirming {closure.subject(g_subject(rep, res, new))}")
-            checks["stand_in"] = g.stand_in
-        if g is not None and g.not_blocking:
-            checks["not_blocking"] = g.not_blocking
+        _save_recorded(s, idea_id, new, path, res, olds)
+        checks = _gate_checks(store, idea_id, g, rep, res, new)
         _after(
             store,
             s,
@@ -499,11 +538,7 @@ def record(
             persona=persona,
             linked=contradicts_targets(idea, new),
         )
-    lines = render(new).count("\n")
-    budget = None
-    if lines > new.header["budget_lines"]:
-        budget = {"lines": lines, "budget": new.header["budget_lines"], "prunable": prunable(new, s.reader)}
-    out = {
+    out: dict[str, Any] = {
         "ok": True,
         "id": idea_id,
         "assigned": res.assigned,
@@ -512,7 +547,7 @@ def record(
         "readded": res.readded,
         "progress": res.progress,
         "warnings": res.warnings,
-        "budget": budget,
+        "budget": _over_budget(new, s.reader),
     }
     if res.taken_down:
         out["taken_down"] = res.taken_down
@@ -1115,6 +1150,86 @@ def _record_problems(store: Store, idea: Idea) -> list[Problem]:
     return out
 
 
+def _parsed_ideas(by_id: dict[str, list[Path]], idea_id: str | None) -> tuple[dict[str, Idea], list[Problem]]:
+    """Each idea parsed from its first file that parses, and the files that do not (for
+    `idea_id`'s files only, when given)."""
+    ideas: dict[str, Idea] = {}
+    problems: list[Problem] = []
+    for i, paths in by_id.items():
+        for p in paths:
+            try:
+                ideas.setdefault(i, parse(p.read_text(encoding="utf-8")))
+            except (SchemaError, UnicodeDecodeError) as ex:
+                if idea_id in (None, i):
+                    problems.append(parse_problem(i, ex))
+    return ideas, problems
+
+
+def _file_problems(store: Store, checker: digests.OutsideChecker, i: str, paths: list[Path]) -> list[Problem]:
+    """Invariant 3, and the files changed outside the writer."""
+    problems: list[Problem] = []
+    if len(paths) > 1:
+        problems.append(
+            Problem(
+                i,
+                None,
+                "failure",
+                "duplicate-idea",
+                f"invariant 3: {i} is used by two files: " + ", ".join(store.rel(p) for p in paths),
+            )
+        )
+    problems.extend(
+        Problem(
+            i,
+            None,
+            "failure",
+            "changed-outside",
+            f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i),
+        )
+        for p in paths
+        if checker.changed(p)
+    )
+    return problems
+
+
+def _problems_between(idea: Idea, others: Iterable[Idea], reader: Reader) -> list[Problem]:
+    """The contradictions with, and the risks of, the other ideas."""
+    problems: list[Problem] = []
+    for other in others:
+        if other.id == idea.id:
+            continue
+        if other.status in ("active", "resolved"):
+            for a in idea.open_conflicts(reader, [other.id]):
+                side, _, here = a.partition(" contradicts ")
+                if side.endswith(f" in {other.id}"):
+                    problems.append(Problem(idea.id, here, "info", "contradiction", a))
+        problems.extend(
+            Problem(idea.id, ref.entry, "info", "risk-elsewhere", f"{rk} in {other.id} ({st}) threatens {ref.entry}")
+            for rk, st, ref in idea.threatened_here(other)
+        )
+    return problems
+
+
+def _index_problems(store: Store, ids: Iterable[str]) -> list[Problem]:
+    problems: list[Problem] = []
+    if store.ideas_dir.is_dir() and index.differs(store.ideas_dir):
+        problems.append(
+            Problem(
+                None,
+                None,
+                "failure",
+                "index",
+                "index.yml differs from a rebuild from the idea headers; run `idea reindex`",
+            )
+        )
+    problems.extend(
+        Problem(i, None, "failure", "missing-file", f"index.yml lists {i}, but it has no file")
+        for i in index.stored_ids(store.ideas_dir)
+        if i not in ids
+    )
+    return problems
+
+
 def check(store: Store, idea_id: str | None = None) -> list[Problem]:
     """Failures, warnings and information for one idea or staging file, or for every idea,
     every staging file and the index."""
@@ -1127,74 +1242,23 @@ def check(store: Store, idea_id: str | None = None) -> list[Problem]:
     reader = store.reader()
     checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
     files = index.idea_files(store.ideas_dir)
-    problems = []
     if idea_id is not None and not any(i == idea_id for i, _ in files):
         raise Refused(f"{idea_id} does not exist")
-    by_id = {}
+    by_id: dict[str, list[Path]] = {}
     for i, p in files:
         by_id.setdefault(i, []).append(p)
-    ideas = {}
-    for i, paths in by_id.items():
-        for p in paths:
-            try:
-                ideas.setdefault(i, parse(p.read_text(encoding="utf-8")))
-            except (SchemaError, UnicodeDecodeError) as ex:
-                if idea_id in (None, i):
-                    problems.append(parse_problem(i, ex))
+    ideas, problems = _parsed_ideas(by_id, idea_id)
     targets = [idea_id] if idea_id else sorted(by_id, key=idea_number)
     for i in targets:
         paths = by_id.get(i, [])
-        if len(paths) > 1:
-            problems.append(
-                Problem(
-                    i,
-                    None,
-                    "failure",
-                    "duplicate-idea",
-                    f"invariant 3: {i} is used by two files: " + ", ".join(store.rel(p) for p in paths),
-                )
-            )
-        problems.extend(
-            Problem(
-                i,
-                None,
-                "failure",
-                "changed-outside",
-                f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i),
-            )
-            for p in paths
-            if checker.changed(p)
-        )
+        problems += _file_problems(store, checker, i, paths)
         idea = ideas.get(i)
         if idea is None:
             continue
         problems += check_idea(idea, reader, path=paths[0])
-        for other in ideas.values():
-            if other.id == i:
-                continue
-            if other.status in ("active", "resolved"):
-                for a in idea.open_conflicts(reader, [other.id]):
-                    side, _, here = a.partition(" contradicts ")
-                    if side.endswith(f" in {other.id}"):
-                        problems.append(Problem(i, here, "info", "contradiction", a))
-            for rk, st, ref in idea.threatened_here(other):
-                problems.append(
-                    Problem(i, ref.entry, "info", "risk-elsewhere", f"{rk} in {other.id} ({st}) threatens {ref.entry}")
-                )
+        problems += _problems_between(idea, ideas.values(), reader)
         problems += _record_problems(store, idea)
     if idea_id is None:
-        if store.ideas_dir.is_dir() and index.differs(store.ideas_dir):
-            problems.append(
-                Problem(
-                    None,
-                    None,
-                    "failure",
-                    "index",
-                    "index.yml differs from a rebuild from the idea headers; run `idea reindex`",
-                )
-            )
-        for i in index.stored_ids(store.ideas_dir):
-            if i not in by_id:
-                problems.append(Problem(i, None, "failure", "missing-file", f"index.yml lists {i}, but it has no file"))
+        problems += _index_problems(store, by_id)
         problems += staging.check_problems(store)
     return problems

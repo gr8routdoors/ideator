@@ -6,11 +6,14 @@ and `record` calls, and the reviewer's output as fixed finding lines. Every comm
 with `--session`, as the agent's commands do, and the tests assert the files and receipts.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import unittest
+from typing import Any
 
-from tests.helpers import FIXTURES, make_idea, run_cli, temp_repo
+from tests.helpers import FIXTURES, Repo, make_idea, run_cli, temp_repo
 
 S1 = "S1"  # the agent's session
 S2 = "S2"  # another session in the same checkout (CUJ 8)
@@ -18,60 +21,60 @@ T = "docs/meetings/2026-12-10-retries.md"
 W = "wiki/Retry-solutioning"
 
 
-def ok(result):
+def ok(result: tuple[int, Any, str]) -> Any:
     code, out, err = result
     assert code == 0, (out, err)
     return out
 
 
-def refused(result):
+def refused(result: tuple[int, Any, str]) -> Any:
     code, out, err = result
     assert code == 1, (code, out, err)
     return out
 
 
-def record_check(r, file_id, n, text="No findings.", session=S1):
+def record_check(r: Repo, file_id: str, n: int, text: str = "No findings.", session: str = S1) -> Any:
     """The agent passes the reviewer's finding lines (or `No findings.`) to `findings --record`."""
     return ok(r.run("findings", file_id, "--record", str(n), stdin=text, session=session))
 
 
-def full_check(r, file_id, text="No findings.", session=S1):
+def full_check(r: Repo, file_id: str, text: str = "No findings.", session: str = S1) -> Any:
     """`review-bundle --full`, the reviewer, then `findings --record` (the full check at the gates)."""
     review = ok(r.run("review-bundle", file_id, "--full", session=session))["review"]
     assert review["kind"] == "full", review
     return record_check(r, file_id, review["check"], text, session)
 
 
-def settle(r, file_id, review, session=S1):
+def settle(r: Repo, file_id: str, review: Any, session: str = S1) -> None:
     """Record every check a result returns, and those their results return in turn."""
     while review and "check" in review:
         review = record_check(r, file_id, review["check"], session=session).get("review")
 
 
-def digest(r, n=1):
+def digest(r: Repo, n: int = 1) -> str:
     return hashlib.sha256((r.ideas / ".imports" / f"IMPORT-{n:03d}.md").read_bytes()).hexdigest()
 
 
-def merge(r, expect, approver="Devon", n=1, session=S1):
+def merge(r: Repo, expect: str, approver: str = "Devon", n: int = 1, session: str = S1) -> tuple[int, Any, str]:
     return r.run("merge", f"IMPORT-{n:03d}", "--approved-by", approver, "--expect", expect, session=session)
 
 
-def bundle(r, review):
+def bundle(r: Repo, review: Any) -> str:
     return (r.root / review["bundle"]).read_text(encoding="utf-8")
 
 
-def counts(r, idea_id):
+def counts(r: Repo, idea_id: str) -> Any:
     return json.loads((r.ideas / ".review" / idea_id / "counts.json").read_text())
 
 
-def status_of(r, idea_id):
+def status_of(r: Repo, idea_id: str) -> Any:
     return next(i for i in ok(r.run("status"))["ideas"] if i["id"] == idea_id)
 
 
 # ------------------------------------------------------------------ CUJ 6
 
 
-def imp6(passage):
+def imp6(passage: str) -> str:
     return f"`imported` · {T}, {passage} · 2026-12-15"
 
 
@@ -136,194 +139,204 @@ CUJ6_FINDINGS = (
 class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
     def test_transcript_to_new_idea(self):
         with temp_repo() as r:
-            (r.root / "docs" / "meetings").mkdir(parents=True)
-            (r.root / T).write_text((FIXTURES / "meeting-transcript.md").read_text(encoding="utf-8"))
+            self.stage_transcript(r)
+            self.record_first_check(r)
+            shown = self.apply_devons_choices(r)
+            self.approve_and_merge(r, shown)
+            self.assert_merged_idea(r)
 
-            # Step 1: stage the whole transcript as a new idea. Every entry is new, so the
-            # writer prepares a full check instead of a quick one.
-            out = ok(
-                r.run(
-                    "stage",
-                    "--new",
-                    "--title",
-                    "Retrying vendor 429s in the nightly job",
-                    "--problem",
-                    "The nightly enrichment job dies when the vendor answers 429.",
-                    "--source",
-                    T,
-                    str(r.root / T),
-                    stdin=CUJ6_REPORT,
-                    session=S1,
-                )
-            )
-            self.assertEqual(out["target"], "new")
-            self.assertEqual(len(out["items"]["entries"]), 13)
-            self.assertEqual(out["numbers"]["R-new1"], "R-1")
-            self.assertEqual((out["review"]["check"], out["review"]["kind"]), (1, "full"))
-            self.assertIn("# Check 1 of IMPORT-001: full", bundle(r, out["review"]))
-            self.assertIn("**CN-new2 — Add the second pass", bundle(r, out["review"]))
+    def stage_transcript(self, r: Repo) -> None:
+        (r.root / "docs" / "meetings").mkdir(parents=True)
+        (r.root / T).write_text((FIXTURES / "meeting-transcript.md").read_text(encoding="utf-8"))
 
-            # Step 2: the check's two findings, recorded beside the staged entries they name.
-            out = record_check(r, "IMPORT-001", 1, CUJ6_FINDINGS)
-            self.assertEqual([(f["id"], f["item"]) for f in out["recorded"]], [("F-1", "CN-new2"), ("F-2", "I-new1")])
-            self.assertNotIn("review", out)
+        # Step 1: stage the whole transcript as a new idea. Every entry is new, so the
+        # writer prepares a full check instead of a quick one.
+        out = ok(
+            r.run(
+                "stage",
+                "--new",
+                "--title",
+                "Retrying vendor 429s in the nightly job",
+                "--problem",
+                "The nightly enrichment job dies when the vendor answers 429.",
+                "--source",
+                T,
+                str(r.root / T),
+                stdin=CUJ6_REPORT,
+                session=S1,
+            )
+        )
+        self.assertEqual(out["target"], "new")
+        self.assertEqual(len(out["items"]["entries"]), 13)
+        self.assertEqual(out["numbers"]["R-new1"], "R-1")
+        self.assertEqual((out["review"]["check"], out["review"]["kind"]), (1, "full"))
+        self.assertIn("# Check 1 of IMPORT-001: full", bundle(r, out["review"]))
+        self.assertIn("**CN-new2 — Add the second pass", bundle(r, out["review"]))
 
-            # Step 4: Devon's choices. The first replace prepares check 2; the later commands
-            # find it running, so their changes wait for the next check.
-            out = ok(
-                r.run(
-                    "replace",
-                    "IMPORT-001",
-                    "--item",
-                    "R-new2",
-                    session=S1,
-                    stdin=(
-                        f"**R-new2 — Every retry shows in the job log.**\n{imp6('00:03:02 Lena')}\n"
-                        "*priority:* must · 2026-12-15 · Devon made it a must\n"
-                    ),
-                )
+    def record_first_check(self, r: Repo) -> None:
+        # Step 2: the check's two findings, recorded beside the staged entries they name.
+        out = record_check(r, "IMPORT-001", 1, CUJ6_FINDINGS)
+        self.assertEqual([(f["id"], f["item"]) for f in out["recorded"]], [("F-1", "CN-new2"), ("F-2", "I-new1")])
+        self.assertNotIn("review", out)
+
+    def apply_devons_choices(self, r: Repo) -> str:
+        """Return the staging file's digest as shown to Devon."""
+        # Step 4: Devon's choices. The first replace prepares check 2; the later commands
+        # find it running, so their changes wait for the next check.
+        out = ok(
+            r.run(
+                "replace",
+                "IMPORT-001",
+                "--item",
+                "R-new2",
+                session=S1,
+                stdin=(
+                    f"**R-new2 — Every retry shows in the job log.**\n{imp6('00:03:02 Lena')}\n"
+                    "*priority:* must · 2026-12-15 · Devon made it a must\n"
+                ),
             )
-            self.assertEqual(out["review"]["check"], 2)
-            out = ok(
-                r.run(
-                    "replace",
-                    "IMPORT-001",
-                    "--item",
-                    "I-new1",
-                    session=S1,
-                    stdin=(
-                        "**I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay.**\n"
-                        f"{imp6('00:04:59 Sam')}\n"
-                    ),
-                )
+        )
+        self.assertEqual(out["review"]["check"], 2)
+        out = ok(
+            r.run(
+                "replace",
+                "IMPORT-001",
+                "--item",
+                "I-new1",
+                session=S1,
+                stdin=(
+                    "**I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay.**\n"
+                    f"{imp6('00:04:59 Sam')}\n"
+                ),
             )
-            self.assertEqual(out["review"]["running"], 2)
-            out = ok(
-                r.run(
-                    "replace",
-                    "IMPORT-001",
-                    "--item",
-                    "CN-new2",
-                    session=S1,
-                    stdin=(
-                        f"**O-new3 — Add the second pass at the end of the run.**\n{imp6('00:11:40 Marco')}\n"
-                        "*rests on:* O-new2\n"
-                    ),
-                )
+        )
+        self.assertEqual(out["review"]["running"], 2)
+        out = ok(
+            r.run(
+                "replace",
+                "IMPORT-001",
+                "--item",
+                "CN-new2",
+                session=S1,
+                stdin=(
+                    f"**O-new3 — Add the second pass at the end of the run.**\n{imp6('00:11:40 Marco')}\n"
+                    "*rests on:* O-new2\n"
+                ),
             )
-            self.assertEqual(out["replaced"], {"CN-new2": "O-new3"})
-            self.assertEqual(out["review"]["running"], 2)
-            out = ok(r.run("drop", "IMPORT-001", "--items", "Q-new4", session=S1))
-            self.assertEqual(out["review"]["running"], 2)
-            entries = out["items"]["entries"]
-            self.assertEqual(len(entries), 12)
-            kinds = [e.split("-")[0] for e in entries]
-            self.assertEqual(
-                {k: kinds.count(k) for k in set(kinds)}, {"R": 3, "O": 3, "Q": 3, "I": 1, "RK": 1, "CN": 1}
+        )
+        self.assertEqual(out["replaced"], {"CN-new2": "O-new3"})
+        self.assertEqual(out["review"]["running"], 2)
+        out = ok(r.run("drop", "IMPORT-001", "--items", "Q-new4", session=S1))
+        self.assertEqual(out["review"]["running"], 2)
+        entries = out["items"]["entries"]
+        self.assertEqual(len(entries), 12)
+        kinds = [e.split("-")[0] for e in entries]
+        self.assertEqual({k: kinds.count(k) for k in set(kinds)}, {"R": 3, "O": 3, "Q": 3, "I": 1, "RK": 1, "CN": 1})
+        self.assertEqual(entries[entries.index("O-new2") + 1], "O-new3")  # filed last under Options
+        # The finding on CN-new2 moved to O-new3; both are settled by the changes.
+        fs = {f["id"]: f["item"] for f in ok(r.run("findings", "IMPORT-001", session=S1))["findings"]}
+        self.assertEqual(fs, {"F-1": "O-new3", "F-2": "I-new1"})
+        ok(
+            r.run(
+                "findings",
+                "IMPORT-001",
+                "--resolve",
+                "F-1",
+                "--how",
+                "made an option",
+                "--entry",
+                "O-new3",
+                session=S1,
             )
-            self.assertEqual(entries[entries.index("O-new2") + 1], "O-new3")  # filed last under Options
-            # The finding on CN-new2 moved to O-new3; both are settled by the changes.
-            fs = {f["id"]: f["item"] for f in ok(r.run("findings", "IMPORT-001", session=S1))["findings"]}
-            self.assertEqual(fs, {"F-1": "O-new3", "F-2": "I-new1"})
+        )
+        self.assertEqual(
             ok(
                 r.run(
                     "findings",
                     "IMPORT-001",
                     "--resolve",
-                    "F-1",
+                    "F-2",
                     "--how",
-                    "made an option",
+                    "cut down to the passage",
                     "--entry",
-                    "O-new3",
+                    "I-new1",
                     session=S1,
                 )
-            )
-            self.assertEqual(
-                ok(
-                    r.run(
-                        "findings",
-                        "IMPORT-001",
-                        "--resolve",
-                        "F-2",
-                        "--how",
-                        "cut down to the passage",
-                        "--entry",
-                        "I-new1",
-                        session=S1,
-                    )
-                )["open"],
-                0,
-            )
-            shown = digest(r)
+            )["open"],
+            0,
+        )
+        return digest(r)
 
-            # Step 5: Devon approves. CN-new1 is still staged, so the merge confirms a conclusion
-            # and needs a full check of the final state. The agent waits for check 2; recording it
-            # returns check 3, for the changes made while check 2 ran.
-            out = record_check(r, "IMPORT-001", 2)
-            check3 = out["review"]
-            self.assertEqual(check3["check"], 3)
-            # A twelve-entry import is too small for the "Bundle size" rule to make check 3 full
-            # (build notes, item 70): its quick parts are about half of the merged file's lines,
-            # which carries the header and the empty sections. So check 3 is quick, and the agent
-            # runs the full check of "The full check at the gates", step 3.
-            self.assertEqual(check3["kind"], "quick")
-            self.assertNotIn("review", record_check(r, "IMPORT-001", 3))
-            # Quick checks 2 and 3 cannot stand in for the full check: R-new2 changed too, at
-            # Devon's request, and settles no finding of check 1 ("The quick check in place of
-            # a full one").
-            rf = refused(merge(r, shown))
-            self.assertEqual(
-                rf["error"],
-                "IMPORT-001 needs a full check before a conclusion is confirmed: the quick "
-                "checks since check 1 cannot stand in for one (R-new2 changed since check 1 "
-                "and settles none of its findings)",
-            )
-            self.assertEqual(digest(r), shown)  # nothing was written
-            out = full_check(r, "IMPORT-001")
-            self.assertEqual((out["check"], out["recorded"]), (4, []))
+    def approve_and_merge(self, r: Repo, shown: str) -> None:
+        # Step 5: Devon approves. CN-new1 is still staged, so the merge confirms a conclusion
+        # and needs a full check of the final state. The agent waits for check 2; recording it
+        # returns check 3, for the changes made while check 2 ran.
+        out = record_check(r, "IMPORT-001", 2)
+        check3 = out["review"]
+        self.assertEqual(check3["check"], 3)
+        # A twelve-entry import is too small for the "Bundle size" rule to make check 3 full
+        # (build notes, item 70): its quick parts are about half of the merged file's lines,
+        # which carries the header and the empty sections. So check 3 is quick, and the agent
+        # runs the full check of "The full check at the gates", step 3.
+        self.assertEqual(check3["kind"], "quick")
+        self.assertNotIn("review", record_check(r, "IMPORT-001", 3))
+        # Quick checks 2 and 3 cannot stand in for the full check: R-new2 changed too, at
+        # Devon's request, and settles no finding of check 1 ("The quick check in place of
+        # a full one").
+        rf = refused(merge(r, shown))
+        self.assertEqual(
+            rf["error"],
+            "IMPORT-001 needs a full check before a conclusion is confirmed: the quick "
+            "checks since check 1 cannot stand in for one (R-new2 changed since check 1 "
+            "and settles none of its findings)",
+        )
+        self.assertEqual(digest(r), shown)  # nothing was written
+        out = full_check(r, "IMPORT-001")
+        self.assertEqual((out["check"], out["recorded"]), (4, []))
 
-            rc = ok(merge(r, shown))
-            self.assertEqual(rc["id"], "IDEA-001")
-            self.assertEqual(rc["import"], "IMPORT-001")
-            self.assertEqual(len(rc["created"]), 12)
-            self.assertEqual((rc["created"]["CN-new1"], rc["created"]["O-new3"]), ("CN-1", "O-3"))
-            self.assertIs(rc["checked"], True)
-            self.assertEqual(rc["sources"][0]["name"], T)
-            self.assertEqual(rc["sources"][0]["sha256"], hashlib.sha256((r.root / T).read_bytes()).hexdigest())
+        rc = ok(merge(r, shown))
+        self.assertEqual(rc["id"], "IDEA-001")
+        self.assertEqual(rc["import"], "IMPORT-001")
+        self.assertEqual(len(rc["created"]), 12)
+        self.assertEqual((rc["created"]["CN-new1"], rc["created"]["O-new3"]), ("CN-1", "O-3"))
+        self.assertIs(rc["checked"], True)
+        self.assertEqual(rc["sources"][0]["name"], T)
+        self.assertEqual(rc["sources"][0]["sha256"], hashlib.sha256((r.root / T).read_bytes()).hexdigest())
 
-            # Step 6: the idea as merged.
-            text = r.read("IDEA-001")
-            self.assertIn(
-                "**CN-1 — Retry at the job level, not in the vendor client; client retries go to zero.**\n"
-                f"{imp6('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15",
-                text,
-            )
-            self.assertIn(
-                "**R-1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**\n"
-                "`imported` · docs/meetings/2026-12-10-retries.md, 00:01:42 Priya · 2026-12-15",
-                text,
-            )
-            self.assertIn(
-                "**R-2 — Every retry shows in the job log.**\n"
-                f"{imp6('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must",
-                text,
-            )
-            self.assertIn("**O-3 — Add the second pass at the end of the run.**", text)
-            self.assertNotIn("Should the rate limit be a configuration value?", text)
-            self.assertNotIn("-new", text)
-            self.assertFalse((r.ideas / ".imports" / "IMPORT-001.md").exists())
-            self.assertEqual(ok(r.run("status"))["selected"], "IDEA-001")
-            self.assertEqual(r.run("check", "IDEA-001")[0], 0)
+    def assert_merged_idea(self, r: Repo) -> None:
+        # Step 6: the idea as merged.
+        text = r.read("IDEA-001")
+        self.assertIn(
+            "**CN-1 — Retry at the job level, not in the vendor client; client retries go to zero.**\n"
+            f"{imp6('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15",
+            text,
+        )
+        self.assertIn(
+            "**R-1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**\n"
+            "`imported` · docs/meetings/2026-12-10-retries.md, 00:01:42 Priya · 2026-12-15",
+            text,
+        )
+        self.assertIn(
+            "**R-2 — Every retry shows in the job log.**\n"
+            f"{imp6('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must",
+            text,
+        )
+        self.assertIn("**O-3 — Add the second pass at the end of the run.**", text)
+        self.assertNotIn("Should the rate limit be a configuration value?", text)
+        self.assertNotIn("-new", text)
+        self.assertFalse((r.ideas / ".imports" / "IMPORT-001.md").exists())
+        self.assertEqual(ok(r.run("status"))["selected"], "IDEA-001")
+        self.assertEqual(r.run("check", "IDEA-001")[0], 0)
 
 
 # ------------------------------------------------------------------ CUJs 7 and 8
 
 
-def imp7(passage):
+def imp7(passage: str) -> str:
     return f"`imported` · {W}, {passage} · 2026-12-15"
 
 
-def retry_idea():
+def retry_idea() -> str:
     """IDEA-001 of CUJ 7's Given: R-1, A-1, I-1, O-1, O-2, CN-1 (confirmed by Devon, answering
     Q-1), an open Q-2, and CN-2, which Devon asks to confirm later (step 8)."""
     return make_idea(
@@ -338,8 +351,10 @@ def retry_idea():
             "I-1 — The 429 responses all come between 02:00 and 02:10.\n`discovered` · the vendor dashboard · 2026-12-13"
         ],
         CN=[
-            "CN-1 — Retry in the job, with a fixed one-second wait between attempts.\n*rests on:* O-2\n"
-            "*confirmed by:* Devon · 2026-12-13",
+            (
+                "CN-1 — Retry in the job, with a fixed one-second wait between attempts.\n*rests on:* O-2\n"
+                "*confirmed by:* Devon · 2026-12-13"
+            ),
             "CN-2 — Log every retry with the record and the attempt.\n`derived` · from CN-1 · 2026-12-13",
         ],
     )
@@ -370,7 +385,7 @@ CUJ7_REPORT = f"""**I-new1 — The vendor client accepts a per-call deadline sin
 Q_NEW1 = "**Q-new1 — Does CN-1 still hold, given I-new2?**\n`derived` · from I-new2, CN-1 · 2026-12-15\n"
 
 
-def cuj7_until_step5(test, r):
+def cuj7_until_step5(test: unittest.TestCase, r: Repo) -> Any:
     """CUJ 7 steps 1–5: stage, check, drop C-3, add Q-new1. Return the last staging result."""
     r.write_raw("IDEA-001", retry_idea())
     r.adopt_all()

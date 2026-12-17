@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import copy
 import re
 import unittest
+from typing import Any
 
 from idea.frontmatter import SchemaError
 from idea.stagingfile import parse_staging, render_effects, render_staging, same_but_for_numbers
@@ -8,7 +11,7 @@ from idea.stagingfile import parse_staging, render_effects, render_staging, same
 from tests.helpers import GRAMMAR
 
 
-def g13_example():
+def g13_example() -> str:
     text = GRAMMAR.read_text(encoding="utf-8")
     section = text.split("### 13. Import staging files", 1)[1].split("\n## Choices made in this grammar", 1)[0]
     return re.findall(r"```text\n(---\n.*?)```", section, re.DOTALL)[0]
@@ -89,7 +92,7 @@ Sam read it from the vendor's docs.
 - Size after merge: 61 of 1000 lines
 """
 
-EFFECTS = {
+EFFECTS: dict[str, Any] = {
     "numbers": {"I-new1": "I-2"},
     "changes": [
         {"entry": "CN-1", "how": "demoted to O-3", "item": "C-1"},
@@ -140,7 +143,7 @@ class RoundTripTest(unittest.TestCase):
 
 
 class RefusalTest(unittest.TestCase):
-    def bad(self, old, new, text=None):
+    def bad(self, old: str, new: str, text: str | None = None) -> str:
         text = text or g13_example()
         assert old in text, old
         with self.assertRaises(SchemaError) as cm:
@@ -191,7 +194,7 @@ class RefusalTest(unittest.TestCase):
 
 
 class SameButForNumbersTest(unittest.TestCase):
-    def changed(self, **kw):
+    def changed(self, **kw: Any) -> dict[str, Any]:
         b = copy.deepcopy(EFFECTS)
         for k, v in kw.items():
             b[k] = v

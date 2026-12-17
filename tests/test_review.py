@@ -1,21 +1,25 @@
 """Consistency checking: check records, bundles, findings, lost checks, gates and settings
 (idea-import.md, "Keeping an idea consistent"; Phase 2, step 11)."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import time
 import unittest
+from pathlib import Path
+from typing import Any
 
-from tests.helpers import make_idea, set_now, temp_repo
+from tests.helpers import Repo, make_idea, set_now, temp_repo
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
 
 
-def base_idea(**extra):
+def base_idea(**extra: Any) -> str:
     """An idea big enough that a small change gives a quick bundle (under 60% of the file)."""
-    sections = {
+    sections: dict[str, Any] = {
         "R": [
             "R-1 — A batch run must finish within 30 minutes.",
             "R-2 — Every retry is logged.\n*priority:* should · 2026-12-13 · nice",
@@ -33,52 +37,54 @@ def base_idea(**extra):
     return make_idea(**sections)
 
 
-def setup(r, **extra):
+def setup(r: Repo, **extra: Any) -> None:
     r.write_raw("IDEA-001", base_idea(**extra))
     r.adopt_all()
 
 
-def rec(r, report, *, reconcile=False, session=S1, idea="IDEA-001"):
+def rec(
+    r: Repo, report: str, *, reconcile: bool = False, session: str | None = S1, idea: str = "IDEA-001"
+) -> tuple[int, Any, str]:
     return r.run("record", idea, *(["--reconcile"] if reconcile else []), stdin=report, session=session)
 
 
-def record_check(r, n, text="No findings.", session=S1, idea="IDEA-001"):
+def record_check(r: Repo, n: int, text: str = "No findings.", session: str | None = S1, idea: str = "IDEA-001") -> Any:
     code, out, err = r.run("findings", idea, "--record", str(n), stdin=text, session=session)
     assert code == 0, (out, err)
     return out
 
 
-def full_check(r, idea="IDEA-001", session=S1, text="No findings."):
+def full_check(r: Repo, idea: str = "IDEA-001", session: str | None = S1, text: str = "No findings.") -> Any:
     code, out, err = r.run("review-bundle", idea, "--full", session=session)
     assert code == 0, (out, err)
     return record_check(r, out["review"]["check"], text, session, idea)
 
 
-def settle(r, out, idea="IDEA-001"):
+def settle(r: Repo, out: Any, idea: str = "IDEA-001") -> None:
     """Record the check a command returned, and any that follow, with no findings."""
     review = out.get("review")
     while review and "check" in review:
         review = record_check(r, review["check"], idea=idea).get("review")
 
 
-def bundle(r, review):
+def bundle(r: Repo, review: Any) -> str:
     return (r.root / review["bundle"]).read_text(encoding="utf-8")
 
 
-def rdir(r, file_id="IDEA-001"):
+def rdir(r: Repo, file_id: str = "IDEA-001") -> Path:
     return r.ideas / ".review" / file_id
 
 
-def jread(r, name, file_id="IDEA-001"):
+def jread(r: Repo, name: str, file_id: str = "IDEA-001") -> Any:
     return json.loads((rdir(r, file_id) / name).read_text(encoding="utf-8"))
 
 
-def add_insight(text, headline, ident="I-9"):
+def add_insight(text: str, headline: str, ident: str = "I-9") -> str:
     """The file with an insight added at the end of Insights, as by hand."""
     return text.replace("\n## Conclusions\n", f"\n**{ident} — {headline}**\n{ST}\n\n## Conclusions\n", 1)
 
 
-def opt(n=1, extra=""):
+def opt(n: int = 1, extra: str = "") -> str:
     return f"**O-new{n} — Rely on the vendor client, which does not retry.**\n{ST}\n*addresses:* Q-1{extra}\n"
 
 
@@ -142,7 +148,7 @@ class SessionBoundaryTest(unittest.TestCase):
 
 
 class PulledChangeTest(unittest.TestCase):
-    def pulled(self, r, headline):
+    def pulled(self, r: Repo, headline: str) -> None:
         """Change the file as a pull would: by hand, then committed, so it matches HEAD."""
         r.write_raw("IDEA-001", add_insight(r.read("IDEA-001"), headline))
         r.commit("pull")
@@ -164,7 +170,7 @@ class PulledChangeTest(unittest.TestCase):
         with temp_repo() as r:
             setup(r)
             r.commit()
-            code, out, _ = rec(r, opt())
+            _code, out, _ = rec(r, opt())
             r.run("findings", "IDEA-001", "--record", "1", "--incomplete", "reads refused", session=S1)
             self.pulled(r, "Pulled insight.")
             _code, out, _ = rec(r, f"**I-new1 — Mine.**\n{ST}\n")
@@ -186,7 +192,7 @@ class PrepareTest(unittest.TestCase):
     def test_running_check_batches_changes(self):
         with temp_repo() as r:
             setup(r)
-            code, out, _ = rec(r, opt(), session="A")
+            _code, out, _ = rec(r, opt(), session="A")
             self.assertEqual(out["review"]["check"], 1)
             set_now("2026-12-15T10:00:00Z")
             _code, out2, _ = rec(r, f"**I-new1 — Second change.**\n{ST}\n", session="B")
@@ -284,11 +290,11 @@ class BundleTest(unittest.TestCase):
             setup(r)
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", R=["R-5 — The vendor contract caps retries."]))
             r.adopt_all()
-            code, out, _ = rec(r, opt(extra="\n*fails:* R-5 in IDEA-002"))
+            _code, out, _ = rec(r, opt(extra="\n*fails:* R-5 in IDEA-002"))
             self.assertIn("\n\nIn IDEA-002:\n**R-5 — The vendor contract caps retries.**\n", bundle(r, out["review"]))
             record_check(r, 1, "O-7 | a reader could not follow O-7 | say which client")
             r.run("findings", "IDEA-001", "--resolve", "F-1", "--how", "Devon: O-7 is readable", session=S1)
-            code, out, _ = rec(r, f"**I-new1 — More.**\n{ST}\n*supports:* O-7\n")
+            _code, out, _ = rec(r, f"**I-new1 — More.**\n{ST}\n*supports:* O-7\n")
             b = bundle(r, out["review"])
             self.assertIn(
                 "## Open and dismissed findings\n\n- F-1 · O-7 | a reader could not follow O-7 | dismissed: Devon: O-7 is readable\n",
@@ -549,12 +555,12 @@ GATED_FINDING = {
 
 
 class GateTest(unittest.TestCase):
-    def attempt(self, r, what):
+    def attempt(self, r: Repo, what: str) -> tuple[int, Any, str]:
         if what == "resolve":
             return r.run("resolve", "IDEA-001", "--summary", "done", session=S1)
         return rec(r, dict(CONFIRMING)[what], reconcile=True)
 
-    def cases(self):
+    def cases(self) -> list[str]:
         return [w for w, _ in CONFIRMING] + ["resolve"]
 
     def test_refused_and_accepted(self):
@@ -614,7 +620,7 @@ class GateTest(unittest.TestCase):
 
 
 class AutoCheckOffTest(unittest.TestCase):
-    def run_off(self, r, *args, stdin=""):
+    def run_off(self, r: Repo, *args: str, stdin: str = "") -> tuple[int, Any, str]:
         return r.run("--session", S1, "--no-auto-check", *args, stdin=stdin)
 
     def test_no_review_and_gates_hold(self):
@@ -764,7 +770,7 @@ class PersonaMissingTest(unittest.TestCase):
 
         with temp_repo() as r:
             setup(r)
-            code, out, _ = r.run("record", "IDEA-001", stdin=opt(), session=S1)
+            _code, out, _ = r.run("record", "IDEA-001", stdin=opt(), session=S1)
             rv = out["review"]
             self.assertIsNone(rv["persona"])
             self.assertTrue(rv["persona_missing"])
@@ -885,7 +891,7 @@ class TimingTest(unittest.TestCase):
         with temp_repo() as r:
             lines = perf.big_idea(r)
             r.commit()
-            times = []
+            times: list[float] = []
             for n in range(3):
                 t = time.monotonic()
                 code, out, _ = rec(r, f"**O-new1 — A new option {n}.**\n{ST}\n*addresses:* Q-3\n*meets:* R-2\n")

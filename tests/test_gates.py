@@ -4,44 +4,49 @@ idea-import.md, "Gates", "The dependency set", "The quick check in place of a fu
 The dependency set (`closure`) is tested on files read as they are; the gates, the bundles'
 parts and the stand-in through the writer, with `--session`, as the agent runs it."""
 
+from __future__ import annotations
+
 import json
 import os
 import time
 import unittest
+from typing import Any
 
-from tests.helpers import make_idea, temp_repo
+from tests.helpers import Repo, make_idea, temp_repo
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
 
 
-def ok(result):
+def ok(result: tuple[int, Any, str]) -> Any:
     code, out, err = result
     assert code == 0, (out, err)
     return out
 
 
-def refused(result):
+def refused(result: tuple[int, Any, str]) -> Any:
     code, out, err = result
     assert code == 1, (code, out, err)
     return out
 
 
-def rec(r, report, *, reconcile=False, idea="IDEA-001"):
+def rec(r: Repo, report: str, *, reconcile: bool = False, idea: str = "IDEA-001") -> tuple[int, Any, str]:
     return r.run("record", idea, *(["--reconcile"] if reconcile else []), stdin=report, session=S1)
 
 
-def record_check(r, n, text="No findings.", idea="IDEA-001"):
+def record_check(r: Repo, n: int, text: str = "No findings.", idea: str = "IDEA-001") -> Any:
     return ok(r.run("findings", idea, "--record", str(n), stdin=text, session=S1))
 
 
-def settle(r, out, idea="IDEA-001"):
+def settle(r: Repo, out: Any, idea: str = "IDEA-001") -> None:
     review = out.get("review")
     while review and "check" in review:
         review = record_check(r, review["check"], idea=idea).get("review")
 
 
-def full_check(r, idea="IDEA-001", text="No findings.", confirming=None):
+def full_check(
+    r: Repo, idea: str = "IDEA-001", text: str = "No findings.", confirming: str | None = None
+) -> tuple[Any, Any]:
     args = ["review-bundle", idea, "--full"] + (["--confirming"] if confirming is not None else [])
     review = ok(r.run(*args, stdin=confirming or "", session=S1))["review"]
     assert review["kind"] == "full", review
@@ -50,20 +55,20 @@ def full_check(r, idea="IDEA-001", text="No findings.", confirming=None):
     return review, out
 
 
-def resolve_finding(r, fid, how, entry=None, idea="IDEA-001"):
+def resolve_finding(r: Repo, fid: str, how: str, entry: str | None = None, idea: str = "IDEA-001") -> Any:
     args = ["findings", idea, "--resolve", fid, "--how", how] + (["--entry", entry] if entry else [])
     return ok(r.run(*args, session=S1))
 
 
-def bundle(r, review):
+def bundle(r: Repo, review: Any) -> str:
     return (r.root / review["bundle"]).read_text(encoding="utf-8")
 
 
-def check_json(r, file_id="IDEA-001"):
+def check_json(r: Repo, file_id: str = "IDEA-001") -> Any:
     return json.loads((r.ideas / ".review" / file_id / "check.json").read_text(encoding="utf-8"))
 
 
-def write_findings(r, file_id, findings):
+def write_findings(r: Repo, file_id: str, findings: list[str]) -> None:
     """A findings record written directly (for an idea whose record the writer would not
     otherwise hold open findings in: a resolved or an archived one)."""
     d = r.ideas / ".review" / file_id
@@ -91,7 +96,7 @@ def write_findings(r, file_id, findings):
 # ------------------------------------------------------------------ the dependency set
 
 
-def dep_set(r, start, idea="IDEA-001"):
+def dep_set(r: Repo, start: list[str], idea: str = "IDEA-001") -> set[str]:
     from idea import closure
     from idea.store import Store
 
@@ -100,7 +105,7 @@ def dep_set(r, start, idea="IDEA-001"):
     return {closure.name(n, idea) for n in g.closure([(idea, x) for x in start])}
 
 
-LINKS_IDEA = {
+LINKS_IDEA: dict[str, Any] = {
     "R": ["R-1 — Requirement one.", "R-2 — Requirement two."],
     "A": ["A-1 — Assumption one.", "A-2 — Assumption two.", "A-3 — Assumption three."],
     "Q": ["Q-2 — Question two?", "Q-3 — Question three?"],
@@ -202,8 +207,10 @@ class HistoryForwardTest(unittest.TestCase):
                     I=[
                         "I-2 — The answer of a pruned question.",
                         "I-3 — Caused by a risk that happened.",
-                        "I-4 — Rests on a moved option, a merged insight, a pruned question, a closed and a happened risk.\n"
-                        "*rests on:* O-1, I-1, Q-1, RK-1, RK-2",
+                        (
+                            "I-4 — Rests on a moved option, a merged insight, a pruned question, a closed and a happened risk.\n"
+                            "*rests on:* O-1, I-1, Q-1, RK-1, RK-2"
+                        ),
                     ],
                     CN=["CN-1 — The option promoted.\n*rests on:* A-1"],
                     D=[
@@ -227,7 +234,7 @@ class HistoryForwardTest(unittest.TestCase):
             self.assertEqual(dep_set(r, ["I-5"]), {"D-1"})
 
 
-def cross_ideas(r):
+def cross_ideas(r: Repo) -> None:
     """IDEA-001 (active) → IDEA-002 (active) → IDEA-003 (resolved) → IDEA-004 (active), and
     IDEA-005 (abandoned)."""
     r.write_raw(
@@ -334,8 +341,8 @@ class AcrossIdeasTest(unittest.TestCase):
 # ------------------------------------------------------------------ the gates
 
 
-def gate_idea(**extra):
-    sections = {
+def gate_idea(**extra: Any) -> str:
+    sections: dict[str, Any] = {
         "R": ["R-1 — A batch run must finish within its 30-minute window."],
         "A": [f"A-{i} — Assumption number {i} about the vendor." for i in range(1, 7)],
         "Q": ["Q-1 — Which layer retries vendor 429 responses?", "Q-2 — Does the vendor client accept a deadline?"]
@@ -346,8 +353,10 @@ def gate_idea(**extra):
         ]
         + [f"O-{i} — Option number {i}.\n*addresses:* Q-{i}" for i in range(3, 8)],
         "I": [
-            "I-1 — The vendor client retries 429 responses three times, with a fixed one-second wait.\n"
-            "`discovered` · vendor/client.py · 2026-12-13"
+            (
+                "I-1 — The vendor client retries 429 responses three times, with a fixed one-second wait.\n"
+                "`discovered` · vendor/client.py · 2026-12-13"
+            )
         ],
         "CN": [
             "CN-1 — Every retry is logged with the record and the attempt.\n*confirmed by:* Devon · 2026-12-13",
@@ -355,8 +364,10 @@ def gate_idea(**extra):
         ],
         "RK": [f"RK-{i} — Risk number {i}." for i in range(1, 5)],
         "D": [
-            "D-2 — Rely on the vendor client's three built-in retries and add no retry of our own.\n"
-            "`stated` · Devon · 2026-12-13\nKilled: not enough\n*addresses:* Q-1\n*rests on:* I-1"
+            (
+                "D-2 — Rely on the vendor client's three built-in retries and add no retry of our own.\n"
+                "`stated` · Devon · 2026-12-13\nKilled: not enough\n*addresses:* Q-1\n*rests on:* I-1"
+            )
         ],
         "history": [("O-9", "D-2", "killed", "not enough")],
     }
@@ -367,7 +378,7 @@ def gate_idea(**extra):
 CONFIRM = "**confirm CN-2** · Devon\n**answer Q-1 by CN-2**\n"
 
 
-def setup(r, **extra):
+def setup(r: Repo, **extra: Any) -> None:
     r.write_raw("IDEA-001", gate_idea(**extra))
     r.adopt_all()
 
@@ -504,17 +515,17 @@ class EachGateTest(unittest.TestCase):
 
 
 class MergeGateTest(unittest.TestCase):
-    def stage(self, r, report):
+    def stage(self, r: Repo, report: str) -> Any:
         code, out, err = r.run("stage", "IDEA-001", stdin=report, session=S1)
         assert code == 0, (out, err)
         return out
 
-    def digest(self, r):
+    def digest(self, r: Repo) -> str:
         import hashlib
 
         return hashlib.sha256((r.ideas / ".imports" / "IMPORT-001.md").read_bytes()).hexdigest()
 
-    def merge(self, r):
+    def merge(self, r: Repo) -> tuple[int, Any, str]:
         return r.run("merge", "IMPORT-001", "--approved-by", "Devon", "--expect", self.digest(r), session=S1)
 
     def test_merge_confirming_nothing(self):
@@ -539,7 +550,7 @@ class MergeGateTest(unittest.TestCase):
 class StandInTest(unittest.TestCase):
     """The quick check in place of a full one: each condition."""
 
-    def first_round(self, r, confirming=CONFIRM):
+    def first_round(self, r: Repo, confirming: str | None = CONFIRM) -> tuple[Any, Any]:
         """The gate's full check, with one blocking finding (F-1 on CN-2), then its fix: an
         insight that supports CN-2, quick-checked, and F-1 resolved by it."""
         setup(r)
@@ -704,7 +715,7 @@ class StandInTest(unittest.TestCase):
 class StagingStandInTest(unittest.TestCase):
     IMP = "`imported` · wiki/Retry, Options · 2026-12-15"
 
-    def stage(self, r):
+    def stage(self, r: Repo) -> Any:
         rep = (
             f"**I-new1 — The client retries three times.**\n{self.IMP}\n"
             f"**CN-new1 — Retry in the job layer.**\n{self.IMP}\n*rests on:* I-new1\n"
@@ -729,7 +740,7 @@ class StagingStandInTest(unittest.TestCase):
         resolve_finding(r, "F-1", "cut down", "I-new1", idea="IMPORT-001")
         return review
 
-    def merge(self, r):
+    def merge(self, r: Repo) -> tuple[int, Any, str]:
         import hashlib
 
         d = hashlib.sha256((r.ideas / ".imports" / "IMPORT-001.md").read_bytes()).hexdigest()
@@ -826,7 +837,8 @@ class GateTimingTest(unittest.TestCase):
             prep = time.monotonic() - t
             self.assertGreaterEqual(len(review["gated"]), 4 * n)
             record_check(r, review["check"], "R-1 | unclear | x\nA-1 | unclear | x")
-            times = []
+            times: list[float] = []
+            rf: Any = None
             for _ in range(3):
                 t = time.monotonic()
                 rf = refused(rec(r, confirm, reconcile=True))

@@ -1,10 +1,13 @@
-import unittest
+from __future__ import annotations
 
-from tests.helpers import make_idea, set_now, temp_repo
+import unittest
+from typing import Any
+
+from tests.helpers import Repo, make_idea, set_now, temp_repo
 from tests.test_staging import CUJ7, setup, stage
 
 
-def stalled(r):
+def stalled(r: Repo) -> tuple[dict[str, Any], Any]:
     code, out, _ = r.run("status")
     assert code == 0, out
     return {s["id"]: s["signals"] for s in out["stalled"]}, out

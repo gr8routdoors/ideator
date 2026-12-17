@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os
 import shutil
@@ -6,16 +8,17 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import Any
 
 from idea import hooks
 
-from tests.helpers import PLUGIN, make_idea, temp_repo
+from tests.helpers import PLUGIN, Repo, make_idea, temp_repo
 from tests.test_staging import CUJ7, I1, setup, stage, target_idea
 
 RUN = PLUGIN / "hooks" / "run.sh"
 
 
-def hook(name, payload, env=None, path=None):
+def hook(name: str, payload: str | dict[str, Any], env: dict[str, str] | None = None, path: str | None = None) -> Any:
     e = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
     e.update(env or {})
     if path is not None:
@@ -26,6 +29,7 @@ def hook(name, payload, env=None, path=None):
         capture_output=True,
         text=True,
         env=e,
+        check=False,
     )
     assert p.returncode == 0, p
     return json.loads(p.stdout) if p.stdout.strip() else None
@@ -75,7 +79,7 @@ class SettingsTest(unittest.TestCase):
 
 
 class HooksTest(unittest.TestCase):
-    def env(self, r, **extra):
+    def env(self, r: Repo, **extra: str) -> dict[str, str]:
         e = {"CLAUDE_PLUGIN_DATA": str(r.state)}
         e.update(extra)
         return e
@@ -131,8 +135,12 @@ class HooksTest(unittest.TestCase):
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
             ctx = out["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(ctx), 2000)
-            self.assertLessEqual(sum(1 for l in ctx.split("Stalled")[0].splitlines() if l.startswith("- IDEA")), 10)
-            self.assertLessEqual(sum(1 for l in ctx.split("Stalled")[1].splitlines() if l.startswith("- IDEA")), 5)
+            self.assertLessEqual(
+                sum(1 for line in ctx.split("Stalled")[0].splitlines() if line.startswith("- IDEA")), 10
+            )
+            self.assertLessEqual(
+                sum(1 for line in ctx.split("Stalled")[1].splitlines() if line.startswith("- IDEA")), 5
+            )
             self.assertIn("Active ideas (15, ", ctx)
 
     def test_prompt(self):
@@ -197,6 +205,7 @@ class HooksTest(unittest.TestCase):
                 ["git", "-C", str(r.root), "status", "--porcelain", "--untracked-files=all"],
                 capture_output=True,
                 text=True,
+                check=False,
             ).stdout
             self.assertNotIn(".scratch", st)
             for path in (".ideas/.scratch", ".ideas/.scratch/../IDEA-001.md", ".ideas/.scratchy/x.md"):
@@ -224,7 +233,9 @@ class HooksTest(unittest.TestCase):
         bindir = Path(tempfile.mkdtemp())
         try:
             for tool in ("dirname", "cat"):
-                os.symlink(shutil.which(tool), bindir / tool)
+                found = shutil.which(tool)
+                assert found is not None, tool
+                os.symlink(found, bindir / tool)
             out = hook("session-start", "{}", path=str(bindir))
             self.assertEqual(out, {"systemMessage": "idea plugin inactive: python3 3.9 or later not found"})
             self.assertIsNone(hook("prompt", "{}", path=str(bindir)))
@@ -236,12 +247,12 @@ class HooksTest(unittest.TestCase):
 class CheckHooksTest(unittest.TestCase):
     """Release 2: --session in the prefix, check settings, counts at session start and on every prompt."""
 
-    def env(self, r, **extra):
+    def env(self, r: Repo, **extra: str) -> dict[str, str]:
         e = {"CLAUDE_PLUGIN_DATA": str(r.state), "CLAUDE_CONFIG_DIR": str(r.root.parent / "claude-config")}
         e.update(extra)
         return e
 
-    def fake_egm(self, r):
+    def fake_egm(self, r: Repo) -> Path:
         conf = r.root.parent / "claude-config"
         install = r.root.parent / "egm-install" / "1.0.0"
         (install / "agents").mkdir(parents=True)
@@ -389,8 +400,8 @@ class CheckHooksTest(unittest.TestCase):
             self.assertIn("30 open conflicts", out["systemMessage"])
             ctx = out["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(ctx), 2000)
-            listed = [l for l in ctx.split("Stalled")[0].splitlines() if l.startswith("- IDEA")]
-            checks = [l for l in ctx.splitlines() if l.startswith("  checks:")]
+            listed = [line for line in ctx.split("Stalled")[0].splitlines() if line.startswith("- IDEA")]
+            checks = [line for line in ctx.splitlines() if line.startswith("  checks:")]
             self.assertEqual(len(listed), len(checks))
             self.assertGreater(len(checks), 0)
 
@@ -473,7 +484,7 @@ class TimingTest(unittest.TestCase):
 
 
 class StagingHooksTest(unittest.TestCase):
-    def env(self, r):
+    def env(self, r: Repo) -> dict[str, str]:
         return {"CLAUDE_PLUGIN_DATA": str(r.state), "CLAUDE_CONFIG_DIR": str(r.root.parent / "claude-config")}
 
     def test_session_start(self):

@@ -17,6 +17,7 @@ import json
 import os
 import re
 from collections.abc import Generator, Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional, Union
 
@@ -207,9 +208,14 @@ def bring_up_to_date(store: Store, file_id: str, checker: digests.OutsideChecker
     if checker.head().get(rel) != gitutil.blob_sha(data):
         return
     counts = read_counts(store, file_id)
-    if counts is not None and not counts.get("uncovered") and counts.get("running") is None and not cj.get("running"):
-        if (record_dir(store, file_id) / "checked.md").read_text(encoding="utf-8") != text:
-            record_baseline(store, file_id, text, cj)
+    if (
+        counts is not None
+        and not counts.get("uncovered")
+        and counts.get("running") is None
+        and not cj.get("running")
+        and (record_dir(store, file_id) / "checked.md").read_text(encoding="utf-8") != text
+    ):
+        record_baseline(store, file_id, text, cj)
 
 
 # ------------------------------------------------------------------ uncovered changes
@@ -363,11 +369,86 @@ def gated_part(ids: Iterable[str]) -> list[str]:
     return [
         GATED_PART,
         "",
-        "What the person is asked to agree to, and every entry of this file it depends on. "
-        "When a finding concerns one of these entries and an entry not listed, name the listed "
-        "entry as its item.",
+        (
+            "What the person is asked to agree to, and every entry of this file it depends on. "
+            "When a finding concerns one of these entries and an entry not listed, name the listed "
+            "entry as its item."
+        ),
         "",
         ", ".join(ids) if ids else NONE,
+    ]
+
+
+def _cited(e: Entry) -> list[Ref]:
+    return list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
+
+
+class _Around:
+    """The entries around a change: one step along links, followed forward, both ways."""
+
+    def __init__(self, idea: Idea, in_change: set[str]) -> None:
+        self.idea = idea
+        self.in_change = in_change
+        self.here: set[str] = set()
+        self.other: list[tuple[Idea, str]] = []  # (idea, entry ID), in order
+        self._seen_other: set[tuple[str, str]] = set()
+
+    def add(self, target_idea: Idea, ident: str) -> None:
+        if target_idea is self.idea or target_idea.id == self.idea.id:
+            if ident not in self.in_change:
+                self.here.add(ident)
+        elif (target_idea.id, ident) not in self._seen_other:
+            self._seen_other.add((target_idea.id, ident))
+            self.other.append((target_idea, ident))
+
+    def reaches_change(self, r: Ref) -> bool:
+        if r.entry is None:
+            return False
+        end, _ = self.idea.follow(r.entry)
+        return end in self.in_change
+
+    def add_cited_by(self, changed: list[str], reader: Reader) -> None:
+        for cid in changed:
+            for r in _cited(self.idea.entry(cid)):
+                if r.entry is None:
+                    continue
+                tidea, end = self.idea.resolve_ref(r, reader)
+                if tidea is not None and end not in (None, "-"):
+                    self.add(tidea, end)
+
+    def add_citing_here(self) -> None:
+        for e in self.idea.entries():
+            if any(not (r.idea and r.idea != self.idea.id) and self.reaches_change(r) for r in _cited(e)):
+                self.add(self.idea, e.id)
+
+    def add_citing_elsewhere(self, others: Iterable[Idea]) -> None:
+        for other in others:
+            for e in other.entries():
+                refs = (r for link in e.links() for r in link.refs)
+                if any(r.idea == self.idea.id and self.reaches_change(r) for r in refs):
+                    self.add(other, e.id)
+
+
+def _change_blocks(idea: Idea, d: Diff) -> list[list[str]]:
+    problem = [["CHANGED PROBLEM"] + [escape_line(p) for p in idea.problem]] if d.problem else []
+    return problem + [_entry_block(idea.entry(cid), mark) for cid, mark in d.entries]
+
+
+def _around(store: Store, idea: Idea, changed: list[str], reader: Reader) -> _Around:
+    around = _Around(idea, set(changed))
+    around.add_cited_by(changed, reader)
+    if around.in_change:
+        around.add_citing_here()
+        around.add_citing_elsewhere(_other_ideas_linking(store, reader, idea.id))
+    return around
+
+
+def _core_entries(idea: Idea, listed: set[str]) -> list[Entry]:
+    """The core: standing requirements and conclusions, live insights, not listed already."""
+    return [
+        e
+        for e in idea.entries()
+        if e.id not in listed and ((e.prefix in ("R", "CN") and idea.is_standing(e.id)) or e.prefix == "I")
     ]
 
 
@@ -376,76 +457,20 @@ def _quick_parts(
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """Parts 1-3 of a quick bundle, as lists of lines under their headings."""
     changed = [cid for cid, _ in d.entries]
-    in_change = set(changed)
-    change: list[list[str]] = []
-    if d.problem:
-        change.append(["CHANGED PROBLEM"] + [escape_line(p) for p in idea.problem])
-    for cid, mark in d.entries:
-        change.append(_entry_block(idea.entry(cid), mark))
-
-    # Around the change: one step along links, followed forward, both ways.
-    linked_here: set[str] = set()
-    linked_other: list[tuple[Idea, str]] = []  # (idea, entry ID), in order
-    seen_other: set[tuple[str, str]] = set()
-
-    def add(target_idea: Idea, ident: str) -> None:
-        if target_idea is idea or target_idea.id == idea.id:
-            if ident not in in_change:
-                linked_here.add(ident)
-        elif (target_idea.id, ident) not in seen_other:
-            seen_other.add((target_idea.id, ident))
-            linked_other.append((target_idea, ident))
-
-    def cited(e: Entry) -> list[Ref]:
-        return list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
-
-    for cid in changed:
-        for r in cited(idea.entry(cid)):
-            if r.entry is None:
-                continue
-            tidea, end = idea.resolve_ref(r, reader)
-            if tidea is not None and end not in (None, "-"):
-                add(tidea, end)
-    if in_change:
-        for e in idea.entries():
-            for r in cited(e):
-                if r.entry is None or (r.idea and r.idea != idea.id):
-                    continue
-                end, _ = idea.follow(r.entry)
-                if end in in_change:
-                    add(idea, e.id)
-        for other in _other_ideas_linking(store, reader, idea.id):
-            for e in other.entries():
-                for link in e.links():
-                    for r in link.refs:
-                        if r.entry is None or r.idea != idea.id:
-                            continue
-                        end, _ = idea.follow(r.entry)
-                        if end in in_change:
-                            add(other, e.id)
-    linked = [_entry_block(e) for e in idea.entries() if e.id in linked_here]
-    for oidea, ident in linked_other:
-        linked.append(_entry_block(oidea.entry(ident), f"In {oidea.id}:"))
-
-    # The core: the problem, standing requirements and conclusions, live insights.
-    listed = in_change | linked_here
-    core: list[list[str]] = []
-    core_ids: list[str] = []
-    if not d.problem:
-        core.append(["Problem:"] + [escape_line(p) for p in idea.problem])
-    for e in idea.entries():
-        if e.id in listed:
-            continue
-        if (e.prefix in ("R", "CN") and idea.is_standing(e.id)) or e.prefix == "I":
-            core.append(_entry_block(e))
-            core_ids.append(e.id)
+    around = _around(store, idea, changed, reader)
+    linked_here = [e for e in idea.entries() if e.id in around.here]
+    linked = [_entry_block(e) for e in linked_here]
+    linked += [_entry_block(oidea.entry(ident), f"In {oidea.id}:") for oidea, ident in around.other]
+    core_entries = _core_entries(idea, around.in_change | around.here)
+    problem = [] if d.problem else [["Problem:"] + [escape_line(p) for p in idea.problem]]
+    core = problem + [_entry_block(e) for e in core_entries]
     read = (
         changed
-        + [e.id for e in idea.entries() if e.id in linked_here]
-        + [f"{i} in {o.id}" for o, i in linked_other]
-        + core_ids
+        + [e.id for e in linked_here]
+        + [f"{i} in {o.id}" for o, i in around.other]
+        + [e.id for e in core_entries]
     )
-    return join_blocks(change), join_blocks(linked), join_blocks(core), read
+    return join_blocks(_change_blocks(idea, d)), join_blocks(linked), join_blocks(core), read
 
 
 def build_bundle(
@@ -758,6 +783,145 @@ def _finding_lines(idea: Idea | None, file_id: str, text: str) -> list[tuple[str
     return out
 
 
+def _running_check(cj: dict[str, Any], file_id: str, check: int) -> dict[str, Any]:
+    """The running check, which must be check `check`."""
+    running = cj.get("running")
+    if running and running["check"] == check:
+        return running
+    later = None
+    if running and running["check"] > check:
+        later = running["check"]
+    elif cj.get("last") and (cj["last"].get("check") or 0) > check:
+        later = cj["last"]["check"]
+    msg = (
+        f"check {check} was replaced by check {later}"
+        if later is not None and check < cj.get("next", 1)
+        else f"check {check} is not the running check of {file_id}"
+    )
+    extra = {"running": running_value(running) if running else None}
+    raise Refused(msg, "record only the check that is running" if running else "no check is running", extra=extra)
+
+
+def _drop_running_check(store: Store, file_id: str, cj: dict[str, Any], incomplete: str) -> None:
+    if not incomplete.strip():
+        raise Refused("--incomplete needs a reason")
+    rd = record_dir(store, file_id)
+    for f in rd.glob("bundle-*.md"):
+        f.unlink()
+    if (rd / "running.md").exists():
+        (rd / "running.md").unlink()
+    cj["running"] = None
+    write_check(store, file_id, cj)
+
+
+def _new_finding(
+    fj: dict[str, Any], item: str, problem: str, fix: str, *, check: int | None, found: str, origin: str | None
+) -> dict[str, Any]:
+    f = {
+        "id": f"F-{fj['next']}",
+        "item": item,
+        "problem": problem,
+        "fix": fix,
+        "check": check,
+        "found": found,
+        "status": "open",
+        "how": None,
+        "entry": None,
+        "when": None,
+        "from": origin,
+    }
+    fj["next"] += 1
+    fj["findings"].append(f)
+    return f
+
+
+FindingLine = tuple[str, str, str]
+
+
+def _staged_finding_lines(
+    store: Store, file_id: str, text: str
+) -> tuple[list[FindingLine], list[FindingLine], Staging]:
+    """The staging file's own findings, and those on target entries the import does not touch."""
+    from . import staging
+
+    st, classified = staging.classify_findings(store, file_id, _finding_lines(None, file_id, text))
+    lines = [(i, p, f) for where, i, p, f in classified if where == "staging"]
+    target_lines = [(i, p, f) for where, i, p, f in classified if where == "target"]
+    return lines, target_lines, st
+
+
+def _record_target_findings(
+    store: Store, target: str, lines: list[FindingLine], *, found: str, origin: str
+) -> list[dict[str, Any]]:
+    bring_up_to_date(store, target)
+    tj = read_findings(store, target)
+    recorded = [_new_finding(tj, *line, check=None, found=found, origin=origin) for line in lines]
+    write_findings(store, target, tj)
+    write_counts(store, target)
+    return recorded
+
+
+def _finish_running_check(
+    store: Store, file_id: str, cj: dict[str, Any], running: dict[str, Any], check: int, now: str
+) -> None:
+    rd = record_dir(store, file_id)
+    if running["kind"] == "full":
+        # The last full check and the copy it read: what a quick check of its fixes
+        # may later stand in for ("The quick check in place of a full one").
+        index.atomic_write(rd / "full.md", (rd / "running.md").read_text(encoding="utf-8"))
+        cj["full"] = {"check": check, "finished": now}
+        for k in ("gate", "gated", "target_digest"):
+            if k in running:
+                cj["full"][k] = running[k]
+        cj["since_full"] = []
+    elif cj.get("full"):
+        cj.setdefault("since_full", []).append({"check": check, "read": running.get("read", [])})
+    os.replace(rd / "running.md", rd / "checked.md")
+    for f in rd.glob("bundle-*.md"):
+        f.unlink()
+    cj["last"] = {"check": check, "kind": running["kind"], "finished": now}
+    if running.get("persona_missing"):
+        cj["last"]["persona_missing"] = True
+    if "target_digest" in running:
+        cj["last"]["target_digest"] = running["target_digest"]
+    cj["running"] = None
+    write_check(store, file_id, cj)
+
+
+def _record_check_findings(
+    store: Store,
+    file_id: str,
+    cj: dict[str, Any],
+    running: dict[str, Any],
+    text: str,
+    idea: Idea | None,
+) -> dict[str, Any]:
+    """Record the findings of the running check and finish it; return what the output adds."""
+    check: int = running["check"]
+    target_lines: list[FindingLine] = []
+    st: Staging | None = None
+    if is_staging(file_id):
+        lines, target_lines, st = _staged_finding_lines(store, file_id, text)
+    elif idea is None:
+        raise Refused(f"{file_id} is not a valid file", f"run `idea check {file_id}`")
+    else:
+        lines = _finding_lines(idea, file_id, text)
+    now = clock.now()
+    fj = read_findings(store, file_id)
+    recorded = [_new_finding(fj, *line, check=check, found=now, origin=None) for line in lines]
+    write_findings(store, file_id, fj)
+    out: dict[str, Any] = {}
+    if st is not None:
+        out["target_findings"] = (
+            _record_target_findings(store, st.target, target_lines, found=now, origin=f"{file_id} check {check}")
+            if target_lines
+            else []
+        )
+    _finish_running_check(store, file_id, cj, running, check, now)
+    out["recorded"] = recorded
+    return out
+
+
 def record_findings(
     store: Store,
     file_id: str,
@@ -774,120 +938,18 @@ def record_findings(
     path = file_path(store, file_id)
     if cj is None or path is None:
         raise Refused(f"{file_id} has no check record" if path is not None else f"{file_id} does not exist")
-    running = cj.get("running")
-    if not running or running["check"] != check:
-        later = None
-        if running and running["check"] > check:
-            later = running["check"]
-        elif cj.get("last") and (cj["last"].get("check") or 0) > check:
-            later = cj["last"]["check"]
-        msg = (
-            f"check {check} was replaced by check {later}"
-            if later is not None and check < cj.get("next", 1)
-            else f"check {check} is not the running check of {file_id}"
-        )
-        extra = {"running": running_value(running) if running else None}
-        raise Refused(msg, "record only the check that is running" if running else "no check is running", extra=extra)
+    running = _running_check(cj, file_id, check)
     ftext = path.read_text(encoding="utf-8")
     staged = is_staging(file_id)
     idea = None if staged else _parse_or_none(ftext)
-    rd = record_dir(store, file_id)
-    fj = read_findings(store, file_id)
     out: dict[str, Any] = {"ok": True, "id": file_id, "check": check}
     if running.get("persona_missing"):
         out["persona_missing"] = True
     if incomplete is not None:
-        if not incomplete.strip():
-            raise Refused("--incomplete needs a reason")
-        for f in rd.glob("bundle-*.md"):
-            f.unlink()
-        if (rd / "running.md").exists():
-            (rd / "running.md").unlink()
-        cj["running"] = None
-        write_check(store, file_id, cj)
+        _drop_running_check(store, file_id, cj, incomplete)
         out["incomplete"] = incomplete
     else:
-        target_lines: list[tuple[str, str, str]] = []
-        st: Staging | None = None
-        if staged:
-            from . import staging
-
-            lines = _finding_lines(None, file_id, text)
-            st, classified = staging.classify_findings(store, file_id, lines)
-            lines = [(i, p, f) for where, i, p, f in classified if where == "staging"]
-            target_lines = [(i, p, f) for where, i, p, f in classified if where == "target"]
-        else:
-            if idea is None:
-                raise Refused(f"{file_id} is not a valid file", f"run `idea check {file_id}`")
-            lines = _finding_lines(idea, file_id, text)
-        now = clock.now()
-        recorded: list[dict[str, Any]] = []
-        for item, problem, fix in lines:
-            f = {
-                "id": f"F-{fj['next']}",
-                "item": item,
-                "problem": problem,
-                "fix": fix,
-                "check": check,
-                "found": now,
-                "status": "open",
-                "how": None,
-                "entry": None,
-                "when": None,
-                "from": None,
-            }
-            fj["next"] += 1
-            fj["findings"].append(f)
-            recorded.append(f)
-        write_findings(store, file_id, fj)
-        if staged:
-            # Findings on target entries the import does not touch go to the target's record.
-            target_found: list[dict[str, Any]] = []
-            out["target_findings"] = target_found
-            if target_lines and st is not None:
-                bring_up_to_date(store, st.target)
-                tj = read_findings(store, st.target)
-                for item, problem, fix in target_lines:
-                    f = {
-                        "id": f"F-{tj['next']}",
-                        "item": item,
-                        "problem": problem,
-                        "fix": fix,
-                        "check": None,
-                        "found": now,
-                        "status": "open",
-                        "how": None,
-                        "entry": None,
-                        "when": None,
-                        "from": f"{file_id} check {check}",
-                    }
-                    tj["next"] += 1
-                    tj["findings"].append(f)
-                    target_found.append(f)
-                write_findings(store, st.target, tj)
-                write_counts(store, st.target)
-        if running["kind"] == "full":
-            # The last full check and the copy it read: what a quick check of its fixes
-            # may later stand in for ("The quick check in place of a full one").
-            index.atomic_write(rd / "full.md", (rd / "running.md").read_text(encoding="utf-8"))
-            cj["full"] = {"check": check, "finished": now}
-            for k in ("gate", "gated", "target_digest"):
-                if k in running:
-                    cj["full"][k] = running[k]
-            cj["since_full"] = []
-        elif cj.get("full"):
-            cj.setdefault("since_full", []).append({"check": check, "read": running.get("read", [])})
-        os.replace(rd / "running.md", rd / "checked.md")
-        for f in rd.glob("bundle-*.md"):
-            f.unlink()
-        cj["last"] = {"check": check, "kind": running["kind"], "finished": now}
-        if running.get("persona_missing"):
-            cj["last"]["persona_missing"] = True
-        if "target_digest" in running:
-            cj["last"]["target_digest"] = running["target_digest"]
-        cj["running"] = None
-        write_check(store, file_id, cj)
-        out["recorded"] = recorded
+        out.update(_record_check_findings(store, file_id, cj, running, text, idea))
     reader = store.reader()
     if (idea is not None or staged) and auto_check and incomplete is None:
         review = prepare(store, file_id, session, persona=persona, reader=reader, idea=idea)
@@ -922,9 +984,12 @@ def resolve_finding(store: Store, file_id: str, finding: str, how: str, entry: s
             )
     else:
         idea = _parse_or_none(path.read_text(encoding="utf-8"))
-    if entry is not None and not is_staging(file_id):
-        if idea is None or not (ENTRY_ID_RE.match(entry) and idea.is_allocated(entry)):
-            raise Refused(f"{entry} is not an entry of {file_id}", "--entry names the entry that settles the finding")
+    if (
+        entry is not None
+        and not is_staging(file_id)
+        and (idea is None or not (ENTRY_ID_RE.match(entry) and idea.is_allocated(entry)))
+    ):
+        raise Refused(f"{entry} is not an entry of {file_id}", "--entry names the entry that settles the finding")
     f["status"] = "resolved" if entry is not None else "dismissed"
     f["how"] = how
     f["entry"] = entry
@@ -1216,77 +1281,128 @@ def idea_stand_in(
     5. every fix, and every entry of the set one step from a fix, was in the bundle of a
        quick check since F.
     """
-    from .closure import Graph, item_node, name
-
     to_idea: Callable[[Node], Node | None] = canon or (lambda n: n)
+    return _IdeaStandIn(store, file_id, idea, scope, to_idea)
 
-    def run(cj: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+
+class _NoStandIn(Exception):
+    """The quick checks since the last full check cannot stand in for one; `why`, if said."""
+
+    def __init__(self, why: str | None = None) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+@dataclass(frozen=True)
+class _IdeaStandIn:
+    """`idea_stand_in`'s function of check.json, condition by condition."""
+
+    store: Store
+    file_id: str
+    idea: Idea
+    scope: Scope
+    to_idea: Callable[[Node], Node | None]
+
+    def __call__(self, cj: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+        try:
+            return self._value(cj), None
+        except _NoStandIn as ex:
+            return None, ex.why
+
+    def _value(self, cj: dict[str, Any]) -> dict[str, Any]:
+        from .closure import Graph
+
         full = cj.get("full")
         since: list[dict[str, Any]] = cj.get("since_full") or []
         if not full or not since:
-            return None, None
+            raise _NoStandIn
         full_check = full["check"]
         if full_check is None:
             # The full check was a staging file's, read at a covered merge: its findings are
             # in that staging file's record, so no fix of the target's settles one.
-            return None, None
-        fcopy = _parse_or_none(read_text_or_empty(record_dir(store, file_id) / "full.md"))
-        if fcopy is None:
-            return None, f"the copy check {full_check} read is missing"
-        g = Graph(store, scope.graph.load, overrides=[idea])
-        fs = read_findings(store, scope.record)["findings"]
+            raise _NoStandIn
+        fcopy = self._full_copy(full_check)
+        g = Graph(self.store, self.scope.graph.load, overrides=[self.idea])
+        fs: list[dict[str, Any]] = read_findings(self.store, self.scope.record)["findings"]
         quick = [q["check"] for q in since]
-        if not any(f.get("check") == full_check and f["status"] == "resolved" for f in fs):
-            return None, None  # nothing of check F was fixed: there are no fixes to stand in
+        fixed = [f for f in fs if f.get("check") == full_check and f["status"] == "resolved"]
+        if not fixed:
+            raise _NoStandIn  # nothing of check F was fixed: there are no fixes to stand in
+        self._no_blocking_quick_finding(fs, quick)
+        fixes = self._fixes(g, fcopy, fixed, full_check)
+        touched = self._one_step_from(g, fixes)
+        now = self._no_entry_entered(g, full, fcopy, touched)
+        self._all_read(g, since, {(self.idea.id, x) for x in fixes} | (touched & now), full_check)
+        return {"full": full_check, "quick": quick, "fixes": fixes}
+
+    def _full_copy(self, full_check: int) -> Idea:
+        fcopy = _parse_or_none(read_text_or_empty(record_dir(self.store, self.file_id) / "full.md"))
+        if fcopy is None:
+            raise _NoStandIn(f"the copy check {full_check} read is missing")
+        return fcopy
+
+    def _no_blocking_quick_finding(self, fs: list[dict[str, Any]], quick: list[int]) -> None:
+        """Condition 2."""
         for f in fs:
-            if f.get("check") in quick and f["status"] != "dismissed" and scope.blocks(f):
-                return None, f"check {f['check']} raised {f['id']} on {scope.subject_text()}"
-        d = diff(idea, fcopy)
+            if f.get("check") in quick and f["status"] != "dismissed" and self.scope.blocks(f):
+                raise _NoStandIn(f"check {f['check']} raised {f['id']} on {self.scope.subject_text()}")
+
+    def _fixes(self, g: Graph, fcopy: Idea, fixed: list[dict[str, Any]], full_check: int) -> list[str]:
+        """Condition 3: the entries changed since F, each a fix."""
+        from .closure import item_node
+
+        d = diff(self.idea, fcopy)
         if d.problem:
-            return None, f"the problem changed since check {full_check}"
-        settled: set[Node] = set()
-        for f in fs:
-            if f.get("check") == full_check and f["status"] == "resolved":
-                for x in (f.get("entry"), f["item"]):
-                    n = item_node(idea, x)
-                    if n is not None:
-                        settled.add(n)
+            raise _NoStandIn(f"the problem changed since check {full_check}")
+        settled = {n for f in fixed for x in (f.get("entry"), f["item"]) if (n := item_node(self.idea, x)) is not None}
         zone = set(settled)
         for n in settled:
             zone |= set(g.neighbours(n))
-        fixes: list[str] = []
         for eid, _mark in d.entries:
-            if (idea.id, eid) not in zone:
-                return None, f"{eid} changed since check {full_check} and settles none of its findings"
-            fixes.append(eid)
-        touched = {(idea.id, x) for x in fixes}
+            if (self.idea.id, eid) not in zone:
+                raise _NoStandIn(f"{eid} changed since check {full_check} and settles none of its findings")
+        return [eid for eid, _mark in d.entries]
+
+    def _one_step_from(self, g: Graph, fixes: list[str]) -> set[Node]:
+        touched = {(self.idea.id, x) for x in fixes}
         for x in fixes:
-            touched |= set(g.neighbours((idea.id, x)))
-        now: set[Node]
-        if scope.all_own:
+            touched |= set(g.neighbours((self.idea.id, x)))
+        return touched
+
+    def _no_entry_entered(self, g: Graph, full: dict[str, Any], fcopy: Idea, touched: set[Node]) -> set[Node]:
+        """Condition 4; return the gate's set as it stands."""
+        from .closure import name
+
+        idea, full_check = self.idea, full["check"]
+        if self.scope.all_own:
             before = {forward_node(g, (idea.id, e.id), idea) for e in fcopy.entries()}
             now = {(idea.id, e.id) for e in idea.entries()}
         else:
             if full.get("gated") is None:
-                return None, (
+                raise _NoStandIn(
                     f"check {full_check} was not prepared for this confirmation (`review-bundle --full --confirming`)"
                 )
             before = {forward_node(g, parse_node(t, idea.id), idea) for t in full["gated"]}
-            now = {c for c in (to_idea(n) for n in scope.nodes) if c is not None}
-        for n in sorted(now - before - touched):
-            return None, f"{name(n, idea.id)} entered {scope.subject_text()} since check {full_check}"
+            now = {c for c in (self.to_idea(n) for n in self.scope.nodes) if c is not None}
+        entered = sorted(now - before - touched)
+        if entered:
+            raise _NoStandIn(
+                f"{name(entered[0], idea.id)} entered {self.scope.subject_text()} since check {full_check}"
+            )
+        return now
+
+    def _all_read(self, g: Graph, since: list[dict[str, Any]], must: set[Node], full_check: int) -> None:
+        """Condition 5."""
+        from .closure import name
+
+        idea = self.idea
         read: set[Node] = set()
         for q in since:
-            for t in q.get("read") or []:
-                n = forward_node(g, parse_node(t, idea.id), idea)
-                if n is not None:
-                    read.add(n)
-        must = {(idea.id, x) for x in fixes} | (touched & now)
-        for n in sorted(must - read):
-            return None, f"{name(n, idea.id)} was not read by a quick check since check {full_check}"
-        return {"full": full_check, "quick": quick, "fixes": fixes}, None
-
-    return run
+            names: list[str] = q.get("read") or []
+            read |= {n for t in names if (n := forward_node(g, parse_node(t, idea.id), idea)) is not None}
+        unread = sorted(must - read)
+        if unread:
+            raise _NoStandIn(f"{name(unread[0], idea.id)} was not read by a quick check since check {full_check}")
 
 
 def read_text_or_empty(path: PathLike) -> str:

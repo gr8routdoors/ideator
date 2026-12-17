@@ -218,15 +218,27 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
     from .store import Store
 
     st = status(Store(ideas, data))
-    lines = list(head)
+    selection = _selection_lines(root, st)
+    ctx = _fitted_context([*head, *selection], st, _status_tail(st))
+    msg = _session_message(st, auto_check=cfg["auto_check"], persona_missing=persona_missing)
+    return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+
+
+def _selection_lines(root: Path, st: dict[str, Any]) -> list[str]:
+    """The selected idea and its file, or a prompt to offer the active ideas."""
     sel = st["selected"]
     if sel:
         p = next((i["path"] for i in st["ideas"] if i["id"] == sel), None)
         title = next((i["title"] for i in st["ideas"] if i["id"] == sel), "")
         full = str((root / p).resolve()) if p and not os.path.isabs(p) else p
-        lines.append(f"Selected idea: {sel} — {_short(title, 60)} ({full}). Read that file before working on it.")
-    elif st["ideas"]:
-        lines.append("No idea is selected: if the work concerns one, offer the active ideas with AskUserQuestion.")
+        return [f"Selected idea: {sel} — {_short(title, 60)} ({full}). Read that file before working on it."]
+    if st["ideas"]:
+        return ["No idea is selected: if the work concerns one, offer the active ideas with AskUserQuestion."]
+    return []
+
+
+def _status_tail(st: dict[str, Any]) -> list[str]:
+    """What needs repair: files changed outside the writer, a stale index."""
     tail: list[str] = []
     if st["outside"]:
         tail.append(
@@ -236,48 +248,70 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
         )
     if st["index_differs"]:
         tail.append("index.yml differs from a rebuild: run `idea reindex`.")
+    return tail
 
-    def block(title_len: int, n_active: int, n_stalled: int) -> list[str]:
-        out: list[str] = []
-        act = st["ideas"][:n_active]
-        if st["ideas"]:
-            more = len(st["ideas"]) - len(act)
-            out.append(f"Active ideas ({len(st['ideas'])}" + (f", {more} not shown" if more else "") + "):")
-            for i in act:
-                out.append(
-                    f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
-                    f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
-                    f"{_plural(i['warnings'], 'warning')}"
-                )
-                cl = _check_line(i)
-                if cl:
-                    out.append(cl)
-        imps = st.get("imports", [])[:n_active]
-        if imps:
-            more = len(st["imports"]) - len(imps)
-            out.append(f"Imports waiting ({len(st['imports'])}" + (f", {more} not shown" if more else "") + "):")
-            out.extend(_import_line(m) for m in imps)
-        stl = st["stalled"][:n_stalled]
-        if stl:
-            out.append(f"Stalled ({len(st['stalled'])}):")
-            out.extend(
-                f"- {s['id']} — {', '.join(s['signals'])}; movements {s['movements']}, thrash {s['thrash']}"
-                for s in stl
-            )
-        return out
 
-    for title_len, n_active, n_stalled in [
-        (80, MAX_ACTIVE, MAX_STALLED),
-        (40, MAX_ACTIVE, MAX_STALLED),
-        (30, 6, 3),
-        (24, 3, 2),
-        (20, 1, 1),
-        (16, 0, 0),
-    ]:
-        ctx = "\n".join(lines + block(title_len, n_active, n_stalled) + tail)
+# (title length, active ideas and imports shown, stalled ideas shown), from fullest to tersest.
+_CONTEXT_SIZES = [
+    (80, MAX_ACTIVE, MAX_STALLED),
+    (40, MAX_ACTIVE, MAX_STALLED),
+    (30, 6, 3),
+    (24, 3, 2),
+    (20, 1, 1),
+    (16, 0, 0),
+]
+
+
+def _fitted_context(lines: list[str], st: dict[str, Any], tail: list[str]) -> str:
+    """The fullest status block that fits CONTEXT_CAP, cut to it if none does."""
+    ctx = ""
+    for title_len, n_active, n_stalled in _CONTEXT_SIZES:
+        block = _active_block(st, title_len, n_active) + _imports_block(st, n_active) + _stalled_block(st, n_stalled)
+        ctx = "\n".join(lines + block + tail)
         if len(ctx) <= CONTEXT_CAP:
             break
-    ctx = ctx[:CONTEXT_CAP]
+    return ctx[:CONTEXT_CAP]
+
+
+def _active_block(st: dict[str, Any], title_len: int, n_active: int) -> list[str]:
+    out: list[str] = []
+    act = st["ideas"][:n_active]
+    if st["ideas"]:
+        more = len(st["ideas"]) - len(act)
+        out.append(f"Active ideas ({len(st['ideas'])}" + (f", {more} not shown" if more else "") + "):")
+        for i in act:
+            out.append(
+                f"- {i['id']} — {_short(i['title'], title_len)} · last progress {i['last_progress']} · "
+                f"{_plural(i['open_questions'], 'open question')}, {_plural(i['open_risks'], 'open risk')}, "
+                f"{_plural(i['warnings'], 'warning')}"
+            )
+            cl = _check_line(i)
+            if cl:
+                out.append(cl)
+    return out
+
+
+def _imports_block(st: dict[str, Any], n_shown: int) -> list[str]:
+    imps = st.get("imports", [])[:n_shown]
+    if not imps:
+        return []
+    more = len(st["imports"]) - len(imps)
+    head = f"Imports waiting ({len(st['imports'])}" + (f", {more} not shown" if more else "") + "):"
+    return [head, *(_import_line(m) for m in imps)]
+
+
+def _stalled_block(st: dict[str, Any], n_shown: int) -> list[str]:
+    stl = st["stalled"][:n_shown]
+    if not stl:
+        return []
+    return [
+        f"Stalled ({len(st['stalled'])}):",
+        *(f"- {s['id']} — {', '.join(s['signals'])}; movements {s['movements']}, thrash {s['thrash']}" for s in stl),
+    ]
+
+
+def _session_message(st: dict[str, Any], *, auto_check: bool, persona_missing: bool) -> str:
+    """The one-line summary shown to the person at session start."""
     msg = (
         f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
         f"{len(st['outside'])} changed outside the writer"
@@ -291,11 +325,11 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
         msg += ", " + _plural(n_findings, "open finding")
     if n_conflicts:
         msg += ", " + _plural(n_conflicts, "open conflict")
-    if not cfg["auto_check"]:
+    if not auto_check:
         msg += " · automatic checks off"
     if persona_missing:
         msg += " · EGM persona not found; checks use the built-in reviewer brief"
-    return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    return msg
 
 
 def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:

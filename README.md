@@ -52,7 +52,7 @@ pyright                                          # types, strict
 python3 -m unittest discover -s tests -t .       # tests
 ```
 
-The writer and the tests are fully typed. Prefer a real fix to an ignore; an ignore names its rule (`# pyright: ignore[rule]`, `# noqa: RULE`) and gives a one-line reason.
+The writer and the tests are fully typed, and the rules aim at code that reads like the domain: functions stay under the complexity limits, flags are passed by name, and modules use each other only through public names. Prefer a real fix to an ignore; an ignore names its rule (`# pyright: ignore[rule]`, `# noqa: RULE`) and gives a one-line reason. The complexity limits take no ignores.
 
 With `--plugin-dir`, and EGM not installed from a marketplace, checks use the plugin's built-in reviewer brief instead of EGM's persona. To try them with the persona, add this checkout as a local marketplace (`claude plugin marketplace add <path to this checkout>`) after EGM's, and install `idea@ideator` from it.
 

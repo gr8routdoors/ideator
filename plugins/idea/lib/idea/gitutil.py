@@ -30,7 +30,7 @@ def toplevel(path: str | Path) -> Path | None:
 
 def head_blobs(root: str | Path, rel_dir: str | Path) -> dict[str, str]:
     """{relative path: blob sha} for files committed at HEAD under rel_dir."""
-    r = _git(root, "ls-tree", "-r", "-z", "HEAD", "--", str(rel_dir) if str(rel_dir) else ".")
+    r = _git(root, "ls-tree", "-r", "-z", "HEAD", "--", str(rel_dir) or ".")
     if r is None or r.returncode != 0:
         return {}
     out: dict[str, str] = {}

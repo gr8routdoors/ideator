@@ -1,5 +1,7 @@
 """CUJs 1, 3, 4 and 5 of idea-plugin.md, end to end through bin/idea."""
 
+from __future__ import annotations
+
 import unittest
 
 from tests.helpers import make_idea, temp_repo
@@ -102,9 +104,9 @@ class Cuj4CloseTest(unittest.TestCase):
                 ),
             )
             r.adopt_all()
-            code, out, _ = r.run("fork", "IDEA-001", "--from", "Q-7", "--title", "Idempotency keys")
+            _code, out, _ = r.run("fork", "IDEA-001", "--from", "Q-7", "--title", "Idempotency keys")
             self.assertEqual(out["id"], "IDEA-002")
-            code, out, _ = r.run("check", "IDEA-001")
+            _code, out, _ = r.run("check", "IDEA-001")
             _code, out, _ = r.run("resolve", "IDEA-001", "--summary", "The client retries; we add nothing.")
             self.assertEqual((out["left_open"], out["risks_not_closed"]), (["Q-7"], [{"id": "RK-1", "state": "open"}]))
             new = r.read("IDEA-002")
@@ -182,7 +184,7 @@ class Cuj5WeighOptionsTest(unittest.TestCase):
 
     def test_choose_o2_warns(self):
         r = self.r
-        code, out, _ = r.run(
+        _code, out, _ = r.run(
             "record",
             "IDEA-004",
             "--reconcile",

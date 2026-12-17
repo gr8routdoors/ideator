@@ -1,13 +1,17 @@
+from __future__ import annotations
+
 import os
 import unittest
 from unittest import mock
 
-from tests.helpers import make_idea, temp_repo
+from idea.index import PathLike
+
+from tests.helpers import Repo, make_idea, temp_repo
 
 A = "`assumed` · - · 2026-12-15"
 
 
-def setup_answered(r):
+def setup_answered(r: Repo) -> None:
     r.run("open", "--title", "T", "--problem", "P")
     r.run(
         "record",
@@ -107,7 +111,7 @@ class ArchiveRestoreTest(unittest.TestCase):
                 "needs an active idea",
                 r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")[1]["error"],
             )
-            code, out, _ = r.run(
+            code, _out, _ = r.run(
                 "archive", "IDEA-001", "--status", "superseded", "--by", "IDEA-002", "--reason", "newer"
             )
             self.assertEqual(code, 0)
@@ -192,7 +196,7 @@ class OpenConflictLifecycleTest(unittest.TestCase):
             self.assertEqual(r.run("resolve", "IDEA-001", "--summary", "done")[0], 0)
 
 
-def cuj12(r):
+def cuj12(r: Repo) -> None:
     r.write_raw(
         "IDEA-003",
         make_idea(
@@ -278,13 +282,14 @@ class TakeDownLifecycleTest(unittest.TestCase):
             twelve = r.read("IDEA-012")
             real = index.atomic_write
 
-            def failing(path, text):
+            def failing(path: PathLike, text: str) -> None:
                 if os.path.basename(str(path)) == "IDEA-012.md":
                     raise OSError("disk full")
                 return real(path, text)
 
             with mock.patch.object(index, "atomic_write", failing), self.assertRaises(store.Refused) as cm:
                 store.record(st, "IDEA-012", TAKE_DOWN, reconcile=True)
+            assert cm.exception.hint is not None
             self.assertIn("run `idea record --repair IDEA-003`", cm.exception.hint)
             self.assertEqual(r.read("IDEA-012"), twelve)
             self.assertIn("*invalidated by:* 2026-12-20 · I-1 in IDEA-012", r.read("IDEA-003"))

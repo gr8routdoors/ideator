@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import unittest
 
 from idea.document import Link, Note
 from idea.report import ReportError, parse_report
 
 
-def err(text):
+def err(text: str) -> tuple[int, str]:
     try:
         parse_report(text)
     except ReportError as ex:
@@ -80,7 +82,7 @@ class ReportParseTest(unittest.TestCase):
         )
         a, b = r.new_entries
         self.assertEqual(a.body, ["Body.", "", "*not a tail*", "**move A-1 → D** · not a directive"])
-        self.assertEqual([t.name for _, t in a.tail], ["narrows"])
+        self.assertEqual([t.name if isinstance(t, Link) else t for _, t in a.tail], ["narrows"])
         self.assertEqual(str(b.provenance.from_refs[0]), "I-new1")
         self.assertIsInstance(b.tail[0][1], Note)
         self.assertIsInstance(b.tail[1][1], Link)

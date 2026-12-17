@@ -1,12 +1,14 @@
+from __future__ import annotations
+
 import json
 import unittest
 
-from tests.helpers import make_idea, temp_repo
+from tests.helpers import Repo, make_idea, temp_repo
 
 A = "`assumed` · - · 2026-12-15"
 
 
-def opened(repo, title="T", problem="P?"):
+def opened(repo: Repo, title: str = "T", problem: str = "P?") -> str:
     code, out, err = repo.run("open", "--title", title, "--problem", problem)
     assert code == 0, (out, err)
     return out["id"]
@@ -183,10 +185,10 @@ class SmallCommandsTest(unittest.TestCase):
             r.run("budget", "IDEA-001", "--lines", "100")
             body = "\n".join(f"line {i}" for i in range(80))
             r.run("record", "IDEA-001", stdin=f"**Q-new1 — q?**\n{A}\n**I-new1 — i**\n{A}\n{body}")
-            code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**answer Q-1 by I-1**")
+            _code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**answer Q-1 by I-1**")
             self.assertEqual(out["budget"]["prunable"], ["Q-1"])
             self.assertGreater(out["budget"]["lines"], 100)
-            code, out, _ = r.run("prune", "IDEA-001", "--entries", "Q-1")
+            r.run("prune", "IDEA-001", "--entries", "Q-1")
             _code, out, _ = r.run("record", "IDEA-001", stdin=f"**A-new1 — a**\n{A}")
             self.assertEqual(out["budget"]["prunable"], [])
 

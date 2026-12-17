@@ -1,14 +1,19 @@
 """Import staging: the staging commands, Effects, blocked items, the merge, checks on staging
 files and one check per import (idea-import.md, Phase 3, step 15)."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import re
 import time
 import unittest
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any, cast
 
-from tests.helpers import REFUSAL_CASES, make_idea, stage, temp_repo
+from tests.helpers import REFUSAL_CASES, Repo, make_idea, stage, temp_repo
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
@@ -16,12 +21,12 @@ W = "wiki/Retry"
 TODAY = "2026-12-15"
 
 
-def imp(passage="Vendor behaviour", doc=W):
+def imp(passage: str = "Vendor behaviour", doc: str = W) -> str:
     return f"`imported` · {doc}, {passage} · {TODAY}"
 
 
-def target_idea(**extra):
-    sections = {
+def target_idea(**extra: Any) -> str:
+    sections: dict[str, Any] = {
         "R": [
             "R-1 — A batch run must finish within 30 minutes.",
             "R-2 — Every retry is logged.\n*priority:* should · 2026-12-13 · nice",
@@ -70,67 +75,71 @@ CUJ7 = (
 )
 
 
-def setup(r, text=None, others=()):
+def setup(r: Repo, text: str | None = None, others: Iterable[tuple[str, str]] = ()) -> None:
     r.write_raw("IDEA-001", text or target_idea())
     for i, t in others:
         r.write_raw(i, t)
     r.adopt_all()
 
 
-def source(r, text=SOURCE, name="wiki.txt"):
+def source(r: Repo, text: str = SOURCE, name: str = "wiki.txt") -> str:
     p = r.root.parent / name
     p.write_text(text)
     return str(p)
 
 
-def sfile(r, n=1):
+def sfile(r: Repo, n: int = 1) -> Path:
     return r.ideas / ".imports" / f"IMPORT-{n:03d}.md"
 
 
-def digest(r, n=1):
+def digest(r: Repo, n: int = 1) -> str:
     return hashlib.sha256(sfile(r, n).read_bytes()).hexdigest()
 
 
-def merge(r, approver="Devon", n=1, session=None, expect=None):
+def merge(
+    r: Repo, approver: str = "Devon", n: int = 1, session: str | None = None, expect: str | None = None
+) -> tuple[int, Any, str]:
     return r.run(
         "merge", f"IMPORT-{n:03d}", "--approved-by", approver, "--expect", expect or digest(r, n), session=session
     )
 
 
-def rec_imp(r, report, n=1, session=None, extra=()):
+def rec_imp(
+    r: Repo, report: str, n: int = 1, session: str | None = None, extra: Iterable[str] = ()
+) -> tuple[int, Any, str]:
     return r.run("record", f"IMPORT-{n:03d}", *extra, stdin=report, session=session)
 
 
-def record_check(r, file_id, n, text="No findings.", session=S1):
+def record_check(r: Repo, file_id: str, n: int, text: str = "No findings.", session: str | None = S1) -> Any:
     code, out, err = r.run("findings", file_id, "--record", str(n), stdin=text, session=session)
     assert code == 0, (out, err)
     return out
 
 
-def settle(r, out, file_id="IMPORT-001"):
+def settle(r: Repo, out: Any, file_id: str = "IMPORT-001") -> None:
     review = out.get("review")
     while review and "check" in review:
         review = record_check(r, file_id, review["check"]).get("review")
 
 
-def bundle(r, review):
+def bundle(r: Repo, review: Any) -> str:
     return (r.root / review["bundle"]).read_text(encoding="utf-8")
 
 
-def unmap(value, created):
+def unmap(value: Any, created: dict[str, str]) -> Any:
     rev = {v: k for k, v in created.items()}
     if isinstance(value, str):
         return re.sub(
             r"\b((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*)\b(?! in IDEA-)", lambda m: rev.get(m.group(1), m.group(1)), value
         )
     if isinstance(value, list):
-        return [unmap(v, created) for v in value]
+        return [unmap(v, created) for v in cast("list[Any]", value)]
     if isinstance(value, dict):
-        return {k: unmap(v, created) for k, v in value.items()}
+        return {k: unmap(v, created) for k, v in cast("dict[str, Any]", value).items()}
     return value
 
 
-def snapshot(r, idea="IDEA-001"):
+def snapshot(r: Repo, idea: str = "IDEA-001") -> tuple[str, str, Any]:
     dig = json.loads((r.state / "digests.json").read_text())
     key = str(r.path(idea).resolve())
     return r.read(idea), (r.ideas / "index.yml").read_text(), dig.get(key)
@@ -195,22 +204,20 @@ class StagingLeavesTargetTest(unittest.TestCase):
 
 
 class ReportPathTest(unittest.TestCase):
-    def big_report(self):
-        out = []
-        for i in range(1, 41):
-            out.append(
-                f"**I-new{i} — Imported insight number {i}, which says something about vendor retries "
-                f"and the window of the nightly batch jobs in some detail, at quite some length, so that the "
-                f"report grows past what a command line comfortably holds.**\n{imp(f'lines {i}-{i + 1}')}\n"
-                f"*supports:* A-1\n"
-            )
-        text = "\n".join(out)
+    def big_report(self) -> str:
+        text = "\n".join(
+            f"**I-new{i} — Imported insight number {i}, which says something about vendor retries "
+            f"and the window of the nightly batch jobs in some detail, at quite some length, so that the "
+            f"report grows past what a command line comfortably holds.**\n{imp(f'lines {i}-{i + 1}')}\n"
+            f"*supports:* A-1\n"
+            for i in range(1, 41)
+        )
         self.assertGreater(len(text), 10000)
         return text
 
     def test_same_as_stdin(self):
         report = self.big_report()
-        texts = []
+        texts: list[str] = []
         for via_file in (False, True):
             with temp_repo() as r:
                 setup(r)
@@ -232,7 +239,7 @@ class ReportPathTest(unittest.TestCase):
         self.assertEqual(texts[0], texts[1])
 
     def test_record_idea_report_path(self):
-        results = []
+        results: list[tuple[int, Any, str]] = []
         for via_file in (False, True):
             with temp_repo() as r:
                 setup(r)
@@ -330,8 +337,10 @@ class EffectsMatchMergeTest(unittest.TestCase):
         # The target already has one warning: I-1 contradicts CN-1, which answers Q-1.
         text = target_idea(
             I=[
-                "I-1 — The vendor client retries 429 responses three times.\n"
-                "`discovered` · src/vendor/client.py · 2026-12-13\n*contradicts:* CN-1"
+                (
+                    "I-1 — The vendor client retries 429 responses three times.\n"
+                    "`discovered` · src/vendor/client.py · 2026-12-13\n*contradicts:* CN-1"
+                )
             ],
             A=[
                 "A-1 — The vendor client does not know the deadline.\n`assumed` · - · 2026-12-13",
@@ -385,7 +394,7 @@ class EffectsMatchMergeTest(unittest.TestCase):
             text = sfile(r).read_text()
             for name in ("Devon", "the approver"):
                 self.assertNotIn(name, text.split("## Effects")[1])
-                self.assertNotIn(name, json.dumps({k: v for k, v in out.items() if k not in ("path",)}))
+                self.assertNotIn(name, json.dumps({k: v for k, v in out.items() if k != "path"}))
             code, rc, _ = merge(r, "Devon")
             self.assertEqual(code, 0, rc)
             idea = r.read("IDEA-001")
@@ -490,8 +499,10 @@ class BlockedTest(unittest.TestCase):
                 r,
                 target_idea(
                     I=[
-                        "I-1 — The vendor client retries 429 responses three times.\n"
-                        "`discovered` · src/vendor/client.py · 2026-12-13",
+                        (
+                            "I-1 — The vendor client retries 429 responses three times.\n"
+                            "`discovered` · src/vendor/client.py · 2026-12-13"
+                        ),
                         "I-2 — A second insight.\n`discovered` · x · 2026-12-13",
                     ]
                 ),
@@ -973,11 +984,11 @@ class StagingChecksTest(unittest.TestCase):
                 r, "IDEA-001", CUJ7 + "**move CN-1 → D** · invalidated · contradicted by the page\n", session=S1
             )
             settle(r, out)
-            code, out, _ = r.run("drop", "IMPORT-001", "--items", "O-new2", session=S1)
+            _code, out, _ = r.run("drop", "IMPORT-001", "--items", "O-new2", session=S1)
             self.assertNotIn("review", out)
-            code, out, _ = rec_imp(r, f"**cite I-1** · {W}, Vendor behaviour", session=S1)
+            _code, out, _ = rec_imp(r, f"**cite I-1** · {W}, Vendor behaviour", session=S1)
             settle(r, out)
-            code, out, _ = r.run("drop", "IMPORT-001", "--items", "C-4", session=S1)
+            _code, out, _ = r.run("drop", "IMPORT-001", "--items", "C-4", session=S1)
             self.assertNotIn("review", out)
             _code, out, _ = r.run("drop", "IMPORT-001", "--items", "C-3", session=S1)
             self.assertIn("review", out)
@@ -1012,7 +1023,7 @@ class StagingChecksTest(unittest.TestCase):
             out = stage(r, "IDEA-001", CUJ7, session=S1)
             settle(r, out)
             r.run("record", "IDEA-001", stdin=f"**I-new1 — unrelated**\n{ST}", session=S1)
-            code, out, _ = r.run("review-bundle", "IMPORT-001", session=S1)
+            _code, out, _ = r.run("review-bundle", "IMPORT-001", session=S1)
             b = bundle(r, out["review"])
             for ph in ("O-new1", "O-new2", "I-new1", "I-new2"):
                 self.assertIn(f"**{ph} — ", b.split("## Linked entries")[0])

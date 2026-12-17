@@ -20,7 +20,7 @@ count (`blocking`).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
 from . import index
@@ -48,6 +48,26 @@ def name(node: Node, home: str | None) -> str:
 def _status_of(text: str) -> str | None:
     m = re.search(r'^status: "([a-z]+)"$', text, re.MULTILINE)
     return m.group(1) if m else None
+
+
+def _backward_links_into(idea_id: str, idea: Idea, holder: Idea, *, own: bool) -> Iterator[tuple[str, str]]:
+    """(entry of `holder`, live entry of `idea` it names) for each backward link from `holder`
+    into `idea`; `own` when `holder` is `idea` itself, whose links may omit the idea ID."""
+    for e in holder.entries():
+        for link in e.links():
+            if link.name not in BACKWARD:
+                continue
+            for r in link.refs:
+                if r.entry is None or not _names_idea(r, idea_id, own=own):
+                    continue
+                end, _ = idea.follow(r.entry)
+                if end is None or end == "-" or (link.name == "mitigates" and not end.startswith("RK-")):
+                    continue
+                yield e.id, end
+
+
+def _names_idea(r: Ref, idea_id: str, *, own: bool) -> bool:
+    return not (r.idea and r.idea != idea_id) if own else r.idea == idea_id
 
 
 class Graph:
@@ -104,41 +124,15 @@ class Graph:
         """{entry: [(idea ID, entry ID)]}: the entries whose backward links name it."""
         if idea_id in self._incoming:
             return self._incoming[idea_id]
-        idea = self.idea(idea_id)
         out: dict[str, list[Node]] = {}
-        if idea is None:
-            self._incoming[idea_id] = out
-            return out
-
-        def add(end: str | None, node: Node) -> None:
-            if end not in (None, "-"):
-                lst = out.setdefault(end, [])
-                if node not in lst:
-                    lst.append(node)
-
-        for e in idea.entries():
-            for link in e.links():
-                if link.name not in BACKWARD:
-                    continue
-                for r in link.refs:
-                    if r.entry is None or (r.idea and r.idea != idea_id):
-                        continue
-                    end, _ = idea.follow(r.entry)
-                    if link.name == "mitigates" and (end in (None, "-") or not end.startswith("RK-")):
-                        continue
-                    add(end, (idea_id, e.id))
-        for other in self._holders_linking_into(idea_id):
-            for e in other.entries():
-                for link in e.links():
-                    if link.name not in BACKWARD:
-                        continue
-                    for r in link.refs:
-                        if r.entry is None or r.idea != idea_id:
-                            continue
-                        end, _ = idea.follow(r.entry)
-                        if link.name == "mitigates" and (end in (None, "-") or not end.startswith("RK-")):
-                            continue
-                        add(end, (other.id, e.id))
+        idea = self.idea(idea_id)
+        if idea is not None:
+            holders = [(idea_id, idea)] + [(other.id, other) for other in self._holders_linking_into(idea_id)]
+            for holder_id, holder in holders:
+                for holder_entry, end in _backward_links_into(idea_id, idea, holder, own=holder is idea):
+                    nodes = out.setdefault(end, [])
+                    if (holder_id, holder_entry) not in nodes:
+                        nodes.append((holder_id, holder_entry))
         self._incoming[idea_id] = out
         return out
 

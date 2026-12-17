@@ -29,7 +29,7 @@ How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); 
 
 Not tied to a release.
 
-*   **Strict code quality checks in the build** (done). Pyright in strict mode, Ruff for linting and formatting, and the tests run on every push and pull request, on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)); the settings are in [`pyproject.toml`](../pyproject.toml), and the release process runs the same commands ([`releases/README.md`](releases/README.md)).
+*   **Strict code quality checks in the build** (done). The writer and its tests are held to Pyright in strict mode, Ruff for linting and formatting, and the tests, on every push and pull request, on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)). Ruff enforces readability by default: complexity limits (cyclomatic complexity, branches and returns at most 15, statements at most 50, with no exceptions), no unused arguments, keyword-only boolean flags, spelled-out module names, and no reaching into another module's private helpers. The settings are in [`pyproject.toml`](../pyproject.toml); the release process runs the same commands ([`releases/README.md`](releases/README.md)).
 
 ## Backlog
 

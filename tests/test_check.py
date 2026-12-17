@@ -1,18 +1,20 @@
+from __future__ import annotations
+
 import unittest
 
-from idea.check import check_idea
+from idea.check import Problem, check_idea
 from idea.document import parse
 
 from tests.helpers import make_idea, set_now, temp_repo
 from tests.test_staging import S1, STAGED, imp, record_check, setup, stage
 
 
-def problems(text, others=None):
+def problems(text: str, others: dict[str, str] | None = None) -> list[Problem]:
     ideas = {k: parse(v) for k, v in (others or {}).items()}
     return check_idea(parse(text), ideas.get)
 
 
-def codes(text, others=None, severity="failure"):
+def codes(text: str, others: dict[str, str] | None = None, severity: str = "failure") -> list[str]:
     return sorted({p.code for p in problems(text, others) if p.severity == severity})
 
 
@@ -122,7 +124,7 @@ class G4ItemsTest(unittest.TestCase):
 
 
 class ContradictedAnswerTest(unittest.TestCase):
-    def warnings(self, text, others=None):
+    def warnings(self, text: str, others: dict[str, str] | None = None) -> list[tuple[str, str | None, str]]:
         return [(p.code, p.entry, p.message) for p in problems(text, others) if p.severity == "warning"]
 
     def test_in_this_idea(self):
@@ -350,7 +352,7 @@ class StagingCheckTest(unittest.TestCase):
             out = stage(r, "IDEA-001", STAGED, session=S1)
             record_check(r, "IMPORT-001", out["review"]["check"], "I-new1 | x | y")
             stage(r, "IDEA-001", f"**Q-new1 — q?**\n{imp()}", session=S1)
-            code, out, _ = r.run("check")
+            _code, out, _ = r.run("check")
             probs = [(p["idea"], p["severity"], p["code"]) for p in out["problems"]]
             self.assertIn(("IMPORT-001", "info", "open-finding"), probs)
             self.assertIn(("IMPORT-002", "info", "uncovered"), probs)

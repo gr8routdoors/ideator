@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import unittest
 
 from tests.helpers import run_cli, temp_repo
@@ -51,10 +53,10 @@ class CliTest(unittest.TestCase):
             self.assertEqual(code, 2)
 
     def test_missing_or_relative_dir(self):
-        code, out, err = run_cli(["status"])
+        code, _out, err = run_cli(["status"])
         self.assertEqual(code, 2)
         self.assertIn("use the command prefix from the session-start context", err)
-        code, out, err = run_cli(["--dir", ".ideas", "--state", "/tmp/x", "status"])
+        code, _out, err = run_cli(["--dir", ".ideas", "--state", "/tmp/x", "status"])
         self.assertEqual(code, 2)
         self.assertIn("absolute", err)
         with temp_repo() as r:
