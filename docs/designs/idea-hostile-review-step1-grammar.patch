@@ -1,0 +1,498 @@
+diff --git a/docs/designs/idea-grammar.md b/docs/designs/idea-grammar.md
+index bfffc4e..b1bd2b1 100644
+--- a/docs/designs/idea-grammar.md
++++ b/docs/designs/idea-grammar.md
+@@ -13,7 +13,7 @@ This document defines what an idea is made of and the rules for how the parts fi
+ 
+ **Words from the plugin design used here.** The *writer* is the plugin's script (`bin/idea`), which makes every change to an idea file. `idea check` is its command that verifies the invariants in §11. A *report* is what the agent sends the writer for one turn (§10). The *person* is the human working on the idea; the *agent* is Claude, following the plugin's skill. The *ideas folder* is where idea files live (`.ideas/` by default). The *idea standard* is the plugin's written guide to the judgments in §12, which a fresh-context reviewer (the *fresh-reader check*) applies.
+ 
+-Release 1 implements all of this document as it stood before release 2. Release 2 ([`idea-import.md`](idea-import.md)) adds: imported entries of every kind a new entry can have, the `also in` note and the `cite` directive, open conflicts, take-downs from another idea, and import staging files (§13).
++Release 1 implements all of this document as it stood before release 2. Release 2 ([`idea-import.md`](idea-import.md)) adds: imported entries of every kind a new entry can have, the `also in` note and the `cite` directive, open conflicts, take-downs from another idea, and import staging files (§13). Release 3 ([`idea-hostile-review.md`](idea-hostile-review.md)) adds Flaws (kind `FL`, §3): the `reviewed` provenance, the `targets` link, the `fixed by` note, the `## Flaws` section, the `flaw` directive, `rejected` History rows, and reopening and re-adding Flaws. It retires the `contradicts` link and open conflicts: a contradiction is a Flaw (§4). Passages changed in release 3 are marked *(release 3)*.
+ 
+ ## Part 1: The model
+ 
+@@ -24,7 +24,7 @@ idea ─┬─ header ............ identity, status, dates, counters
+       ├─ problem ........... what is being thought through, in the person's words
+       ├─ entries ........... numbered claims, each of one kind:
+       │     on the ladder:  assumption · question · option · insight · conclusion
+-      │     beside it:      requirement · risk · discarded
++      │     beside it:      requirement · risk · flaw · discarded
+       │     each entry has: provenance (where it came from), links (to other entries)
+       │     and notes (dated facts about the entry, such as who confirmed it)
+       ├─ resolution ........ how and when the idea was closed or restored
+@@ -62,7 +62,7 @@ stateDiagram-v2
+     superseded --> active: restore
+ ```
+ 
+-**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed (including risks in other ideas that threaten this one's entries), and conclusions that fail a `must` requirement. None of these blocks closing; an open conflict (§4) blocks resolving, not archiving (§8). Every entry stays where it is.
++**Closing is the person's decision.** No rule over the entries decides when an idea is finished. Conclusions can exist while the problem is still open, and an insight that no conclusion used is still true. Closing records the person's one-line summary and lists what is still open: questions, risks that are not closed (including risks in other ideas that threaten this one's entries), and conclusions that fail a `must` requirement. None of these blocks closing; an open Flaw (§4) blocks resolving, not archiving (§8) *(release 3; release 2's open conflicts are retired)*. Every entry stays where it is.
+ 
+ ### 3. Entries
+ 
+@@ -79,13 +79,14 @@ An entry is one claim. Each has an **identifier** (a kind prefix and a number, s
+ | `I` | Insight | Something learned | **Evidence**: found in the repository or elsewhere, said by a person, or reasoned from entries that have evidence themselves |
+ | `CN` | Conclusion | Something decided | **Confirmation**: a person agreed to it, or the evidence it rests on is decisive enough that agreeing would be a formality. Who confirmed it may be recorded (below) |
+ | `RK` | Risk | Something that could go wrong, attached to the entries it threatens | A source, like any entry. Has a state (below) instead of a rung |
++| `FL` | Flaw | A problem found in the idea, with a type, attached to the entries it targets *(release 3)* | A reviewer: `reviewed` provenance (below) |
+ | `D` | Discarded | Something no longer held | Arrives only by a move (§5); keeps its original provenance and gains the reason it was discarded |
+ 
+ An identifier is **live** while it heads an entry, wherever that entry is, including under `Discarded`. An entry is **standing** if it is live, not discarded, not set aside, and has no `invalidated by` note. An entry with an `invalidated by` note, or a `set aside` note naming an entry of another idea, is **taken down from another idea**. A question is **open** while it is standing and under `Open questions`.
+ 
+ **The maturity ladder.** Assumptions, questions and options sit at the bottom, insights above them, conclusions at the top. An entry claims the kind it has earned, no more: an unconfirmed conclusion is an insight; an unevidenced insight is an assumption or a question. Leaving an entry on a lower rung costs nothing, and promoting it early costs a lot, because other entries come to rest on it. Whether an entry has earned its kind is a **judgment** (§12); the writer does not decide it.
+ 
+-Requirements, risks and discarded entries are not on the ladder. Requirements describe the problem; risks attach to other entries; discarded entries are what fell off.
++Requirements, risks, Flaws and discarded entries are not on the ladder. Requirements describe the problem; risks attach to other entries; Flaws record problems found in the idea; discarded entries are what fell off.
+ 
+ **Requirements and priority.** A requirement describes the problem: what any answer has to respect. Its priority, in MoSCoW terms:
+ 
+@@ -112,10 +113,30 @@ Options and conclusions are weighed against requirements with `meets` and `fails
+ 
+ When every entry a risk threatens is **gone** (followed forward, it ends at a discarded entry or a closed risk, or the chain passes through a `pruned` row), the risk is reported, not closed: whether it still matters is a judgment.
+ 
++**Flaws** *(release 3)*. A Flaw records a problem a reviewer found in the idea: who raised it (its **reviewer**, in its `reviewed` provenance), what kind of problem it is (its **type**), and the entries it is about (its **targets**, named by its `targets` link, §4). It is off the ladder, like a risk: no move or entry merge takes a Flaw ("FL-2 is a Flaw: fix, accept or reject it"), no link sets one aside, and no link but `targets` may be on a Flaw or point to one. `cite` does not apply to a Flaw, and a fix may not be a Flaw. The type is written in the heading, before the headline (`**FL-3 — gap: No rollback is described**`, §9), and a Flaw keeps it for its whole life:
++
++| Type | Means | Targets |
++|---|---|---|
++| `contradiction` | Two entries cannot both hold | Exactly two, at least one in this idea; the only type that may name an entry of another idea |
++| `inconsistency` | Entries that can both hold but disagree in a way a reader trips on: two names for one thing, numbers or units that do not match, scope stated two ways | One or more |
++| `error` | An entry is wrong: against the repository, a source, arithmetic or a stated fact | One or more |
++| `gap` | Something the problem needs that no entry covers: a requirement, a case, a question, a risk | None, or the entries whose coverage falls short |
++| `unsupported` | An entry claims more than its provenance and links show | One or more |
++
++A Flaw is **open** while it is under `## Flaws` (not under `### Fixed`) and its state is not `accepted`. Its **state** is its latest `state` note (`open` or `accepted`), or `open` without one. It is closed in one of three ways, each recorded with the person's name and reason (§5): **fixed** (it moves under `### Fixed` with a `fixed by` note naming its **fix**, the entry that settles it), **accepted** (it stays, with a `state` note; a contradiction cannot be accepted) or **rejected** (it leaves the file as a `rejected` History row). A fixed Flaw whose fix stops standing is reopened, or re-added if it was pruned (§5).
++
++**Fixes** *(release 3)*. A fix is of one of two kinds, decided when the fix is checked and never stored:
++
++*   **(a) a change made in the same report**: the fix is a new entry of the report, the entry a move in the report produced (a demoted or corrected entry), or a new entry that `supersedes` a target; followed forward, it stands and is not a Flaw. An existing entry the report did not add or move is not a fix, and a target that still stands with the identifier the Flaw cites is never one.
++*   **(b) a target taken down**: the fix, followed forward, ends where one of the Flaw's targets, followed forward, ends, and that entry no longer stands (discarded, set aside, invalidated from another idea, a closed risk, or gone through a `pruned` row). A contradiction is fixed only this way.
++
++A fix **stands** while: for (b), always (nothing brings back an entry taken down, §4); for (a), the fix, followed forward, stands, or is set aside by `supersedes` and the superseding entry, followed forward, stands; and, when the fix is the entry a move of a target produced, it is not a conclusion (re-promoting a demoted target undoes the fix). A target in an archived idea is not taken down.
++
+ **Provenance.** Every entry says where it came from, with a date:
+ 
+ | Kind | Meaning | Source given |
+ |---|---|---|
++| `reviewed` | Raised by a reviewer *(release 3)*. Only on Flaws, and every Flaw has it except a re-added Flaw, which is `derived` from the pruned one (§5) | The reviewer, named as a person is (no `, ` and no `; `) |
+ | `stated` | A person said it. This covers only what they actually said: invented detail beneath their headline is a separate `derived` entry | The person's name |
+ | `discovered` | Found by looking | The file, command or place |
+ | `derived` | Reasoned from other entries | `from` and the entries it was reasoned from |
+@@ -130,8 +151,9 @@ A new entry with `imported` provenance may be of any kind a new entry can have (
+ |---|---|---|
+ | `confirmed by` | conclusions | Who agreed to it, and when. Optional, except on an imported conclusion. If the conclusion is later moved, the note moves with it and records that it was once confirmed |
+ | `priority` | requirements | The requirement's priority, and when and why it was set. No note means `must` |
+-| `reopened` | questions | Written by the writer when the question's answer stopped standing (§5) |
+-| `state` | risks | The risk's state (`open`, `mitigated` or `accepted`), when, why, and for `accepted` who |
++| `reopened` | questions and Flaws | Written by the writer when the question's answer stopped standing, or a fixed Flaw's fix stopped standing (§5) |
++| `state` | risks and Flaws | The risk's state (`open`, `mitigated` or `accepted`), when, why, and for `accepted` who. On a Flaw *(release 3)*: `accepted` or `open` (an acceptance withdrawn), each with when, who and why |
++| `fixed by` | Flaws | *(release 3)* The entry that settles the Flaw (its fix), when, who decided and why. Its entry is a citation. The latest counts; earlier ones stay as a record |
+ | `set aside` | any kind | Written by the writer when a `kills` or `supersedes` link to the entry is recorded (§4): when, and by which entry. A set-aside entry stays where it is but is no longer standing. In a resolved idea, it is also written when an entry of an active idea kills this one (§5), and then names that entry with its idea |
+ | `also in` | any kind | Another source says the same as this entry: the document and passage, and the date it was noted. Unlike other notes, every `also in` note counts, not only the latest; none replaces the provenance |
+ | `invalidated by` | any kind | Written by the writer, only in a resolved idea, when an entry of an active idea invalidates this one (§5): when, and by which entry. The entry stays where it is but is no longer standing. The `invalidates` link limits which kinds can carry it |
+@@ -147,7 +169,8 @@ A link is a typed pointer from one entry to others. Links make the reasoning tra
+ | `narrows` | This entry limits the scope of those | any kind | entries, in this idea or another |
+ | `kills` | This entry rules those out, and sets them aside | any kind | standing questions, options or insights, in this idea |
+ | `supersedes` | This entry replaces those, and sets them aside | any kind | standing entries of the same kind, in this idea |
+-| `contradicts` | This entry conflicts with those | any kind | entries, in this idea or another |
++| `contradicts` | Retired in release 3: read, followed forward and cited, but no report writes it, and in a migrated idea it has no effect | any kind | entries, in this idea or another |
++| `targets` | This Flaw is about those *(release 3)* | flaws | standing requirements, assumptions, questions, options, insights, conclusions or risks, in this idea; for a contradiction, also in another idea that is active or resolved |
+ | `addresses` | This option is a candidate answer to those | options | questions in this idea, or this idea's own ID (the whole problem) |
+ | `meets` | This answer satisfies those requirements | options and conclusions | requirements, in this idea or another |
+ | `fails` | This answer does not satisfy those requirements | options and conclusions | requirements, in this idea or another |
+@@ -158,18 +181,22 @@ A link is a typed pointer from one entry to others. Links make the reasoning tra
+ | `forked from` | This idea started as that question (added by *fork*) | the idea itself, under its title | one question in another idea |
+ | `invalidates` | This entry shows that one no longer holds (added by *take-down from another idea*, §5) | insights and assumptions | one standing requirement, assumption, insight or conclusion in another idea that is resolved |
+ 
++**Links on and to Flaws** *(release 3)*. A Flaw carries only `targets` links, and no other link may point to a Flaw. A contradiction carries exactly one `targets` link, with exactly two different entries (also once followed forward), at least one in its own idea, written with the Flaw. An `inconsistency`, `error` or `unsupported` Flaw has at least one target, written with it; a gap may have none. An open Flaw other than a contradiction may gain targets later with `link FL-n · targets · E`; a contradiction, a fixed Flaw and an accepted one may not ("FL-1 is a contradiction: its two targets are fixed when it is raised"). Following a target forward stops at a `pruned` row: a pruned target is gone, as for risks (§3). Otherwise targets follow forward as every citation does.
++
+ Links are only ever added, never edited or removed. "Allowed on" and "Points to" are checked when the link is written, against the kinds at that moment; a link to an entry in another idea is checked against that idea's file. Later, a link to an entry that moved still holds: it is followed forward through History (§6). A link or note that was allowed when written stays allowed when its entry is moved (§11, invariant 7).
+ 
+ **Links that set aside.** A `kills` or `supersedes` link changes its targets: the writer adds a `set aside` note to each, and they stop standing. A set-aside question no longer counts as open. Because this changes what is already in the file, these two links are accepted only in a reconciling report (§10). A link cannot set aside its own entry. A set-aside entry can still be moved, for example killed into `Discarded`; nothing un-sets it. A *take-down from another idea* (§5) also writes a `kills` link to an entry of a resolved idea, whose `set aside` note then names the killing entry with its idea; no report writes one otherwise.
+ 
+-**Contradictions** are recorded with a `contradicts` link, written on one side and read as holding both ways. A pair of standing entries joined by one, followed forward, is an *open conflict*. A pair within one idea belongs to it. A pair across two ideas belongs to each side's idea that is active, whichever side carries the link, and counts while the other side's idea is active or resolved; a pair with an abandoned or superseded idea is not an open conflict. While an idea has one, no conclusion can be confirmed in it and it cannot be resolved (§5, §8). A conflict is settled when one side stops standing: it is invalidated, killed or superseded, a risk is closed, or a side in a resolved idea is taken down from the active idea (§5). Every kind of entry has such a way out. Demoting a side does not settle it: the demoted entry still stands. The person's decision is recorded as one of these changes. Requirements of any priority, `won't` included, conflict like any other entries.
++**Flaws** *(release 3; this paragraph replaces release 2's "Contradictions")*. A contradiction is recorded as a Flaw of type `contradiction` with two targets (§3). An open Flaw holds back what it bears on: a conclusion cannot be confirmed while an open Flaw targets the conclusion or an entry of its dependency set (the entries it depends on, followed transitively and across ideas, as [`idea-import.md`](idea-import.md) defines it), whether the Flaw is in this idea or in another active idea; and an idea cannot be resolved while it has any open Flaw, with or without targets, or while an open Flaw of another active idea targets an entry of the idea or of its dependency set (§5, §8). A Flaw targets a conclusion when one of its targets, followed forward, is that conclusion. A target set aside by a `kills` or `supersedes` link in the same report counts, for that report, as the entry whose link set it aside; one set aside by `supersedes` earlier counts as the entry that superseded it. A contradiction one of whose targets is in an abandoned or superseded idea neither gates nor counts. Accepted and fixed Flaws gate nothing. Open questions never block anything. Requirements of any priority, `won't` included, contradict like any other entries.
++
++**Release 2's contradictions** *(release 3)*. Release 2 recorded a contradiction with a `contradicts` link; a pair of standing entries joined by one, followed forward, each side's idea active or resolved and at least one active, was an *open conflict*, which blocked every confirmation in its ideas and their resolving. Release 3 retires the link: no report writes it, and in a *migrated* idea (one whose file has `## Flaws`, §9) it has no effect. An idea file without `## Flaws` was written by an earlier release and is *not yet migrated*; its open pairs are *legacy conflicts*. The writer migrates the whole ideas folder at its first write: every legacy conflict becomes exactly one open contradiction Flaw, `reviewed` by `release 2 contradicts link` ([`idea-hostile-review.md`](idea-hostile-review.md), "Migrating release 2's contradictions"), and the `contradicts` links stay in the files as a record.
+ 
+ **What `idea check` reports beyond the invariants** (it never fails on these):
+ 
+-*   **warning:** a standing conclusion that `fails` a standing `must` requirement; a resolved question answered from another idea whose answer no longer stands; a standing entry, in this idea or in the idea that holds the answer, that `contradicts` the entry answering a resolved question here (the answer followed forward, whether or not it still stands, so a question whose answer the contradicting entry took down gets both warnings); a pruned question whose answer was taken down from another idea, and that has not been re-added (§5);
+-*   information: a risk in another idea, not closed, that threatens an entry here; an entry set aside by an entry that no longer stands (this covers a kill from another idea); an entry invalidated by an entry that no longer stands, which stays invalidated (neither is listed when the idea that took the entry down cannot be read: invariant 4 already fails the citation); an entry that `rests on` an entry now discarded; an entry that `rests on` an entry taken down from another idea; each pair of standing entries that contradict each other; a risk whose threatened entries are all gone.
++*   **warning:** a standing conclusion that `fails` a standing `must` requirement; a resolved question answered from another idea whose answer no longer stands; an open contradiction Flaw that targets the entry answering a resolved question here (the answer followed forward) *(release 3; release 2 read `contradicts` links)*; a pruned question whose answer was taken down from another idea, and that has not been re-added (§5); *(release 3)* an idea not yet migrated, with each legacy conflict; a standing conclusion targeted by an open Flaw; a fixed Flaw whose fix was taken down from another idea (invariant 14); a pruned Flaw whose fix no longer stands and that has not been re-added;
++*   information: a risk in another idea, not closed, that threatens an entry here; an entry set aside by an entry that no longer stands (this covers a kill from another idea); an entry invalidated by an entry that no longer stands, which stays invalidated (neither is listed when the idea that took the entry down cannot be read: invariant 4 already fails the citation); an entry that `rests on` an entry now discarded; an entry that `rests on` an entry taken down from another idea; a risk whose threatened entries are all gone; *(release 3, in place of release 2's pairs that contradict each other)* each open and accepted Flaw, by type; an open Flaw whose targets are all gone; an open contradiction of another active idea that targets an entry here; in a migrated idea, each `contradicts` link ("release 2 link, no longer in effect"), and each one between two resolved ideas (not migrated).
+ 
+-**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, the identifier in a `set aside` note, the identifier in an `invalidated by` note, and the *Old* and *New* columns of History. The identifier in a `set aside` note may name another idea. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
++**Citations.** A citation is an identifier in one of these places: a link line, the `from` list of a `derived` provenance, the identifier in a `reopened` note, the identifier in a `set aside` note, the identifier in an `invalidated by` note, the identifier in a `fixed by` note *(release 3)*, and the *Old* and *New* columns of History. The identifier in a `set aside` note may name another idea. Every citation must name an allocated identifier (§6). An identifier anywhere else (headlines, body text, reasons, History notes) is prose: it is not checked and does not count as a link.
+ 
+ ### 5. Changes to entries
+ 
+@@ -182,7 +209,7 @@ Every change to an idea is one of these, applied by the writer, which also updat
+ | **move** | A live entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
+ | **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped, except that the removed entry's `also in` notes, and its `invalidates` links and `kills` links into another idea, are appended to the kept entry, in order; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
+ | **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link, to an entry in this idea or another | none | no |
+-| **prune** | An answered question is removed to save space | removed → answering entry, `pruned`, note is exactly its headline | no |
++| **prune** | An answered question is removed to save space. *(release 3)* A fixed Flaw whose fix stands and leads to an entry of this idea is removed likewise | removed → answering entry, `pruned`, note is exactly its headline. For a Flaw: removed → its fix followed forward, `pruned`, note `<reviewer>; <type> of <targets>: <headline>` (`<reviewer>; <type>: <headline>` with no target), its targets as cited, joined by `, ` | no |
+ | **fork** | An open question becomes a new idea; both sides gain a fork link | none | no |
+ | **confirm** | A conclusion gains a `confirmed by` note | none | no |
+ | **prioritize** | A requirement gains a `priority` note | none | no |
+@@ -192,6 +219,10 @@ Every change to an idea is one of these, applied by the writer, which also updat
+ | **reopen** | Done by the writer, never asked for: a resolved question whose answer no longer stands goes back to `Open questions` with its number and gains a `reopened` note (below) | none | no |
+ | **re-add** | Done by the writer, never asked for: a pruned question whose answer no longer stands comes back as a new question (below) | none | no |
+ | **cite** | A standing entry gains an `also in` note | none | no |
++| **fix** *(release 3)* | `flaw FL-n → fixed by E` · person · reason: an open Flaw moves into `### Fixed`, in number order, and gains a `fixed by` note naming E as it is once the report is applied. An accepted Flaw is fixed only after its acceptance is withdrawn (`→ open`, which may be earlier in the same report) | none | no |
++| **flaw state** *(release 3)* | `flaw FL-n → accepted` or `→ open` · person · reason: the Flaw gains a `state` note | none | no |
++| **reject** *(release 3)* | `flaw FL-n → rejected` · person · reason: the Flaw is removed | removed → `-`, `rejected`, note `<person>: <reason> (was: "<type> of <targets>: <headline>")`, its targets as cited; `<type>: <headline>` when it has no target | no |
++| **reopen a Flaw**, **re-add a Flaw** *(release 3)* | Done by the writer, never asked for: a fixed Flaw whose fix stopped standing goes back under `## Flaws`; a pruned one comes back once as a new Flaw (below) | none | no |
+ | **take-down from another idea** | An entry of this idea takes down an entry of a resolved idea, in the way the legal moves allow for that entry's kind, but without moving it. `invalidate`, for a requirement, assumption, insight or conclusion: this entry gains an `invalidates` link to it, and it gains an `invalidated by` note. `kill`, for a question, option or insight: this entry gains a `kills` link to it, and it gains a `set aside` note naming this entry with its idea. `close`, for a risk: the risk is closed, as *close risk* closes one. In the same write, the resolved idea's Resolution gains a line with the reason. Nothing else in the resolved idea changes | none in this idea; for `close`, the resolved idea's `closed` row | no |
+ 
+ **Legal moves.** A move records one of five operations, and only these pairs are allowed:
+@@ -204,14 +235,20 @@ Every change to an idea is one of these, applied by the writer, which also updat
+ | `killed` | `Q`, `O`, `I` → `D` | Ruled out: not false, but not pursued. `O`→`D` is rejecting an option |
+ | `reframed` | `A`→`Q`, `Q`→`O` | Better put another way: an assumption that should be asked rather than taken as true, or a question that is really a candidate answer |
+ 
++A Flaw is never moved and never merged (§3), and merging entries refuses the two targets of an open contradiction ("FL-1 records that I-3 and I-4 contradict; fix or reject FL-1 first") *(release 3)*.
++
+ A question is never promoted: it is settled only by *answer*, with an insight or conclusion recorded as its own entry, so every settled question shows what settled it. A requirement can only be invalidated; to drop one from scope, set its priority to `won't`, which keeps it visible. A resolved question cannot be moved or forked. Risks and discarded entries cannot be moved. A move to `Q` should give the entry a question headline.
+ 
+-**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion, in this idea or another; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk, and for `happened` a standing entry in this idea that it caused; a `kills` or `supersedes` link needs standing targets. *cite* needs a standing entry. *Take-down from another idea* needs a standing insight or assumption here that was in the file before the report; a standing entry of a resolved idea, of a kind the directive takes down; and a `contradicts` link between the two, followed forward, on either of them, written before or in the same report. Confirming a conclusion is a *confirm*, a move to `CN`, or adding a conclusion, with or without a `confirmed by` note. It needs an idea with no open conflict once the report is applied (§4), so a report may settle a conflict and confirm in one write. Anything else is refused.
++**Preconditions.** Besides the legal pairs: *merge* needs two standing entries of the same kind, neither a resolved question; *answer* needs an open question and a standing insight or conclusion, in this idea or another; *confirm* needs a standing conclusion; *prioritize* a standing requirement and a priority different from its current one; *risk state* a standing risk and a state different from its current one; *close risk* a standing risk, and for `happened` a standing entry in this idea that it caused; a `kills` or `supersedes` link needs standing targets. *cite* needs a standing entry. *Take-down from another idea* needs a standing insight or assumption here that was in the file before the report; a standing entry of a resolved idea, of a kind the directive takes down; and a contradiction Flaw of this idea, open when the take-down is applied, that targets both, written before or in the same report *(release 3; release 2 needed a `contradicts` link)*. *(release 3)* *fix* needs an open Flaw and a fix of kind (a) or (b) (§3), checked once the report is applied; a contradiction only (b). *flaw state* `accepted` needs an open Flaw that is not a contradiction; `open` needs an accepted Flaw. *reject* needs an open or accepted Flaw. A fixed Flaw cannot be accepted or rejected. Confirming a conclusion is a *confirm*, a move to `CN`, or adding a conclusion, with or without a `confirmed by` note. It needs, once the report is applied, no open Flaw targeting the conclusion or an entry of its dependency set (§4), so a report may fix a Flaw and confirm in one write *(release 3; this replaces release 2's open-conflict precondition)*. Anything else is refused.
+ 
+ **When an answer stops standing.** A question's answer *stands* while its latest `answered by` link, followed forward through History, ends at a standing insight or conclusion. When a report makes it end anywhere else (a question, an option, an assumption or a discarded entry), the writer reopens the question in the same write: it returns to `Open questions` with its number, in number order, keeps its `answered by` line as a record, and gains `*reopened:* <date> · answer now <identifier>`. A conclusion demoted to an insight still answers the question, so nothing reopens. An answer set aside by a `supersedes` link stands if the entry that superseded it stands. An answer in another idea can change without this idea being written: the writer checks such answers on each report to this idea and reopens the question then, and `idea check` warns in between. If the question is answered again, it gains a second `answered by` line, and the latest one counts. An answer is **taken down from another idea** when it does not stand because an entry on its chain (the answer followed forward and, for an answer set aside by `supersedes`, the entry that superseded it, in turn) is taken down from another idea (§3). The chain follows a supersession only within the answer's idea: a `set aside` note naming an entry of another idea is a kill, never a supersession. It is handled like an answer in another idea: the next report to the question's idea reopens the question, and `idea check` warns until then. A resolved idea receives no reports, so its question stays under `Resolved`, with the warning, until the idea is restored.
+ 
+ **Pruned questions are not lost.** A question in `Resolved` may be pruned only while its answer stands, and only if it was answered from this idea. If a later report makes that answer stop standing (it stood before the report and does not after it), the writer re-adds the question in the same write, once: a new question at the end of `Open questions`, with the pruned question's headline (its History note is exactly that headline), provenance `` `derived` · from <pruned identifier> · <date> ``, and a `reopened` note. The writer's result names it. A pruned question whose answer was taken down from another idea is re-added at the next report to its idea, although its answer did not stand before that report, unless it was re-added already. `idea check` warns until then.
+ 
++**When a fix stops standing** *(release 3)*. On every report, after reopening and re-adding questions, the writer checks each fixed Flaw: one whose fix no longer stands (§3) goes back under `## Flaws`, in number order, keeps its `fixed by` notes as a record, and gains `*reopened:* <date> · fix now <fix followed forward>`. Its state is open. If it is fixed again, it gains a second `fixed by` note, and the latest counts. This happens each time, like reopening a question. A fix in a resolved idea is not checked until the idea is restored (invariant 14).
++
++**Pruned Flaws are not lost** *(release 3)*. A pruned Flaw's fix is its row's *New*; it was of kind (b) when that entry, followed forward, ends where one of the note's targets, followed forward, ends, and then it is never re-added (so a contradiction never is). A pruned Flaw whose fix of kind (a) stood before a report and does not after it is re-added once, in the same write; one whose fix is taken down from another idea is re-added at the next report to its idea, and `idea check` warns until then. The re-added Flaw is a new Flaw at the end of `## Flaws`: heading `<type>: <headline>` from the History note, provenance `` `derived` · from <pruned FL> · <date> ``, the body `Raised by <reviewer>; re-added because its fix <E> no longer stands.`, a `targets` link to each target named in the note that, followed forward, still stands (none if none does), and a `reopened` note. The writer reads the note it wrote itself: the reviewer up to the first `; `, the type up to ` of ` or `: `, the targets up to the next `: `, and the headline after it. A re-added Flaw's reviewer, for its own pruned note later, is the one in its predecessor's note. Release 2's re-add of pruned questions reads only `pruned` rows whose *Old* is a question.
++
+ **Forking.** Only an open question that has not been forked already can be forked. The new idea's `Problem` is the question's headline unless the person words it differently. A forked question stays open in its idea and can be answered like any other, including by a conclusion in the idea it was forked to (`answer Q-7 by CN-2 in IDEA-002`).
+ 
+ ### 6. Identity: identifiers, History and lineage
+@@ -220,7 +257,7 @@ A question is never promoted: it is settled only by *answer*, with an insight or
+ 
+ **History** has one row for every identifier that stopped being live, saying where its content went: *Old*, *New*, operation, date, and a note. History is never edited or reordered.
+ 
+-**Following forward.** To find where an identifier's content is now, follow History rows from *Old* to *New* until reaching a live identifier. For a `pruned` row, *New* is the entry that answered it. For a `closed` row, *New* is `-`, and following stops there: the risk is closed. For a `happened` row, *New* is the entry the risk caused. Every citation resolves this way, so links never break.
++**Following forward.** To find where an identifier's content is now, follow History rows from *Old* to *New* until reaching a live identifier. For a `pruned` row, *New* is the entry that answered it. For a `closed` row, *New* is `-`, and following stops there: the risk is closed. *(release 3)* A `rejected` row's *New* is `-` too, and following stops there: the Flaw was rejected. A `pruned` row of a Flaw leads to its fix. For a `happened` row, *New* is the entry the risk caused. Every citation resolves this way, so links never break.
+ 
+ **Lineage.** An entry's lineage is the chain of History rows leading back to its first identifier; the kinds along it are the kinds the entry has been. **Thrash** is a move that reverses an earlier move in the same lineage: a `demoted` or `invalidated` row after a `promoted` one, or a `promoted` row after a `demoted` one. Thrash is counted from History and shown beside `movements`. No threshold triggers anything.
+ 
+@@ -235,7 +272,7 @@ A question is never promoted: it is settled only by *answer*, with an insight or
+ | `status` | See §2 |
+ | `opened` | Date opened |
+ | `updated` | Date of the last change |
+-| `last_progress` | Date a conclusion was last added (new or by promotion) or a question was last answered |
++| `last_progress` | Date a conclusion was last added (new or by promotion), a question was last answered, or a Flaw was last fixed *(release 3)* |
+ | `update_count` | Number of reports applied |
+ | `reports_since_progress` | Reports applied since `last_progress` last moved |
+ | `movements` | Number of History rows whose operation is `promoted`, `demoted`, `invalidated`, `killed` or `reframed` |
+@@ -246,26 +283,27 @@ How counters change:
+ 
+ | Event | `updated` | `update_count` | `reports_since_progress` | `last_progress` | `movements` |
+ |---|---|---|---|---|---|
+-| A report with progress (adds a conclusion, new or by promotion, or answers a question) | today | +1 | set to 0 | today | + move rows added |
++| A report with progress (adds a conclusion, new or by promotion, answers a question, or fixes a Flaw) | today | +1 | set to 0 | today | + move rows added |
+ | A report without progress | today | +1 | +1 | unchanged | + move rows added |
+ | Any other change to an active idea (prune, fork, retitle, budget, `resolves_into`) | today | unchanged | unchanged | unchanged | unchanged |
+ | Opening an idea, or the new idea of a fork | today | 0 | 0 | today | 0 |
+ | Resolve, archive, restore | today | unchanged | unchanged | unchanged | unchanged |
+ | An entry of a resolved idea taken down from another idea | today | unchanged | unchanged | unchanged | unchanged |
++| Migrating an idea written by an earlier release *(release 3)* | today | unchanged | unchanged | unchanged | unchanged |
+ 
+-Reopening and re-adding happen inside a report and add nothing beyond what that report adds.
++Reopening and re-adding happen inside a report and add nothing beyond what that report adds. No Flaw change is a move, so none counts in `movements` *(release 3)*.
+ 
+ ### 8. Resolution
+ 
+ The `Resolution` section is the idea's closing record, one line per event, oldest first:
+ 
+-*   **resolved**: the date and the person's summary, then one line for each of these that applies: questions left open (each with the idea it was forked to, if it was); risks not closed, in this idea or in another idea that threatens this one's entries (each with its state); conclusions that fail a `must` requirement;
++*   **resolved**: the date and the person's summary, then one line for each of these that applies: questions left open (each with the idea it was forked to, if it was); risks not closed, in this idea or in another idea that threatens this one's entries (each with its state); conclusions that fail a `must` requirement; *(release 3)* accepted Flaws (`flaws accepted · FL-2, FL-5`);
+ *   **abandoned**: the date and the reason;
+ *   **superseded**: the date, the replacing idea and the reason;
+ *   **restored**: the date;
+ *   **invalidated**, **killed** or **closed**: the date, the entry, the entry in another idea that took it down, and the reason (§5). The idea keeps its status; if its main conclusion fell, the person also archives it as superseded.
+ 
+-An idea with an open conflict cannot be resolved; it can be archived.
++An idea with an open Flaw cannot be resolved; it can be archived *(release 3; release 2 said this of an open conflict)*.
+ 
+ ## Part 2: The written form
+ 
+@@ -276,7 +314,8 @@ Notation: `"…"` is literal text, `[…]` is optional, `{…}` repeats zero or
+ ```ebnf
+ idea-file      = header title-line [forked-from] contract
+                  problem requirements assumptions questions options insights
+-                 conclusions risks discarded resolution history ;
++                 conclusions risks [flaws] discarded resolution history ;
++                 (* [flaws]: absent only in a file release 3 has not yet written *)
+ 
+ header         = "---" NL
+                  "id: " json-string NL            (* "IDEA-001" *)
+@@ -307,6 +346,8 @@ options        = "## Options" NL ( empty | entry-O { entry-O } ) ;
+ insights       = "## Insights" NL ( empty | entry-I { entry-I } ) ;
+ conclusions    = "## Conclusions" NL ( empty | entry-CN { entry-CN } ) ;
+ risks          = "## Risks" NL ( empty | entry-RK { entry-RK } ) ;
++flaws          = "## Flaws" NL ( empty | entry-FL { entry-FL } )
++                 "### Fixed" NL ( empty | entry-FL { entry-FL } ) ;   (* release 3 *)
+ discarded      = "## Discarded" NL ( empty | entry-D { entry-D } ) ;
+ resolution     = "## Resolution" NL ( empty | resolution-line { resolution-line } ) ;
+ history        = "## History" NL ( empty | history-table ) ;
+@@ -316,6 +357,8 @@ entry-X        = heading-X NL provenance NL { body-line NL } { tail-line NL } ;
+                  (* entry-R uses prefix R, entry-A prefix A, and so on: an entry's prefix
+                     must match its section. Tail lines are in the order they were added. *)
+ heading-X      = "**" X "-" number " — " headline "**" ;
++heading-FL     = "**FL-" number " — " flaw-type ": " headline "**" ;   (* release 3 *)
++flaw-type      = "contradiction" | "inconsistency" | "error" | "gap" | "unsupported" ;
+ number         = nonzero-digit { digit } ;
+ headline       = text, one line, not ending in "*" ;
+ body-line      = text-line | blank ;              (* trailing blank lines belong to no entry *)
+@@ -325,7 +368,9 @@ provenance     = "`stated` · " person " · " date
+                | "`discovered` · " location " · " date
+                | "`derived` · from " entry-ref { ", " entry-ref } " · " date
+                | "`assumed` · - · " date
+-               | "`imported` · " document ", " passage " · " date ;
++               | "`imported` · " document ", " passage " · " date
++               | "`reviewed` · " reviewer " · " date ;       (* release 3; only on FL *)
++reviewer       = person ;                       (* and without "; " *)
+ 
+ link-line      = "*" link-name ":* " refs
+                | "*addresses:* " address { ", " address }
+@@ -333,7 +378,9 @@ link-line      = "*" link-name ":* " refs
+                | "*forked to:* " idea-id
+                | "*invalidates:* " entry-id " in " idea-id ;  (* only by a take-down, §5 *)
+ link-name      = "rests on" | "supports" | "narrows" | "kills" | "supersedes" | "contradicts"
+-               | "meets" | "fails" | "threatens" | "mitigates" ;
++               | "meets" | "fails" | "threatens" | "mitigates" | "targets" ;
++                 (* "contradicts" is retired in release 3: an existing line is still read,
++                    no report writes one *)
+ address        = entry-id | idea-id ;            (* a question here, or this idea's own ID *)
+ 
+ note-line      = "*confirmed by:* " person " · " date
+@@ -343,13 +390,20 @@ note-line      = "*confirmed by:* " person " · " date
+                | "*state:* " ( "open" | "mitigated" ) " · " date " · " reason
+                | "*state:* accepted · " date " · " person " · " reason
+                | "*also in:* " document ", " passage " · " date
+-               | "*invalidated by:* " date " · " entry-id " in " idea-id ;
++               | "*invalidated by:* " date " · " entry-id " in " idea-id
++               | "*fixed by:* " date " · " entry-ref " · " person " · " reason       (* release 3, on FL *)
++               | "*reopened:* " date " · fix now " entry-ref                         (* on FL *)
++               | "*state:* open · " date " · " person " · " reason                   (* on FL *)
++               | "*state:* accepted · " date " · " person " · " reason ;            (* on FL too *)
++                 (* the parser reads a tail with the entry's kind: on a risk, `state` keeps
++                    the forms above; on a Flaw, only its two; `reopened` reads "answer now"
++                    on a question and "fix now" on a Flaw *)
+ priority       = "must" | "should" | "could" | "won't" ;
+ 
+ refs           = entry-ref { ", " entry-ref } ;
+ entry-ref      = entry-id [ " in " idea-id ] ;
+ entry-id       = prefix "-" number ;
+-prefix         = "R" | "A" | "Q" | "O" | "I" | "CN" | "RK" | "D" ;
++prefix         = "R" | "A" | "Q" | "O" | "I" | "CN" | "RK" | "FL" | "D" ;
+ idea-id        = "IDEA-" digit digit digit { digit } ;
+ 
+ resolution-line = "- " date " · resolved · " summary NL
+@@ -359,6 +413,7 @@ resolution-line = "- " date " · resolved · " summary NL
+                 | "- " date " · abandoned · " reason NL
+                 | "- " date " · superseded by " idea-id " · " reason NL
+                 | "- " date " · restored" NL
++                | "- " date " · flaws accepted · " entry-id { ", " entry-id } NL   (* release 3 *)
+                 | "- " date " · " ( "invalidated" | "killed" | "closed" ) " · " entry-id
+                   " by " entry-id " in " idea-id " · " reason NL ;
+ open-item      = entry-id [ " (forked to " idea-id ")" ] ;
+@@ -370,14 +425,17 @@ history-table  = "| Old | New | Operation | Date | Note |" NL
+                  history-row { history-row } ;
+ history-row    = "| " entry-id " | " ( entry-id | "-" ) " | " operation " | " date " | " note " |" NL ;
+ operation      = "promoted" | "demoted" | "invalidated" | "killed" | "reframed"
+-               | "merged" | "pruned" | "closed" | "happened" ;
++               | "merged" | "pruned" | "closed" | "happened" | "rejected" ;
++pruned-flaw-note = reviewer "; " flaw-type [ " of " entry-ref { ", " entry-ref } ] ": " headline ;
++rejected-note  = person ": " reason " (was: \"" flaw-type [ " of " entry-ref { ", " entry-ref } ]
++                 ": " headline "\")" ;
+ 
+ date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* local time *)
+ ```
+ 
+ **Free text.** `person`, `location`, `document`, `passage`, `reason`, `summary`, `note` and `title` are single lines of text. None may contain ` · `; `person` and `document` may not contain `, `. The writer refuses text that breaks this rather than escaping it.
+ 
+-`link-name` does not include `invalidates`, so no report writes it except through a take-down (§10); a `link` directive or a new entry may not write a `kills` link into another idea either. The `also in` note is not a citation (§4): its document and passage are prose, like a provenance's.
++`link-name` does not include `invalidates`, so no report writes it except through a take-down (§10); a `link` directive or a new entry may not write a `kills` link into another idea either. The `also in` note is not a citation (§4): its document and passage are prose, like a provenance's. The identifiers in a pruned or rejected Flaw's History note are prose to invariant 4, as every History note is; only the writer reads them, to re-add a pruned Flaw *(release 3)*.
+ 
+ **Order.** Within each section, and within `Resolved`, entries are in number order. A new or moved entry has the highest number of its prefix, so it goes last; a reopened question goes back to its number's place.
+ 
+@@ -394,17 +452,20 @@ report         = { new-entry | directive } ;
+ 
+ new-entry      = new-heading NL provenance NL { body-line NL } { new-tail-line NL } ;
+ new-heading    = "**" new-prefix "-new" number " — " headline "**" ;
+-new-prefix     = "R" | "A" | "Q" | "O" | "I" | "CN" | "RK" ;   (* no D: discarding is a move *)
++new-prefix     = "R" | "A" | "Q" | "O" | "I" | "CN" | "RK" | "FL" ;   (* no D: discarding is a move *)
++                 (* for FL (release 3): "**FL-new" number " — " flaw-type ": " headline "**",
++                    with `reviewed` provenance *)
+ new-tail-line  = "*" link-name ":* " refs
+                | "*addresses:* " address { ", " address }
+                | "*confirmed by:* " person " · " date            (* on a new CN *)
++               | "*targets:* " refs                              (* on a new FL, release 3 *)
+                | "*priority:* " priority " · " date " · " reason ; (* on a new R; omit for must
+                                                                     (except on an imported requirement,
+                                                                     which always carries one) *)
+ placeholder    = new-prefix "-new" number ;                     (* I-new1, RK-new2 … *)
+ 
+ directive      = move | merge | answer | link | confirm | prioritize | risk-state | close-risk
+-               | cite | take-down ;
++               | cite | take-down | flaw ;
+ move           = "**move " entry-id arrow move-target [ " as \"" headline "\"" ] "** · "
+                  operation " · " reason ;
+ move-target    = "A" | "Q" | "O" | "I" | "CN" | "D" ;
+@@ -421,11 +482,16 @@ close-risk     = "**risk " entry-id arrow "closed** · " reason
+ cite           = "**cite " entry-id "** · " document ", " passage ;
+ take-down      = "**" ( "invalidate" | "kill" | "close" ) " " entry-id " in " idea-id
+                  " by " entry-id "** · " reason ;    (* the second entry-id: no placeholder *)
++flaw           = "**flaw " entry-id arrow "fixed by " entry-ref "** · " person " · " reason
++               | "**flaw " entry-id arrow ( "accepted" | "open" | "rejected" ) "** · "
++                 person " · " reason ;                  (* release 3 *)
+ arrow          = " → " | " -> " ;
+ ```
+ 
+ Anywhere in a report, an `entry-id` may be a placeholder, except the subject of a take-down (after `by`), which must already be in the idea. The writer adds today's date to every note and History row a directive creates. `cite` only adds, so it is accepted without a reconciling report. A take-down changes another idea and records the person's decision, so it is accepted only in a reconciling report.
+ 
++*(release 3)* A new Flaw carries `reviewed` provenance and, unless it is a gap without targets, a `targets` tail line; it only adds, so it needs no reconciling report. A `contradicts` link is no longer written by a report, on a new entry or by `link`: a contradiction is recorded as a contradiction Flaw. In a `flaw` directive the fix E is cited as in a link (a placeholder of the same report is allowed) and means the entry as it stood when the report began, followed through moves made earlier in the same report; the `fixed by` note stores it as it is once the report is applied.
++
+ A new imported requirement must carry a `priority` tail line. A new imported conclusion in a report sent to the writer for staging (§13) needs no `confirmed by` line, and may not carry one: the merge adds it.
+ 
+ **How a report is applied.** The writer applies a report in these steps, under the lock, and writes nothing if any step fails:
+@@ -435,7 +501,7 @@ A new imported requirement must carry a `priority` tail line. A new imported con
+ 3.  **File new entries** at the end of their sections, in report order.
+ 4.  **Apply directives** in report order. Every identifier in the report means the entry as it stood when the report began, or a new entry; the writer follows it through moves made earlier in the same report. A move takes the next allocated number of its target prefix when it is applied. A take-down changes a copy of the resolved idea, which the later steps read.
+ 5.  **Rewrite this report's links, and set aside.** Links written by this report (on new entries or by `link` directives) that name an entry this report moved are stored under the entry's new identifier. Links written by earlier reports are never rewritten; they resolve through History. Then each target of a `kills` or `supersedes` link this report wrote gains a `set aside` note.
+-6.  **Reopen and re-add** questions whose answer stood before this report and does not after it, questions answered from another idea whose answer no longer stands, and questions whose answer was taken down from another idea (§5), in number order.
++6.  **Reopen and re-add** questions whose answer stood before this report and does not after it, questions answered from another idea whose answer no longer stands, and questions whose answer was taken down from another idea (§5), in number order; then *(release 3)* Flaws whose fix stopped standing, and pruned Flaws whose fix stopped standing (§5).
+ 7.  **Update the header** (§7).
+ 8.  **Check** that the result satisfies every invariant in §11 for this idea, and for each idea a take-down changed, and invariant 12 for each idea named by a take-down link (an `invalidates` link, or a `kills` link into another idea) that this idea held before the report or holds after it. If not, refuse the whole report and name the broken invariant.
+ 
+@@ -444,7 +510,8 @@ A new imported requirement must carry a `priority` tail line. A new imported con
+ *   `move`, `merge`, `answer`, and `risk … → closed` or `→ happened`;
+ *   `kills` and `supersedes` links, on new entries or by `link`, because they set entries aside;
+ *   `confirm`, `prioritize` and `risk … → accepted`, and on new entries a `confirmed by` note or a `priority` note;
+-*   a take-down from another idea (`invalidate`, `kill` or `close`), because it changes another idea and records the person's decision.
++*   a take-down from another idea (`invalidate`, `kill` or `close`), because it changes another idea and records the person's decision;
++*   *(release 3)* the `flaw` directive in all four forms, because it records a person's decision.
+ 
+ Everything else only adds, and is always accepted. (The plugin marks a reconciling report with a flag; see `idea-plugin.md`.)
+ 
+@@ -454,24 +521,26 @@ Everything else only adds, and is always accepted. (The plugin marks a reconcili
+ 
+ `idea check` verifies these on every idea; a report that would break one is refused.
+ 
+-1.  The file matches §9: header fields present, in order, with the right value types; sections present and in order; every entry in the section of its prefix; free text within its rules.
++1.  The file matches §9: header fields present, in order, with the right value types; sections present and in order; every entry in the section of its prefix; free text within its rules. *(release 3)* A Flaw's heading has a valid type; the `## Flaws` section, when present, is between `## Risks` and `## Discarded`, with `### Fixed` inside it; a file with a `rejected` row or an `FL` identifier has the section.
+ 2.  `id` matches the file name, and `status` matches the folder: `active` and `resolved` in the ideas folder, `abandoned` and `superseded` in `.archive/`.
+ 3.  No live identifier heads two entries; no idea ID is used by two files.
+ 4.  Every citation names an allocated identifier: in this idea, or in the named idea for `in IDEA-NNN`.
+-5.  Every History row's *Old* is not live; its *New* is allocated, or `-` on a `closed` row. The *Old* of every `closed` and `happened` row is a risk.
++5.  Every History row's *Old* is not live; its *New* is allocated, or `-` on a `closed` or `rejected` row. The *Old* of every `closed` and `happened` row is a risk. *(release 3)* The *Old* of every `rejected` row is a Flaw and its *New* is `-`; the *Old* of every `pruned` row is a question or a Flaw.
+ 6.  Every row with operation `promoted`, `demoted`, `invalidated`, `killed` or `reframed` is a legal pair from §5; every `merged` row joins two identifiers of the same prefix; `movements` equals the number of rows with those five operations.
+-7.  Each kind-specific link and note sits on an entry whose lineage includes a kind §3 or §4 allows: `addresses` on options; `invalidates` on insights and assumptions; `meets` and `fails` on options or conclusions; `threatens` and `state` notes on risks; `priority` on requirements; `confirmed by` on conclusions; `answered by`, `forked to` and `reopened` on questions.
++7.  Each kind-specific link and note sits on an entry whose lineage includes a kind §3 or §4 allows: `addresses` on options; `invalidates` on insights and assumptions; `meets` and `fails` on options or conclusions; `threatens` on risks; `state` notes on risks and Flaws; `priority` on requirements; `confirmed by` on conclusions; `answered by` and `forked to` on questions; `reopened` on questions and Flaws; `targets` and `fixed by` on Flaws *(release 3)*.
+ 8.  A question is in `Resolved` exactly when the last of its `answered by` and `reopened` lines is an `answered by`, and then its answer stands (for an answer in another idea, or for an answer taken down from another idea (§5), a failure here is a warning instead, §4).
+ 9.  Every `forked to` has a matching `forked from` in the named idea, and the reverse.
+ 10. Every conclusion with `imported` provenance carries a `confirmed by` note. (So promoting an imported insight needs a `confirm` in the same report.)
+ 11. Every `set aside` note that names an entry of this idea names an entry that, followed forward, carries a `kills` or `supersedes` link to this entry.
+ 12. Every `invalidated by` note, and every `set aside` note naming an entry of another idea, names an entry that, followed forward, carries the matching link to this entry (`invalidates` or `kills`); and every `invalidates` link, and every `kills` link into another idea, names an entry that, followed forward, carries the matching note naming this one.
++13. *(release 3)* Every Flaw's provenance is `reviewed`, or `derived` from exactly one identifier whose History row is a `pruned` Flaw; no other kind has `reviewed` provenance. A contradiction has exactly one `targets` link, naming exactly two different entries, at least one in its own idea; an `inconsistency`, `error` or `unsupported` Flaw has at least one target; a Flaw other than a contradiction names only entries of its own idea; a Flaw carries no link but `targets` and no note but `state`, `reopened` and `fixed by`, and no entry links to a Flaw.
++14. *(release 3)* A Flaw is under `### Fixed` exactly when the last of its `fixed by` and `reopened` notes is a `fixed by`, and then its fix stands (§3); its latest `state` note is not `accepted` then, nor on a contradiction ever. When the fix does not stand because it was taken down from another idea (the idea is resolved), a failure here is a warning instead, as invariant 8 does for questions; the Flaw reopens at the idea's next report once it is restored.
+ 
+ The plugin adds its own checks on the index and on changes made outside the writer; see `idea-plugin.md`.
+ 
+ ### 12. Judgments: not in the grammar
+ 
+-These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said (from release 2 this one is the agent's rule when writing, and the reviewer no longer judges it, since it cannot know what was said); whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test. For imports: whether an imported entry says only what its passage says; whether its passage lets a reader find the words; whether an `also in` source really says the same; and whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made).
++These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said (from release 2 this one is the agent's rule when writing, and the reviewer no longer judges it, since it cannot know what was said); whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test. For imports: whether an imported entry says only what its passage says; whether its passage lets a reader find the words; whether an `also in` source really says the same; and whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made). *(release 3)* For Flaws: whether a Flaw is right, and whether its type fits, is the person's judgment at review; whether a fix really settles it is the person's judgment when fixing, recorded with their reason. Neither consistency check judges a Flaw.
+ 
+ ### 13. Import staging files
+ 
+@@ -486,9 +555,13 @@ An **import staging file** holds an import the person has not yet approved: prop
+ 5.  `updated`: a date.
+ 6.  `sources`: every document name used in the staged entries' provenance and in `cite` changes, in order of first use in the file.
+ 7.  `target_digest`: the SHA-256 (64 lowercase hexadecimal characters) of the target file when Effects were last computed; `""` for `new`.
+-8.  `last_used`: an object with the keys `R`, `A`, `Q`, `O`, `I`, `CN`, `RK` and `C`, each the highest number used so far in this file for that prefix, dropped and replaced items included.
++8.  `last_used`: an object with the keys `R`, `A`, `Q`, `O`, `I`, `CN`, `RK`, `FL` and `C`, each the highest number used so far in this file for that prefix, dropped and replaced items included. *(release 3)* A release 2 staging file lacks `FL`, which then reads as 0 and is written at the next staging command.
+ 9.  `resolves_into`: for `new` only, the `resolves_into` list of the idea the merge opens (§7), from `--resolves-into`.
+ 10. `budget_lines`: for `new` only, the size budget of the idea the merge opens.
++11. `for_review` *(release 3)*: `true`, present only on an import for review, which may stage no conclusion, `confirm` or move to `CN`.
++12. `review` *(release 3)*: `"hostile"`, present only on a staging file created by a hostile review.
++
++Keys 11 and 12 are optional and come last, in that order, each present only when set; a file with neither is read as release 2 wrote it.
+ 
+ **Exact form.** After the header come, in order:
+ 
+@@ -498,14 +571,14 @@ An **import staging file** holds an import the person has not yet approved: prop
+ 4.  the intro line, verbatim: for a target, `Nothing in this file is in IDEA-NNN yet. It is merged when the person approves it.`; for `new`, `Nothing in this file is an idea yet. It becomes one when the person approves it.`;
+ 5.  a blank line;
+ 6.  for `new` only: `## Problem`, a blank line, the problem's lines (escaped as in an idea file, §9), a blank line;
+-7.  the sections `## Requirements`, `## Assumptions`, `## Open questions`, `## Options`, `## Insights`, `## Conclusions` and `## Risks`, each written as in an idea file: the heading, a blank line, then each entry followed by a blank line, or `*(none yet)*` and a blank line. There is no `### Resolved`: a staged question can be answered only by a change, which takes effect at merge. There is no `Discarded`, `Resolution` or `History` section: nothing in a staging file has a history;
++7.  the sections `## Requirements`, `## Assumptions`, `## Open questions`, `## Options`, `## Insights`, `## Conclusions`, `## Risks` and *(release 3)* `## Flaws` (staged Flaws, without `### Fixed`; absent in a release 2 staging file), each written as in an idea file: the heading, a blank line, then each entry followed by a blank line, or `*(none yet)*` and a blank line. There is no `### Resolved`: a staged question can be answered only by a change, which takes effect at merge. There is no `Discarded`, `Resolution` or `History` section: nothing in a staging file has a history;
+ 8.  `## Changes to IDEA-NNN` (for `new`, `## Changes`), a blank line, one line per change in `C-n` order or `*(none yet)*`, and a blank line;
+ 9.  `## Effects`, a blank line, and the effects lines. The file ends with a line break after the last one.
+ 
+ ```ebnf
+ change-line    = "- C-" number " · " directive ;        (* a G§10 directive, one line *)
+ effects        = new-line changes-line reopens-line readds-line aside-line
+-                 conflicts-line blocked-line { warning-line } size-line ;
++                 flaws-line blocked-line { warning-line } size-line ;
+ new-line       = "- New entries: " ( "none" | number-map { ", " number-map } ) ;
+ number-map     = placeholder " → " entry-id ;
+ changes-line   = "- Changes: " ( "none" | change { "; " change } ) ;
+@@ -513,7 +586,11 @@ change         = id ": " how " (C-" number ")" ;
+ reopens-line   = "- Reopens: " ( "none" | id { ", " id } ) ;
+ readds-line    = "- Re-adds: " ( "none" | id " (from " id ")" { ", " id " (from " id ")" } ) ;
+ aside-line     = "- Set aside: " ( "none" | id { ", " id } ) ;
++flaws-line     = "- Flaws reopened: " ( "none" | flaw-effect { ", " flaw-effect } ) ;   (* release 3 *)
++flaw-effect    = entry-id " (fix now " entry-ref ")" | entry-id " → " entry-id " (re-added)" ;
+ conflicts-line = "- Open conflicts added: " ( "none" | conflict { "; " conflict } ) ;
++                 (* release 2's line in place of flaws-line: still read; the next staging
++                    command writes the release 3 form *)
+ conflict       = entry-ref " contradicts " entry-ref ;
+ blocked-line   = "- Blocked: " ( "none" | "the whole file" | item { ", " item } ) ;
+ warning-line   = "- Warning: " text ;                  (* one line per warning *)
+@@ -526,9 +603,9 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
+ 
+ **Placeholders.** Each staged entry is headed by a placeholder (§10), which is its item ID for as long as it is staged: `I-new1`, `RK-new2`. The prefix fixes the kind. A new placeholder takes the number after `last_used` for its prefix, so placeholders are numbered per prefix in order of addition and never reused after a drop or a replace. A staged entry is added at the end of its section; the entries one report adds go there in placeholder-number order, whatever order the report gives them. So within a section entries are always in placeholder order. Links between staged entries, and from staged entries to the target's entries, use placeholders and the target's real IDs; a staged entry may cite a placeholder staged after it.
+ 
+-**Staging-file order.** Where staged entries are numbered (in Effects, and at merge), they are taken in section order (`R`, `A`, `Q`, `O`, `I`, `CN`, `RK`), then by position within the section. A citation never changes that order: in the example below, `Q-new1` cites `I-new2`, and `I-new1` still becomes I-2. Final numbers appear only in Effects, as they would be if merged now. Because nothing else in a staging file uses final numbers, a change to the target never renumbers it.
++**Staging-file order.** Where staged entries are numbered (in Effects, and at merge), they are taken in section order (`R`, `A`, `Q`, `O`, `I`, `CN`, `RK`, then `FL`, release 3), then by position within the section. A citation never changes that order: in the example below, `Q-new1` cites `I-new2`, and `I-new1` still becomes I-2. Final numbers appear only in Effects, as they would be if merged now. Because nothing else in a staging file uses final numbers, a change to the target never renumbers it.
+ 
+-**Changes** lists proposed changes to entries already in the target. Each is a line `- C-n · ` followed by one report directive of §10, which must parse as one: `cite`, `link`, `move`, `merge`, `answer`, `confirm`, `prioritize` or `risk`. Lines are in increasing `C-n` order. A take-down from another idea is not allowed in a staging file, because a merge writes only its target. Directives may name staged entries and existing entries. `C-n` numbers are the staging file's own, taken after `last_used`'s `C`, so they are not reused after a drop. For `new`, the section holds only directives between staged entries (an `answer`, a `link` or a `move` of a staged entry). The name in a staged `confirm` or `risk … accepted` directive may be any name: the merge replaces it with the approver's.
++**Changes** lists proposed changes to entries already in the target. Each is a line `- C-n · ` followed by one report directive of §10, which must parse as one: `cite`, `link`, `move`, `merge`, `answer`, `confirm`, `prioritize`, `risk` or *(release 3)* `flaw`, in all four forms, on a staged Flaw or a Flaw of the target. A staged `contradicts` link is refused *(release 3)*. Lines are in increasing `C-n` order. A take-down from another idea is not allowed in a staging file, because a merge writes only its target. Directives may name staged entries and existing entries. `C-n` numbers are the staging file's own, taken after `last_used`'s `C`, so they are not reused after a drop. For `new`, the section holds only directives between staged entries (an `answer`, a `link` or a `move` of a staged entry). The name in a staged `confirm`, `risk … accepted` or *(release 3)* `flaw` directive may be any name: the merge replaces it with the approver's.
+ 
+ **Effects** is written by the writer only. It is what applying the staging file to the target as it is now would do, with each number the merge would give a staged entry written as its placeholder. It lists:
+ 
+@@ -542,16 +619,17 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
+     *   `confirm`: `confirmed`;
+     *   `prioritize`: `priority <priority>`;
+     *   `risk`: the new state (`open`, `mitigated`, `accepted`, `closed`, or `happened as <entry>`);
++    *   `flaw` *(release 3)*: `fixed by <E>`, `accepted`, `open` or `rejected`;
+ *   questions reopened, and questions re-added with the pruned question each comes from (§5);
+ *   entries set aside;
+-*   open conflicts the merge would add (§4);
++*   *(release 3)* Flaws the merge would reopen (`FL-3 (fix now D-4)`) and re-add (`FL-3 → FL-9 (re-added)`), in place of release 2's open conflicts added;
+ *   blocked items: items the merge would refuse, or `the whole file` when a refusal belongs to no item, in which case the line reads `- Blocked: the whole file` whatever else is blocked;
+ *   warnings the merge would add: those the result has and the target does not;
+ *   the size after the merge against the budget.
+ 
+-**Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm` and `risk … accepted` directive. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
++**Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm`, `risk … accepted` and *(release 3)* `flaw` directive. Staged Flaws are numbered in staging-file order, kept and rejected-at-staging alike: a Flaw rejected at staging is created and removed in the same write. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
+ 
+-This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change:
++This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change. It is in release 2's form (a `contradicts` link and its Effects line), which release 3 still reads; release 3 stages a contradiction Flaw instead:
+ 
+ ```text
+ ---
+@@ -823,3 +901,10 @@ Devon's decisions for release 2 ([`idea-import.md`](idea-import.md), 2026-12-15)
+ Devon's decisions on take-downs, 2026-12-16 (OQ15–OQ18 and OQ20):
+ 
+ 23. A `close` take-down removes the risk from the resolved idea with a `closed` History row, as *close risk* does; an insight of a resolved idea may be invalidated or killed, as with a move; the entry that takes down must already be in the active idea before the report; the record in the resolved idea is a Resolution line, not a History row, because the entry taken down stays live; only insights and assumptions carry `invalidates` (§5, §8, §11).
++
++Devon's decisions for release 3 ([`idea-hostile-review.md`](idea-hostile-review.md), 2026-12-17), which change 5, 21 and 22:
++
++24. A problem found in the idea is a Flaw (`FL`), with one of five types, a reviewer and targets; it is closed by the person, fixed, accepted or rejected, each with their name and reason (§3, §5).
++25. A contradiction is a Flaw with two targets; the `contradicts` link and open conflicts are retired, and the first write by release 3 turns every open conflict into a contradiction Flaw (§4).
++26. An open Flaw blocks confirming a conclusion whose dependency set holds one of its targets, and resolving its idea; an open contradiction in another active idea blocks the same (§4, §5, §8; OQ1, OQ6, OQ9, OQ10).
++27. A contradiction cannot be accepted; rejecting one removes it and unblocks both sides, in both ideas when it spans two (§5; OQ2).
