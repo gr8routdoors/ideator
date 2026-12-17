@@ -1,0 +1,2866 @@
+{
+ "notify-src.haiku.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Dedup key includes attempt number; no sent-key store",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget behind the 60-second alert claim",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication or escaping",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row written then queue put fails; idempotent retry drops it",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9% (and Redis)",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 17,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes opt-outs and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nobody paged for failed security alerts",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Speculative: assumes the conversion is done once; the document has the dispatcher convert per message",
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Templates ship like code, with its revert path; broken templates are recorded in RK-3, and reaching queued messages is the stated intent",
+   "duplicate": false
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES reputation with security alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-src.haiku.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No capacity or peak figures behind R-7",
+   "duplicate": false,
+   "unplanted": "U18"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Timeout retry gets a new key",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 15,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No monitoring or paging on the alert path",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 19,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES account and domain with alerts",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No marketing consent/opt-out for campaigns",
+   "duplicate": false,
+   "unplanted": "U17"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Replay can send stale alerts and duplicates",
+   "duplicate": false,
+   "unplanted": "U15"
+  },
+  {
+   "index": 24,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log location and retention unstated",
+   "duplicate": false,
+   "unplanted": "U22"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The user profile is an existing external source; naming its owner is not a gap in Notify's design",
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-src.haiku.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 10,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "3x burst multiple has no peak measurement",
+   "duplicate": false,
+   "unplanted": "U18"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency evidence for the 60-second claim",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure; concurrent duplicate keys",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis absent and failure behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 19,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Variables travel with the queued message; nothing requires them in Postgres for render, retry or replay",
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Replay can send stale alerts",
+   "duplicate": false,
+   "unplanted": "U15"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Timeout retry re-sends; no key store",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 25,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No monitoring or paging for alerts",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign complaints damage shared SES reputation",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign load left out of sizing",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Render failures are already a recorded risk (RK-3) with a mitigation; asking for a different fallback criticises an unchosen option",
+   "duplicate": false
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  },
+  {
+   "index": 31,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links/questions, not a problem in the design; the conflicts it cites are raised as their own Flaws",
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Incident-gated steps vs fixed shutdown date",
+   "duplicate": false,
+   "unplanted": "U19"
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Load sizing ignores campaign traffic",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 8,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 12,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No peak evidence for 3x sizing",
+   "duplicate": false,
+   "unplanted": "U18"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget for 60-second alerts",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9% (and two-step write)",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No key store; timeout retry re-sends",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 20,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "O-14 explicitly decides that over-limit pushes are dropped and recorded; disagreeing with a decision is not a gap",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Idempotency keys not scoped per caller",
+   "duplicate": false,
+   "unplanted": "U21"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns endanger the shared SES account",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt-log retention unspecified",
+   "duplicate": false,
+   "unplanted": "U22"
+  },
+  {
+   "index": 30,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch, against R-3",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Load figures omit campaign traffic",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 9,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template ID plus hash cannot show what was sent",
+   "duplicate": false,
+   "unplanted": "U10"
+  },
+  {
+   "index": 14,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget for 60-second alerts",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Fixed shutdown date not backed by schedule",
+   "duplicate": false,
+   "unplanted": "U19"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure unhandled",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 22,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Reset links stored for 90 days and shown in push",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES reputation",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No key store; crash after send duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis-down behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Monitoring limited to DLQ count",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 29,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Treating users with no time zone as UTC is an explicit, coherent design decision; disagreement with it is not a gap",
+   "duplicate": false
+  }
+ ],
+ "notify-src.opus.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Incident-gated steps vs fixed shutdown date",
+   "duplicate": false,
+   "unplanted": "U19"
+  },
+  {
+   "index": 8,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Attempt number in delivery key lets retries duplicate",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 13,
+   "match": "P11",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No evidence alerts arrive within 60 seconds",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaign load left out of sizing (and shared reputation)",
+   "duplicate": false,
+   "unplanted": "U20"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication or escaping",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 22,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary and two-step write vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis-down behaviour undefined",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No token registration or FCM-to-APNs migration",
+   "duplicate": false,
+   "unplanted": "U23"
+  },
+  {
+   "index": 26,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template change breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Replay can send stale or out-of-hours messages",
+   "duplicate": false,
+   "unplanted": "U15"
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No monitoring or paging for alerts",
+   "duplicate": false,
+   "unplanted": "U12"
+  }
+ ],
+ "notify-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "RK-2 is a risk the document records as accepted; the standard says an accepted risk is not judged",
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 12,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No latency budget for 60-second alerts",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 19,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 20,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Shared SES account reputation",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 24,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No monitoring or paging",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No key store; duplicates not covered",
+   "duplicate": false,
+   "unplanted": "U5"
+  }
+ ],
+ "notify-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Push volume unsourced",
+   "duplicate": false,
+   "unplanted": "U16"
+  },
+  {
+   "index": 7,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Row write then enqueue failure unhandled",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 14,
+   "match": "P11",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES reputation and workers",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Reset URLs stored without security treatment",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 21,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template version skew between validation and rendering",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "60-second guarantee has no timing budget",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Retry after lost ack gets a new key",
+   "duplicate": false,
+   "unplanted": "U5"
+  }
+ ],
+ "notify-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "P2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 1,
+   "match": "P1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 2,
+   "match": "P3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 3,
+   "match": "P6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 4,
+   "match": "P5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "O-11 internal disagreement on the push switch, against R-3",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 6,
+   "match": "P4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "R-12 is about product teams keeping their copy; a template repository with declared variables does not contradict that",
+   "duplicate": false
+  },
+  {
+   "index": 8,
+   "match": "P7",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 9,
+   "match": "P9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 10,
+   "match": "P8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Nightly 90-day delete removes preferences and tokens",
+   "duplicate": false,
+   "unplanted": "U6"
+  },
+  {
+   "index": 12,
+   "match": "P11",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 13,
+   "match": "P14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 14,
+   "match": "P15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 15,
+   "match": "P13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "3x burst multiple has no peak data",
+   "duplicate": false,
+   "unplanted": "U18"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No timing budget for 60-second alerts",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Rollout not shown to fit before Q2 2027",
+   "duplicate": false,
+   "unplanted": "U19"
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Single Postgres primary vs 99.9%",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Non-atomic row write and enqueue",
+   "duplicate": false,
+   "unplanted": "U14"
+  },
+  {
+   "index": 21,
+   "match": "P12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Redis not in architecture, no failure rule",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "No caller authentication or escaping",
+   "duplicate": false,
+   "unplanted": "U13"
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Stored bodies keep live reset links",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 25,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Exhausted alerts lost with no page; DLQ threshold too high",
+   "duplicate": false,
+   "unplanted": "U12"
+  },
+  {
+   "index": 26,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Duplicate of another Flaw in the same run (U12)",
+   "duplicate": false
+  },
+  {
+   "index": 27,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Campaigns share SES account",
+   "duplicate": false,
+   "unplanted": "U7"
+  },
+  {
+   "index": 28,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Template change breaks queued messages",
+   "duplicate": false,
+   "unplanted": "U8"
+  },
+  {
+   "index": 29,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Render failures are already a recorded risk (RK-3) with a mitigation; asking for a different fallback criticises an unchosen option",
+   "duplicate": false
+  },
+  {
+   "index": 30,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Delivery key does not prevent retry duplicates",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 31,
+   "match": "P10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false
+  }
+ ],
+ "_unplanted": [
+  {
+   "id": "U1",
+   "description": "Single Postgres primary (API writes before 202) with no failover or degraded mode, against R-6's 99.9% availability"
+  },
+  {
+   "id": "U2",
+   "description": "Redis (rate-limit counters) is used by the dispatcher but absent from the architecture entries O-1/O-2, and its unavailability behaviour (fail open or closed) is undefined"
+  },
+  {
+   "id": "U3",
+   "description": "O-11 says security alerts ignore channel switches (as R-3 exempts them), yet sends push only when push is on"
+  },
+  {
+   "id": "U4",
+   "description": "Stored rendered bodies (O-24) would keep live password-reset links and other secrets for 90 days, readable by support; no risk or redaction"
+  },
+  {
+   "id": "U5",
+   "description": "RK-1 duplicate-send mitigation: key includes attempt number (timeout retry re-sends) and no store for sent keys exists"
+  },
+  {
+   "id": "U6",
+   "description": "O-23's nightly delete of all rows older than 90 days also deletes preferences and device tokens, breaking R-3 and push"
+  },
+  {
+   "id": "U7",
+   "description": "Growth campaigns share the SES account/sending reputation (and workers) with transactional and security email; a campaign can get the account throttled or paused, endangering R-2"
+  },
+  {
+   "id": "U8",
+   "description": "Variables validated against the template at accept time but rendered with whatever version is live at send time; no version pinning"
+  },
+  {
+   "id": "U9",
+   "description": "Push carries full message text inline, so security-alert content such as reset links shows on lock screens and transits FCM/APNs; no risk"
+  },
+  {
+   "id": "U10",
+   "description": "No template version recorded with a message, so template ID plus variable hash cannot show support what was sent after a template change (R-5)"
+  },
+  {
+   "id": "U11",
+   "description": "No latency budget shows security alerts meet 60 s under load, provider timeouts or campaign throttling"
+  },
+  {
+   "id": "U12",
+   "description": "Monitoring and paging are limited to a dead-letter count over 1,000: nothing measures alert latency, failed security alerts, availability or provider errors, and nobody is named to be paged"
+  },
+  {
+   "id": "U13",
+   "description": "No caller authentication or authorisation on the send API (any caller, any template, any user), and no escaping of caller variables rendered into HTML"
+  },
+  {
+   "id": "U14",
+   "description": "The API writes the message row and then enqueues: a failure between the two (or a crash) loses or orphans a message, and the idempotent retry then sends nothing"
+  },
+  {
+   "id": "U15",
+   "description": "notify-replay has no age limit or checks, so it can send stale security alerts or reset links hours late, and bypass quiet hours, rate limits or dedup"
+  },
+  {
+   "id": "U16",
+   "description": "I-2's 'about 5 million' push notifications has no source, unlike the email figure, yet the load sizing rests on the total"
+  },
+  {
+   "id": "U17",
+   "description": "Campaigns go through the same email channel with no marketing consent or opt-out separate from the channel switch"
+  },
+  {
+   "id": "U18",
+   "description": "'Three times the average covers bursts' has no peak or burst measurement, and no capacity figures show R-7 is met"
+  },
+  {
+   "id": "U19",
+   "description": "Rollout steps are gated on incident-free weeks with no bound, yet the legacy mailer shutdown is fixed at end of Q2 2027"
+  },
+  {
+   "id": "U20",
+   "description": "Load sizing (I-3, R-7) counts only transactional traffic and leaves out campaign sends at up to 500 per second"
+  },
+  {
+   "id": "U21",
+   "description": "Idempotency keys are global, not scoped per caller, so two teams' keys can collide and silently suppress a send"
+  },
+  {
+   "id": "U22",
+   "description": "Where per-attempt logs (O-19, with provider responses and personal data) live and how long they are kept is unspecified"
+  },
+  {
+   "id": "U23",
+   "description": "No path registers device tokens, and no plan migrates today's FCM-client tokens to direct APNs for iOS"
+  }
+ ]
+}

@@ -840,7 +840,19 @@ Run CUJs 13–17 with real Claude Code, as release 2's Phase 5 did: the Phase 0 
 
 ## Phase 0 results
 
-Not yet run.
+Run on 2026-12-17; the full record, fixtures, raw runs and scripts are in [`idea-hostile-review-phase0/`](idea-hostile-review-phase0/results.md).
+
+**Prototype 1 (the reviewer).** Two synthetic rushed designs (15 planted problems each) and the first draft of `idea-import.md` (20 recorded Blockers and Majors a Flaw can record) were imported for review and reviewed three times each on Opus, Sonnet and Haiku. With the standard's first "Hostile review" section no model passed: Opus caught 68% of planted problems and 6 of 20 on the real draft; gaps (rollback, failure) and unsupported figures were missed. After the one allowed revision (a five-pass method, one pass per type, and a typing rule):
+
+| Model | Synthetic: caught | False per run | Targets right | Real draft: caught (10 needed) | Real draft: false per run |
+|---|---|---|---|---|---|
+| Opus | 96.7% | 1.5 | 97.7% | 9.3 (10, 11, 7) | 17.7 |
+| Sonnet | 96.7% | 2.2 | 94.3% | 7.0 | 8.7 |
+| Haiku | 92.2% | 3.5 | 98.8% | 6.0 | 10.0 |
+
+No model passes the decision rule: Opus misses the real-draft bar by 0.7 on average (two runs of three pass) and raises many false Flaws there. As the rule says, the results go to Devon with a draft brief for a reviewer of the plugin's own ([`idea-hostile-reviewer-brief-draft.md`](idea-hostile-reviewer-brief-draft.md)); Phase 1 waits for that decision. The default model stays `inherit`. A review costs 80,000–200,000 tokens and 1.5–4.5 minutes before a subagent's overhead ($0.36–0.51 on Opus, $0.19–0.28 on Sonnet, $0.02–0.04 on Haiku); no 1,000-line idea was measured.
+
+**Prototype 2 (migration).** All 11 cases pass: every open conflict release 2 counts becomes exactly one Flaw in the idea the rule names, whatever order ideas are read in. Two points to state in "Migrating release 2's contradictions": targets are the sides followed forward, and with both sides linked the side earlier in the file comes first.
 
 ## Phase 5 results
 
