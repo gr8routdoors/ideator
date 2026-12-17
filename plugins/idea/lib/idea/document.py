@@ -473,11 +473,17 @@ class HistoryRow:
 
 class Idea:
     def __init__(
-        self, header: dict[str, Any], forked_from: Ref | None = None, problem: Iterable[str] | None = None
+        self,
+        header: dict[str, Any],
+        forked_from: Ref | None = None,
+        problem: Iterable[str] | None = None,
+        *,
+        migrated: bool = False,
     ) -> None:
         self.header = header
         self.forked_from = forked_from  # Ref(entry, idea) or None
         self.problem = list(problem or [])
+        self.migrated = migrated  # the file has `## Flaws` (release 3)
         self.sections: dict[str, list[Entry]] = {k: [] for k in grammar.SECTION_KEYS}
         self.resolution: list[str] = []  # lines without the leading "- "
         self.history: list[HistoryRow] = []
@@ -1078,12 +1084,13 @@ def _parse_body_and_tail(
 
 
 _HEADER_LINES = 13  # the header is 13 lines
-_SECTION_ORDER = [
-    "## Problem",
-    *(grammar.SECTION_TITLES[k] for k in grammar.SECTION_KEYS),
-    "## Resolution",
-    "## History",
-]
+_FLAW_TITLES = [grammar.SECTION_TITLES[k] for k in grammar.FLAW_SECTION_KEYS]
+
+
+def _section_order(*, migrated: bool) -> list[str]:
+    """The sections of an idea file in order; `## Flaws` and `### Fixed` only once migrated."""
+    keys = [k for k in grammar.SECTION_KEYS if migrated or k not in grammar.FLAW_SECTION_KEYS]
+    return ["## Problem", *(grammar.SECTION_TITLES[k] for k in keys), "## Resolution", "## History"]
 
 
 class _BodyLines:
@@ -1116,8 +1123,10 @@ def parse(text: str) -> Idea:
     cursor = _BodyLines(lines)
     forked_from = _parse_preamble(cursor, header)
     segs = split_sections(lines, cursor.i)
-    _check_section_order([s[0] for s in segs])
-    idea = Idea(header, forked_from)
+    headings = [s[0] for s in segs]
+    migrated = _FLAW_TITLES[0] in headings
+    _check_section_order(headings, migrated=migrated)
+    idea = Idea(header, forked_from, migrated=migrated)
     for heading, seg_content, seg_ln in segs:
         _parse_section(idea, heading, trim_blank_lines(seg_content), seg_ln + _HEADER_LINES)
     return idea
@@ -1159,8 +1168,9 @@ def _parse_forked_from(cursor: _BodyLines) -> Ref | None:
     return Ref(m.group(1), m.group(2))
 
 
-def _check_section_order(got: list[str]) -> None:
-    for want, have in zip(_SECTION_ORDER, got + [None] * len(_SECTION_ORDER)):
+def _check_section_order(got: list[str], *, migrated: bool) -> None:
+    order = _section_order(migrated=migrated)
+    for want, have in zip(order, got + [None] * len(order)):
         if want != have:
             raise SchemaError(
                 f"expected section '{want}', found {('`' + have + '`') if have else 'the end of the file'}"
@@ -1229,6 +1239,8 @@ def render(idea: Idea) -> str:
     out += [escape_line(p) for p in idea.problem]
     out.append("")
     for key in grammar.SECTION_KEYS:
+        if key in grammar.FLAW_SECTION_KEYS and not idea.migrated:
+            continue
         out.append(grammar.SECTION_TITLES[key])
         out.append("")
         entries = idea.sections[key]

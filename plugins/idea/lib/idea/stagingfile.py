@@ -51,6 +51,7 @@ class Staging:
         self.sections: dict[str, list[Entry]] = sections or {k: [] for k in grammar.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
+        self.has_flaws_section = False  # read with `## Flaws` (absent in a release 2 staging file)
 
     @property
     def id(self) -> str:
@@ -307,9 +308,10 @@ def _check_section_order(
     segs: list[tuple[str, list[str], int]], header: dict[str, Any], head_lines: int, end: int
 ) -> None:
     """The sections of G§13, each once and in order; `end` is the file's last body line."""
+    keys = [k for k in grammar.STAGING_SECTION_KEYS if k != "FL" or _has_flaws_section(segs)]
     expected = (
         (["## Problem"] if header["target"] == "new" else [])
-        + [grammar.SECTION_TITLES[k] for k in grammar.STAGING_SECTION_KEYS]
+        + [grammar.SECTION_TITLES[k] for k in keys]
         + [changes_title(header), "## Effects"]
     )
     for n, want in enumerate(expected):
@@ -320,6 +322,10 @@ def _check_section_order(
     if len(segs) > len(expected):
         extra = segs[len(expected)]
         raise SchemaError(f"line {head_lines + extra[2]}: unexpected section '{extra[0]}' after '## Effects'")
+
+
+def _has_flaws_section(segs: list[tuple[str, list[str], int]]) -> bool:
+    return any(seg[0] == grammar.SECTION_TITLES["FL"] for seg in segs)
 
 
 def _parse_problem(content: list[str], ln: int) -> list[str]:
@@ -390,6 +396,7 @@ def parse_staging(text: str) -> Staging:
     segs = split_sections(lines, _check_preamble(lines, header, head_lines))
     _check_section_order(segs, header, head_lines, len(lines))
     st = Staging(header)
+    st.has_flaws_section = _has_flaws_section(segs)
     for heading, raw, start in segs:
         _fill_section(st, heading, trim_blank_lines(raw), start + head_lines)
     _check_exact_form(text, st)
@@ -401,8 +408,10 @@ def render_staging(st: Staging) -> str:
     if st.is_new:
         out += ["## Problem", ""] + [escape_line(p) for p in st.problem] + [""]
     for key in grammar.STAGING_SECTION_KEYS:
-        out += [grammar.SECTION_TITLES[key], ""]
         entries = st.sections[key]
+        if key == "FL" and not (entries or st.has_flaws_section):
+            continue
+        out += [grammar.SECTION_TITLES[key], ""]
         if not entries:
             out += [NONE_YET, ""]
         for e in entries:

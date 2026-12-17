@@ -481,7 +481,7 @@ def _result(
     }
     v = _value_out(value)
     out["numbers"] = v.pop("numbers")
-    out["next_placeholders"] = {p: f"{p}-new{last[p] + 1}" for p in grammar.STAGING_SECTION_KEYS}
+    out["next_placeholders"] = {p: f"{p}-new{last.get(p, 0) + 1}" for p in grammar.STAGING_SECTION_KEYS}
     out["replaced"] = replaced or {}
     out.update(v)
     return out

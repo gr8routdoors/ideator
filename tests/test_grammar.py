@@ -40,6 +40,8 @@ KIND_WORDS = {
     "conclusion": "CN",
     "risks": "RK",
     "risk": "RK",
+    "flaws": "FL",
+    "flaw": "FL",
 }
 
 
@@ -90,9 +92,10 @@ class GrammarTablesTest(unittest.TestCase):
 
     def test_notes_match_grammar(self):
         rows = grammar_table("| Note | On | Meaning |", header_in_heading=True)
-        doc = {}
+        doc: dict[str, set[str] | None] = {}
         for name, on, _ in rows:
-            doc[name.strip("`")] = None if on == "any kind" else KIND_WORDS[on]
+            kinds = {KIND_WORDS[w] for w in re.findall(r"[a-z]+", on.lower()) if w in KIND_WORDS}
+            doc[name.strip("`")] = None if on == "any kind" else kinds
         self.assertEqual(doc, grammar.NOTES)
 
     def test_move_operations(self):

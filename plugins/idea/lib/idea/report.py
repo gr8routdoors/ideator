@@ -524,5 +524,6 @@ def _check_new_entry_note(note: Note, ln: int, prefix: str) -> None:
         raise ReportError(ln, "use **cite** on the entry")
     if note.kind not in grammar.RECONCILING["new_entry_notes"]:
         raise ReportError(ln, f"a '{note.kind}' note is written by the writer, not in a report")
-    if grammar.NOTES[note.kind] != prefix:
+    kinds = grammar.NOTES[note.kind]
+    if kinds is not None and prefix not in kinds:
         raise ReportError(ln, f"a '{note.kind}' note is not allowed on a {grammar.KIND_NAMES[prefix]}")

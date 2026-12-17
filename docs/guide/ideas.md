@@ -144,6 +144,7 @@ Every entry is one claim of one kind:
 | `I` | Insight | Something learned, with evidence |
 | `CN` | Conclusion | Something decided |
 | `RK` | Risk | Something that could go wrong with the entries it threatens |
+| `FL` | Flaw | A problem a reviewer found in the idea, with its type and the entries it targets (coming in release 3) |
 | `D` | Discarded | Something no longer held, with the reason |
 
 **An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion needs a person's agreement, or evidence so decisive that agreeing would be a formality; without that it is an insight. An insight without evidence is an assumption or a question. A question never climbs the ladder: it is settled by being answered by an insight or conclusion of its own. These are judgments, not rules the writer can enforce: a conclusion stays unconfirmed until someone [confirms it](working-with-ideas.md#your-decisions-stay-yours). Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
@@ -170,7 +171,7 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 
 ## Links and notes
 
-**Links** say how entries relate: an entry `rests on` another, `supports` or `narrows` it, or `contradicts` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry, and an entry `mitigates` a risk. A question is `answered by` an insight or conclusion. Two links also **set aside** what they point to, which then stops standing:
+**Links** say how entries relate: an entry `rests on` another, `supports` or `narrows` it, or `contradicts` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry, and an entry `mitigates` a risk. A question is `answered by` an insight or conclusion. A Flaw `targets` the entries it is about (coming in release 3). Two links also **set aside** what they point to, which then stops standing:
 
 *   `kills` rules an entry out;
 *   `supersedes` replaces it with a better-worded entry of the same kind.
