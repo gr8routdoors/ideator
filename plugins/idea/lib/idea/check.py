@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from . import grammar
-from .document import Entry, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
+from .document import Entry, HistoryRow, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
 
 
 class Problem:
@@ -72,6 +72,9 @@ def _form_beyond_parsing(c: _Checking) -> None:
             c.fail(
                 None, "format", f"invariant 1: entries under '{grammar.SECTION_TITLES[key]}' are not in number order"
             )
+    has_flaws = any(prefix_of(i) == "FL" for i in c.idea.allocated()) or any(r.op == "rejected" for r in c.idea.history)
+    if has_flaws and not c.idea.migrated:
+        c.fail(None, "format", "invariant 1: a file with a Flaw or a 'rejected' row must have the '## Flaws' section")
 
 
 def _name_and_folder(c: _Checking) -> None:
@@ -116,6 +119,11 @@ def _citations_allocated(c: _Checking) -> None:
                 c.fail(e.id, "citation", f"invariant 4: 'addresses' may name only this idea's own ID, not {r.idea}")
 
 
+# Operations whose row has '-' as New, and the kinds whose rows they may be (G§11, invariant 5).
+_ENDING_OPERATIONS = {"closed": {"RK"}, "rejected": {"FL"}}
+_ROW_KINDS = {"happened": {"RK"}, "pruned": {"Q", "FL"}, **_ENDING_OPERATIONS}
+
+
 def _history_rows(c: _Checking) -> None:
     """5. History rows."""
     idea = c.idea
@@ -123,19 +131,28 @@ def _history_rows(c: _Checking) -> None:
     for row in idea.history:
         if row.old in live:
             c.fail(row.old, "history", f"invariant 5: History row for {row.old}, which is still live")
-        if row.new == "-":
-            if row.op != "closed":
-                c.fail(row.old, "history", f"invariant 5: only a 'closed' row may have '-' as New ({row.old})")
-        elif not idea.is_allocated(row.new):
-            c.fail(row.old, "history", f"invariant 5: History row {row.old} → {row.new} names an unallocated New")
-        if row.op == "closed" and row.new != "-":
-            c.fail(row.old, "history", f"invariant 5: a 'closed' row must have '-' as New ({row.old})")
-        if row.op in ("closed", "happened") and prefix_of(row.old) != "RK":
-            c.fail(row.old, "history", f"invariant 5: a '{row.op}' row must close a risk, not {row.old}")
+        _history_row_new(c, row)
+        kinds = _ROW_KINDS.get(row.op)
+        if kinds is not None and prefix_of(row.old) not in kinds:
+            what = " or ".join(grammar.KIND_NAMES[k] for k in sorted(kinds))
+            c.fail(row.old, "history", f"invariant 5: a '{row.op}' row must be of a {what}, not {row.old}")
     olds = [r.old for r in idea.history]
     for o in set(olds):
         if olds.count(o) > 1:
             c.fail(o, "history", f"invariant 5: {o} has two History rows")
+
+
+def _history_row_new(c: _Checking, row: HistoryRow) -> None:
+    """A row's New: '-' exactly for a closed risk or a rejected Flaw, else an allocated identifier."""
+    if row.new == "-":
+        if row.op not in _ENDING_OPERATIONS:
+            c.fail(
+                row.old, "history", f"invariant 5: only a 'closed' or 'rejected' row may have '-' as New ({row.old})"
+            )
+    elif not c.idea.is_allocated(row.new):
+        c.fail(row.old, "history", f"invariant 5: History row {row.old} → {row.new} names an unallocated New")
+    if row.op in _ENDING_OPERATIONS and row.new != "-":
+        c.fail(row.old, "history", f"invariant 5: a '{row.op}' row must have '-' as New ({row.old})")
 
 
 def _moves_and_merges(c: _Checking) -> None:
@@ -273,6 +290,114 @@ def _take_downs_match(c: _Checking) -> None:
     c.problems.extend(take_down_problems(c.idea, c.load))
 
 
+def _flaw_provenance(c: _Checking) -> None:
+    """13. Every Flaw is `reviewed`, or `derived` from one pruned Flaw; no other kind is `reviewed`."""
+    idea = c.idea
+    for e in idea.entries():
+        prov = e.provenance
+        if e.prefix != "FL":
+            if prov.kind == "reviewed":
+                c.fail(e.id, "flaw", f"invariant 13: only a Flaw has 'reviewed' provenance, not {e.id}")
+            continue
+        if prov.kind == "reviewed":
+            continue
+        rows = [idea.row_for(r.entry) for r in prov.from_refs if not r.idea or r.idea == idea.id]
+        if prov.kind != "derived" or len(prov.from_refs) != 1 or not _pruned_flaw_rows(rows):
+            c.fail(
+                e.id, "flaw", f"invariant 13: {e.id} must be 'reviewed', or 'derived' from one pruned Flaw it re-adds"
+            )
+
+
+def _pruned_flaw_rows(rows: list[HistoryRow | None]) -> bool:
+    return len(rows) == 1 and rows[0] is not None and rows[0].op == "pruned" and prefix_of(rows[0].old) == "FL"
+
+
+def _flaw_links(c: _Checking) -> None:
+    """13. A Flaw carries only `targets` links, as its type allows; no entry links to a Flaw."""
+    idea = c.idea
+    for e in idea.entries():
+        if e.prefix == "FL":
+            _flaw_targets(c, e)
+            continue
+        for link in e.links():
+            for r in link.refs:
+                if r.entry is not None and _ends_at_flaw(c, r):
+                    c.fail(e.id, "flaw", f"invariant 13: {e.id} links to {r}, a Flaw; no link may point to a Flaw")
+
+
+def _ends_at_flaw(c: _Checking, r: Ref) -> bool:
+    idea = c.idea if not r.idea or r.idea == c.idea.id else c.other(r.idea)
+    end = idea.live_end(r.entry) if idea is not None else None
+    return end is not None and prefix_of(end) == "FL"
+
+
+def _flaw_targets(c: _Checking, fl: Entry) -> None:
+    others = [link.name for link in fl.links() if link.name != "targets"]
+    if others:
+        c.fail(fl.id, "flaw", f"invariant 13: {fl.id} is a Flaw and carries a '{others[0]}' link; only 'targets'")
+    targets = fl.targets()
+    if fl.flaw_type == "contradiction":
+        _contradiction_targets(c, fl)
+    elif any(r.idea and r.idea != c.idea.id for r in targets):
+        c.fail(fl.id, "flaw", f"invariant 13: {fl.id} targets another idea; only a contradiction may")
+    if fl.flaw_type in ("inconsistency", "error", "unsupported") and not targets:
+        c.fail(fl.id, "flaw", f"invariant 13: {fl.id} is {_a_type(fl)} and needs at least one target")
+
+
+def _contradiction_targets(c: _Checking, fl: Entry) -> None:
+    idea = c.idea
+    links = fl.links("targets")
+    refs = fl.targets()
+    ends = idea.target_ends(refs, c.load)
+    local = [r for r in refs if not r.idea or r.idea == idea.id]
+    if len(links) != 1 or len(refs) != 2 or len(set(refs)) != 2 or len(ends) == 1 or not local:
+        c.fail(
+            fl.id,
+            "flaw",
+            f"invariant 13: {fl.id} is a contradiction: one 'targets' link naming two different entries, "
+            "at least one in this idea",
+        )
+
+
+def _a_type(fl: Entry) -> str:
+    t = fl.flaw_type or ""
+    return ("an " if t[:1] in ("a", "e", "i", "o", "u") else "a ") + t
+
+
+def _fixed_flaws(c: _Checking) -> None:
+    """14. Under Fixed exactly when the last fix mark is a `fixed by` and the fix stands; never
+    accepted while fixed, and a contradiction never accepted."""
+    idea = c.idea
+    for fl in idea.flaws():
+        state = idea.flaw_state(fl)
+        if state == "accepted" and (fl.fixed or fl.flaw_type == "contradiction"):
+            why = "is fixed" if fl.fixed else "is a contradiction"
+            c.fail(fl.id, "flaw-state", f"invariant 14: {fl.id} {why} and cannot be accepted")
+        if fl.fixed != _last_mark_is_fix(fl):
+            where = "under Fixed without a current fix" if fl.fixed else "fixed but under Flaws"
+            c.fail(fl.id, "flaw-state", f"invariant 14: {fl.id} is {where}")
+        elif fl.fixed and not idea.fix_stands(fl, c.load):
+            _fix_no_longer_stands(c, fl)
+
+
+def _last_mark_is_fix(fl: Entry) -> bool:
+    marks = [n for n in fl.notes() if n.kind in ("fixed by", "reopened")]
+    return bool(marks) and marks[-1].kind == "fixed by"
+
+
+def _fix_no_longer_stands(c: _Checking, fl: Entry) -> None:
+    fix = c.idea.latest_fix(fl)
+    if c.idea.fix_taken_down(fl, c.load):
+        c.warn(
+            fl.id,
+            "fix-gone",
+            f"{fl.id} is fixed by {fix}, which was taken down from another idea; "
+            "the next report to this idea reopens it",
+        )
+    else:
+        c.fail(fl.id, "flaw-state", f"invariant 14: {fl.id} is fixed but its fix {fix} no longer stands")
+
+
 _INVARIANTS: tuple[Callable[[_Checking], None], ...] = (
     _form_beyond_parsing,
     _name_and_folder,
@@ -286,6 +411,9 @@ _INVARIANTS: tuple[Callable[[_Checking], None], ...] = (
     _imported_conclusions_confirmed,
     _set_aside_has_link,
     _take_downs_match,
+    _flaw_provenance,
+    _flaw_links,
+    _fixed_flaws,
 )
 
 

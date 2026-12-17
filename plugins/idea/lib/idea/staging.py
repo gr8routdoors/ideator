@@ -20,13 +20,14 @@ from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, cast, ove
 from . import clock, closure, grammar, index, review, state
 from .apply import Refused, Result, apply_report
 from .check import Problem, check_idea
-from .document import PLACEHOLDER_RE, Entry, Idea, SchemaError, escape_line, new_idea, render
+from .document import PLACEHOLDER_RE, PREFIX, Entry, Idea, SchemaError, escape_line, new_idea, render
+from .frontmatter import LAST_USED_KEYS
 from .report import Directive, Report, ReportError, parse_directive, parse_report
 from .stagingfile import Staging, empty_effects, parse_staging, render_effects, render_staging, same_but_for_numbers
 
 STAND_IN = "the approver"
 COUNTER = "counter"
-ID_OUT_RE = re.compile(r"\b((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*)\b(?! in IDEA-)")
+ID_OUT_RE = re.compile(rf"\b({PREFIX}-[1-9][0-9]*)\b(?! in IDEA-)")
 DISCARD_HINT = "a staging file cannot be adopted; discard it (`idea discard {id}`) and stage again"
 SOURCE_LIMIT = 400  # "The bundle": a source under 400 lines is held whole; passages at most 400
 
@@ -333,6 +334,8 @@ def _load_staging(s: Session, store: Store, import_id: str) -> tuple[Staging, Pa
         st = parse_staging(path.read_text(encoding="utf-8"))
     except (SchemaError, UnicodeDecodeError) as ex:
         raise Refused(f"{import_id} is not a valid staging file: {ex}", DISCARD_HINT.format(id=import_id)) from ex
+    # A release 2 staging file has no `FL` in `last_used`: it reads as 0 and is written from now on (G§13).
+    st.header["last_used"] = {k: st.header["last_used"].get(k, 0) for k in LAST_USED_KEYS}
     return st, path
 
 
@@ -563,7 +566,7 @@ def _new_header(import_id: str, target: str, title: str, last: dict[str, int] | 
         "updated": today,
         "sources": [],
         "target_digest": "",
-        "last_used": last or dict.fromkeys(["R", "A", "Q", "O", "I", "CN", "RK", "C"], 0),
+        "last_used": last or dict.fromkeys(LAST_USED_KEYS, 0),
     }
 
 
@@ -1370,7 +1373,7 @@ def merged_text(view: View) -> list[str]:
         renumbered[r["id"]] = r["from"]
     out: list[str] = []
     for line in lines:
-        m = re.match(r"^\*\*((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*) — ", line)
+        m = re.match(rf"^\*\*({PREFIX}-[1-9][0-9]*) — ", line)
         if m and m.group(1) in renumbered:
             out.append(f"FROM {renumbered[m.group(1)]}")
         out.append(line)
@@ -2032,9 +2035,7 @@ def classify_findings(
             out.append(("staging", moved_new[item], problem, fix))
         elif item in readded_new:
             out.append(("staging", readded_new[item], problem, fix))
-        elif (
-            target is not None and re.match(r"^(?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*$", item) and target.is_allocated(item)
-        ):
+        elif target is not None and re.match(rf"^{PREFIX}-[1-9][0-9]*$", item) and target.is_allocated(item):
             out.append(("staging" if item in touched else "target", item, problem, fix))
         elif PLACEHOLDER_RE.fullmatch(item):
             raise Refused(

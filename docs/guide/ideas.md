@@ -166,6 +166,7 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 | `derived` | Reasoned from other entries, which are listed |
 | `assumed` | Taken as true for now |
 | `imported` | Taken from a document, with the passage: `docs/meetings/retries.md, 00:14:20 Priya` |
+| `reviewed` | Raised by a reviewer, named; only on Flaws (coming in release 3) |
 
 `stated` covers only what the person said. Someone speaking in a recorded meeting is `imported`, with the speaker in the passage. Imported entries arrive through an import you approve ([Importing sources](importing.md)).
 

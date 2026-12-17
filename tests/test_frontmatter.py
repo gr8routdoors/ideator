@@ -116,3 +116,27 @@ class StagingHeaderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Release3StagingHeaderTest(unittest.TestCase):
+    """Release 3: `last_used` with or without `FL`, and the optional `for_review` and `review` keys."""
+
+    def test_last_used_with_fl(self):
+        text = TARGET_HEADER.replace('"RK": 0, "C"', '"RK": 0, "FL": 2, "C"')
+        header, body = read_staging_header(text)
+        self.assertEqual(header["last_used"]["FL"], 2)
+        self.assertEqual(write_staging_header(header) + body, text)
+
+    def test_optional_keys(self):
+        both = TARGET_HEADER.replace("\n---\n\nbody", '\nfor_review: true\nreview: "hostile"\n---\n\nbody')
+        for text in (both, both.replace("for_review: true\n", ""), both.replace('review: "hostile"\n', "")):
+            with self.subTest(text=text):
+                header, body = read_staging_header(text)
+                self.assertEqual(write_staging_header(header) + body, text)
+        with self.assertRaises(SchemaError):
+            read_staging_header(both.replace("for_review: true", "for_review: false"))
+        swapped = TARGET_HEADER.replace("\n---\n\nbody", '\nreview: "hostile"\nfor_review: true\n---\n\nbody')
+        with self.assertRaises(SchemaError):
+            read_staging_header(swapped)
+        with self.assertRaises(SchemaError):
+            read_header(TARGET_HEADER.replace("\n---\n\nbody", "\nfor_review: true\n---\n\nbody"))

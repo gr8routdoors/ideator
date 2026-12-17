@@ -225,3 +225,32 @@ class SameButForNumbersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FlawsInStagingTest(unittest.TestCase):
+    """Release 3: a staging file with a `## Flaws` section and release 3's Effects line."""
+
+    def flawed(self) -> str:
+        text = g13_example()
+        flaws = (
+            "## Flaws\n\n**FL-new1 — gap: No rollback is described**\n"
+            "`reviewed` · hostile reviewer · 2026-12-16\n*targets:* O-new1\n\n"
+        )
+        text = text.replace("\n## Changes to ", f"\n{flaws}## Changes to ", 1)
+        old = re.search(r"- Open conflicts added: .*\n", text)
+        assert old is not None
+        return text.replace(old.group(0), "- Flaws reopened: FL-3 (fix now D-4), FL-2 → FL-9 (re-added)\n")
+
+    def test_round_trip(self):
+        text = self.flawed()
+        st = parse_staging(text)
+        self.assertEqual(render_staging(st), text)
+        self.assertEqual([e.id for e in st.entries()][-1], "FL-new1")
+        self.assertEqual(st.sections["FL"][0].flaw_type, "gap")
+        self.assertEqual(st.effects["flaws"], ["FL-3 (fix now D-4)", "FL-2 → FL-9 (re-added)"])
+
+    def test_release_2_file_has_no_flaws_section(self):
+        st = parse_staging(g13_example())
+        self.assertFalse(st.has_flaws_section)
+        self.assertNotIn("## Flaws", render_staging(st))
+        self.assertNotIn("flaws", st.effects)

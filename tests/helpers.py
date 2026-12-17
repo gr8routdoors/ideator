@@ -155,11 +155,15 @@ def make_idea(
     movements: int | None = None,
     resolves_into: Iterable[str] = (),
     budget_lines: int = 1000,
+    *,
+    migrated: bool = False,
     **sections: list[str],
 ) -> str:
     """Build an idea file text from a compact description.
 
-    Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, D.
+    Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, FL, FLf
+    (fixed), D. With `migrated` the file has `## Flaws` and `### Fixed` (release 3); without
+    it, it is a release 2 file.
     An entry spec is "ID — headline" then optional provenance and body/tail lines.
     History rows are (old, new, op, note) tuples, dated `updated`.
     """
@@ -201,6 +205,7 @@ def make_idea(
         ("I", "## Insights"),
         ("CN", "## Conclusions"),
         ("RK", "## Risks"),
+        *([("FL", "## Flaws"), ("FLf", "### Fixed")] if migrated else []),
         ("D", "## Discarded"),
     ]
     for key, heading in titles:

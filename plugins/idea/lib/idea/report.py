@@ -10,6 +10,8 @@ from . import grammar
 from .document import (
     IDEA_ID,
     PLACEHOLDER_RE,
+    PREFIX,
+    PREFIX_ALT,
     Fakes,
     Link,
     Note,
@@ -20,17 +22,19 @@ from .document import (
     free_text_error,
     headline_error,
     parse_tail,
+    split_flaw_headline,
     unescape_line,
 )
 
 NUM = r"[1-9][0-9]*"
-PREFIX = r"(?:CN|RK|R|A|Q|O|I|D)"
 RID = rf"{PREFIX}-(?:new)?{NUM}"
 RREF = rf"{RID}(?: in {IDEA_ID})?"
 ARROW = r" (?:→|->) "
-NEW_HEADING_RE = re.compile(r"^\*\*(CN|RK|R|A|Q|O|I|D)-new([1-9][0-9]*) — (.*)\*\*$")
+NEW_HEADING_RE = re.compile(rf"^\*\*({PREFIX_ALT})-new([1-9][0-9]*) — (.*)\*\*$")
 REAL_HEADING_RE = re.compile(rf"^\*\*{PREFIX}-{NUM} — ")
-DIRECTIVE_START_RE = re.compile(r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close) ")
+DIRECTIVE_START_RE = re.compile(
+    r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close|flaw) "
+)
 
 
 class ReportError(ValueError):
@@ -49,6 +53,8 @@ class NewEntry:
         provenance: Provenance,
         body: list[str],
         tail: list[tuple[int, TailItem]],
+        *,
+        flaw_type: str | None = None,
     ) -> None:
         self.line = line
         self.placeholder = placeholder
@@ -56,6 +62,7 @@ class NewEntry:
         self.provenance = provenance
         self.body = body
         self.tail = tail  # list of (line number, Link | Note)
+        self.flaw_type = flaw_type  # a new Flaw's type (release 3)
 
     @property
     def prefix(self) -> str:
@@ -108,6 +115,10 @@ class Report:
             elif item.kind == "confirm" or (item.kind == "move" and item.target == "CN"):
                 out.append((item.line, item.entry))
         return out
+
+    def flaw_directives(self) -> list[Directive]:
+        """The `flaw` directives, in report order (release 3)."""
+        return [d for d in self.directives if d.kind == "flaw"]
 
     def take_downs(self) -> list[Directive]:
         return [d for d in self.directives if d.kind in grammar.TAKE_DOWNS]
@@ -175,6 +186,7 @@ class Report:
                     prov,
                     [s(b) for b in it.body],
                     [(ln, t(x)) for ln, x in it.tail],
+                    flaw_type=it.flaw_type,
                 )
                 items.append(ne)
             else:
@@ -202,6 +214,7 @@ class _RawEntry(NamedTuple):
     placeholder: str
     headline: str
     lines: list[tuple[int, str]]
+    flaw_type: str | None
 
     @property
     def prefix(self) -> str:
@@ -367,6 +380,29 @@ def _accepted_risk(entry: str, rest: str, n: int) -> Directive:
     )
 
 
+def _parse_flaw(line: str, n: int) -> Directive:
+    """`**flaw FL-n → fixed by E** · person · reason`, or `→ accepted`, `→ open`, `→ rejected`."""
+    m = re.match(rf"^\*\*flaw ({RID}){ARROW}(fixed by ({RREF})|accepted|open|rejected)\*\* · (.*)$", line)
+    parts = m.group(4).split(" · ") if m else []
+    if m is None or len(parts) != 2:
+        raise ReportError(
+            n,
+            "a flaw directive must be '**flaw <Flaw> → fixed by <entry>|accepted|open|rejected** · <person> · <reason>'",
+        )
+    if not m.group(1).startswith("FL-"):
+        raise ReportError(n, f"{m.group(1)} is not a Flaw; a flaw directive names a Flaw (FL-n)")
+    fix = m.group(3)
+    return Directive(
+        n,
+        "flaw",
+        entry=m.group(1),
+        state="fixed" if fix else m.group(2),
+        by=_ref(fix, n) if fix else None,
+        person=_free(parts[0], "a person", n, comma=False),
+        reason=_free(parts[1], "a reason", n),
+    )
+
+
 _DIRECTIVE_PARSERS: dict[str, Callable[[str, int], Directive]] = {
     "move": _parse_move,
     "merge": _parse_merge,
@@ -376,6 +412,7 @@ _DIRECTIVE_PARSERS: dict[str, Callable[[str, int], Directive]] = {
     "prioritize": _parse_prioritize,
     "cite": _parse_cite,
     "risk": _parse_risk,
+    "flaw": _parse_flaw,
     **{kind: _take_down_parser(kind) for kind in grammar.TAKE_DOWNS},
 }
 
@@ -425,10 +462,15 @@ def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
 def _new_heading(m: re.Match[str], n: int) -> _RawEntry:
     if m.group(1) == "D":
         raise ReportError(n, "a discarded entry cannot be added; discarding is a move")
-    err = headline_error(m.group(3))
+    placeholder = f"{m.group(1)}-new{m.group(2)}"
+    try:
+        flaw_type, headline = split_flaw_headline(m.group(1), m.group(3), placeholder)
+    except SchemaError as ex:
+        raise ReportError(n, str(ex)) from ex
+    err = headline_error(headline)
     if err:
         raise ReportError(n, err)
-    return _RawEntry(n, f"{m.group(1)}-new{m.group(2)}", m.group(3), [])
+    return _RawEntry(n, placeholder, headline, [], flaw_type)
 
 
 def _placeholder_order(text: str) -> list[str]:
@@ -466,7 +508,7 @@ def _new_entry(raw: _RawEntry, fakes: Fakes) -> NewEntry:
             pn,
             "an imported requirement needs a priority note; stage the source's priority for the person to approve",
         )
-    return NewEntry(raw.line, raw.placeholder, raw.headline, prov, body, tail)
+    return NewEntry(raw.line, raw.placeholder, raw.headline, prov, body, tail, flaw_type=raw.flaw_type)
 
 
 def _provenance(line: str, n: int, prefix: str, fakes: Fakes) -> Provenance:
@@ -497,7 +539,7 @@ def _body_and_tail(raw: _RawEntry, fakes: Fakes) -> tuple[list[str], list[tuple[
 
 def _tail_item(line: str, ln: int, prefix: str, fakes: Fakes) -> TailItem:
     try:
-        t = fakes.show(parse_tail(fakes.hide(line)))
+        t = fakes.show(parse_tail(fakes.hide(line), kind=prefix))
     except SchemaError as ex:
         raise ReportError(ln, str(ex)) from ex
     if isinstance(t, Link):

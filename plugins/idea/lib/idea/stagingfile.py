@@ -14,8 +14,10 @@ from typing import Any, NoReturn
 
 from . import grammar
 from .document import (
+    NEW_PREFIX_ALT,
     NONE_YET,
     PLACEHOLDER_RE,
+    PREFIX_ALT,
     Entry,
     SchemaError,
     escape_line,
@@ -28,13 +30,23 @@ from .frontmatter import STAGING_HEADER_FIELDS, read_staging_header, write_stagi
 from .report import DIRECTIVE_START_RE, ReportError, parse_directive
 
 CHANGE_RE = re.compile(r"^- (C-[1-9][0-9]*) · (\*\*.*)$")
-_PH = r"(?:CN|RK|R|A|Q|O|I)-new[1-9][0-9]*"
-_EID = r"(?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*"
+_PH = rf"(?:{NEW_PREFIX_ALT})-new[1-9][0-9]*"
+_EID = rf"(?:{PREFIX_ALT})-[1-9][0-9]*"
 _ID = rf"(?:{_PH}|{_EID})"
 _REF = rf"{_ID}(?: in IDEA-\d{{3,}})?"
 _ITEM = rf"(?:{_PH}|C-[1-9][0-9]*)"
 _MOVE_HOW_RE = re.compile(rf"^(?:promoted|demoted|invalidated|killed|reframed) to ({_EID})$")
-EFFECT_LABELS = ["New entries", "Changes", "Reopens", "Re-adds", "Set aside", "Open conflicts added", "Blocked"]
+EFFECT_LABELS = [
+    "New entries",
+    "Changes",
+    "Reopens",
+    "Re-adds",
+    "Set aside",
+    "Flaws reopened",
+    "Open conflicts added",
+    "Blocked",
+]
+_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now {_EID}(?: in IDEA-\d{{3,}})?\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
 
 
 class Staging:
@@ -140,6 +152,9 @@ class _EffectsLines:
             out.append(m)
         return out
 
+    def labelled(self, label: str) -> bool:
+        return not self.at_end() and self.lines[self.n].startswith(f"- {label}: ")
+
     def listed(self, label: str, sep: str, pattern: str, what: str) -> list[re.Match[str]]:
         """The parts of the line `label`, each matching `pattern`; then the next line."""
         out = self.each(_split(self.take(label), sep), pattern, what)
@@ -194,8 +209,13 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
     readds = at.listed("Re-adds", ", ", rf"({_ID}) \(from ({_ID})\)", "'<entry> (from <entry>)'")
     value["readds"] = [{"id": m.group(1), "from": m.group(2)} for m in readds]
     value["set_aside"] = [m.group(0) for m in at.listed("Set aside", ", ", _ID, "an entry")]
-    conflicts = at.listed("Open conflicts added", "; ", rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'")
-    value["conflicts"] = [m.group(0) for m in conflicts]
+    if at.labelled("Flaws reopened"):  # release 3's line
+        value["flaws"] = [m.group(0) for m in at.listed("Flaws reopened", ", ", _FLAW_EFFECT, "a Flaw reopened")]
+    else:  # release 2's line, still read
+        conflicts = at.listed(
+            "Open conflicts added", "; ", rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'"
+        )
+        value["conflicts"] = [m.group(0) for m in conflicts]
     value["blocked"] = _blocked(at)
     value["warnings"] = _warnings(at)
     value["size"] = _size(at)
@@ -204,6 +224,13 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
 
 def _or_none(parts: list[str], sep: str) -> str:
     return sep.join(parts) if parts else "none"
+
+
+def _flaws_or_conflicts_line(value: dict[str, Any]) -> str:
+    """Release 3's `Flaws reopened` line when the value has one; release 2's line otherwise."""
+    if "flaws" in value:
+        return "- Flaws reopened: " + _or_none(value["flaws"], ", ")
+    return "- Open conflicts added: " + _or_none(value["conflicts"], "; ")
 
 
 def render_effects(value: dict[str, Any]) -> str:
@@ -219,7 +246,7 @@ def render_effects(value: dict[str, Any]) -> str:
         "- Reopens: " + _or_none(value["reopens"], ", "),
         "- Re-adds: " + _or_none([f"{r['id']} (from {r['from']})" for r in value["readds"]], ", "),
         "- Set aside: " + _or_none(value["set_aside"], ", "),
-        "- Open conflicts added: " + _or_none(value["conflicts"], "; "),
+        _flaws_or_conflicts_line(value),
         "- Blocked: " + blocked_text,
     ]
     out += [f"- Warning: {w}" for w in value["warnings"]]

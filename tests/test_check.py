@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from collections.abc import Sequence
 
 from idea.check import Problem, check_idea
 from idea.document import parse
@@ -369,6 +370,106 @@ class StagingCheckTest(unittest.TestCase):
             probs = [(p["idea"], p["severity"], p["code"]) for p in out["problems"]]
             self.assertIn(("IMPORT-009", "failure", "format"), probs)
             self.assertIn(("IMPORT-001", "warning", "staging-target"), probs)
+
+
+FLP = "`reviewed` · hostile reviewer · 2026-12-16"
+
+
+def flawed(
+    *,
+    i: Sequence[str] = ("I-1 — a", "I-2 — b"),
+    o: Sequence[str] = (),
+    d: Sequence[str] = (),
+    fl: Sequence[str] = (),
+    fixed: Sequence[str] = (),
+    history: Sequence[tuple[str, str, str, str]] = (),
+) -> str:
+    """A migrated idea with R-1, I-1 and I-2 (unless given), and the given sections and History rows."""
+    return make_idea(
+        R=["R-1 — r"], I=list(i), O=list(o), D=list(d), FL=list(fl), FLf=list(fixed), history=history, migrated=True
+    )
+
+
+class FlawInvariantsTest(unittest.TestCase):
+    """Release 3: invariants 1, 5, 7, 13 and 14 for Flaws, one fixture each."""
+
+    def test_valid_flaws_pass(self):
+        text = flawed(
+            fl=[f"FL-1 — contradiction: a and b\n{FLP}\n*targets:* I-1, I-2", f"FL-2 — gap: none\n{FLP}"],
+            fixed=[
+                f"FL-3 — error: r is wrong\n{FLP}\n*targets:* R-1\n*fixed by:* 2026-12-16 · I-2 · Priya · I-2 fixes it"
+            ],
+            history=[("FL-4", "-", "rejected", 'Priya: no (was: "gap: x")')],
+        )
+        self.assertEqual(codes(text), [])
+
+    def test_1_flaws_need_the_section(self):
+        text = make_idea(history=[("FL-1", "-", "rejected", 'Priya: no (was: "gap: x")')])
+        self.assertEqual(codes(text), ["format"])
+
+    def test_5_rejected_and_pruned_rows(self):
+        self.assertEqual(codes(flawed(history=[("I-3", "-", "rejected", "x")])), ["history"])
+        self.assertEqual(codes(flawed(history=[("FL-1", "I-1", "rejected", "x")])), ["history"])
+        self.assertEqual(codes(flawed(history=[("A-1", "I-1", "pruned", "x")])), ["history"])
+
+    def test_7_flaw_notes_only_on_flaws(self):
+        self.assertEqual(codes(flawed(o=["O-1 — o\n*fixed by:* 2026-12-16 · I-1 · Priya · x"])), ["illegal-note"])
+        self.assertEqual(codes(flawed(o=["O-1 — o\n*targets:* I-1"])), ["illegal-link"])
+
+    def test_13_provenance(self):
+        self.assertEqual(codes(flawed(o=[f"O-1 — o\n{FLP}"])), ["flaw"])
+        self.assertEqual(codes(flawed(fl=["FL-1 — gap: none"])), ["flaw"])
+        derived = "FL-2 — gap: none\n`derived` · from FL-1 · 2026-12-16"
+        self.assertEqual(codes(flawed(fl=[derived], history=[("FL-1", "I-1", "pruned", "x")])), [])
+        self.assertEqual(codes(flawed(fl=[derived], history=[("FL-1", "-", "rejected", "x")])), ["flaw"])
+
+    def test_13_targets(self):
+        cases = [
+            f"FL-1 — contradiction: one side\n{FLP}\n*targets:* I-1",
+            f"FL-1 — contradiction: twice\n{FLP}\n*targets:* I-1, I-1",
+            f"FL-1 — contradiction: two links\n{FLP}\n*targets:* I-1\n*targets:* I-2",
+            f"FL-1 — error: nothing\n{FLP}",
+            f"FL-1 — gap: elsewhere\n{FLP}\n*targets:* R-1 in IDEA-002",
+            f"FL-1 — gap: links\n{FLP}\n*rests on:* I-1",
+        ]
+        other = make_idea(id="IDEA-002", R=["R-1 — r"])
+        for fl in cases:
+            with self.subTest(fl=fl):
+                self.assertEqual(codes(flawed(fl=[fl]), {"IDEA-002": other}), ["flaw"])
+        both_away = f"FL-1 — contradiction: away\n{FLP}\n*targets:* R-1 in IDEA-002, R-2 in IDEA-002"
+        other2 = make_idea(id="IDEA-002", R=["R-1 — r", "R-2 — s"])
+        self.assertEqual(codes(flawed(fl=[both_away]), {"IDEA-002": other2}), ["flaw"])
+
+    def test_13_no_link_to_a_flaw(self):
+        text = flawed(fl=[f"FL-1 — gap: none\n{FLP}"], o=["O-1 — o\n*rests on:* FL-1"])
+        self.assertEqual(codes(text), ["flaw"])
+
+    def test_14_fixed_state(self):
+        fix = "*fixed by:* 2026-12-16 · I-2 · Priya · x"
+        self.assertEqual(codes(flawed(fl=[f"FL-1 — gap: g\n{FLP}\n{fix}"])), ["flaw-state"])
+        self.assertEqual(codes(flawed(fixed=[f"FL-1 — gap: g\n{FLP}"])), ["flaw-state"])
+        reopened = f"FL-1 — gap: g\n{FLP}\n{fix}\n*reopened:* 2026-12-17 · fix now I-2"
+        self.assertEqual(codes(flawed(fl=[reopened])), [])
+        self.assertEqual(codes(flawed(fixed=[reopened])), ["flaw-state"])
+        accepted = "*state:* accepted · 2026-12-17 · Priya · fine"
+        self.assertEqual(codes(flawed(fixed=[f"FL-1 — gap: g\n{FLP}\n{accepted}\n{fix}"])), ["flaw-state"])
+        contradiction = f"FL-1 — contradiction: c\n{FLP}\n*targets:* I-1, I-2\n{accepted}"
+        self.assertEqual(codes(flawed(fl=[contradiction])), ["flaw-state"])
+
+    def test_14_fix_stands(self):
+        gone = flawed(
+            fixed=[f"FL-1 — gap: g\n{FLP}\n*fixed by:* 2026-12-16 · D-1 · Priya · x"],
+            d=["D-1 — gone"],
+            history=[("A-1", "D-1", "invalidated", "x")],
+        )
+        self.assertEqual(codes(gone), ["flaw-state"])
+        taken = flawed(
+            i=["I-2 — b"],
+            fixed=[f"FL-1 — error: a is wrong\n{FLP}\n*targets:* I-1\n*fixed by:* 2026-12-16 · D-1 · Priya · x"],
+            d=["D-1 — a, invalidated"],
+            history=[("I-1", "D-1", "invalidated", "x")],
+        )
+        self.assertEqual(codes(taken), [])
 
 
 if __name__ == "__main__":
