@@ -6,12 +6,17 @@ citations use placeholders. `render_staging(parse_staging(text)) == text` for ev
 file in the exact form.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Iterator
+from typing import Any, NoReturn
 
 from . import grammar as G
 from .document import (
     NONE_YET,
     PLACEHOLDER_RE,
+    Entry,
     SchemaError,
     _parse_entries,
     _segments,
@@ -33,32 +38,39 @@ EFFECT_LABELS = ["New entries", "Changes", "Reopens", "Re-adds", "Set aside", "O
 
 
 class Staging:
-    def __init__(self, header, problem=None, sections=None, changes=None, effects=None):
+    def __init__(
+        self,
+        header: dict[str, Any],
+        problem: list[str] | None = None,
+        sections: dict[str, list[Entry]] | None = None,
+        changes: list[tuple[str, str]] | None = None,
+        effects: dict[str, Any] | None = None,
+    ) -> None:
         self.header = header
         self.problem = list(problem or [])  # for `new` only
-        self.sections = sections or {k: [] for k in G.STAGING_SECTION_KEYS}
+        self.sections: dict[str, list[Entry]] = sections or {k: [] for k in G.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
 
     @property
-    def id(self):
+    def id(self) -> str:
         return self.header["id"]
 
     @property
-    def target(self):
+    def target(self) -> str:
         return self.header["target"]
 
     @property
-    def is_new(self):
+    def is_new(self) -> bool:
         return self.target == "new"
 
-    def entries(self):
+    def entries(self) -> Iterator[Entry]:
         """Staged entries in staging-file order (G§13)."""
         for k in G.STAGING_SECTION_KEYS:
             yield from self.sections[k]
 
 
-def empty_effects():
+def empty_effects() -> dict[str, Any]:
     return {
         "numbers": {},
         "changes": [],
@@ -72,38 +84,38 @@ def empty_effects():
     }
 
 
-def title_line(header):
+def title_line(header: dict[str, Any]) -> str:
     if header["target"] == "new":
         return f"# {header['id']} — New idea: {header['title']}"
     return f"# {header['id']} — Import into {header['target']}: {header['title']}"
 
 
-def intro_line(header):
+def intro_line(header: dict[str, Any]) -> str:
     if header["target"] == "new":
         return G.STAGING_INTRO["new"]
     return G.STAGING_INTRO["target"].format(target=header["target"])
 
 
-def changes_title(header):
+def changes_title(header: dict[str, Any]) -> str:
     return "## Changes" if header["target"] == "new" else f"## Changes to {header['target']}"
 
 
 # ---------------------------------------------------------------- Effects
 
 
-def _split(text, sep):
+def _split(text: str, sep: str) -> list[str]:
     return [] if text == "none" else text.split(sep)
 
 
-def _parse_effects(lines, first):
+def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
     """Parse the Effects lines (G§13 EBNF). `first` is the file line number of lines[0]."""
     value = empty_effects()
     n = 0
 
-    def fail(msg):
+    def fail(msg: str) -> NoReturn:
         raise SchemaError(f"line {first + n}: {msg}")
 
-    def take(label):
+    def take(label: str) -> str:
         nonlocal n
         prefix = f"- {label}: "
         if n >= len(lines) or not lines[n].startswith(prefix):
@@ -113,8 +125,8 @@ def _parse_effects(lines, first):
             fail(f"the Effects line '{label}' is empty; write 'none'")
         return rest
 
-    def each(parts, pattern, what):
-        out = []
+    def each(parts: list[str], pattern: str, what: str) -> list[re.Match[str]]:
+        out: list[re.Match[str]] = []
         for p in parts:
             m = re.match(rf"^{pattern}$", p)
             if not m:
@@ -171,11 +183,11 @@ def _parse_effects(lines, first):
     return value
 
 
-def _or_none(parts, sep):
+def _or_none(parts: list[str], sep: str) -> str:
     return sep.join(parts) if parts else "none"
 
 
-def render_effects(value):
+def render_effects(value: dict[str, Any]) -> str:
     """The Effects lines of a staging file (no trailing line break)."""
     blocked = value["blocked"]
     if any(b["item"] is None for b in blocked):
@@ -196,17 +208,17 @@ def render_effects(value):
     return "\n".join(out)
 
 
-def _normalized(value):
+def _normalized(value: dict[str, Any]) -> dict[str, Any]:
     """An Effects value with what may differ "but for numbers" taken out (G§13; idea-import.md,
     "Same but for numbers")."""
-    allocated = set()
+    allocated: set[str] = set()
     for c in value["changes"]:
         m = _MOVE_HOW_RE.match(c["how"])
         if m:
             allocated.add(m.group(1))
     allocated |= {r["id"] for r in value["readds"]}
 
-    def hide(text):
+    def hide(text: str) -> str:
         if not allocated:
             return text
         return re.sub(rf"\b{_EID}\b", lambda m: "#" if m.group(0) in allocated else m.group(0), text)
@@ -222,7 +234,7 @@ def _normalized(value):
     }
 
 
-def same_but_for_numbers(a, b):
+def same_but_for_numbers(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """True when two Effects values are equal once the new-entries and size lines are left
     out, every other identifier the merge would allocate is replaced by '#', and blocked
     items are compared by item only."""
@@ -232,7 +244,7 @@ def same_but_for_numbers(a, b):
 # ---------------------------------------------------------------- parse and render
 
 
-def _header_error(text, ex):
+def _header_error(text: str, ex: SchemaError) -> SchemaError:
     """A header SchemaError with the line number of the field it names, or line 1."""
     msg = str(ex)
     m = re.search(r"field '([^']+)'", msg)
@@ -246,34 +258,34 @@ def _header_error(text, ex):
     return SchemaError(f"line 1: {msg}")
 
 
-def _parse_change(cid, text, lineno):
+def _parse_change(cid: str, text: str, lineno: int) -> None:
     if not DIRECTIVE_START_RE.match(text):
         raise SchemaError(f"line {lineno}: '{text}' is not a report directive")
     try:
         d = _parse_directive(text, lineno)
     except ReportError as ex:
-        raise SchemaError(f"line {lineno}: {ex.message}")
+        raise SchemaError(f"line {lineno}: {ex.message}") from ex
     if d.kind in G.TAKE_DOWNS:
         raise SchemaError(
             f"line {lineno}: a take-down from another idea is not staged; record it in the target after the merge"
         )
 
 
-def parse_staging(text):
+def parse_staging(text: str) -> Staging:
     """Parse a whole staging file. Raise SchemaError with a line number."""
     if not text.endswith("\n"):
         raise SchemaError("the file must end with a line break")
     try:
         header, body = read_staging_header(text)
     except SchemaError as ex:
-        raise _header_error(text, ex)
+        raise _header_error(text, ex) from ex
     head_lines = len(header) + 2
     lines = body.split("\n")
     if lines and lines[-1] == "":
         lines = lines[:-1]
     i = 0
 
-    def need(cond, msg):
+    def need(cond: bool, msg: str) -> None:
         if not cond:
             raise SchemaError(f"line {head_lines + i + 1}: {msg}")
 
@@ -302,9 +314,9 @@ def parse_staging(text):
         extra = segs[len(expected)]
         raise SchemaError(f"line {head_lines + extra[2]}: unexpected section '{extra[0]}' after '## Effects'")
     st = Staging(header)
-    for heading, content, ln in segs:
-        ln = ln + head_lines
-        content = _trim(content)
+    for heading, raw, start in segs:
+        ln = start + head_lines
+        content = _trim(raw)
         if heading == "## Problem":
             if not content:
                 raise SchemaError(f"line {ln}: the Problem section is empty")
@@ -339,7 +351,7 @@ def parse_staging(text):
     return st
 
 
-def render_staging(st):
+def render_staging(st: Staging) -> str:
     out = [write_staging_header(st.header).rstrip("\n"), "", title_line(st.header), "", intro_line(st.header), ""]
     if st.is_new:
         out += ["## Problem", ""] + [escape_line(p) for p in st.problem] + [""]
@@ -356,7 +368,7 @@ def render_staging(st):
     return "\n".join(out) + "\n"
 
 
-def placeholders(st):
+def placeholders(st: Staging) -> list[str]:
     """Every placeholder staged, in staging-file order."""
     return [e.id for e in st.entries()]
 

@@ -1,20 +1,23 @@
 """Integrity checks: the invariants of G§11 and the items of G§4."""
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import Any
 
 from . import grammar as G
-from .document import Link, Note, Ref, free_text_error, prefix_of
+from .document import Entry, Idea, Link, Load, Note, Ref, free_text_error, prefix_of
 
 
 class Problem:
-    def __init__(self, idea, entry, severity, code, message):
+    def __init__(self, idea: str, entry: str | None, severity: str, code: str, message: str) -> None:
         self.idea = idea
         self.entry = entry
         self.severity = severity  # failure | warning | info
         self.code = code
         self.message = message
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         return {
             "idea": self.idea,
             "entry": self.entry,
@@ -23,21 +26,23 @@ class Problem:
             "message": self.message,
         }
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Problem({self.severity} {self.code} {self.idea} {self.entry}: {self.message})"
 
 
-def check_idea(idea, load, path=None, ideas_dir=None):
+def check_idea(
+    idea: Idea, load: Load | None, path: str | Path | None = None, ideas_dir: str | Path | None = None
+) -> list[Problem]:
     """Every invariant of G§11 for one idea, and the G§4 items found from it."""
-    P = []
+    P: list[Problem] = []
 
-    def fail(entry, code, msg):
+    def fail(entry: str | None, code: str, msg: str) -> None:
         P.append(Problem(idea.id, entry, "failure", code, msg))
 
-    def warn(entry, code, msg):
+    def warn(entry: str | None, code: str, msg: str) -> None:
         P.append(Problem(idea.id, entry, "warning", code, msg))
 
-    def info(entry, code, msg):
+    def info(entry: str | None, code: str, msg: str) -> None:
         P.append(Problem(idea.id, entry, "info", code, msg))
 
     # 1. Form beyond what parsing checks: order within sections, free text.
@@ -61,7 +66,7 @@ def check_idea(idea, load, path=None, ideas_dir=None):
             fail(None, "location", f"invariant 2: a {idea.status} idea belongs in .archive/")
 
     # 3. No live identifier heads two entries.
-    seen = set()
+    seen: set[str] = set()
     for e in idea.entries():
         if e.id in seen:
             fail(e.id, "duplicate-entry", f"invariant 3: {e.id} heads two entries")
@@ -74,9 +79,9 @@ def check_idea(idea, load, path=None, ideas_dir=None):
             other = load(ref.idea) if load else None
             if other is None:
                 fail(where, "citation", f"invariant 4: {place} cites {ref}, but {ref.idea} does not exist")
-            elif not other.is_allocated(ref.entry):
+            elif ref.entry is None or not other.is_allocated(ref.entry):
                 fail(where, "citation", f"invariant 4: {place} cites {ref}, which {ref.idea} never allocated")
-        elif not idea.is_allocated(ref.entry):
+        elif ref.entry is None or not idea.is_allocated(ref.entry):
             fail(where, "citation", f"invariant 4: {place} cites {ref.entry}, which is not allocated")
     for e in idea.entries():
         for link in e.links("addresses"):
@@ -151,7 +156,8 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                     fail(q.id, "resolved-state", f"invariant 8: {q.id} is under Resolved without a current answer")
                 elif not idea.answer_stands(q, load):
                     ref = idea.latest_answer(q)
-                    if (ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load):
+                    # The last mark is an `answered by` link, so there is an answer: ref is not None.
+                    if ref is not None and ((ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load)):
                         warn(
                             q.id,
                             "answer-gone",
@@ -169,7 +175,7 @@ def check_idea(idea, load, path=None, ideas_dir=None):
     for q in idea.entries():
         for link in q.links("forked to"):
             target = link.refs[0].idea
-            other = load(target) if load else None
+            other = load(target) if load and target is not None else None
             if other is None:
                 fail(q.id, "fork-link", f"invariant 9: {q.id} is forked to {target}, which does not exist")
                 continue
@@ -178,7 +184,7 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                 fail(q.id, "fork-link", f"invariant 9: {target} has no matching '*forked from:* {q.id} in {idea.id}'")
     if idea.forked_from:
         ff = idea.forked_from
-        src = load(ff.idea) if load else None
+        src = load(ff.idea) if load and ff.idea is not None else None
         if src is not None:
             end, _ = src.follow(ff.entry)
             e = src.get(end) if end not in (None, "-") else None
@@ -220,7 +226,7 @@ def check_idea(idea, load, path=None, ideas_dir=None):
                 )
 
     # 12. Take-downs from another idea: notes and links match both ways.
-    P += take_down_problems(idea, load)
+    P.extend(take_down_problems(idea, load))
 
     # G§4 warnings and information.
     for cn, req in idea.fails_must(load):
@@ -242,7 +248,9 @@ def check_idea(idea, load, path=None, ideas_dir=None):
             )
     for e in idea.entries():
         for n in e.notes("invalidated by"):
-            other = load(n.ref.idea) if load else None
+            if n.ref is None:  # parsing requires the entry an `invalidated by` note names
+                continue
+            other = load(n.ref.idea) if load and n.ref.idea is not None else None
             if other is None:
                 continue
             end, _ = other.follow(n.ref.entry)
@@ -275,16 +283,16 @@ def check_idea(idea, load, path=None, ideas_dir=None):
     return P
 
 
-def take_down_problems(idea, load):
+def take_down_problems(idea: Idea, load: Load | None) -> list[Problem]:
     """Invariant 12: every `invalidated by` note, and `set aside` note naming another idea,
     has its link; every `invalidates` link, and `kills` link into another idea, has its note."""
-    P = []
+    P: list[Problem] = []
 
-    def fail(entry, msg):
+    def fail(entry: str, msg: str) -> None:
         P.append(Problem(idea.id, entry, "failure", "take-down-link", msg))
 
-    def follow(ref):
-        other = load(ref.idea) if load else None
+    def follow(ref: Ref) -> tuple[Idea | None, Entry | None]:
+        other = load(ref.idea) if load and ref.idea is not None else None
         if other is None:
             return None, None
         end, _ = other.follow(ref.entry)
@@ -292,7 +300,7 @@ def take_down_problems(idea, load):
 
     for e in idea.entries():
         for n in e.notes():
-            if n.kind == "invalidated by":
+            if n.kind == "invalidated by" and n.ref is not None:
                 by, link_name = n.ref, "invalidates"
             elif n.kind == "set aside" and n.by_idea and n.by_idea != idea.id:
                 by, link_name = Ref(n.by, n.by_idea), "kills"
@@ -323,7 +331,7 @@ def take_down_problems(idea, load):
                     continue
                 if link.name == "invalidates":
                     ok = ent is not None and any(
-                        n.ref.idea == idea.id and idea.follow(n.ref.entry)[0] == e.id
+                        n.ref is not None and n.ref.idea == idea.id and idea.follow(n.ref.entry)[0] == e.id
                         for n in ent.notes("invalidated by")
                     )
                     note = "invalidated by"
@@ -337,9 +345,9 @@ def take_down_problems(idea, load):
     return P
 
 
-def failures(problems):
+def failures(problems: list[Problem]) -> list[Problem]:
     return [p for p in problems if p.severity == "failure"]
 
 
-def parse_problem(idea_id, ex):
+def parse_problem(idea_id: str, ex: Exception) -> Problem:
     return Problem(idea_id, None, "failure", "format", f"invariant 1: {ex}")

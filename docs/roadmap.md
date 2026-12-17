@@ -25,6 +25,12 @@ How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); 
 
 *   **A review queue in Team Mind for approvals that need a person** (merging an import, confirming a conclusion) when the plugin runs headless (`claude -p`). Release 2's checks run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions").
 
+## Engineering
+
+Not tied to a release.
+
+*   **Strict code quality checks in the build** (done). Pyright in strict mode, Ruff for linting and formatting, and the tests run on every push and pull request, on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)); the settings are in [`pyproject.toml`](../pyproject.toml), and the release process runs the same commands ([`releases/README.md`](releases/README.md)).
+
 ## Backlog
 
 Not prioritized.

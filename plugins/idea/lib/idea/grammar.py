@@ -1,5 +1,9 @@
 """The rule tables of the grammar (idea-grammar.md), as data."""
 
+from __future__ import annotations
+
+from typing import Optional
+
 PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
 KIND_NAMES = {
     "R": "requirement",
@@ -47,11 +51,19 @@ MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
 HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened"}
 DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
 
-ANY = None  # "any kind"
+ANY: Optional[set[str]] = None  # "any kind"
 
 
 class LinkRule:
-    def __init__(self, on, to, cross, sets_aside=False, same_kind=False, idea_ok=False):
+    def __init__(
+        self,
+        on: set[str] | None,
+        to: set[str] | None,
+        cross: bool,
+        sets_aside: bool = False,
+        same_kind: bool = False,
+        idea_ok: bool = False,
+    ) -> None:
         self.on = on  # kinds it is allowed on, or ANY
         self.to = to  # kinds it may point to, or ANY
         self.cross = cross  # may point into another idea
@@ -106,7 +118,7 @@ LINK_NAMES = [
 ]
 
 # G§3 notes: note -> the kind it belongs on (None: any kind).
-NOTES = {
+NOTES: dict[str, str | None] = {
     "confirmed by": "CN",
     "priority": "R",
     "reopened": "Q",

@@ -1,11 +1,13 @@
 """Fixtures for the timing tests: 100 ideas and a repository of 100,000 tracked files."""
 
+from __future__ import annotations
+
 import subprocess
 
-from tests.helpers import make_idea
+from tests.helpers import Repo, make_idea
 
 
-def populate(repo, ideas=100, files=100_000):
+def populate(repo: Repo, ideas: int = 100, files: int = 100_000) -> None:
     src = repo.root / "src"
     for d in range(files // 1000):
         sub = src / f"d{d:03d}"
@@ -31,7 +33,7 @@ def populate(repo, ideas=100, files=100_000):
     assert code == 0, out
 
 
-def big_idea(repo, lines=1000, idea_id="IDEA-001"):
+def big_idea(repo: Repo, lines: int = 1000, idea_id: str = "IDEA-001") -> int:
     """One idea of about `lines` lines: questions, options, insights, requirements and risks,
     linked to each other, written by hand and adopted."""
     n = max(1, lines // 25)
@@ -57,11 +59,11 @@ def big_idea(repo, lines=1000, idea_id="IDEA-001"):
     return text.count("\n")
 
 
-def big_staging(items=50):
+def big_staging(items: int = 50) -> str:
     """A report of `items` imported entries and changes for a target from `big_idea`:
     insights, options, questions and a few `cite` changes."""
     prov = "`imported` · docs/source.md, lines {a}-{b} · 2026-12-15"
-    out = []
+    out: list[str] = []
     for i in range(1, items - 3):
         kind = ("I", "O", "Q")[i % 3]
         j = (i - 1) % 30 + 1
@@ -70,6 +72,5 @@ def big_staging(items=50):
             f"**{kind}-new{i} — Imported claim number {i} about the vendor and the jobs**\n"
             f"{prov.format(a=i * 3, b=i * 3 + 2)}\n{tail}\n"
         )
-    for i in range(1, 5):
-        out.append(f"**cite R-{i}** · docs/source.md, lines {i}-{i + 1}\n")
+    out.extend(f"**cite R-{i}** · docs/source.md, lines {i}-{i + 1}\n" for i in range(1, 5))
     return "\n".join(out)

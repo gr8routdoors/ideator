@@ -6,13 +6,16 @@ checks. Anything else the guide states is kept true by the review steps in
 docs/releases/README.md, "Keeping the user guide current".
 """
 
+from __future__ import annotations
+
 import json
 import re
 import unittest
+from pathlib import Path
 
 from idea import grammar
 from idea.check import check_idea
-from idea.document import parse, render
+from idea.document import Idea, parse, render
 from idea.report import parse_report
 
 from tests.helpers import PLUGIN, ROOT
@@ -24,22 +27,22 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
 
 
-def strip_code(text):
+def strip_code(text: str) -> str:
     """The text without fenced blocks or inline code, where links are not links."""
     text = FENCE.sub("", text)
     return re.sub(r"`[^`\n]*`", "", text)
 
 
-def slug(heading):
+def slug(heading: str) -> str:
     """GitHub's anchor for a heading."""
     s = heading.strip().lower()
     s = re.sub(r"[^\w\- ]", "", s)
     return s.replace(" ", "-")
 
 
-def anchors(path):
+def anchors(path: Path) -> set[str]:
     text = FENCE.sub("", path.read_text(encoding="utf-8"))
-    found = set()
+    found: set[str] = set()
     for line in text.splitlines():
         m = re.match(r"#{1,6}\s+(.*)", line)
         if m:
@@ -47,7 +50,7 @@ def anchors(path):
     return found
 
 
-def blocks(text, lang):
+def blocks(text: str, lang: str) -> list[str]:
     return re.findall(r"^```" + lang + r"\n(.*?)^```", text, re.M | re.S)
 
 
@@ -55,7 +58,7 @@ class Links(unittest.TestCase):
     """Every relative link and anchor in the README and the guide resolves."""
 
     def test_every_relative_link_and_anchor_resolves(self):
-        bad = []
+        bad: list[str] = []
         for page in PAGES:
             for target in LINK.findall(strip_code(page.read_text(encoding="utf-8"))):
                 if re.match(r"[a-z]+:", target):
@@ -82,7 +85,8 @@ class ExampleIdea(unittest.TestCase):
     def test_the_idea_is_a_valid_file(self):
         idea = parse(self.idea)
         self.assertEqual(render(idea), self.idea)
-        problems = check_idea(idea, {}.get)
+        no_ideas: dict[str, Idea] = {}
+        problems = check_idea(idea, no_ideas.get)
         self.assertEqual([p for p in problems if p.severity == "failure"], [])
         # The page says `idea check` points out that RK-1 threatens only a dropped option.
         self.assertIn(("info", "risk-targets-gone"), {(p.severity, p.code) for p in problems})
@@ -100,7 +104,7 @@ class Vocabulary(unittest.TestCase):
     def setUp(self):
         self.text = FENCE.sub("", (GUIDE / "ideas.md").read_text(encoding="utf-8"))
 
-    def section(self, heading):
+    def section(self, heading: str) -> str:
         return self.text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
     def test_kinds(self):
@@ -115,7 +119,9 @@ class Vocabulary(unittest.TestCase):
     def test_provenance(self):
         rows = re.findall(r"^\| `(\w+)` \|", self.section("Where each entry came from"), re.M)
         source = (PLUGIN / "lib" / "idea" / "document.py").read_text(encoding="utf-8")
-        kinds = re.search(r"\^`\(([a-z|]+)\)`", source).group(1).split("|")
+        m = re.search(r"\^`\(([a-z|]+)\)`", source)
+        assert m is not None
+        kinds = m.group(1).split("|")
         self.assertEqual(sorted(rows), sorted(kinds))
 
     def test_links(self):
@@ -129,7 +135,9 @@ class Vocabulary(unittest.TestCase):
     def test_statuses(self):
         named = set(re.findall(r"\*\*([a-z]+):?\*\*", self.section("Statuses")))
         source = (PLUGIN / "lib" / "idea" / "frontmatter.py").read_text(encoding="utf-8")
-        statuses = re.search(r'"status", lambda v: v in \(([^)]*)\)', source).group(1)
+        m = re.search(r'"status", lambda v: v in \(([^)]*)\)', source)
+        assert m is not None
+        statuses = m.group(1)
         self.assertEqual(named, set(re.findall(r'"(\w+)"', statuses)))
 
     def test_moves(self):
@@ -141,7 +149,7 @@ class Install(unittest.TestCase):
     """The install commands in the README and in Getting started are the same."""
 
     def test_readme_and_getting_started_install_alike(self):
-        def commands(path):
+        def commands(path: Path) -> list[str]:
             block = blocks(path.read_text(encoding="utf-8"), "bash")[0]
             return [line.split("#")[0].strip() for line in block.splitlines() if line.strip()]
 
@@ -173,7 +181,7 @@ class Reference(unittest.TestCase):
     def setUp(self):
         self.text = (GUIDE / "reference.md").read_text(encoding="utf-8")
 
-    def section(self, heading):
+    def section(self, heading: str) -> str:
         return self.text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
     def test_commands_exist(self):
@@ -220,7 +228,7 @@ class Troubleshooting(unittest.TestCase):
         # Join string literals split over lines ("…; "\n    "the …") as Python does.
         sources = re.sub(r'"\s*\n\s*f?"', "", sources)
         text = (GUIDE / "troubleshooting.md").read_text(encoding="utf-8")
-        missing = []
+        missing: list[str] = []
         headings = re.findall(r"^### (.*)", text, re.M)
         messages = [q for h in headings for q in re.findall(r"`([^`]+)`", h) if h.startswith("`")]
         self.assertGreater(len(messages), 15)
@@ -229,8 +237,8 @@ class Troubleshooting(unittest.TestCase):
         for block in blocks((GUIDE / "getting-started.md").read_text(encoding="utf-8"), "text"):
             messages += [part for part in block.split(",") if len(part.strip()) >= 20]
         for quoted in messages:
-            for chunk in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+|\n|—.*", quoted):
-                chunk = chunk.strip(" :;,.()")
+            for piece in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+|\n|—.*", quoted):
+                chunk = piece.strip(" :;,.()")
                 if len(chunk) >= 12 and chunk not in sources:
                     missing.append(chunk)
         self.assertEqual(missing, [])

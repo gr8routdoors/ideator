@@ -1,6 +1,10 @@
 """Reports (G§10): what the agent sends the writer for one turn."""
 
+from __future__ import annotations
+
 import re
+from collections.abc import Collection
+from typing import Any, Union, cast, overload
 
 from . import grammar as G
 from .document import (
@@ -12,6 +16,7 @@ from .document import (
     Provenance,
     Ref,
     SchemaError,
+    TailItem,
     free_text_error,
     headline_error,
     parse_tail,
@@ -29,14 +34,22 @@ DIRECTIVE_START_RE = re.compile(r"^\*\*(move|merge|answer|link|confirm|prioritiz
 
 
 class ReportError(ValueError):
-    def __init__(self, line, message):
+    def __init__(self, line: int, message: str) -> None:
         super().__init__(f"report line {line}: {message}")
         self.line = line
         self.message = message
 
 
 class NewEntry:
-    def __init__(self, line, placeholder, headline, provenance, body, tail):
+    def __init__(
+        self,
+        line: int,
+        placeholder: str,
+        headline: str,
+        provenance: Provenance,
+        body: list[str],
+        tail: list[tuple[int, TailItem]],
+    ) -> None:
         self.line = line
         self.placeholder = placeholder
         self.headline = headline
@@ -45,46 +58,49 @@ class NewEntry:
         self.tail = tail  # list of (line number, Link | Note)
 
     @property
-    def prefix(self):
+    def prefix(self) -> str:
         return self.placeholder.split("-")[0]
 
 
 class Directive:
-    def __init__(self, line, kind, **fields):
+    def __init__(self, line: int, kind: str, **fields: Any) -> None:
         self.line = line
         self.kind = kind
         self.fields = fields
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         try:
             return self.__dict__["fields"][name]
         except KeyError:
-            raise AttributeError(name)
+            raise AttributeError(name) from None
+
+
+ReportItem = Union[NewEntry, Directive]
 
 
 class Report:
-    def __init__(self, items, placeholders):
+    def __init__(self, items: list[ReportItem], placeholders: list[str]) -> None:
         self.items = items
         self.placeholders = placeholders  # in order of first appearance
 
     @property
-    def new_entries(self):
+    def new_entries(self) -> list[NewEntry]:
         return [i for i in self.items if isinstance(i, NewEntry)]
 
     @property
-    def directives(self):
+    def directives(self) -> list[Directive]:
         return [i for i in self.items if isinstance(i, Directive)]
 
-    def imports(self):
+    def imports(self) -> bool:
         """True when any new entry has `imported` provenance or any directive is a `cite`."""
         return any(e.provenance.kind == "imported" for e in self.new_entries) or any(
             d.kind == "cite" for d in self.directives
         )
 
-    def confirms(self):
+    def confirms(self) -> list[tuple[int, str]]:
         """[(line, entry)] for each conclusion the report confirms: a `confirm`, a move to CN,
         or a new conclusion, with or without `confirmed by` (idea-import.md, Terms)."""
-        out = []
+        out: list[tuple[int, str]] = []
         for item in self.items:
             if isinstance(item, NewEntry):
                 if item.prefix == "CN":
@@ -93,12 +109,12 @@ class Report:
                 out.append((item.line, item.entry))
         return out
 
-    def take_downs(self):
+    def take_downs(self) -> list[Directive]:
         return [d for d in self.directives if d.kind in G.TAKE_DOWNS]
 
-    def reconciling(self):
+    def reconciling(self) -> list[tuple[int, str]]:
         """[(line, what)] for everything G§10 accepts only in a reconciling report."""
-        out = []
+        out: list[tuple[int, str]] = []
         for item in self.items:
             if isinstance(item, NewEntry):
                 for ln, t in item.tail:
@@ -115,18 +131,22 @@ class Report:
                     out.append((item.line, f"a '{item.name}' link"))
         return out
 
-    def renumber(self, mapping):
+    def renumber(self, mapping: dict[str, str]) -> Report:
         """Replace every placeholder, prose included, using mapping {placeholder: real id}."""
 
-        def s(text):
+        @overload
+        def s(text: str) -> str: ...
+        @overload
+        def s(text: None) -> None: ...
+        def s(text: str | None) -> str | None:
             if text is None:
                 return None
             return PLACEHOLDER_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text)
 
-        def r(ref):
+        def r(ref: Ref) -> Ref:
             return Ref(s(ref.entry), ref.idea)
 
-        def t(item):
+        def t(item: TailItem) -> TailItem:
             if isinstance(item, Link):
                 return Link(item.name, [r(x) for x in item.refs])
             return Note(
@@ -143,7 +163,7 @@ class Report:
                 item.by_idea,
             )
 
-        items = []
+        items: list[ReportItem] = []
         for it in self.items:
             if isinstance(it, NewEntry):
                 p = it.provenance
@@ -158,12 +178,12 @@ class Report:
                 )
                 items.append(ne)
             else:
-                f = {}
+                f: dict[str, Any] = {}
                 for k, v in it.fields.items():
                     if isinstance(v, Ref):
                         f[k] = r(v)
                     elif isinstance(v, list):
-                        f[k] = [r(x) if isinstance(x, Ref) else s(x) for x in v]
+                        f[k] = [r(x) if isinstance(x, Ref) else s(x) for x in cast("list[Any]", v)]
                     elif isinstance(v, str):
                         f[k] = s(v)
                     else:
@@ -174,8 +194,11 @@ class Report:
 
 # ------------------------------------------------------------------ parsing
 
+# A new entry as first read: [line, placeholder, headline, [(line, raw line)]].
+_RawEntry = list[Any]
 
-def _ref(text, line):
+
+def _ref(text: str, line: int) -> Ref:
     m = re.match(rf"^({RID})(?: in ({IDEA_ID}))?$", text.strip())
     if not m:
         raise ReportError(line, f"'{text}' is not an entry reference")
@@ -184,15 +207,18 @@ def _ref(text, line):
     return Ref(m.group(1), m.group(2))
 
 
-def _free(text, what, line, comma=True):
+def _free(text: str, what: str, line: int, comma: bool = True) -> str:
     err = free_text_error(text, what, comma=comma)
     if err:
         raise ReportError(line, err)
     return text
 
 
-def _parse_directive(line, n):
-    kind = DIRECTIVE_START_RE.match(line).group(1)
+def _parse_directive(line: str, n: int) -> Directive:
+    start = DIRECTIVE_START_RE.match(line)
+    if start is None:  # the caller matched DIRECTIVE_START_RE already
+        raise ReportError(n, "not a directive")
+    kind = start.group(1)
     if kind == "move":
         m = re.match(rf'^\*\*move ({RID}){ARROW}(\S+?)(?: as "(.*)")?\*\* · ([^ ]+) · (.*)$', line)
         if not m:
@@ -230,9 +256,9 @@ def _parse_directive(line, n):
             raise ReportError(n, "invalidates is written by **invalidate**")
         if name not in G.REPORT_LINKS:
             raise ReportError(n, f"unknown link '{name}'")
-        refs = []
-        for part in m.group(3).split(", "):
-            part = part.strip()
+        refs: list[Ref] = []
+        for raw_part in m.group(3).split(", "):
+            part = raw_part.strip()
             if name == "addresses" and re.match(rf"^{IDEA_ID}$", part):
                 refs.append(Ref(None, part))
             else:
@@ -307,17 +333,17 @@ def _parse_directive(line, n):
     raise ReportError(n, "a risk directive must be '**risk <risk> → <state>** · <reason>'")
 
 
-def parse_report(text, known=frozenset()):
+def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
     """Parse and check a report's form (G§10 step 1). Raise ReportError naming the line and rule.
 
     A placeholder in `known` (already staged) may be cited without being defined here.
     """
     lines = text.replace("\r\n", "\n").split("\n")
-    items = []
-    cur = None  # [line, placeholder, headline, raw lines]
-    raw_entries = []
+    items: list[Directive | _RawEntry] = []
+    cur: _RawEntry | None = None  # [line, placeholder, headline, raw lines]
+    raw_entries: list[_RawEntry] = []
 
-    def close():
+    def close() -> None:
         nonlocal cur
         if cur is not None:
             raw_entries.append(cur)
@@ -353,11 +379,11 @@ def parse_report(text, known=frozenset()):
     close()
 
     # Placeholders: order of first appearance, defined exactly once.
-    order = []
+    order: list[str] = []
     for m in PLACEHOLDER_RE.finditer(text):
         if m.group(0) not in order:
             order.append(m.group(0))
-    defined = {}
+    defined: dict[str, int] = {}
     for e in raw_entries:
         if e[1] in defined:
             raise ReportError(e[0], f"placeholder {e[1]} is defined twice")
@@ -369,7 +395,7 @@ def parse_report(text, known=frozenset()):
 
     # Build new entries.
     fakes = Fakes()
-    out = []
+    out: list[ReportItem] = []
     for it in items:
         if isinstance(it, Directive):
             out.append(it)
@@ -384,12 +410,13 @@ def parse_report(text, known=frozenset()):
         try:
             prov = Provenance.parse(fakes.hide(pline))
         except SchemaError as ex:
-            raise ReportError(pn, str(ex))
+            raise ReportError(pn, str(ex)) from ex
         prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
         prov.source = fakes.show_text(prov.source)
         if prov.kind == "imported" and prefix not in G.IMPORTED_KINDS:
             raise ReportError(pn, f"an imported claim cannot enter as a {G.KIND_NAMES[prefix]}")
-        body, tail = [], []
+        body: list[str] = []
+        tail: list[tuple[int, TailItem]] = []
         in_tail = False
         for ln, line in raw[1:]:
             if not in_tail and line.startswith("*"):
@@ -400,7 +427,7 @@ def parse_report(text, known=frozenset()):
                 try:
                     t = fakes.show(parse_tail(fakes.hide(line)))
                 except SchemaError as ex:
-                    raise ReportError(ln, str(ex))
+                    raise ReportError(ln, str(ex)) from ex
                 if isinstance(t, Link):
                     if t.name == "invalidates":
                         raise ReportError(ln, "invalidates is written by **invalidate**")

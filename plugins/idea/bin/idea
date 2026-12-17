@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """idea: the writer for idea files. Prints one JSON object; exits 0, 1 (refused) or 2 (usage)."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
 import sys
 from pathlib import Path
+from typing import Any, NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
@@ -13,18 +16,18 @@ HINT = "use the command prefix from the session-start context"
 
 
 class Parser(argparse.ArgumentParser):
-    def error(self, message):
+    def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
         sys.stderr.write(f"idea: error: {message}\n")
         sys.exit(2)
 
 
-def usage_exit(message):
+def usage_exit(message: str) -> NoReturn:
     sys.stderr.write(f"idea: error: {message}; {HINT}\n")
     sys.exit(2)
 
 
-def build_parser():
+def build_parser() -> Parser:
     p = Parser(prog="idea", description="The writer for idea files.")
     p.add_argument("--dir", help="the ideas folder (absolute)")
     p.add_argument("--state", help="the plugin data folder (absolute)")
@@ -143,7 +146,7 @@ def build_parser():
     return p
 
 
-def emit(obj, code=0):
+def emit(obj: Any, code: int = 0) -> NoReturn:
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
     sys.exit(code)
 
@@ -151,7 +154,7 @@ def emit(obj, code=0):
 SCRATCH = ".scratch"
 
 
-def clear_scratch(args, succeeded):
+def clear_scratch(args: argparse.Namespace, succeeded: bool) -> None:
     """Delete the agent's temporary files in `<ideas folder>/.scratch/` (idea-import.md,
     "`--report PATH`"): a `--report` file once the command has run, whatever its result, and a
     `--source` file once the command has succeeded, so that a refused command can be sent again
@@ -159,9 +162,10 @@ def clear_scratch(args, succeeded):
     if not args.dir:
         return
     scratch = Path(os.path.realpath(Path(args.dir) / SCRATCH))
-    paths = [args.report] if getattr(args, "report", None) else []
+    paths: list[str] = [args.report] if getattr(args, "report", None) else []
     if succeeded:
-        paths += [path for _name, path in (getattr(args, "source", None) or [])]
+        given: list[list[str]] = getattr(args, "source", None) or []
+        paths += [path for _name, path in given]
     for raw in paths:
         try:
             f = Path(os.path.realpath(raw))
@@ -171,7 +175,7 @@ def clear_scratch(args, succeeded):
             pass
 
 
-def main(argv):
+def main(argv: list[str]) -> None:
     args = build_parser().parse_args(argv)
     if args.command == "hook":
         from idea import hooks
@@ -202,21 +206,21 @@ def main(argv):
     from idea import store as S
     from idea.apply import Refused
 
-    def staging_id(v):
+    def staging_id(v: str | None) -> str:
         import re
 
-        if not re.match(r"^IMPORT-\d{3,}$", v or ""):
+        if v is None or not re.match(r"^IMPORT-\d{3,}$", v):
             usage_exit(f"{c} needs IMPORT-NNN")
         return v
 
-    def sources():
-        names = [n for n, _ in args.source]
+    def sources() -> list[tuple[str, str]]:
+        names: list[str] = [n for n, _ in args.source]
         dup = next((n for n in names if names.count(n) > 1), None)
         if dup:
             usage_exit(f"--source {dup} is given twice")
-        return [tuple(x) for x in args.source]
+        return [(name, path) for name, path in args.source]
 
-    def report_text():
+    def report_text() -> str:
         if getattr(args, "report", None):
             try:
                 return Path(args.report).read_text(encoding="utf-8")
@@ -226,9 +230,9 @@ def main(argv):
 
     st = S.Store(args.dir, args.state)
     # What --session, --no-auto-check and --persona change (idea-import.md, "What the writer keeps").
-    kw = {"session": args.session, "auto_check": not args.no_auto_check, "persona": args.persona}
+    kw: dict[str, Any] = {"session": args.session, "auto_check": not args.no_auto_check, "persona": args.persona}
 
-    def budget(given):
+    def budget(given: int | None) -> int:
         if given is not None:
             return given
         if args.default_budget is None:

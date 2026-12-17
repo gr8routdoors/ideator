@@ -1,29 +1,48 @@
 """The writer's commands: lock, read, check, write atomically, rebuild the index, record digests."""
 
+from __future__ import annotations
+
 import contextlib
 import fcntl
 import os
 import re
+from collections.abc import Callable, Generator, Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 from . import clock, closure, digests, gitutil, index, review, state
-from .apply import Refused, apply_report, conflict_message, prunable
+from .apply import Refused, Result, apply_report, conflict_message, prunable
 from .check import Problem, check_idea, failures, parse_problem
-from .document import HistoryRow, Link, Ref, SchemaError, free_text_error, idea_number, new_idea, parse, render
-from .report import ReportError, parse_report
+from .document import (
+    HistoryRow,
+    Idea,
+    Link,
+    Load,
+    Ref,
+    SchemaError,
+    free_text_error,
+    idea_number,
+    new_idea,
+    parse,
+    render,
+)
+from .report import Report, ReportError, parse_report
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = PLUGIN_ROOT / "templates" / "idea.md"
 OUTSIDE_HINT = "run `idea check {id}`; if the change is wanted, run `idea adopt {id}`, otherwise undo it"
 
+# A node of the closure: (idea ID, entry ID).
+Node = tuple[str, str]
+
 
 class Store:
-    def __init__(self, ideas_dir, state_dir):
+    def __init__(self, ideas_dir: str | Path, state_dir: str | Path) -> None:
         self.ideas_dir = Path(ideas_dir)
         self.state_dir = Path(state_dir)
         self.root = gitutil.toplevel(self.ideas_dir)
 
-    def rel(self, path):
+    def rel(self, path: str | Path) -> str:
         path = Path(path).resolve()
         if self.root is not None:
             try:
@@ -32,19 +51,19 @@ class Store:
                 pass
         return str(path)
 
-    def reader(self):
+    def reader(self) -> Reader:
         return Reader(self.ideas_dir)
 
 
 class Reader:
     """Cached, lenient loading of ideas for following citations (None when missing or invalid)."""
 
-    def __init__(self, ideas_dir, overrides=None):
+    def __init__(self, ideas_dir: str | Path, overrides: dict[str, Idea | None] | None = None) -> None:
         self.ideas_dir = Path(ideas_dir)
-        self.cache = {}
+        self.cache: dict[str, Idea | None] = {}
         self.overrides = overrides if overrides is not None else {}
 
-    def load(self, idea_id):
+    def load(self, idea_id: str) -> Idea | None:
         if idea_id in self.overrides:
             return self.overrides[idea_id]
         if idea_id not in self.cache:
@@ -59,14 +78,14 @@ class Reader:
 
 
 class Session:
-    def __init__(self, store):
+    def __init__(self, store: Store) -> None:
         self.store = store
         self.reader = Reader(store.ideas_dir, overrides={})
         self.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
-        self.written = []
-        self.removed = []
+        self.written: list[Path] = []
+        self.removed: list[Path] = []
 
-    def load(self, idea_id, check_outside=True):
+    def load(self, idea_id: str, check_outside: bool = True) -> tuple[Idea, Path]:
         p = index.find(self.store.ideas_dir, idea_id)
         if p is None:
             raise Refused(f"{idea_id} does not exist")
@@ -75,28 +94,28 @@ class Session:
         try:
             idea = parse(p.read_text(encoding="utf-8"))
         except SchemaError as ex:
-            raise Refused(f"{idea_id} is not a valid idea file: {ex}", OUTSIDE_HINT.format(id=idea_id))
+            raise Refused(f"{idea_id} is not a valid idea file: {ex}", OUTSIDE_HINT.format(id=idea_id)) from ex
         self.reader.overrides[idea_id] = idea
         return idea, p
 
-    def save(self, idea, path):
+    def save(self, idea: Idea, path: str | Path) -> None:
         index.atomic_write(path, render(idea))
         self.reader.overrides[idea.id] = idea
         self.written.append(Path(path))
 
-    def save_text(self, path, text):
+    def save_text(self, path: str | Path, text: str) -> None:
         """Write a staging file atomically; its digest is recorded like an idea's."""
         index.atomic_write(path, text)
         self.written.append(Path(path))
 
-    def remove(self, path):
+    def remove(self, path: str | Path) -> None:
         """Delete a staging file; its digest is dropped."""
         if Path(path).exists():
             os.unlink(path)
         self.removed.append(Path(path))
         self.written = [w for w in self.written if w.resolve() != Path(path).resolve()]
 
-    def relocate(self, idea, old_path, new_path):
+    def relocate(self, idea: Idea, old_path: str | Path, new_path: str | Path) -> None:
         Path(new_path).parent.mkdir(parents=True, exist_ok=True)
         self.save(idea, new_path)
         if Path(old_path).resolve() != Path(new_path).resolve():
@@ -106,7 +125,7 @@ class Session:
 
 
 @contextlib.contextmanager
-def writing(store, create=False):
+def writing(store: Store, create: bool = False) -> Generator[Session, None, None]:
     d = store.ideas_dir
     if create:
         d.mkdir(parents=True, exist_ok=True)
@@ -134,26 +153,26 @@ def writing(store, create=False):
 # ------------------------------------------------------------------ helpers
 
 
-def _text(value, what, comma=True):
+def _text(value: str, what: str, comma: bool = True) -> str:
     err = free_text_error(value, what, comma=comma)
     if err:
         raise Refused(err)
     return value
 
 
-def _problem_lines(text):
+def _problem_lines(text: str | None) -> list[str]:
     if text is None or not text.strip():
         raise Refused("the problem must not be empty")
     return text.replace("\r\n", "\n").strip("\n").split("\n")
 
 
-def _budget(n):
+def _budget(n: int | None) -> int:
     if n is None or n < 100:
         raise Refused("the size budget must be at least 100 lines")
     return n
 
 
-def _active(idea, what):
+def _active(idea: Idea, what: str) -> None:
     if idea.status != "active":
         raise Refused(
             f"{idea.id} is {idea.status}; {what} needs an active idea",
@@ -161,11 +180,13 @@ def _active(idea, what):
         )
 
 
-def _touch(idea):
+def _touch(idea: Idea) -> None:
     idea.header["updated"] = clock.today()
 
 
-def _new_header(idea_id, title, today, resolves_into, budget):
+def _new_header(
+    idea_id: str, title: str, today: str, resolves_into: Iterable[str], budget: int | None
+) -> dict[str, Any]:
     return {
         "id": idea_id,
         "title": title,
@@ -181,11 +202,11 @@ def _new_header(idea_id, title, today, resolves_into, budget):
     }
 
 
-def _template():
+def _template() -> str:
     return TEMPLATE.read_text(encoding="utf-8")
 
 
-def _next_id(store):
+def _next_id(store: Store) -> str:
     return f"IDEA-{index.next_idea_number(store.ideas_dir):03d}"
 
 
@@ -196,27 +217,27 @@ def _next_id(store):
 # updates counts.json (idea-import.md, "What the writer keeps"). Without one, none of this runs.
 
 
-def _before(store, s, session, *ids):
+def _before(store: Store, s: Session, session: str | None, *ids: str) -> None:
     if session is None:
         return
     for i in ids:
         review.bring_up_to_date(store, i, s.checker)
 
 
-def _refuse_gate(g, idea_id):
+def _refuse_gate(g: review.GateResult, idea_id: str) -> None:
     if g.message:
         raise Refused(
             g.message, review.gate_hint(idea_id), extra={"not_blocking": g.not_blocking} if g.not_blocking else None
         )
 
 
-def _canon(res, home_id):
+def _canon(res: Result | None, home_id: str) -> Callable[[Node], Node | None]:
     """A node of the idea as a report leaves it, in the terms of the idea before the report:
     an entry the report adds is None; one it moves, its identifier before."""
     added = set(res.assigned.values()) if res is not None else set()
     back = {v: k for k, v in res.moved.items()} if res is not None else {}
 
-    def c(node):
+    def c(node: Node) -> Node | None:
         if node[0] != home_id:
             return node
         if node[1] in added:
@@ -226,7 +247,7 @@ def _canon(res, home_id):
     return c
 
 
-def confirm_scope(store, rep, res, new, load):
+def confirm_scope(store: Store, rep: Report, res: Result | None, new: Idea, load: Load) -> review.Scope:
     """The scope of a confirming report's gate: the conclusions it confirms and the questions
     it answers with them, in `new`, the idea with the report applied (or, when it could not
     be applied, the idea as it stands), and all they depend on."""
@@ -237,7 +258,9 @@ def confirm_scope(store, rep, res, new, load):
     return review.Scope(g, new, nodes, names, f"confirming {closure.subject(names)}")
 
 
-def _confirm_gate(store, idea_id, before, rep, res, new, load):
+def _confirm_gate(
+    store: Store, idea_id: str, before: Idea, rep: Report, res: Result | None, new: Idea, load: Load
+) -> review.GateResult:
     scope = confirm_scope(store, rep, res, new, load)
     return review.gate(
         store,
@@ -250,12 +273,12 @@ def _confirm_gate(store, idea_id, before, rep, res, new, load):
     )
 
 
-def g_subject(rep, res, new):
+def g_subject(rep: Report, res: Result | None, new: Idea) -> list[str]:
     cns, _qs = closure.gated_items(rep, res, new)
     return cns or [ident for _l, ident in rep.confirms()]
 
 
-def resolve_scope(store, idea, load):
+def resolve_scope(store: Store, idea: Idea, load: Load) -> review.Scope:
     """The scope of `resolve`: the idea as a whole; its standing conclusions' set reaches the
     other ideas whose findings also block (sub-question E)."""
     g = closure.Graph(store, load, overrides=[idea])
@@ -264,7 +287,7 @@ def resolve_scope(store, idea, load):
     return review.Scope(g, idea, nodes, cns, f"resolving {idea.id}", all_own=True)
 
 
-def _contradicts_targets(*ideas):
+def _contradicts_targets(*ideas: Idea | None) -> list[str]:
     """The other ideas that the `contradicts` links of these ideas point into."""
     out = []
     for idea in ideas:
@@ -278,7 +301,17 @@ def _contradicts_targets(*ideas):
     return out
 
 
-def _after(store, s, session, out, written, prepare=(), auto_check=True, persona=None, linked=()):
+def _after(
+    store: Store,
+    s: Session,
+    session: str | None,
+    out: dict[str, Any],
+    written: Iterable[str],
+    prepare: Iterable[str] = (),
+    auto_check: bool = True,
+    persona: str | None = None,
+    linked: Iterable[str] = (),
+) -> None:
     """Prepare a check of each file in `prepare` that has an uncovered change, then update
     counts.json for each file written and each idea its `contradicts` links point into."""
     if session is None:
@@ -298,7 +331,16 @@ def _after(store, s, session, out, written, prepare=(), auto_check=True, persona
 # ------------------------------------------------------------------ commands
 
 
-def open_idea(store, title, problem, resolves_into=(), budget=None, session=None, auto_check=True, persona=None):
+def open_idea(
+    store: Store,
+    title: str,
+    problem: str | None,
+    resolves_into: Iterable[str] = (),
+    budget: int | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     _text(title, "the title")
     lines = _problem_lines(problem)
     _budget(budget)
@@ -316,12 +358,12 @@ def open_idea(store, title, problem, resolves_into=(), budget=None, session=None
     return out
 
 
-def _status_of(text):
+def _status_of(text: str) -> str | None:
     m = re.search(r'^status: "([a-z]+)"$', text, re.M)
     return m.group(1) if m else None
 
 
-def other_linking(store, reader, idea_id):
+def other_linking(store: Store, reader: Reader, idea_id: str) -> list[str]:
     """The other active or resolved ideas that may hold a `contradicts` link into this one.
 
     index.yml holds only headers, so this scans the files, and parses (through `reader`) only
@@ -343,7 +385,7 @@ def other_linking(store, reader, idea_id):
     return out
 
 
-def _elsewhere(store, reader, entry, old_idea, except_ids):
+def _elsewhere(store: Store, reader: Reader, entry: str, old_idea: Idea, except_ids: Iterable[str]) -> list[str]:
     """Entries of other active ideas that `rest on` the taken-down entry, and their questions
     it answers (idea-import.md, "Conflicts with a resolved idea")."""
     out = []
@@ -361,12 +403,14 @@ def _elsewhere(store, reader, entry, old_idea, except_ids):
         if other is None:
             continue
 
-        def names(r):
+        def names(r: Ref) -> bool:
             return r.idea == old_idea.id and old_idea.follow(r.entry)[0] == entry
 
-        for e in other.entries():
-            if any(names(r) for link in e.links("rests on") for r in link.refs):
-                out.append(f"{e.id} in {oid}")
+        out.extend(
+            f"{e.id} in {oid}"
+            for e in other.entries()
+            if any(names(r) for link in e.links("rests on") for r in link.refs)
+        )
         for q in other.sections["Qr"]:
             ref = other.latest_answer(q)
             if ref is not None and names(ref):
@@ -374,11 +418,19 @@ def _elsewhere(store, reader, entry, old_idea, except_ids):
     return out
 
 
-def record(store, idea_id, report_text, reconcile=False, session=None, auto_check=True, persona=None):
+def record(
+    store: Store,
+    idea_id: str,
+    report_text: str,
+    reconcile: bool = False,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     try:
         rep = parse_report(report_text)
     except ReportError as ex:
-        raise Refused(str(ex), "fix that line of the report; nothing was written")
+        raise Refused(str(ex), "fix that line of the report; nothing was written") from ex
     if rep.imports():
         line = next((e.line for e in rep.new_entries if e.provenance.kind == "imported"), None) or next(
             d.line for d in rep.directives if d.kind == "cite"
@@ -425,7 +477,7 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
                 raise Refused(
                     f"{idea_id} could not be written after {written} was: {ex}",
                     f"run `idea record --repair {res.others_written[0].id}`",
-                )
+                ) from ex
             raise
         checks = {}
         g = gated.get("g")
@@ -466,13 +518,15 @@ def record(store, idea_id, report_text, reconcile=False, session=None, auto_chec
     return out
 
 
-def record_repair(store, idea_id, session=None, auto_check=True, persona=None):
+def record_repair(
+    store: Store, idea_id: str, session: str | None = None, auto_check: bool = True, persona: str | None = None
+) -> dict[str, Any]:
     """Add the missing half of a take-down cut short: the link on the active idea's entry
     for each `invalidated by` note, and `set aside` note naming another idea, in `idea_id`."""
-    repaired = []
+    repaired: list[str] = []
     with writing(store) as s:
         old, _ = s.load(idea_id, check_outside=False)
-        changed = {}
+        changed: dict[str, tuple[tuple[Idea, Path], bool]] = {}
         for e in old.entries():
             for n in e.notes():
                 if n.kind == "invalidated by":
@@ -481,12 +535,14 @@ def record_repair(store, idea_id, session=None, auto_check=True, persona=None):
                     by, link_name = Ref(n.by, n.by_idea), "kills"
                 else:
                     continue
+                if by is None or by.idea is None:  # the grammar gives both notes an entry in an idea
+                    raise SchemaError(f"{e.id}: a take-down note names no idea")
                 if by.idea not in changed:
                     if index.find(store.ideas_dir, by.idea) is None:
                         raise Refused(f"{by.idea} does not exist")
                     changed[by.idea] = (s.load(by.idea), False)
                     _before(store, s, session, by.idea)
-                (other, path), dirty = changed[by.idea]
+                (other, path), _dirty = changed[by.idea]
                 end, _ = other.follow(by.entry)
                 ent = other.get(end) if end not in (None, "-") else None
                 if ent is None:
@@ -504,19 +560,29 @@ def record_repair(store, idea_id, session=None, auto_check=True, persona=None):
         if not repaired:
             raise Refused(f"no take-down link is missing for {idea_id}; nothing to repair")
         first = None
-        dirty_ids = []
+        dirty_ids: list[str] = []
         for oid, ((other, path), dirty) in changed.items():
             if dirty:
                 _touch(other)
                 s.save(other, path)
                 first = first or oid
                 dirty_ids.append(oid)
-        out = {"ok": True, "id": first, "repaired": repaired}
+        out: dict[str, Any] = {"ok": True, "id": first, "repaired": repaired}
         _after(store, s, session, out, dirty_ids, dirty_ids, auto_check, persona)
     return out
 
 
-def fork(store, src_id, qid, title, problem=None, budget=None, session=None, auto_check=True, persona=None):
+def fork(
+    store: Store,
+    src_id: str,
+    qid: str,
+    title: str,
+    problem: str | None = None,
+    budget: int | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     _text(title, "the title")
     _budget(budget)
     with writing(store) as s:
@@ -548,11 +614,13 @@ def fork(store, src_id, qid, title, problem=None, budget=None, session=None, aut
     return out
 
 
-def fork_repair(store, idea_id, session=None, auto_check=True, persona=None):
+def fork_repair(
+    store: Store, idea_id: str, session: str | None = None, auto_check: bool = True, persona: str | None = None
+) -> dict[str, Any]:
     with writing(store) as s:
         new, _ = s.load(idea_id, check_outside=False)
         ff = new.forked_from
-        if ff is None:
+        if ff is None or ff.idea is None:  # a forked-from link always names its idea (G§9)
             raise Refused(f"{idea_id} was not forked from another idea")
         src, src_path = s.load(ff.idea)
         _active(src, "fork --repair")
@@ -561,7 +629,7 @@ def fork_repair(store, idea_id, session=None, auto_check=True, persona=None):
         q = src.get(end) if end not in (None, "-") else None
         if q is None:
             raise Refused(f"{ff} can no longer be followed to a live entry")
-        if any(r.idea == idea_id for l in q.links("forked to") for r in l.refs):
+        if any(r.idea == idea_id for link in q.links("forked to") for r in link.refs):
             raise Refused(f"{end} in {ff.idea} already has '*forked to:* {idea_id}'; nothing to repair")
         q.tail.append(Link("forked to", [Ref(None, idea_id)]))
         _touch(src)
@@ -571,7 +639,16 @@ def fork_repair(store, idea_id, session=None, auto_check=True, persona=None):
     return out
 
 
-def _simple_change(store, idea_id, what, change, session=None, claims=False, auto_check=True, persona=None):
+def _simple_change(
+    store: Store,
+    idea_id: str,
+    what: str,
+    change: Callable[[Idea], None],
+    session: str | None = None,
+    claims: bool = False,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     """A change to the header or the problem. Only a changed problem holds a claim, so only
     it prepares a check ("The commands")."""
     with writing(store) as s:
@@ -586,9 +663,17 @@ def _simple_change(store, idea_id, what, change, session=None, claims=False, aut
     return out
 
 
-def set_resolves_into(store, idea_id, add=None, drop=None, session=None, auto_check=True, persona=None):
-    def change(idea):
-        values = idea.header["resolves_into"]
+def set_resolves_into(
+    store: Store,
+    idea_id: str,
+    add: str | None = None,
+    drop: str | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
+    def change(idea: Idea) -> None:
+        values: list[str] = idea.header["resolves_into"]
         if add is not None:
             _text(add, "a resolves-into value")
             if add in values:
@@ -602,14 +687,22 @@ def set_resolves_into(store, idea_id, add=None, drop=None, session=None, auto_ch
     return _simple_change(store, idea_id, "resolves-into", change, session)
 
 
-def retitle(store, idea_id, title=None, problem=None, session=None, auto_check=True, persona=None):
+def retitle(
+    store: Store,
+    idea_id: str,
+    title: str | None = None,
+    problem: str | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     if title is None and problem is None:
         raise Refused("give --title, --problem or both")
     if title is not None:
         _text(title, "the title")
     lines = _problem_lines(problem) if problem is not None else None
 
-    def change(idea):
+    def change(idea: Idea) -> None:
         if title is not None:
             idea.header["title"] = title
         if lines is not None:
@@ -618,17 +711,31 @@ def retitle(store, idea_id, title=None, problem=None, session=None, auto_check=T
     return _simple_change(store, idea_id, "retitle", change, session, lines is not None, auto_check, persona)
 
 
-def set_budget(store, idea_id, lines, session=None, auto_check=True, persona=None):
+def set_budget(
+    store: Store,
+    idea_id: str,
+    lines: int | None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     _budget(lines)
 
-    def change(idea):
+    def change(idea: Idea) -> None:
         idea.header["budget_lines"] = lines
 
     return _simple_change(store, idea_id, "budget", change, session)
 
 
-def prune(store, idea_id, entries, session=None, auto_check=True, persona=None):
-    pruned = []
+def prune(
+    store: Store,
+    idea_id: str,
+    entries: Iterable[str],
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
+    pruned: list[str] = []
     with writing(store) as s:
         idea, path = s.load(idea_id)
         _active(idea, "prune")
@@ -640,11 +747,15 @@ def prune(store, idea_id, entries, session=None, auto_check=True, persona=None):
             if not q.resolved:
                 raise Refused(f"{qid} is not answered; only answered questions can be pruned")
             ref = idea.latest_answer(q)
+            if ref is None:  # a resolved question has an answer (G§9)
+                raise Refused(f"{qid} is not answered; only answered questions can be pruned")
             if ref.idea and ref.idea != idea.id:
                 raise Refused(f"{qid} is answered from {ref.idea}; a question answered from another idea is not pruned")
             if not idea.answer_stands(q, s.reader):
                 raise Refused(f"{qid}'s answer {ref} no longer stands; it cannot be pruned")
             end, _ = idea.follow(ref.entry)
+            if end is None:  # an answer that stands follows to a live entry
+                raise Refused(f"{qid}'s answer {ref} no longer stands; it cannot be pruned")
             idea.remove_entry(q)
             idea.history.append(HistoryRow(qid, end, "pruned", clock.today(), q.headline))
             pruned.append(qid)
@@ -654,7 +765,7 @@ def prune(store, idea_id, entries, session=None, auto_check=True, persona=None):
     return {"ok": True, "id": idea_id, "pruned": pruned}
 
 
-def _all_ideas(store, reader, except_id=None):
+def _all_ideas(store: Store, reader: Reader, except_id: str | None = None) -> Iterator[Idea]:
     for idea_id, _p in index.idea_files(store.ideas_dir):
         if idea_id != except_id:
             other = reader.load(idea_id)
@@ -662,16 +773,18 @@ def _all_ideas(store, reader, except_id=None):
                 yield other
 
 
-def open_items(store, idea, reader):
+def open_items(
+    store: Store, idea: Idea, reader: Reader
+) -> tuple[list[tuple[str, str | None]], list[tuple[str, str]], list[tuple[str, str]]]:
     """What closing lists: open questions, risks not closed (here and elsewhere), must failures."""
-    left = []
+    left: list[tuple[str, str | None]] = []
     for q in idea.sections["Q"]:
         if idea.is_standing(q.id):
-            forks = [r.idea for l in q.links("forked to") for r in l.refs]
+            forks = [r.idea for link in q.links("forked to") for r in link.refs]
             left.append((q.id, forks[-1] if forks else None))
     risks = [(rk.id, idea.risk_state(rk)) for rk in idea.sections["RK"] if idea.is_standing(rk.id)]
     for other in _all_ideas(store, reader, idea.id):
-        seen = set()
+        seen: set[str] = set()
         for rk, st, _ref in idea.threatened_here(other, reader):
             if rk not in seen:
                 seen.add(rk)
@@ -680,7 +793,14 @@ def open_items(store, idea, reader):
     return left, risks, fails
 
 
-def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None):
+def resolve(
+    store: Store,
+    idea_id: str,
+    summary: str,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     _text(summary, "the summary")
     with writing(store) as s:
         idea, path = s.load(idea_id)
@@ -719,7 +839,7 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
         if g is not None and g.stand_in:
             review.note_stand_in(store, idea_id, g.stand_in, f"resolving {idea_id}")
         _after(store, s, session, {}, [idea_id])
-    out = {
+    out: dict[str, Any] = {
         "ok": True,
         "id": idea_id,
         "status": "resolved",
@@ -732,7 +852,16 @@ def resolve(store, idea_id, summary, session=None, auto_check=True, persona=None
     return out
 
 
-def archive(store, idea_id, status, reason, by=None, session=None, auto_check=True, persona=None):
+def archive(
+    store: Store,
+    idea_id: str,
+    status: str,
+    reason: str,
+    by: str | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     _text(reason, "the reason")
     if status not in ("abandoned", "superseded"):
         raise Refused("--status must be abandoned or superseded")
@@ -751,7 +880,7 @@ def archive(store, idea_id, status, reason, by=None, session=None, auto_check=Tr
         if status == "superseded":
             if by == idea_id:
                 raise Refused("an idea cannot supersede itself")
-            if index.find(store.ideas_dir, by) is None:
+            if by is None or index.find(store.ideas_dir, by) is None:  # by is given: checked above
                 raise Refused(f"{by} does not exist")
             idea.resolution.append(f"{today} · superseded by {by} · {reason}")
         else:
@@ -764,7 +893,9 @@ def archive(store, idea_id, status, reason, by=None, session=None, auto_check=Tr
     return {"ok": True, "id": idea_id, "status": status, "path": store.rel(new_path)}
 
 
-def restore(store, idea_id, session=None, auto_check=True, persona=None):
+def restore(
+    store: Store, idea_id: str, session: str | None = None, auto_check: bool = True, persona: str | None = None
+) -> dict[str, Any]:
     with writing(store) as s:
         idea, path = s.load(idea_id)
         if idea.status == "active":
@@ -779,7 +910,9 @@ def restore(store, idea_id, session=None, auto_check=True, persona=None):
     return {"ok": True, "id": idea_id, "status": "active", "path": store.rel(new_path)}
 
 
-def adopt(store, idea_id, session=None, auto_check=True, persona=None):
+def adopt(
+    store: Store, idea_id: str, session: str | None = None, auto_check: bool = True, persona: str | None = None
+) -> dict[str, Any]:
     if review.is_staging(idea_id):
         raise Refused(
             f"a staging file cannot be adopted; discard it (`idea discard {idea_id}`) and stage again",
@@ -792,9 +925,11 @@ def adopt(store, idea_id, session=None, auto_check=True, persona=None):
         try:
             idea = parse(p.read_text(encoding="utf-8"))
         except SchemaError as ex:
-            raise Refused(f"{idea_id} cannot be adopted: invariant 1: {ex}", "undo the change, or fix the file by hand")
+            raise Refused(
+                f"{idea_id} cannot be adopted: invariant 1: {ex}", "undo the change, or fix the file by hand"
+            ) from ex
         except UnicodeDecodeError:
-            raise Refused(f"{idea_id} cannot be adopted: it is not UTF-8 text")
+            raise Refused(f"{idea_id} cannot be adopted: it is not UTF-8 text") from None
         s.reader.overrides[idea_id] = idea
         bad = failures(check_idea(idea, s.reader, path=p))
         if bad:
@@ -810,7 +945,7 @@ def adopt(store, idea_id, session=None, auto_check=True, persona=None):
     return out
 
 
-def select(store, idea_id):
+def select(store: Store, idea_id: str | None) -> dict[str, Any]:
     if idea_id is None:
         state.set_active(store.state_dir, store.ideas_dir, None)
         return {"ok": True, "id": None, "selected": False}
@@ -827,7 +962,7 @@ def select(store, idea_id):
     return {"ok": True, "id": idea_id, "selected": True}
 
 
-def _confirming_gate(store, file_id, text, reader):
+def _confirming_gate(store: Store, file_id: str, text: str, reader: Reader) -> dict[str, Any]:
     """For `review-bundle --full --confirming`: the gated set of the confirming report, as the
     idea would read after it, named in the idea's terms before it ("Gated entries")."""
     if review.is_staging(file_id):
@@ -835,7 +970,7 @@ def _confirming_gate(store, file_id, text, reader):
     try:
         rep = parse_report(text)
     except ReportError as ex:
-        raise Refused(f"the confirming report: {ex}", "fix that line of the report; nothing was prepared")
+        raise Refused(f"the confirming report: {ex}", "fix that line of the report; nothing was prepared") from ex
     if not rep.confirms():
         raise Refused(
             "the report given with --confirming confirms no conclusion",
@@ -847,7 +982,9 @@ def _confirming_gate(store, file_id, text, reader):
     try:
         new, res = apply_report(idea, rep, True, reader, clock.today(), conflicts=False)
     except Refused as ex:
-        raise Refused(f"the confirming report cannot be applied: {ex.message}", "fix the report; nothing was prepared")
+        raise Refused(
+            f"the confirming report cannot be applied: {ex.message}", "fix the report; nothing was prepared"
+        ) from ex
     scope = confirm_scope(store, rep, res, new, reader)
     canon = _canon(res, file_id)
     nodes = [canon(n) for n in scope.nodes]
@@ -860,7 +997,14 @@ def _confirming_gate(store, file_id, text, reader):
     }
 
 
-def review_bundle(store, file_id, full=False, session=None, persona=None, confirming=None):
+def review_bundle(
+    store: Store,
+    file_id: str,
+    full: bool = False,
+    session: str | None = None,
+    persona: str | None = None,
+    confirming: str | None = None,
+) -> dict[str, Any]:
     """Prepare a check by hand ("The commands"): with `full`, the full check of the gates;
     with `confirming` (the confirming report's text), one that lists the gated entries."""
     with review.locked(store):
@@ -889,28 +1033,28 @@ def review_bundle(store, file_id, full=False, session=None, persona=None, confir
 
 
 def findings(
-    store,
-    file_id,
-    record=None,
-    text="",
-    incomplete=None,
-    resolve=None,
-    how=None,
-    entry=None,
-    session=None,
-    auto_check=True,
-    persona=None,
-):
+    store: Store,
+    file_id: str,
+    record: int | None = None,
+    text: str = "",
+    incomplete: str | None = None,
+    resolve: str | None = None,
+    how: str | None = None,
+    entry: str | None = None,
+    session: str | None = None,
+    auto_check: bool = True,
+    persona: str | None = None,
+) -> dict[str, Any]:
     """`findings ID`, `findings ID --record N`, `findings ID --resolve F-n --how TEXT [--entry E]`."""
     with review.locked(store):
         if record is not None:
             return review.record_findings(store, file_id, record, text, incomplete, session, persona, auto_check)
         if resolve is not None:
-            return review.resolve_finding(store, file_id, resolve, how, entry)
+            return review.resolve_finding(store, file_id, resolve, how or "", entry)  # it refuses an empty --how
         return review.list_findings(store, file_id)
 
 
-def reindex(store):
+def reindex(store: Store) -> dict[str, Any]:
     with writing(store):
         pass
     return {"ok": True, "id": None, "reindexed": True}
@@ -919,25 +1063,25 @@ def reindex(store):
 # ------------------------------------------------------------------ whole-folder check
 
 
-def _record_problems(store, idea, path):
+def _record_problems(store: Store, idea: Idea, path: Path) -> list[Problem]:
     """What `idea check` lists of a check record, as information: open findings, a lost
     check and, for an active idea, an uncovered change ("Changes to `idea check`")."""
-    out = []
+    out: list[Problem] = []
     if review.read_check(store, idea.id) is None:
         return out
-    for f in review.read_findings(store, idea.id)["findings"]:
-        if f["status"] == "open":
-            out.append(
-                Problem(
-                    idea.id,
-                    f["item"] if f["item"] != "file" else None,
-                    "info",
-                    "open-finding",
-                    f"{f['id']} · {f['item']} | {f['problem']} | {f['fix']}",
-                )
-            )
+    out.extend(
+        Problem(
+            idea.id,
+            f["item"] if f["item"] != "file" else None,
+            "info",
+            "open-finding",
+            f"{f['id']} · {f['item']} | {f['problem']} | {f['fix']}",
+        )
+        for f in review.read_findings(store, idea.id)["findings"]
+        if f["status"] == "open"
+    )
     cj = review.read_check(store, idea.id)
-    if review.is_lost(cj.get("running")):
+    if cj is not None and review.is_lost(cj.get("running")):
         r = cj["running"]
         out.append(
             Problem(
@@ -959,7 +1103,7 @@ def _record_problems(store, idea, path):
     return out
 
 
-def check(store, idea_id=None):
+def check(store: Store, idea_id: str | None = None) -> list[Problem]:
     """Failures, warnings and information for one idea or staging file, or for every idea,
     every staging file and the index."""
     from . import staging
@@ -998,17 +1142,17 @@ def check(store, idea_id=None):
                     f"invariant 3: {i} is used by two files: " + ", ".join(store.rel(p) for p in paths),
                 )
             )
-        for p in paths:
-            if checker.changed(p):
-                problems.append(
-                    Problem(
-                        i,
-                        None,
-                        "failure",
-                        "changed-outside",
-                        f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i),
-                    )
-                )
+        problems.extend(
+            Problem(
+                i,
+                None,
+                "failure",
+                "changed-outside",
+                f"{store.rel(p)} was changed outside the writer; " + OUTSIDE_HINT.format(id=i),
+            )
+            for p in paths
+            if checker.changed(p)
+        )
         idea = ideas.get(i)
         if idea is None:
             continue

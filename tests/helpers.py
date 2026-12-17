@@ -1,5 +1,7 @@
 """Shared test helpers."""
 
+from __future__ import annotations
+
 import contextlib
 import json
 import os
@@ -8,7 +10,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Generator, Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "idea"
@@ -18,15 +22,15 @@ GRAMMAR = ROOT / "docs" / "designs" / "idea-grammar.md"
 DEFAULT_PROV = "`stated` · Devon · 2026-12-13"
 
 
-def fixture(name):
+def fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
 
-def set_today(date):
+def set_today(date: str) -> None:
     os.environ["IDEA_TODAY"] = date
 
 
-def set_now(stamp):
+def set_now(stamp: str | None) -> None:
     """Set the writer's clock (`clock.now()`), or let it run again with None."""
     if stamp is None:
         os.environ.pop("IDEA_NOW", None)
@@ -37,45 +41,45 @@ def set_now(stamp):
 class Repo:
     """A temporary git repository with an ideas folder and a state folder."""
 
-    def __init__(self, root):
+    def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
         self.ideas = self.root / ".ideas"
         self.state = self.root.parent / "state"
 
-    def prefix(self, budget=1000, session=None):
+    def prefix(self, budget: int = 1000, session: str | None = None) -> list[str]:
         out = ["--dir", str(self.ideas), "--state", str(self.state), "--default-budget", str(budget)]
         if session is not None:
             out += ["--session", session]
         return out
 
-    def run(self, *args, stdin="", env=None, session=None):
-        return run_cli(list(self.prefix(session=session)) + list(args), stdin=stdin, env=env)
+    def run(
+        self, *args: str, stdin: str = "", env: Mapping[str, str] | None = None, session: str | None = None
+    ) -> tuple[int, Any, str]:
+        return run_cli([*self.prefix(session=session), *args], stdin=stdin, env=env)
 
-    def path(self, idea_id):
+    def path(self, idea_id: str) -> Path:
         p = self.ideas / f"{idea_id}.md"
         if p.exists():
             return p
         return self.ideas / ".archive" / f"{idea_id}.md"
 
-    def read(self, idea_id):
+    def read(self, idea_id: str) -> str:
         return self.path(idea_id).read_text(encoding="utf-8")
 
-    def write_raw(self, idea_id, text, archived=False):
+    def write_raw(self, idea_id: str, text: str, archived: bool = False) -> None:
         """Write a file as if by hand (an outside change)."""
         d = self.ideas / ".archive" if archived else self.ideas
         d.mkdir(parents=True, exist_ok=True)
         (d / f"{idea_id}.md").write_text(text, encoding="utf-8")
 
-    def git(self, *args):
-        return subprocess.run(
-            ["git", "-C", str(self.root), *list(args)], check=True, capture_output=True, text=True
-        ).stdout
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True).stdout
 
-    def commit(self, msg="commit"):
+    def commit(self, msg: str = "commit") -> None:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", msg, "--allow-empty")
 
-    def adopt_all(self):
+    def adopt_all(self) -> None:
         """Record digests for files placed by hand, through `adopt`."""
         for p in sorted(self.ideas.glob("IDEA-*.md")) + sorted((self.ideas / ".archive").glob("IDEA-*.md")):
             code, out, err = self.run("adopt", p.stem)
@@ -83,7 +87,7 @@ class Repo:
 
 
 @contextlib.contextmanager
-def temp_repo(today="2026-12-15"):
+def temp_repo(today: str = "2026-12-15") -> Generator[Repo, None, None]:
     old = os.environ.get("IDEA_TODAY")
     old_now = os.environ.get("IDEA_NOW")
     base = tempfile.mkdtemp(prefix="idea-test-")
@@ -105,12 +109,15 @@ def temp_repo(today="2026-12-15"):
         shutil.rmtree(base, ignore_errors=True)
 
 
-def run_cli(args, stdin="", env=None):
+def run_cli(args: Iterable[str], stdin: str = "", env: Mapping[str, str] | None = None) -> tuple[int, Any, str]:
     """Run bin/idea. Return (exit code, parsed JSON or None, stderr)."""
     e = dict(os.environ)
     if env:
         e.update(env)
-    p = subprocess.run([sys.executable, str(BIN), *list(args)], input=stdin, capture_output=True, text=True, env=e)
+    p = subprocess.run(
+        [sys.executable, str(BIN), *args], input=stdin, capture_output=True, text=True, env=e, check=False
+    )
+    out: Any
     try:
         out = json.loads(p.stdout) if p.stdout.strip() else None
     except ValueError:
@@ -118,7 +125,7 @@ def run_cli(args, stdin="", env=None):
     return p.returncode, out, p.stderr
 
 
-def _entry_text(spec):
+def _entry_text(spec: str) -> list[str]:
     lines = spec.strip("\n").split("\n")
     head = lines[0]
     ident, _, headline = head.partition(" — ")
@@ -133,23 +140,23 @@ def _entry_text(spec):
 
 
 def make_idea(
-    id="IDEA-001",
-    title="Test idea",
-    status="active",
-    problem="What should we do?",
-    forked_from=None,
-    resolution=(),
-    history=(),
-    opened="2026-12-13",
-    updated="2026-12-13",
-    last_progress="2026-12-13",
-    update_count=1,
-    reports_since_progress=0,
-    movements=None,
-    resolves_into=(),
-    budget_lines=1000,
-    **sections,
-):
+    id: str = "IDEA-001",  # noqa: A002 -- the keyword mirrors the header field it fills
+    title: str = "Test idea",
+    status: str = "active",
+    problem: str = "What should we do?",
+    forked_from: str | None = None,
+    resolution: Iterable[str] = (),
+    history: Iterable[tuple[str, str, str, str]] = (),
+    opened: str = "2026-12-13",
+    updated: str = "2026-12-13",
+    last_progress: str = "2026-12-13",
+    update_count: int = 1,
+    reports_since_progress: int = 0,
+    movements: int | None = None,
+    resolves_into: Iterable[str] = (),
+    budget_lines: int = 1000,
+    **sections: list[str],
+) -> str:
     """Build an idea file text from a compact description.
 
     Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, D.
@@ -157,7 +164,7 @@ def make_idea(
     History rows are (old, new, op, note) tuples, dated `updated`.
     """
     from_header_moves = sum(1 for h in history if h[2] in ("promoted", "demoted", "invalidated", "killed", "reframed"))
-    header = {
+    header: dict[str, Any] = {
         "id": id,
         "title": title,
         "status": status,
@@ -170,13 +177,15 @@ def make_idea(
         "resolves_into": list(resolves_into),
         "budget_lines": budget_lines,
     }
-    out = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in header.items()] + ["---", ""]
+    out = ["---", *[f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in header.items()], "---", ""]
     out += [f"# {id} — {title}", ""]
     if forked_from:
         out += [f"*forked from:* {forked_from}", ""]
     out += [
-        "Reading this file makes you current. If you cannot answer 'what is the next open "
-        "question?' from this file alone, the file has failed.",
+        (
+            "Reading this file makes you current. If you cannot answer 'what is the next open "
+            "question?' from this file alone, the file has failed."
+        ),
         "",
         "## Problem",
         "",
@@ -214,7 +223,7 @@ def make_idea(
     return "\n".join(out) + "\n"
 
 
-def grammar_blocks():
+def grammar_blocks() -> list[str]:
     """The fenced code blocks of the grammar document's Example section, in order."""
     text = GRAMMAR.read_text(encoding="utf-8")
     ex = text.split("\n## Example\n", 1)[1]
@@ -224,9 +233,9 @@ def grammar_blocks():
 # ------------------------------------------------------------------ staging (release 2, Phase 3)
 
 
-def stage(repo, target, report, session=None, extra=()):
+def stage(repo: Repo, target: str, report: str, session: str | None = None, extra: Iterable[str] = ()) -> Any:
     """`idea stage <target>` with the report on stdin; return the staging result (asserting success)."""
-    args = ["stage"] + (["--new"] if target == "new" else [target]) + list(extra)
+    args = ["stage", *(["--new"] if target == "new" else [target]), *extra]
     code, out, err = repo.run(*args, stdin=report, session=session)
     assert code == 0, (out, err)
     return out
@@ -235,7 +244,7 @@ def stage(repo, target, report, session=None, extra=()):
 # Reports that would make a staging file unmergeable (idea-import.md, Phase 3, step 15,
 # "Mergeable"): (name, report, text the refusal holds). Each runs against tests/test_staging's
 # target, with I-new1 and I-new2 staged first (`STAGED` there).
-REFUSAL_CASES = [
+REFUSAL_CASES: list[tuple[str, str, str]] = [
     ("parse error", "**I-new3 — no provenance**\n", "has no provenance line"),
     ("dropped entry still cited", "**link O-1** · supports · I-new9\n", "placeholder I-new9 is used"),
     ("invariant failure", "**I-new3 — derived from nothing**\n`derived` · from Q-99 · 2026-12-15\n", "invariant 4"),

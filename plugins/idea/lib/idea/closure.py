@@ -17,23 +17,35 @@ and links held in such an idea are not read. Only active ideas' records hold fin
 count (`blocking`).
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from . import index
-from .document import ENTRY_ID_RE
+from .document import ENTRY_ID_RE, Idea, Load, Ref
+
+if TYPE_CHECKING:
+    from .apply import Result
+    from .report import Report
+    from .store import Store
 
 FORWARD = ("rests on", "meets", "fails", "addresses")
 BACKWARD = ("supports", "narrows", "threatens", "mitigates", "supersedes")
 FOLLOWED = ("active", "resolved")
 
+# (idea ID, entry ID): an entry of some idea, a node of the dependency relation.
+Node = tuple[str, str]
 
-def name(node, home):
+
+def name(node: Node, home: str | None) -> str:
     """`CN-2`, or `R-3 in IDEA-004` for an entry of another idea than `home`."""
     idea_id, ident = node
     return ident if idea_id == home else f"{ident} in {idea_id}"
 
 
-def _status_of(text):
+def _status_of(text: str) -> str | None:
     m = re.search(r'^status: "([a-z]+)"$', text, re.M)
     return m.group(1) if m else None
 
@@ -42,22 +54,22 @@ class Graph:
     """The dependency relation over the ideas a loader returns. `load(idea_id)` returns the
     idea as the gate reads it (the gated idea as the command would leave it)."""
 
-    def __init__(self, store, load, overrides=()):
+    def __init__(self, store: Store, load: Load, overrides: Iterable[Idea] = ()) -> None:
         self.store = store
         self.load = load
         # Ideas read as given rather than from their files: the gated idea as the command
         # would leave it (a `new` import's merged idea is not on disk at all).
         self.overrides = {x.id: x for x in overrides}
-        self._incoming = {}
-        self._texts = None
+        self._incoming: dict[str, dict[str, list[Node]]] = {}
+        self._texts: list[tuple[str, str]] | None = None
 
     # ---- ideas
-    def idea(self, idea_id):
+    def idea(self, idea_id: str) -> Idea | None:
         if idea_id in self.overrides:
             return self.overrides[idea_id]
         return self.load(idea_id)
 
-    def _files(self):
+    def _files(self) -> list[tuple[str, str]]:
         """(idea ID, text) of every idea file, read once per gate."""
         if self._texts is None:
             self._texts = []
@@ -68,11 +80,11 @@ class Graph:
                     continue
         return self._texts
 
-    def _holders_linking_into(self, idea_id):
+    def _holders_linking_into(self, idea_id: str) -> list[Idea]:
         """The active and resolved ideas, other than `idea_id`, that may hold a link into it."""
         needle = f" in {idea_id}"
-        seen = set()
-        out = []
+        seen: set[str] = set()
+        out: list[Idea] = []
         for x in self.overrides.values():
             if x.id != idea_id and x.status in FOLLOWED:
                 seen.add(x.id)
@@ -88,17 +100,17 @@ class Graph:
                 out.append(other)
         return out
 
-    def incoming(self, idea_id):
+    def incoming(self, idea_id: str) -> dict[str, list[Node]]:
         """{entry: [(idea ID, entry ID)]}: the entries whose backward links name it."""
         if idea_id in self._incoming:
             return self._incoming[idea_id]
         idea = self.idea(idea_id)
-        out = {}
+        out: dict[str, list[Node]] = {}
         if idea is None:
             self._incoming[idea_id] = out
             return out
 
-        def add(end, node):
+        def add(end: str | None, node: Node) -> None:
             if end not in (None, "-"):
                 lst = out.setdefault(end, [])
                 if node not in lst:
@@ -131,7 +143,7 @@ class Graph:
         return out
 
     # ---- one step
-    def _ref_node(self, idea, ref):
+    def _ref_node(self, idea: Idea, ref: Ref) -> Node | None:
         if ref.entry is None:
             return None
         if ref.idea and ref.idea != idea.id:
@@ -143,7 +155,7 @@ class Graph:
         end, _ = idea.follow(ref.entry)
         return None if end in (None, "-") else (idea.id, end)
 
-    def dependencies(self, node):
+    def dependencies(self, node: Node) -> list[Node]:
         """The entries `node` depends on, by the table above; [] for an entry whose own
         dependencies are not followed."""
         idea_id, ident = node
@@ -160,7 +172,7 @@ class Graph:
             if aside.by_op != "superseded":
                 return []
             return [n for n in self.incoming(idea_id).get(ident, []) if self._is_link(n, "supersedes", node)]
-        out = []
+        out: list[Node] = []
         for r in e.provenance.from_refs:
             n = self._ref_node(idea, r)
             if n is not None:
@@ -174,24 +186,27 @@ class Graph:
         out += self.incoming(idea_id).get(ident, [])
         return out
 
-    def _is_link(self, holder, link_name, target):
+    def _is_link(self, holder: Node, link_name: str, target: Node) -> bool:
         hidea = self.idea(holder[0])
-        e = hidea.get(holder[1]) if hidea is not None else None
+        if hidea is None:
+            return False
+        e = hidea.get(holder[1])
         if e is None:
             return False
         return any(self._ref_node(hidea, r) == target for link in e.links(link_name) for r in link.refs)
 
     # ---- the set
-    def closure(self, start):
+    def closure(self, start: Iterable[Node | None]) -> list[Node]:
         """Every node reachable from `start` along dependencies, in the order found; each
         once, so loops end."""
-        seen = {}
-        todo = []
-        for n in start:
-            if n is not None:
-                idea = self.idea(n[0])
-                end = idea.follow(n[1])[0] if idea is not None else None
-                n = (n[0], end) if end not in (None, "-") else None
+        seen: dict[Node, bool] = {}
+        todo: list[Node] = []
+        for s in start:
+            n: Node | None = None
+            if s is not None:
+                idea = self.idea(s[0])
+                end = idea.follow(s[1])[0] if idea is not None else None
+                n = (s[0], end) if end is not None and end != "-" else None
             if n is not None and n not in seen:
                 seen[n] = True
                 todo.append(n)
@@ -204,15 +219,17 @@ class Graph:
             i += 1
         return todo
 
-    def neighbours(self, node):
+    def neighbours(self, node: Node) -> list[Node]:
         """One step along links and `derived` provenance, both ways, within the node's idea,
         and out of it: what a quick bundle's "Linked entries" holds around a change."""
         idea_id, ident = node
         idea = self.idea(idea_id)
-        e = idea.get(ident) if idea is not None else None
+        if idea is None:
+            return []
+        e = idea.get(ident)
         if e is None:
             return []
-        out = []
+        out: list[Node] = []
         refs = list(e.provenance.from_refs) + [r for link in e.links() for r in link.refs]
         for r in refs:
             n = self._ref_node(idea, r)
@@ -230,15 +247,15 @@ class Graph:
         return out
 
 
-def gated_items(report, res, idea):
+def gated_items(report: Report, res: Result | None, idea: Idea) -> tuple[list[str], list[str]]:
     """(conclusions, questions) a confirming report gates, as identifiers of `idea`, the idea
     with the report applied: each conclusion it confirms (a `confirm`, a move to CN, a new
     conclusion) and each question it answers with one of them (sub-question A). With `res`
     None (the report could not be applied), the identifiers the report names that are live in
     `idea`."""
-    assigned = res.assigned if res is not None else {}
-    moved = res.moved if res is not None else {}
-    cns = []
+    assigned: dict[str, str] = res.assigned if res is not None else {}
+    moved: dict[str, str] = res.moved if res is not None else {}
+    cns: list[str] = []
     for _line, ident in report.confirms():
         if ident in assigned:
             end = assigned[ident]
@@ -248,7 +265,7 @@ def gated_items(report, res, idea):
             end, _ = idea.follow(ident) if ENTRY_ID_RE.match(ident or "") else (None, None)
         if end not in (None, "-") and idea.get(end) is not None and end not in cns:
             cns.append(end)
-    qs = []
+    qs: list[str] = []
     for d in report.directives:
         if d.kind != "answer":
             continue
@@ -268,15 +285,15 @@ def gated_items(report, res, idea):
     return cns, qs
 
 
-def subject(names):
+def subject(names: Iterable[str]) -> str:
     """ "CN-2", "CN-2 and CN-3", "CN-2, CN-3 and CN-4"."""
-    names = list(names)
-    if len(names) <= 1:
-        return "".join(names)
-    return ", ".join(names[:-1]) + " and " + names[-1]
+    items = list(names)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def item_node(idea, item):
+def item_node(idea: Idea | None, item: str | None) -> Node | None:
     """A finding's item followed forward in its idea, or None (`file`, or gone)."""
     if idea is None or not ENTRY_ID_RE.match(item or ""):
         return None

@@ -1,15 +1,28 @@
 """Applying a report to an idea: the eight steps of G§10."""
 
+from __future__ import annotations
+
 import copy
 import re
+from collections.abc import Callable, Iterable
+from typing import Any
+from typing import Callable as RuntimeCallable
 
 from . import grammar as G
-from .check import check_idea, failures, take_down_problems
-from .document import Entry, HistoryRow, Link, Note, Ref, prefix_of
+from .check import Problem, check_idea, failures, take_down_problems
+from .document import Entry, HistoryRow, Idea, Link, Load, Note, Ref, prefix_of
+from .report import Directive, Report
 
 
 class Refused(Exception):
-    def __init__(self, message, hint=None, line=None, problem=None, extra=None):
+    def __init__(
+        self,
+        message: str,
+        hint: str | None = None,
+        line: int | None = None,
+        problem: Problem | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(message)
         self.message = message
         self.hint = hint
@@ -19,36 +32,43 @@ class Refused(Exception):
             line = int(m.group(1)) if m else None
         self.line = line  # the report line refused, or None
         self.problem = problem  # step 8: the failing check.Problem
+        self.result: Result | None = None  # set by apply_report: the Result as far as it got
 
 
 class Result:
-    def __init__(self):
-        self.assigned = {}
-        self.moved = {}
-        self.reopened = []
-        self.readded = []
+    def __init__(self) -> None:
+        self.assigned: dict[str, str] = {}
+        self.moved: dict[str, str] = {}
+        self.reopened: list[str] = []
+        self.readded: list[dict[str, str]] = []
         self.progress = False
-        self.warnings = []
-        self.changed = []  # (entry, how, report line) for existing entries a directive changed
-        self.set_aside = []  # entries step 5 set aside
-        self.others_written = []  # copies of resolved ideas that take-downs changed
-        self.taken_down = []  # {"entry", "how", "rested_on_by", "answers"} per take-down
+        self.warnings: list[str] = []
+        self.changed: list[
+            tuple[str, str, int]
+        ] = []  # (entry, how, report line) for existing entries a directive changed
+        self.set_aside: list[str] = []  # entries step 5 set aside
+        self.others_written: list[Idea] = []  # copies of resolved ideas that take-downs changed
+        self.taken_down: list[dict[str, Any]] = []  # {"entry", "how", "rested_on_by", "answers"} per take-down
 
 
-def _kind(p):
+# `gate(idea, result, load)`: the record gates, called on the applied copy (see `_apply_report`).
+Gate = RuntimeCallable[[Idea, Result, Load], None]
+
+
+def _kind(p: str) -> str:
     return G.KIND_NAMES[p]
 
 
-def _a(kind_name):
+def _a(kind_name: str) -> str:
     return ("an " if kind_name[0] in "aeiou" else "a ") + kind_name
 
 
-def take_down_verbs(prefix):
+def take_down_verbs(prefix: str) -> str:
     """The verbs that take down an entry of this kind: "invalidate", "kill", "invalidate or kill"…"""
     return " or ".join(v for v in ("invalidate", "kill", "close") if prefix in G.TAKE_DOWNS[v])
 
 
-def conflict_message(idea_id, conflicts, load):
+def conflict_message(idea_id: str, conflicts: list[str], load: Load | None) -> str:
     """The open-conflict refusal (idea-import.md, "Gates")."""
     msg = (
         (f"{idea_id} has an open conflict: " if len(conflicts) == 1 else f"{idea_id} has open conflicts: ")
@@ -69,7 +89,7 @@ def conflict_message(idea_id, conflicts, load):
     return msg
 
 
-def _changed_how(d, local, idea):
+def _changed_how(d: Directive, local: Callable[[str], str], idea: Idea) -> str | None:
     """What a directive does to an existing entry, in the terms of Effects (idea-import.md)."""
     k = d.kind
     if k == "cite":
@@ -89,11 +109,20 @@ def _changed_how(d, local, idea):
     return None
 
 
-def apply_report(idea, report, reconcile, load, today, others=(), gate=None, conflicts=True):
+def apply_report(
+    idea: Idea,
+    report: Report,
+    reconcile: bool,
+    load: Load | None,
+    today: str,
+    others: Iterable[str] = (),
+    gate: Gate | None = None,
+    conflicts: bool = True,
+) -> tuple[Idea, Result]:
     """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
     `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
     file can trace the refusal to an item (idea-import.md, Phase 3, step 12)."""
-    holder = []
+    holder: list[Result] = []
     try:
         return _apply_report(holder, idea, report, reconcile, load, today, others, gate, conflicts)
     except Refused as ex:
@@ -102,7 +131,17 @@ def apply_report(idea, report, reconcile, load, today, others=(), gate=None, con
         raise
 
 
-def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=None, conflicts=True):
+def _apply_report(
+    holder: list[Result],
+    idea: Idea,
+    report: Report,
+    reconcile: bool,
+    orig_load: Load | None,
+    today: str,
+    others: Iterable[str] = (),
+    gate: Gate | None = None,
+    conflicts: bool = True,
+) -> tuple[Idea, Result]:
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
     Raise Refused naming the report line and the rule; nothing is changed on refusal.
@@ -131,10 +170,9 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
     idea = copy.deepcopy(idea)
     res = Result()
     holder.append(res)
-    orig_load = load
-    copies = {}  # idea ID -> changed copy of a resolved idea
+    copies: dict[str, Idea] = {}  # idea ID -> changed copy of a resolved idea
 
-    def load(idea_id):
+    def load(idea_id: str) -> Idea | None:
         if idea_id in copies:
             return copies[idea_id]
         if idea_id == idea.id:
@@ -142,8 +180,8 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
         return orig_load(idea_id) if orig_load else None
 
     # Step 2: number placeholders in order of first appearance, per prefix.
-    mapping = {}
-    nexts = {}
+    mapping: dict[str, str] = {}
+    nexts: dict[str, int] = {}
     for ph in report.placeholders:
         p = ph.split("-")[0]
         if p not in nexts:
@@ -153,15 +191,15 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
     res.assigned = dict(mapping)
     rep = report.renumber(mapping)
 
-    written = []  # (line, entry, Link) for links written by this report
-    moved_map = {}
+    written: list[tuple[int, Entry, Link]] = []  # (line, entry, Link) for links written by this report
+    moved_map: dict[str, str] = {}
 
-    def local(ident):
+    def local(ident: str) -> str:
         while ident in moved_map:
             ident = moved_map[ident]
         return ident
 
-    def where_now(ident):
+    def where_now(ident: str) -> str:
         end, _ = idea.follow(ident)
         if end == "-":
             return f"{ident} is no longer live: it was a risk that was closed"
@@ -169,7 +207,7 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
             return f"{ident} is not an entry of {idea.id}"
         return f"{ident} is no longer live; its content is now {end}"
 
-    def live_subject(d, ident):
+    def live_subject(d: Directive, ident: str) -> Entry:
         cur = local(ident)
         e = idea.get(cur)
         if e is None:
@@ -177,7 +215,9 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
         return e
 
     new_ids = set(mapping.values())
-    pending = []  # take-downs whose `contradicts` precondition is checked after step 5
+    pending: list[
+        tuple[Directive, str, str]
+    ] = []  # take-downs whose `contradicts` precondition is checked after step 5
 
     # Step 3: file new entries.
     for ne in rep.new_entries:
@@ -206,8 +246,10 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
         if k == "cite":
             e = live_subject(d, d.entry)
             if not idea.is_standing(e.id):
-                aside = e.latest_note("set aside")
-                why = "discarded" if e.prefix == "D" else f"set aside by {aside.by}" if aside else "taken down"
+                aside_note = e.latest_note("set aside")
+                why = (
+                    "discarded" if e.prefix == "D" else f"set aside by {aside_note.by}" if aside_note else "taken down"
+                )
                 raise Refused(f"report line {d.line}: {e.id} is not standing ({why}); cite needs a standing entry")
             e.tail.append(Note("also in", today, document=d.document, passage=d.passage))
         elif k == "move":
@@ -341,7 +383,7 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
                 idea.history.append(HistoryRow(e.id, caused, "happened", today, f'{d.reason} (was: "{e.headline}")'))
 
     # Step 5: rewrite this report's links to entries this report moved; check targets; set aside.
-    aside = []
+    aside: list[tuple[int, str, str, str]] = []
     for ln, e, link in written:
         link.refs = [Ref(local(r.entry), None) if (r.entry and not r.idea) else r for r in link.refs]
         rule = G.LINKS[link.name]
@@ -392,7 +434,7 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
                     raise Refused(f"report line {ln}: '{link.name}' needs standing targets; {end} is not standing")
                 aside.append((ln, end, "killed" if link.name == "kills" else "superseded", e.id))
     for ln, target, op, by in aside:
-        t = idea.get(target)
+        t = idea.entry(target)
         if t.notes("set aside") and any(n.date == today and n.by == by for n in t.notes("set aside")):
             continue
         if not idea.is_standing(target):
@@ -403,15 +445,17 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
     # The take-downs' `contradicts` precondition, once this report's links are written.
     for d, subject, end in pending:
         sub_id = idea.follow(local(subject))[0]
-        old = orig_load(d.idea)
+        old = orig_load(d.idea) if orig_load else None
+        if old is None:  # cannot happen: the take-down loaded it in step 4
+            raise Refused(f"report line {d.line}: {d.idea} does not exist")
         ok = any(
             r.idea == d.idea and old.follow(r.entry)[0] == end
-            for link in idea.get(sub_id).links("contradicts")
+            for link in idea.entry(sub_id).links("contradicts")
             for r in link.refs
         )
         ok = ok or any(
             r.idea == idea.id and idea.follow(r.entry)[0] == sub_id
-            for link in old.get(end).links("contradicts")
+            for link in old.entry(end).links("contradicts")
             for r in link.refs
         )
         if not ok:
@@ -427,7 +471,7 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
             continue
         ref = idea.latest_answer(q)
         cross = ref is not None and ((ref.idea and ref.idea != idea.id) or idea.answer_taken_down(ref, load))
-        if stood_before.get(q.id) or cross:
+        if ref is not None and (stood_before.get(q.id) or cross):  # a resolved question has an answer
             idea.set_resolved(q, False)
             q.tail.append(Note("reopened", today, ref=idea.answer_now(ref, load)))
             res.reopened.append(q.id)
@@ -483,7 +527,7 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
                 "fix the report; nothing was written",
                 problem=bad[0],
             )
-    named = []
+    named: list[str] = []
     for x in (before, idea):
         for e in x.entries():
             for link in e.links():
@@ -509,14 +553,26 @@ def _apply_report(holder, idea, report, reconcile, load, today, others=(), gate=
     # OQ7: a report that confirms a conclusion needs an idea with no open conflict.
     confirming = report.confirms()
     if confirming and conflicts:
-        conflicts = idea.open_conflicts(load, others)
-        if conflicts:
-            raise Refused(conflict_message(idea.id, conflicts, load), line=confirming[0][0])
+        open_conflicts = idea.open_conflicts(load, others)
+        if open_conflicts:
+            raise Refused(conflict_message(idea.id, open_conflicts, load), line=confirming[0][0])
     res.others_written = list(copies.values())
     return idea, res
 
 
-def _take_down(d, idea, before, load, orig_load, copies, local, live_subject, today, res, pending):
+def _take_down(
+    d: Directive,
+    idea: Idea,
+    before: Idea,
+    load: Load,
+    orig_load: Load | None,
+    copies: dict[str, Idea],
+    local: Callable[[str], str],
+    live_subject: Callable[[Directive, str], Entry],
+    today: str,
+    res: Result,
+    pending: list[tuple[Directive, str, str]],
+) -> None:
     """A take-down from another idea (G§5): change a copy of the resolved idea it names."""
     where = f"report line {d.line}"
     if d.idea == idea.id:
@@ -549,7 +605,7 @@ def _take_down(d, idea, before, load, orig_load, copies, local, live_subject, to
     if d.idea not in copies:
         copies[d.idea] = copy.deepcopy(other)
     c = copies[d.idea]
-    old = c.get(end)
+    old = c.entry(end)
     how = {"invalidate": "invalidated", "kill": "killed", "close": "closed"}[d.kind]
     rested_on_by = [
         e.id
@@ -587,9 +643,9 @@ def _take_down(d, idea, before, load, orig_load, copies, local, live_subject, to
     pending.append((d, subject.id, end))
 
 
-def prunable(idea, load=None):
+def prunable(idea: Idea, load: Load | None = None) -> list[str]:
     """Questions `prune` would accept: resolved, answered from this idea, answer standing."""
-    out = []
+    out: list[str] = []
     for q in idea.sections["Qr"]:
         ref = idea.latest_answer(q)
         if ref is not None and (not ref.idea or ref.idea == idea.id) and idea.answer_stands(q, load):

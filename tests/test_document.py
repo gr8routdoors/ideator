@@ -59,7 +59,7 @@ class ParseRenderTest(unittest.TestCase):
         self.assertEqual(D.render(idea), EVERY)
         self.assertEqual(str(idea.forked_from), "Q-7 in IDEA-001")
         self.assertEqual(idea.problem, ["First line.", "", "## not a heading", "\\starts with a backslash"])
-        i1 = idea.get("I-1")
+        i1 = idea.entry("I-1")
         self.assertEqual(
             i1.body, ["Body line one.", "", "*looks like a tail line*", "**R-9 — not an entry**", "*(none yet)*"]
         )
@@ -68,7 +68,7 @@ class ParseRenderTest(unittest.TestCase):
             ["rests on", "supports", "narrows", "contradicts", "mitigates"],
         )
         self.assertEqual(idea.history[1].note, "A pruned question with a | pipe?")
-        self.assertEqual(idea.get("Q-2").resolved, True)
+        self.assertEqual(idea.entry("Q-2").resolved, True)
         self.assertEqual(len(idea.resolution), 8)
 
     def test_example_day3_round_trips(self):
@@ -98,7 +98,7 @@ class ParseRenderTest(unittest.TestCase):
         idea.add_entry(e)
         again = D.parse(D.render(idea))
         self.assertEqual(again.problem, tricky)
-        self.assertEqual(again.get("A-1").body, tricky)
+        self.assertEqual(again.entry("A-1").body, tricky)
         self.assertEqual(D.render(again), D.render(idea))
 
     def test_tail_lines_keep_order(self):
@@ -108,12 +108,12 @@ class ParseRenderTest(unittest.TestCase):
         )
         idea = D.parse(text)
         self.assertEqual(
-            [t.render() for t in idea.get("CN-1").tail],
+            [t.render() for t in idea.entry("CN-1").tail],
             ["*confirmed by:* A · 2026-12-13", "*rests on:* R-1", "*confirmed by:* B · 2026-12-14"],
         )
         self.assertEqual(D.render(idea), text)
 
-    def errors(self, text):
+    def errors(self, text: str) -> str:
         with self.assertRaises(SchemaError) as cm:
             D.parse(text)
         return str(cm.exception)
@@ -213,7 +213,8 @@ class QueriesTest(unittest.TestCase):
         idea = D.parse(make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"]))
         load = {"IDEA-002": other}.get
         self.assertTrue(idea.answer_stands("Q-1", load))
-        self.assertFalse(idea.answer_stands("Q-1", {}.get))
+        none: dict[str, D.Idea] = {}
+        self.assertFalse(idea.answer_stands("Q-1", none.get))
 
     def test_priority_and_risk_state(self):
         idea = D.parse(EVERY)
@@ -308,7 +309,7 @@ class Release2NotationTest(unittest.TestCase):
             self.assertEqual(D.render(D.parse(text)), text)
 
     def test_also_in(self):
-        i1 = D.parse(RESOLVED).get("I-1")
+        i1 = D.parse(RESOLVED).entry("I-1")
         notes = i1.notes("also in")
         self.assertEqual(
             [(n.document, n.passage, n.date) for n in notes],
@@ -320,11 +321,13 @@ class Release2NotationTest(unittest.TestCase):
 
     def test_take_down_notation(self):
         idea = D.parse(RESOLVED)
-        n = idea.get("A-2").latest_note("invalidated by")
+        n = idea.entry("A-2").latest_note("invalidated by")
+        assert n is not None
         self.assertEqual((n.date, str(n.ref)), ("2026-12-20", "I-4 in IDEA-012"))
-        aside = idea.get("O-2").latest_note("set aside")
+        aside = idea.entry("O-2").latest_note("set aside")
+        assert aside is not None
         self.assertEqual((aside.by_op, aside.by, aside.by_idea), ("killed", "I-4", "IDEA-012"))
-        link = D.parse(ACTIVE).get("I-4").links("invalidates")[0]
+        link = D.parse(ACTIVE).entry("I-4").links("invalidates")[0]
         self.assertEqual(str(link.refs[0]), "A-2 in IDEA-003")
         for bad in ("*invalidates:* A-2", "*invalidated by:* 2026-12-20 · I-4"):
             with self.assertRaises(SchemaError):

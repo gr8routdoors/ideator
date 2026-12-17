@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 import unittest
 
@@ -6,11 +8,11 @@ from idea import grammar as G
 from tests.helpers import GRAMMAR
 
 
-def grammar_table(heading, header_in_heading=False):
+def grammar_table(heading: str, header_in_heading: bool = False) -> list[list[str]]:
     """Rows of the first table after a line containing `heading` in idea-grammar.md."""
     text = GRAMMAR.read_text(encoding="utf-8")
     after = text.split(heading, 1)[1]
-    rows = []
+    rows: list[list[str]] = []
     started = False
     for line in after.split("\n"):
         if line.startswith("|"):
@@ -44,10 +46,10 @@ KIND_WORDS = {
 class GrammarTablesTest(unittest.TestCase):
     def test_legal_moves_match_grammar(self):
         rows = grammar_table("**Legal moves.**")
-        from_doc = {}
-        for op, pairs, _meaning in rows:
-            op = op.strip("`")
-            found = set()
+        from_doc: dict[str, set[tuple[str, str]]] = {}
+        for cell, pairs, _meaning in rows:
+            op = cell.strip("`")
+            found: set[tuple[str, str]] = set()
             for a, b in re.findall(r"`([A-Z]+)`→`([A-Z]+)`", pairs):
                 found.add((a, b))
             m = re.match(r"^`R`, `A`, `I`, `CN` → `D`$", pairs)
@@ -61,9 +63,9 @@ class GrammarTablesTest(unittest.TestCase):
 
     def test_links_match_grammar(self):
         rows = grammar_table("| Link | Meaning | Allowed on | Points to |", True)
-        names = set()
-        for name, _meaning, on, to in rows:
-            name = name.strip("`")
+        names: set[str] = set()
+        for cell, _meaning, on, to in rows:
+            name = cell.strip("`")
             names.add(name)
             if name == "forked from":
                 continue

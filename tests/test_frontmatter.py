@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import unittest
 
 from idea.frontmatter import SchemaError, read_header, read_staging_header, write_header, write_staging_header
@@ -15,7 +17,7 @@ class FrontmatterTest(unittest.TestCase):
         self.assertEqual(header["resolves_into"], ["docs/designs/batch-retries.md"])
         self.assertEqual(write_header(header) + body, self.text)
 
-    def bad(self, old, new):
+    def bad(self, old: str, new: str) -> str:
         with self.assertRaises(SchemaError) as cm:
             read_header(self.text.replace(old, new, 1))
         return str(cm.exception)
@@ -70,7 +72,7 @@ class StagingHeaderTest(unittest.TestCase):
             self.assertEqual(write_staging_header(header) + body, text)
         self.assertEqual(read_staging_header(NEW_HEADER)[0]["budget_lines"], 1000)
 
-    def bad(self, text, old, new):
+    def bad(self, text: str, old: str, new: str) -> str:
         with self.assertRaises(SchemaError) as cm:
             read_staging_header(text.replace(old, new, 1))
         return str(cm.exception)

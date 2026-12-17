@@ -1,5 +1,7 @@
 """Every date the writer writes comes from here."""
 
+from __future__ import annotations
+
 import datetime
 import os
 
@@ -21,9 +23,11 @@ def now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_time(stamp):
+def parse_time(stamp: object) -> datetime.datetime | None:
     """A datetime (UTC) for a time `now()` gave, or None when it cannot be read."""
+    if not isinstance(stamp, str):
+        return None
     try:
         return datetime.datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-    except (TypeError, ValueError):
+    except ValueError:
         return None

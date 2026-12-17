@@ -6,6 +6,9 @@ include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests"]
 extraPaths = ["plugins/idea/lib"]
 pythonVersion = "3.9"
 typeCheckingMode = "strict"
+# The package's modules share underscore helpers with each other and with the tests
+# (staging.py uses store._text, for one); they are private to the package, not the module.
+reportPrivateUsage = false
 
 [tool.ruff]
 include = ["plugins/idea/lib/**/*.py", "plugins/idea/bin/idea", "tests/**/*.py"]
