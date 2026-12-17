@@ -33,10 +33,27 @@ def populate(repo: Repo, ideas: int = 100, files: int = 100_000) -> None:
     assert code == 0, out
 
 
-def big_idea(repo: Repo, lines: int = 1000, idea_id: str = "IDEA-001") -> int:
+FLAW_TYPES = ("gap", "unsupported", "inconsistency", "error", "contradiction")
+
+
+def flaws(n: int, count: int) -> list[str]:
+    """`count` open Flaws of every type over a `big_idea` of `n` entries per kind (release 3)."""
+    out: list[str] = []
+    for i in range(1, count + 1):
+        kind = FLAW_TYPES[i % len(FLAW_TYPES)]
+        j = (i - 1) % n + 1
+        targets = f"A-{j}, I-{j}" if kind == "contradiction" else f"O-{j}"
+        out.append(
+            f"FL-{i} — {kind}: Flaw {i} found in the review\n`reviewed` · hostile reviewer · 2026-12-13\n"
+            f"The body says what is wrong and where.\n*targets:* {targets}"
+        )
+    return out
+
+
+def big_idea(repo: Repo, lines: int = 1000, idea_id: str = "IDEA-001", flaw_count: int = 0) -> int:
     """One idea of about `lines` lines: questions, options, insights, requirements and risks,
-    linked to each other, written by hand and adopted."""
-    n = max(1, lines // 25)
+    linked to each other, and `flaw_count` open Flaws, written by hand and adopted."""
+    n = max(1, (lines - 5 * flaw_count) // 25)
     text = make_idea(
         id=idea_id,
         title="A large idea",
@@ -52,6 +69,7 @@ def big_idea(repo: Repo, lines: int = 1000, idea_id: str = "IDEA-001") -> int:
         ],
         CN=[f"CN-{i} — Conclusion {i}\n*rests on:* I-{i}" for i in range(1, n // 4 + 1)],
         RK=[f"RK-{i} — Risk {i}\n*threatens:* O-{i}" for i in range(1, n + 1)],
+        FL=flaws(n, flaw_count),
     )
     repo.write_raw(idea_id, text)
     code, out, _ = repo.run("adopt", idea_id)
@@ -74,3 +92,23 @@ def big_staging(items: int = 50) -> str:
         )
     out.extend(f"**cite R-{i}** · docs/source.md, lines {i}-{i + 1}\n" for i in range(1, 5))
     return "\n".join(out)
+
+
+def release2_folder(repo: Repo, ideas: int = 100, conflicts: int = 10) -> None:
+    """`ideas` release 2 idea files, committed, `conflicts` of them with an open conflict (a
+    `contradicts` link between two standing entries), for timing the migration."""
+    for n in range(1, ideas + 1):
+        link = "\n*contradicts:* CN-1" if n <= conflicts else ""
+        repo.write_raw(
+            f"IDEA-{n:03d}",
+            make_idea(
+                id=f"IDEA-{n:03d}",
+                title=f"Idea number {n}",
+                migrated=False,
+                Q=[f"Q-{i} — Question {i}?" for i in range(1, 6)],
+                I=[f"I-1 — Insight 1{link}", *(f"I-{i} — Insight {i}" for i in range(2, 6))],
+                CN=["CN-1 — Conclusion 1\n*rests on:* I-2"],
+            ),
+        )
+    subprocess.run(["git", "-C", str(repo.root), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo.root), "commit", "-q", "-m", "release 2"], check=True)

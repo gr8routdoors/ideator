@@ -82,6 +82,14 @@ The retry happens inside the client library, before our code sees the error.
 `derived` · from I-1 · 2026-12-13
 *threatens:* O-1
 
+## Flaws
+
+*(none yet)*
+
+### Fixed
+
+*(none yet)*
+
 ## Discarded
 
 **D-1 — Retry 429 responses in the job, up to three times.**
@@ -112,7 +120,7 @@ Reading it from the top:
 *   **O-1 was rejected.** It was killed into Discarded with its reason, and kept its links.
 *   **History** records both changes. Because History maps O-2 to CN-1, I-1's `supports: O-2` link still works: it is read as pointing at CN-1.
 *   **RK-1** threatens only an option that was dropped. `idea check`, the writer's structural check, points this out so someone can decide whether the risk still matters.
-*   **Every section is always there.** *(none yet)* means it is empty now.
+*   **Every section is always there.** *(none yet)* means it is empty now. `## Flaws` holds the problems reviewers found, and `### Fixed` those settled.
 *   **The header** is kept by the writer; never edit it.
 
 Claude changes an idea by sending the writer a **report**. On day 2 it sent two. First the decision, on its own, after a full consistency check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)):
@@ -144,15 +152,16 @@ Every entry is one claim of one kind:
 | `I` | Insight | Something learned, with evidence |
 | `CN` | Conclusion | Something decided |
 | `RK` | Risk | Something that could go wrong with the entries it threatens |
-| `FL` | Flaw | A problem a reviewer found in the idea, with its type and the entries it targets (coming in release 3) |
+| `FL` | Flaw | A problem a reviewer found in the idea, with its type and the entries it targets ([Flaws and hostile reviews](hostile-reviews.md)) |
 | `D` | Discarded | Something no longer held, with the reason |
 
 **An entry claims only the rung it has earned.** Assumptions, questions and options sit at the bottom of a ladder, insights above them, conclusions at the top. A conclusion needs a person's agreement, or evidence so decisive that agreeing would be a formality; without that it is an insight. An insight without evidence is an assumption or a question. A question never climbs the ladder: it is settled by being answered by an insight or conclusion of its own. These are judgments, not rules the writer can enforce: a conclusion stays unconfirmed until someone [confirms it](working-with-ideas.md#your-decisions-stay-yours). Leaving an entry low costs nothing; promoting it early costs a lot, because other entries come to rest on it.
 
-Requirements, risks and discarded entries are off the ladder:
+Requirements, risks, Flaws and discarded entries are off the ladder:
 
 *   **A requirement** has a priority: `must` (the default), `should`, `could`, or `won't`, which marks something out of scope.
 *   **A risk** has a state: `open`, `mitigated` or `accepted`. When it stops mattering it is closed ("close RK-1, we dropped that option"), or recorded as having happened, naming the entry it caused.
+*   **A Flaw** has a type (`contradiction`, `inconsistency`, `error`, `gap` or `unsupported`) and is open until it is fixed, accepted or rejected, always with a person's reason ([Flaws and hostile reviews](hostile-reviews.md)).
 *   **A discarded entry** gets there only by being moved.
 
 Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused or renumbered, so `CN-3 in IDEA-004` always names the same claim.
@@ -166,13 +175,13 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 | `derived` | Reasoned from other entries, which are listed |
 | `assumed` | Taken as true for now |
 | `imported` | Taken from a document, with the passage: `docs/meetings/retries.md, 00:14:20 Priya` |
-| `reviewed` | Raised by a reviewer, named; only on Flaws (coming in release 3) |
+| `reviewed` | Raised by a reviewer, named; only on Flaws |
 
 `stated` covers only what the person said. Someone speaking in a recorded meeting is `imported`, with the speaker in the passage. Imported entries arrive through an import you approve ([Importing sources](importing.md)).
 
 ## Links and notes
 
-**Links** say how entries relate: an entry `rests on` another, `supports` or `narrows` it, or `contradicts` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry, and an entry `mitigates` a risk. A question is `answered by` an insight or conclusion. A Flaw `targets` the entries it is about (coming in release 3). Two links also **set aside** what they point to, which then stops standing:
+**Links** say how entries relate: an entry `rests on` another, or `supports` or `narrows` it. An option `addresses` a question, and `meets` or `fails` a requirement. A risk `threatens` an entry, and an entry `mitigates` a risk. A question is `answered by` an insight or conclusion. A Flaw `targets` the entries it is about. Release 2's `contradicts` link is retired: a contradiction is now a Flaw, and a `contradicts` link left in an older file has no effect. Two links also **set aside** what they point to, which then stops standing:
 
 *   `kills` rules an entry out;
 *   `supersedes` replaces it with a better-worded entry of the same kind.

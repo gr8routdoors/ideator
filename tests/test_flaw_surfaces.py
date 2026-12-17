@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
+import time
 import unittest
 from typing import Any
 
@@ -216,6 +218,51 @@ class OpenFlawsAndMigrationTest(unittest.TestCase):
                 (after["migrated"], after["open_flaws"], after["flaws"]),
                 (True, 1, [{"id": "FL-1", "type": "contradiction"}]),
             )
+
+
+@unittest.skipUnless(os.environ.get("IDEA_PERF") == "1", "set IDEA_PERF=1 to run the timing tests")
+class FlawTimingTest(unittest.TestCase):
+    """NFR "Performance" (idea-hostile-review.md)."""
+
+    def test_record_with_session_on_a_big_idea_with_50_flaws(self):
+        from tests import perf
+
+        with temp_repo() as r:
+            lines = perf.big_idea(r, flaw_count=50)
+            r.commit()
+            times: list[float] = []
+            for n in range(3):
+                report = f"**O-new1 — A new option {n}.**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-3\n"
+                t = time.monotonic()
+                out = ok(r.run("record", "IDEA-001", stdin=report, session=S1))
+                times.append(time.monotonic() - t)
+                ok(
+                    r.run(
+                        "findings",
+                        "IDEA-001",
+                        "--record",
+                        str(out["review"]["check"]),
+                        stdin="No findings.",
+                        session=S1,
+                    )
+                )
+            print(
+                f"\nrecord --session on a {lines}-line idea with 50 Flaws: "
+                + ", ".join(f"{s * 1000:.0f} ms" for s in times)
+            )
+            self.assertLess(max(times), 1.0)
+
+    def test_migrating_100_ideas_with_10_conflicts(self):
+        from tests import perf
+
+        with temp_repo() as r:
+            perf.release2_folder(r)
+            t = time.monotonic()
+            out = ok(r.run("migrate"))
+            elapsed = time.monotonic() - t
+            self.assertEqual(len(out["migrated"]), 10)
+            print(f"\nmigrating 100 ideas with 10 conflicts: {elapsed * 1000:.0f} ms")
+            self.assertLess(elapsed, 2.0)
 
 
 if __name__ == "__main__":

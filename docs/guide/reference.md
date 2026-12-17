@@ -33,7 +33,7 @@ Settings are per person and not committed, so teammates may set them differently
 | `budget_lines` | `1000` | 100 or more | The size budget given to each new idea. Existing ideas keep theirs. |
 | `check_model` | `sonnet` | `sonnet`, `opus`, `haiku`, `inherit` | The model consistency checks run on; `inherit` uses your session's model. |
 | `auto_check` | `true` | `true`, `false` | Whether the quick check runs after ordinary changes ([What checks cost](consistency-checks.md#what-checks-cost)). |
-| `hostile_model` | `inherit` | `inherit`, `opus`, `sonnet`, `haiku` | The model hostile reviews run on; `inherit` uses your session's model ([The hostile review, step by step](../designs/idea-hostile-review.md#the-hostile-review-step-by-step)). |
+| `hostile_model` | `inherit` | `inherit`, `opus`, `sonnet`, `haiku` | The model hostile reviews run on; `inherit` uses your session's model ([A hostile review](hostile-reviews.md#a-hostile-review)). |
 
 ## Files and folders
 
@@ -47,7 +47,7 @@ Everything the plugin writes into your repository is in the ideas folder, `.idea
 | `.gitignore` | Written by the writer | yes |
 | `.lock` | Held while the writer writes | no |
 | `.imports/` | Imports waiting for approval | no |
-| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard and EGM's persona; the writer's copies of import sources | no |
+| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard, EGM's persona and the hostile reviewer's persona; the writer's copies of import sources | no |
 | `.scratch/` | Claude's temporary files, deleted once used | no |
 
 Outside the repository, in **the plugin's data folder** (Claude Code's per-user folder for the plugin), the plugin keeps the selected idea for each checkout, and a hash of each file as the writer last wrote it, to notice changes made outside the writer. A plugin loaded with `--plugin-dir` uses a different data folder from an installed copy.
@@ -61,7 +61,8 @@ At the start of each session, and after Claude Code compacts a conversation, you
 *   [stalled](working-with-ideas.md#when-an-idea-is-stalled) ideas, with the reasons;
 *   idea files [changed outside the writer](working-with-ideas.md#direct-edits-are-refused);
 *   imports waiting for your approval;
-*   each idea's open findings and open conflicts.
+*   each idea's open findings and open Flaws;
+*   ideas not yet [migrated](upgrading.md#upgrading-from-02-to-03) from release 2, if any.
 
 Long lists are shortened to fit. The exact contents are in the plugin design ([Hooks](../designs/idea-plugin.md#hooks)).
 
@@ -77,11 +78,12 @@ The commands you are most likely to want:
 
 | Command | What it does |
 |---|---|
-| `status` | Active ideas, stalled ideas, imports waiting, open findings and conflicts. Writes nothing |
+| `status` | Active ideas, stalled ideas, imports waiting, open findings and Flaws. Writes nothing |
 | `check [IDEA-NNN or IMPORT-NNN]` | Failures, warnings and information. Exits 1 on any failure. Writes nothing |
 | `findings IDEA-NNN` | The idea's findings, open first |
 | `adopt IDEA-NNN` | Accepts a file changed outside the writer, if it still follows the grammar |
 | `reindex` | Rebuilds `index.yml` |
+| `migrate` | Upgrades a release 2 folder now; any change does it anyway |
 | `select IDEA-NNN` / `select --none` | Sets or clears the selected idea |
 
 The others open, record, fork, close and restore ideas, and stage, change, merge and discard imports.
@@ -91,9 +93,10 @@ The others open, record, fork, close and restore ideas, and stage, change, merge
 *   **Claude Code only, on macOS and Linux.** It does not run on Windows, and claude.ai refuses plugins that ship a `bin/` folder.
 *   **One selected idea per checkout,** shared by every session in it.
 *   **Findings, dismissals and waiting imports are per checkout,** because `.imports/` and `.review/` are not committed. A teammate's checkout runs its own checks, and may raise a finding you dismissed.
-*   **Headless runs cannot approve:** in `claude -p`, checks run to the end, but Claude stops before confirming a conclusion or merging an import, and says what waits.
+*   **Headless runs cannot approve:** in `claude -p`, checks and hostile reviews run to the end, but Claude stops before confirming a conclusion, merging an import or settling a Flaw, and says what waits.
 *   **Numbers can collide across branches** ([Branches and merges](#branches-and-merges)).
-*   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)).
+*   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)), and a hostile review more ([A hostile review](hostile-reviews.md#a-hostile-review)).
+*   **A hostile review finds many problems, not all,** and raises some that are not real: you judge each one.
 
 Measurements and newer limits are in the [release notes](../releases/), and planned work in the [roadmap](../roadmap.md).
 

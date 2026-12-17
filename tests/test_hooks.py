@@ -69,7 +69,7 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.2.1")
+        self.assertEqual(manifest["version"], "0.3.0")
         config = manifest["userConfig"]
         defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
@@ -478,7 +478,10 @@ class TimingTest(unittest.TestCase):
             code, out, _ = r.run(
                 "record",
                 "IDEA-050",
-                stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15\n*contradicts:* I-1",
+                stdin=(
+                    "**I-new1 — i**\n`stated` · Devon · 2026-12-15\n\n"
+                    f"**FL-new1 — contradiction: I-new1 and I-1 disagree**\n{FLP}\n*targets:* I-new1, I-1"
+                ),
                 session="S",
             )
             assert code == 0, out
@@ -489,7 +492,7 @@ class TimingTest(unittest.TestCase):
             hook("session-start", {"cwd": str(r.root), "session_id": "S"}, env)
             start_s = time.monotonic() - t
             print(f"\nwith counts: prompt hook {prompt_s * 1000:.0f} ms, session-start hook {start_s * 1000:.0f} ms")
-            self.assertIn("1 open conflict", shown["systemMessage"])
+            self.assertIn("1 open Flaw (FL-1 contradiction)", shown["systemMessage"])
             self.assertLess(prompt_s, 0.2)
             self.assertLess(start_s, 2.0)
 

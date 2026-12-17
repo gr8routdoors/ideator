@@ -1,6 +1,6 @@
 # ideator
 
-`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without discussing it all again. Each problem is one Markdown file, `.ideas/IDEA-NNN.md`, committed with your code: its requirements, questions, options, insights, conclusions and risks, each saying where it came from, and everything tried and dropped. Claude can import a meeting transcript or a document into an idea, with your approval, and changes are checked for contradictions.
+`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without discussing it all again. Each problem is one Markdown file, `.ideas/IDEA-NNN.md`, committed with your code: its requirements, questions, options, insights, conclusions and risks, each saying where it came from, and everything tried and dropped. Claude can import a meeting transcript or a document into an idea, with your approval, changes are checked for contradictions, and a hostile review finds an idea's Flaws for you to work through.
 
 This repository is both the plugin's source (`plugins/idea/`) and its marketplace.
 
@@ -12,7 +12,7 @@ claude plugin marketplace add gr8routdoors/ideator
 claude plugin install idea@ideator
 ```
 
-Add EGM's marketplace first ([why](docs/guide/getting-started.md#install)). Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from 0.1: [Upgrading](docs/guide/upgrading.md).
+Add EGM's marketplace first ([why](docs/guide/getting-started.md#install)). Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from an earlier release: [Upgrading](docs/guide/upgrading.md). The team upgrades together, and one person runs `idea migrate` on `trunk` and commits it before anyone branches.
 
 ## Documentation
 
@@ -23,6 +23,7 @@ Add EGM's marketplace first ([why](docs/guide/getting-started.md#install)). Requ
 *   [The grammar](docs/designs/idea-grammar.md): entries, links, notes, legal changes, and the file, report and staging-file formats.
 *   [The plugin](docs/designs/idea-plugin.md): the writer, hooks, index, settings and skill.
 *   [Importing and consistency](docs/designs/idea-import.md): imports, consistency checks, findings and gates.
+*   [Hostile reviews and Flaws](docs/designs/idea-hostile-review.md): Flaws, the hostile review, importing for review, and the migration from release 2.
 *   [The idea standard](plugins/idea/standards/idea-standard.md): the judgments the grammar leaves open, and the reviewer's checklist.
 
 Each design's brief and review reports are beside it in [`docs/designs/`](docs/designs/).

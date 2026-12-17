@@ -1,21 +1,48 @@
-# Upgrading from 0.1 to 0.2
+# Upgrading
 
-Only for teams that used release 0.1. The [release notes](../releases/v0.2.0.md) list every change.
+For teams that used an earlier release. The release notes list every change: [0.3.0](../releases/v0.3.0.md), [0.2.0](../releases/v0.2.0.md).
 
-## What changes
+## Upgrading from 0.2 to 0.3
+
+### What changes
+
+*   **Flaws replace open conflicts.** A contradiction is now a Flaw of type `contradiction`, beside four other types, and every Flaw is fixed, accepted or rejected with a reason ([Flaws and hostile reviews](hostile-reviews.md)). Release 2's `contradicts` links are retired: a report can no longer write one.
+*   **Your ideas are migrated, once.** The first change made with 0.3 in a folder, or `idea migrate`, upgrades every idea file in it in one write: each open conflict becomes a contradiction Flaw, raised by `release 2 contradicts link`, and every file gains the empty `## Flaws` and `### Fixed` sections. Until then, session start says how many ideas are not yet migrated. The rules are in the design ([Migrating release 2's contradictions](../designs/idea-hostile-review.md#migrating-release-2s-contradictions)).
+*   **The notice under each message** reads `Selected idea: …` (it read `Active idea: …`) and counts open Flaws, naming up to five.
+*   **A new setting,** `hostile_model` ([Settings](reference.md#settings)).
+*   **A staging file from 0.2** that records a `contradicts` link is refused until Claude restages that item as a Flaw.
+
+### Upgrade the whole team together
+
+Release 0.2 cannot read a file with Flaws in it, and it does not apply the Flaw rules, so a teammate still on 0.2 could confirm a conclusion 0.3 would refuse. The design explains the details ([Non-Functional Requirements](../designs/idea-hostile-review.md#non-functional-requirements)).
+
+### Steps
+
+1.  Agree a moment with your team, and everyone updates the plugin:
+
+    ```bash
+    claude plugin update idea@ideator
+    ```
+
+2.  **On `trunk`, before anyone branches,** one person asks Claude to run `idea migrate`, and commits the result on its own ("Migrate ideas to release 3"). Every branch then starts from migrated files. Two branches that migrate the same files themselves write the same text, which git merges cleanly; Flaws added later on two branches can still clash, like any new entries ([Branches and merges](reference.md#branches-and-merges)).
+3.  Ask Claude to "check all ideas". The open Flaws the migration created hold up confirming and resolving, as the open conflicts did, until each is fixed or rejected.
+
+## Upgrading from 0.1 to 0.2
+
+### What changes
 
 *   **Contradictions are checked.** A quick check runs after changes, and confirming, resolving and merging wait for a check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). The first check of an existing idea takes it as it stands, so contradictions already in it are looked for the next time a conclusion in it is confirmed or it is resolved, which runs a full check.
 *   **The fresh-reader check is now the full check.** It also looks for contradictions, keeps its findings until they are resolved or dismissed, and no longer judges whether a `stated` entry says only what you said.
 *   **Claims from documents are staged.** In 0.1, Claude could record a quoted claim as an `imported` insight or assumption directly. Now every imported claim goes through a staging file you approve, and imported entries can be of any kind ([Importing sources](importing.md)).
 *   **Checks no longer ask to read files,** and they now run to the end in `claude -p` runs ([Known limits](reference.md#known-limits)).
-*   **[Session start](reference.md#session-start) and the notice under each message** also show imports waiting, open findings and open conflicts.
+*   **[Session start](reference.md#session-start) and the notice under each message** also show imports waiting, open findings and open conflicts (open Flaws from 0.3).
 *   **Two new settings**, `check_model` and `auto_check` ([Settings](reference.md#settings)), and **new per-checkout folders** in `.ideas/` ([Files and folders](reference.md#files-and-folders)).
 
-## Upgrade the whole team together
+### Upgrade the whole team together
 
 Release 0.1 cannot read every file 0.2 writes: it refuses the new notes, links and Resolution lines that imports and take-downs add. It also applies none of 0.2's rules, so a teammate on 0.1 could confirm a conclusion 0.2 would refuse. Every file 0.1 wrote is valid in 0.2 as it stands. The details are in the import design ([Non-Functional Requirements](../designs/idea-import.md#non-functional-requirements), "Rollout & Rollback").
 
-## Steps
+### Steps
 
 1.  Update the plugin:
 
@@ -24,6 +51,6 @@ Release 0.1 cannot read every file 0.2 writes: it refuses the new notes, links a
     ```
 
 2.  Start a new session. If you loaded EGM with `--plugin-dir`, install it from its marketplace instead, so checks use its reviewer.
-3.  Ask Claude to "check all ideas" (`idea check`, which costs no tokens). Release 0.1 accepted `contradicts` links freely, so existing ideas may already have [open conflicts](consistency-checks.md#open-conflicts), and confirming and resolving wait until each is settled.
+3.  Ask Claude to "check all ideas" (`idea check`, which costs no tokens). Release 0.1 accepted `contradicts` links freely, so existing ideas may already have open conflicts, which release 3 turns into contradiction Flaws.
 
 **Back to:** [the guide](README.md).
