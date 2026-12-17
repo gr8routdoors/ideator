@@ -1,0 +1,337 @@
+[
+ {
+  "case": "within one idea",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-001": [
+    [
+     "I-3",
+     "CN-1"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-001": [
+    [
+     "I-3",
+     "CN-1"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-001": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-3",
+      "CN-1"
+     ],
+     "headline": "I-3 and CN-1 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-3."
+    }
+   ]
+  }
+ },
+ {
+  "case": "both sides linked, one idea",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-001": [
+    [
+     "I-1",
+     "I-2"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-001": [
+    [
+     "I-1",
+     "I-2"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-001": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-1",
+      "I-2"
+     ],
+     "headline": "I-1 and I-2 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-1."
+    }
+   ]
+  }
+ },
+ {
+  "case": "across two active, link on one",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-003": [
+    [
+     "I-4",
+     "I-1 in IDEA-002"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-003": [
+    [
+     "I-4",
+     "I-1 in IDEA-002"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-003": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-4",
+      "I-1 in IDEA-002"
+     ],
+     "headline": "I-4 and I-1 in IDEA-002 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-4."
+    }
+   ]
+  }
+ },
+ {
+  "case": "across two active, both linked",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-002": [
+    [
+     "I-1",
+     "I-4 in IDEA-003"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-002": [
+    [
+     "I-1",
+     "I-4 in IDEA-003"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-002": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-1",
+      "I-4 in IDEA-003"
+     ],
+     "headline": "I-1 and I-4 in IDEA-003 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts links on I-1 and I-4 in IDEA-003."
+    }
+   ]
+  }
+ },
+ {
+  "case": "active and resolved, link on resolved",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-004": [
+    [
+     "CN-1 in IDEA-005",
+     "I-2"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-004": [
+    [
+     "CN-1 in IDEA-005",
+     "I-2"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-004": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "CN-1 in IDEA-005",
+      "I-2"
+     ],
+     "headline": "CN-1 in IDEA-005 and I-2 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on CN-1 in IDEA-005."
+    }
+   ]
+  }
+ },
+ {
+  "case": "both linked in one idea, file order not ID order",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-013": [
+    [
+     "I-2",
+     "CN-1"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-013": [
+    [
+     "I-2",
+     "CN-1"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-013": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-2",
+      "CN-1"
+     ],
+     "headline": "I-2 and CN-1 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-2."
+    }
+   ]
+  }
+ },
+ {
+  "case": "two resolved ideas",
+  "release2_open_conflicts": 0,
+  "flaws": 0,
+  "placed": {},
+  "expected": {},
+  "deterministic": true,
+  "pass": true,
+  "text": {}
+ },
+ {
+  "case": "active and abandoned",
+  "release2_open_conflicts": 0,
+  "flaws": 0,
+  "placed": {},
+  "expected": {},
+  "deterministic": true,
+  "pass": true,
+  "text": {}
+ },
+ {
+  "case": "a side no longer standing",
+  "release2_open_conflicts": 0,
+  "flaws": 0,
+  "placed": {},
+  "expected": {},
+  "deterministic": true,
+  "pass": true,
+  "text": {}
+ },
+ {
+  "case": "a side moved, followed forward",
+  "release2_open_conflicts": 1,
+  "flaws": 1,
+  "placed": {
+   "IDEA-011": [
+    [
+     "I-2",
+     "I-5"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-011": [
+    [
+     "I-2",
+     "I-5"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-011": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-2",
+      "I-5"
+     ],
+     "headline": "I-2 and I-5 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-2."
+    }
+   ]
+  }
+ },
+ {
+  "case": "two pairs in one idea, file order",
+  "release2_open_conflicts": 2,
+  "flaws": 2,
+  "placed": {
+   "IDEA-012": [
+    [
+     "I-1",
+     "I-4"
+    ],
+    [
+     "CN-1",
+     "I-2"
+    ]
+   ]
+  },
+  "expected": {
+   "IDEA-012": [
+    [
+     "I-1",
+     "I-4"
+    ],
+    [
+     "CN-1",
+     "I-2"
+    ]
+   ]
+  },
+  "deterministic": true,
+  "pass": true,
+  "text": {
+   "IDEA-012": [
+    {
+     "flaw": "FL-1",
+     "targets": [
+      "I-1",
+      "I-4"
+     ],
+     "headline": "I-1 and I-4 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on I-1."
+    },
+    {
+     "flaw": "FL-2",
+     "targets": [
+      "CN-1",
+      "I-2"
+     ],
+     "headline": "CN-1 and I-2 cannot both hold",
+     "body": "Recorded in release 2 by the contradicts link on CN-1."
+    }
+   ]
+  }
+ }
+]
