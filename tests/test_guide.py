@@ -76,8 +76,10 @@ class ExampleIdea(unittest.TestCase):
     def test_the_idea_is_a_valid_file(self):
         idea = parse(self.idea)
         self.assertEqual(render(idea), self.idea)
-        failures = [p for p in check_idea(idea, {}.get) if p.severity == "failure"]
-        self.assertEqual(failures, [])
+        problems = check_idea(idea, {}.get)
+        self.assertEqual([p for p in problems if p.severity == "failure"], [])
+        # The page says `idea check` points out that RK-1 threatens only a dropped option.
+        self.assertIn(("info", "risk-targets-gone"), {(p.severity, p.code) for p in problems})
 
     def test_the_report_parses(self):
         parse_report(self.report, known=frozenset())
@@ -89,8 +91,21 @@ class Settings(unittest.TestCase):
         expected = {k: str(v.get("default")).lower() for k, v in manifest["userConfig"].items()}
         text = (GUIDE / "reference.md").read_text(encoding="utf-8")
         section = text.split("## Settings", 1)[1].split("\n## ", 1)[0]
-        rows = re.findall(r"^\| `(\w+)` \| `([^`]*)` \|", section, re.M)
-        self.assertEqual({k: v.lower() for k, v in rows}, expected)
+        rows = re.findall(r"^\| `(\w+)` \| `([^`]*)` \| ([^|]*) \|", section, re.M)
+        self.assertEqual({k: v.lower() for k, v, _ in rows}, expected)
+        for key, _, values in rows:
+            spec = manifest["userConfig"][key]
+            for option in spec.get("options", []):
+                self.assertIn(f"`{option}`", values, key)
+            if "min" in spec:
+                self.assertIn(f"{spec['min']} or more", values, key)
+
+
+class Version(unittest.TestCase):
+    def test_the_guide_names_the_manifest_version(self):
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        text = (GUIDE / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"the current release, v{manifest['version']},", text)
 
 
 class Troubleshooting(unittest.TestCase):
@@ -106,7 +121,10 @@ class Troubleshooting(unittest.TestCase):
         sources = re.sub(r'"\s*\n\s*f?"', "", sources)
         text = (GUIDE / "troubleshooting.md").read_text(encoding="utf-8")
         missing = []
-        for quoted in re.findall(r"^\*\*`([^`]+)`", text, re.M) + re.findall(r", or `([^`]+)`", text):
+        headings = re.findall(r"^### (.*)", text, re.M)
+        messages = [q for h in headings for q in re.findall(r"`([^`]+)`", h) if h.startswith("`")]
+        self.assertGreater(len(messages), 15)
+        for quoted in messages:
             for chunk in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+", quoted):
                 chunk = chunk.strip(" :;,.()")
                 if len(chunk) >= 12 and chunk not in sources:

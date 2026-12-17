@@ -2,8 +2,6 @@
 
 An idea is one problem, in one file. The file must pass the **re-entry test**: someone who never saw the conversation, reading only the file, can state the problem, the current conclusions and the next open question. Every idea carries that test as a sentence under its title.
 
-The quickest way to learn the format is to read one.
-
 ## An example
 
 Devon is working out who should retry a vendor's "429 Too Many Requests" errors. On day 1, Claude recorded:
@@ -105,7 +103,7 @@ Killed: Would retry on top of the client (RK-1).
 
 Reading it from the top:
 
-*   **The header** is kept by the writer: status, dates, and counters (how many reports changed the idea, how many moved entries, how many reports since the last progress) that feed the [stall signals](working-with-ideas.md#picking-work-back-up). `budget_lines` is the [size budget](working-with-ideas.md#keeping-an-idea-small); `resolves_into` would name what the thinking is for, such as a design doc.
+*   **The header** is kept by the writer: status, dates, and counters: how many reports changed the idea, and how many since the last progress, feed the [stall signals](working-with-ideas.md#when-an-idea-is-stalled); `movements` counts moved entries. `budget_lines` is the [size budget](working-with-ideas.md#keeping-an-idea-small); `resolves_into` would name what the thinking is for, such as a design doc.
 *   **Every section is always there.** *(none yet)* means it is empty now.
 *   **The problem** is in Devon's words.
 *   **Each entry** has an identifier (`R-1`), a one-line headline, and a line saying where it came from and when. Some have body text, then links and notes in *italics*.
@@ -125,6 +123,8 @@ What Claude sent the writer on day 2 was a **report** of four one-line changes:
 ```
 
 Claude decides what goes in a report. `confirm CN-1` can name the conclusion the move creates because Claude reads the file and knows the next number; the writer refuses the report if it is wrong. The writer does the rest: it numbers new entries, writes the dates, History rows and counters, and applies all of the report or none of it.
+
+This example puts the whole decision in one report, so that it can be read at once. In a session, Claude sends a confirmation in a report of its own, after the full check it waits for ([What waits for a check](consistency-checks.md#what-waits-for-a-check)), and the kill of O-1 in the next report.
 
 ## Entries
 
@@ -161,7 +161,7 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 | `assumed` | Taken as true for now |
 | `imported` | Taken from a document, with the passage: `docs/meetings/retries.md, 00:14:20 Priya` |
 
-`stated` covers only what the person actually said. Someone speaking in a recorded meeting is `imported`, with the speaker in the passage. Imported entries arrive through an import you approve ([Importing sources](importing.md)).
+`stated` covers only what the person said. Someone speaking in a recorded meeting is `imported`, with the speaker in the passage. Imported entries arrive through an import you approve ([Importing sources](importing.md)).
 
 ## Links and notes
 
@@ -190,7 +190,7 @@ Entries are never edited. When thinking moves on, an entry is **moved** to anoth
 
 Some changes are not moves. Duplicates are **merged**, and a question is **answered** by an insight or conclusion. A question is never promoted: what settles it is always an entry of its own.
 
-**Nothing is silently lost.** If a question's answer stops standing (it is invalidated, killed, or demoted below an insight), the writer **reopens** the question and Claude tells you. The grammar's own example walks through exactly that: an assumption turns out false, the conclusion that rested on it is demoted, and the question it answered reopens ([grammar, "Example"](../designs/idea-grammar.md#example)). Every legal move is listed in [grammar §5](../designs/idea-grammar.md#5-changes-to-entries).
+**Nothing is silently lost.** If a question's answer stops standing (it is invalidated, killed, or demoted below an insight), the writer **reopens** the question and Claude tells you. The grammar's own example walks through this: an assumption turns out false, the conclusion that rested on it is demoted, and the question it answered reopens ([grammar, "Example"](../designs/idea-grammar.md#example)). Every legal move is listed in [grammar §5](../designs/idea-grammar.md#5-changes-to-entries).
 
 ## Statuses
 
@@ -200,6 +200,6 @@ An idea is **active** while it is being worked on. It is closed by being:
 *   **abandoned:** with a reason;
 *   **superseded:** by another idea, which is named.
 
-Abandoned and superseded ideas move to `.ideas/.archive/`; resolved ones stay beside the active ones. Any closed idea can be restored. How you close and restore ideas is in [Working with ideas](working-with-ideas.md#closing-an-idea).
+Any closed idea can be restored ([Closing an idea](working-with-ideas.md#closing-an-idea)).
 
 **Next:** [Working with ideas](working-with-ideas.md).
