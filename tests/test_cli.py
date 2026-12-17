@@ -15,7 +15,9 @@ class CliTest(unittest.TestCase):
             self.assertEqual((code, set(out)), (0, {"ok", "id", "selected"}))
             code, out, _ = r.run("record", "IDEA-001", stdin=f"**Q-new1 — q?**\n{A}\n**I-new1 — i**\n{A}")
             self.assertEqual(
-                set(out), {"ok", "id", "assigned", "moved", "reopened", "readded", "progress", "warnings", "budget"}
+                set(out),
+                {"ok", "id", "assigned", "moved", "reopened", "readded", "progress", "warnings", "budget"}
+                | {"fixable", "reopened_flaws", "readded_flaws"},
             )
             r.run("record", "IDEA-001", "--reconcile", stdin="**answer Q-1 by I-1**")
             code, out, _ = r.run("prune", "IDEA-001", "--entries", "Q-1")

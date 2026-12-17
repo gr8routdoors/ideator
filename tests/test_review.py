@@ -312,7 +312,10 @@ class BundleTest(unittest.TestCase):
     def test_incoming_link_from_another_idea(self):
         with temp_repo() as r:
             setup(r)
-            r.write_raw("IDEA-002", make_idea(id="IDEA-002", I=["I-3 — Elsewhere.\n*contradicts:* O-2 in IDEA-001"]))
+            r.write_raw(
+                "IDEA-002",
+                make_idea(migrated=False, id="IDEA-002", I=["I-3 — Elsewhere.\n*contradicts:* O-2 in IDEA-001"]),
+            )
             r.adopt_all()
             code, out, _ = rec(r, "**link O-2** · rests on · A-1", reconcile=True)
             self.assertEqual(code, 0, out)
@@ -391,7 +394,9 @@ class FindingsTest(unittest.TestCase):
                 {
                     "digest": hashlib.sha256(r.read("IDEA-001").encode()).hexdigest(),
                     "open_findings": 2,
-                    "open_conflicts": 0,
+                    "open_flaws": 0,
+                    "flaws": [],
+                    "migrated": True,
                     "uncovered": False,
                     "running": None,
                 },
@@ -610,13 +615,15 @@ class GateTest(unittest.TestCase):
 
     def test_not_gated(self):
         with temp_repo() as r:
-            setup(r, I=["I-1 — The vendor client retries.\n*contradicts:* CN-1"])
+            flaw = "FL-1 — contradiction: I-1 and CN-1 cannot both hold\n`reviewed` · Devon · 2026-12-13\n*targets:* I-1, CN-1"
+            setup(r, I=["I-1 — The vendor client retries."], FL=[flaw])
             _code, _out, _ = rec(r, opt())
             record_check(r, 1, "O-7 | contradicts I-1 | change O-7")
             self.assertEqual(rec(r, f"**I-new1 — x**\n{ST}\n")[0], 0)
             self.assertEqual(r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x", session=S1)[0], 0)
             self.assertEqual(r.run("restore", "IDEA-001", session=S1)[0], 0)
-            self.assertEqual(jread(r, "counts.json")["open_conflicts"], 1)
+            counts = jread(r, "counts.json")
+            self.assertEqual((counts["open_flaws"], counts["flaws"]), (1, [{"id": "FL-1", "type": "contradiction"}]))
 
 
 class AutoCheckOffTest(unittest.TestCase):
@@ -837,13 +844,17 @@ class CountsTest(unittest.TestCase):
             r.write_raw("IDEA-002", make_idea(id="IDEA-002"))
             r.adopt_all()
             rec(r, f"**I-new1 — x**\n{ST}\n")
-            self.assertEqual(jread(r, "counts.json")["open_conflicts"], 0)
+            self.assertEqual(jread(r, "counts.json")["open_flaws"], 0)
+            flaw = "**FL-new1 — contradiction: I-new1 and I-1 in IDEA-001 cannot both hold**\n`reviewed` · Devon · 2026-12-15"
             code, out, _ = rec(
-                r, f"**I-new1 — No, the client does not retry.**\n{ST}\n*contradicts:* I-1 in IDEA-001", idea="IDEA-002"
+                r,
+                f"**I-new1 — No, the client does not retry.**\n{ST}\n{flaw}\n*targets:* I-new1, I-1 in IDEA-001",
+                idea="IDEA-002",
             )
             self.assertEqual(code, 0, out)
             counts = jread(r, "counts.json")
-            self.assertEqual(counts["open_conflicts"], 1)
+            self.assertEqual(counts["open_flaws"], 1)
+            self.assertEqual(counts["flaws"], [{"id": "FL-1 in IDEA-002", "type": "contradiction"}])
             self.assertEqual(counts["digest"], hashlib.sha256(r.read("IDEA-001").encode()).hexdigest())
 
 

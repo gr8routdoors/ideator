@@ -14,8 +14,10 @@ from typing import Any, NoReturn
 
 from . import grammar
 from .document import (
+    NEW_PREFIX_ALT,
     NONE_YET,
     PLACEHOLDER_RE,
+    PREFIX_ALT,
     Entry,
     SchemaError,
     escape_line,
@@ -28,13 +30,27 @@ from .frontmatter import STAGING_HEADER_FIELDS, read_staging_header, write_stagi
 from .report import DIRECTIVE_START_RE, ReportError, parse_directive
 
 CHANGE_RE = re.compile(r"^- (C-[1-9][0-9]*) · (\*\*.*)$")
-_PH = r"(?:CN|RK|R|A|Q|O|I)-new[1-9][0-9]*"
-_EID = r"(?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*"
+_PH = rf"(?:{NEW_PREFIX_ALT})-new[1-9][0-9]*"
+_EID = rf"(?:{PREFIX_ALT})-[1-9][0-9]*"
 _ID = rf"(?:{_PH}|{_EID})"
 _REF = rf"{_ID}(?: in IDEA-\d{{3,}})?"
 _ITEM = rf"(?:{_PH}|C-[1-9][0-9]*)"
+# Release 2 could stage a `contradicts` link by a change; release 3 reads such a file and refuses
+# to stage on or merge it until the item is dropped or replaced (G§4, item 5).
+RETIRED_LINK_RE = re.compile(r"^\*\*link \S+\*\* · contradicts · ")
+_READDED_RE = re.compile(r" → (FL-[1-9][0-9]*) \(re-added\)$")
 _MOVE_HOW_RE = re.compile(rf"^(?:promoted|demoted|invalidated|killed|reframed) to ({_EID})$")
-EFFECT_LABELS = ["New entries", "Changes", "Reopens", "Re-adds", "Set aside", "Open conflicts added", "Blocked"]
+EFFECT_LABELS = [
+    "New entries",
+    "Changes",
+    "Reopens",
+    "Re-adds",
+    "Set aside",
+    "Flaws reopened",
+    "Open conflicts added",
+    "Blocked",
+]
+_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now {_ID}(?: in IDEA-\d{{3,}})?\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
 
 
 class Staging:
@@ -51,6 +67,8 @@ class Staging:
         self.sections: dict[str, list[Entry]] = sections or {k: [] for k in grammar.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
+        # written with `## Flaws` (release 3); False when read from a release 2 staging file
+        self.has_flaws_section = True
 
     @property
     def id(self) -> str:
@@ -77,7 +95,7 @@ def empty_effects() -> dict[str, Any]:
         "reopens": [],
         "readds": [],
         "set_aside": [],
-        "conflicts": [],
+        "flaws": [],
         "blocked": [],
         "warnings": [],
         "size": {"lines": 0, "limit": 0},
@@ -139,6 +157,9 @@ class _EffectsLines:
             out.append(m)
         return out
 
+    def labelled(self, label: str) -> bool:
+        return not self.at_end() and self.lines[self.n].startswith(f"- {label}: ")
+
     def listed(self, label: str, sep: str, pattern: str, what: str) -> list[re.Match[str]]:
         """The parts of the line `label`, each matching `pattern`; then the next line."""
         out = self.each(_split(self.take(label), sep), pattern, what)
@@ -193,8 +214,14 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
     readds = at.listed("Re-adds", ", ", rf"({_ID}) \(from ({_ID})\)", "'<entry> (from <entry>)'")
     value["readds"] = [{"id": m.group(1), "from": m.group(2)} for m in readds]
     value["set_aside"] = [m.group(0) for m in at.listed("Set aside", ", ", _ID, "an entry")]
-    conflicts = at.listed("Open conflicts added", "; ", rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'")
-    value["conflicts"] = [m.group(0) for m in conflicts]
+    if at.labelled("Flaws reopened"):  # release 3's line
+        value["flaws"] = [m.group(0) for m in at.listed("Flaws reopened", ", ", _FLAW_EFFECT, "a Flaw reopened")]
+    else:  # release 2's line, still read
+        conflicts = at.listed(
+            "Open conflicts added", "; ", rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'"
+        )
+        value["conflicts"] = [m.group(0) for m in conflicts]
+        del value["flaws"]
     value["blocked"] = _blocked(at)
     value["warnings"] = _warnings(at)
     value["size"] = _size(at)
@@ -203,6 +230,13 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
 
 def _or_none(parts: list[str], sep: str) -> str:
     return sep.join(parts) if parts else "none"
+
+
+def _flaws_or_conflicts_line(value: dict[str, Any]) -> str:
+    """Release 3's `Flaws reopened` line when the value has one; release 2's line otherwise."""
+    if "flaws" in value:
+        return "- Flaws reopened: " + _or_none(value["flaws"], ", ")
+    return "- Open conflicts added: " + _or_none(value["conflicts"], "; ")
 
 
 def render_effects(value: dict[str, Any]) -> str:
@@ -218,7 +252,7 @@ def render_effects(value: dict[str, Any]) -> str:
         "- Reopens: " + _or_none(value["reopens"], ", "),
         "- Re-adds: " + _or_none([f"{r['id']} (from {r['from']})" for r in value["readds"]], ", "),
         "- Set aside: " + _or_none(value["set_aside"], ", "),
-        "- Open conflicts added: " + _or_none(value["conflicts"], "; "),
+        _flaws_or_conflicts_line(value),
         "- Blocked: " + blocked_text,
     ]
     out += [f"- Warning: {w}" for w in value["warnings"]]
@@ -235,6 +269,11 @@ def _normalized(value: dict[str, Any]) -> dict[str, Any]:
         if m:
             allocated.add(m.group(1))
     allocated |= {r["id"] for r in value["readds"]}
+    reopened: list[str] = value.get("flaws") or []
+    for f in reopened:
+        m = _READDED_RE.search(f)
+        if m:
+            allocated.add(m.group(1))
 
     def hide(text: str) -> str:
         if not allocated:
@@ -246,7 +285,9 @@ def _normalized(value: dict[str, Any]) -> dict[str, Any]:
         "reopens": [hide(x) for x in value["reopens"]],
         "readds": [(hide(r["id"]), hide(r["from"])) for r in value["readds"]],
         "set_aside": [hide(x) for x in value["set_aside"]],
-        "conflicts": [hide(x) for x in value["conflicts"]],
+        # release 3's line, or release 2's: a file read in one form and computed in the other differs
+        "flaws": [hide(x) for x in value["flaws"]] if "flaws" in value else None,
+        "conflicts": [hide(x) for x in value["conflicts"]] if "conflicts" in value else None,
         "blocked": [b["item"] for b in value["blocked"]],
         "warnings": [hide(x) for x in value["warnings"]],
     }
@@ -279,6 +320,8 @@ def _header_error(text: str, ex: SchemaError) -> SchemaError:
 def _parse_change(text: str, lineno: int) -> None:
     if not DIRECTIVE_START_RE.match(text):
         raise SchemaError(f"line {lineno}: '{text}' is not a report directive")
+    if RETIRED_LINK_RE.match(text):
+        return  # release 2's staged `contradicts` link: read, refused when staged on or merged
     try:
         d = parse_directive(text, lineno)
     except ReportError as ex:
@@ -307,9 +350,10 @@ def _check_section_order(
     segs: list[tuple[str, list[str], int]], header: dict[str, Any], head_lines: int, end: int
 ) -> None:
     """The sections of G§13, each once and in order; `end` is the file's last body line."""
+    keys = [k for k in grammar.STAGING_SECTION_KEYS if k != "FL" or _has_flaws_section(segs)]
     expected = (
         (["## Problem"] if header["target"] == "new" else [])
-        + [grammar.SECTION_TITLES[k] for k in grammar.STAGING_SECTION_KEYS]
+        + [grammar.SECTION_TITLES[k] for k in keys]
         + [changes_title(header), "## Effects"]
     )
     for n, want in enumerate(expected):
@@ -320,6 +364,10 @@ def _check_section_order(
     if len(segs) > len(expected):
         extra = segs[len(expected)]
         raise SchemaError(f"line {head_lines + extra[2]}: unexpected section '{extra[0]}' after '## Effects'")
+
+
+def _has_flaws_section(segs: list[tuple[str, list[str], int]]) -> bool:
+    return any(seg[0] == grammar.SECTION_TITLES["FL"] for seg in segs)
 
 
 def _parse_problem(content: list[str], ln: int) -> list[str]:
@@ -390,6 +438,7 @@ def parse_staging(text: str) -> Staging:
     segs = split_sections(lines, _check_preamble(lines, header, head_lines))
     _check_section_order(segs, header, head_lines, len(lines))
     st = Staging(header)
+    st.has_flaws_section = _has_flaws_section(segs)
     for heading, raw, start in segs:
         _fill_section(st, heading, trim_blank_lines(raw), start + head_lines)
     _check_exact_form(text, st)
@@ -401,8 +450,10 @@ def render_staging(st: Staging) -> str:
     if st.is_new:
         out += ["## Problem", ""] + [escape_line(p) for p in st.problem] + [""]
     for key in grammar.STAGING_SECTION_KEYS:
-        out += [grammar.SECTION_TITLES[key], ""]
         entries = st.sections[key]
+        if key == "FL" and not (entries or st.has_flaws_section):
+            continue
+        out += [grammar.SECTION_TITLES[key], ""]
         if not entries:
             out += [NONE_YET, ""]
         for e in entries:

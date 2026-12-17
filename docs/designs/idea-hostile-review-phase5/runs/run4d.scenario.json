@@ -1,0 +1,25 @@
+{
+ "repo": "/tmp/claude-0/s/419498874698/scratchpad/phase5/r13",
+ "config_dir": "/tmp/claude-0/s/419498874698/scratchpad/phase5/cfg13",
+ "plugin_dirs": [
+  "/home/user/ideator/plugins/idea",
+  "/home/user/ideator/.claude/skills/egm"
+ ],
+ "resume": "26aa0241-0242-45ff-8390-7ada43461209",
+ "allowed": [
+  "Bash(python3:*)",
+  "Glob",
+  "Grep",
+  "Agent",
+  "Write",
+  "Read"
+ ],
+ "timeout": 2400,
+ "idle": 60,
+ "messages": [
+  {
+   "text": "Dismiss F-4 with that reason. Keep F-5 as a Flaw and accept it with my usual reason. Then resolve.",
+   "after_reply": 0
+  }
+ ]
+}

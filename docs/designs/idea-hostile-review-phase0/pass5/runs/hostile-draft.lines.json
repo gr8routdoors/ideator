@@ -1,0 +1,414 @@
+{
+ "hostile-draft-src.haiku.1": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 444.2,
+  "tokens_in": 171321,
+  "tokens_out": 106367,
+  "cost_usd": 0.06709487,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15",
+     "O-60"
+    ],
+    "headline": "R-15 sets Phase 0 on 300- and 1,000-line ideas; Phase 0 tests 150- and 500-line documents",
+    "explanation": "R-15 (hostile-draft.md, line 548) says the cost is measured in Phase 0 on a 300-line and a 1,000-line idea. Phase 0 (line 589), which O-60 describes, builds documents of about 150 and 500 lines, so the 300- and 1,000-line cases are never measured. Settle: change Phase 0 to the sizes R-15 names, or change R-15."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "A-1"
+    ],
+    "headline": "A-1 says only OQ1 to OQ6 need Devon; the status and decision gate say OQ1 to OQ7",
+    "explanation": "A-1 copies line 98: \"OQ1\u2013OQ6 need Devon; OQ7 records how release 3 meets import OQ23\". Line 4 says \"Open questions OQ1\u2013OQ7 await Devon\", and line 577 makes Devon's decision on OQ1 to OQ7 a build gate. Settle: decide whether OQ7 needs Devon, then make lines 4, 98 and 577 agree."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-62",
+     "O-63"
+    ],
+    "headline": "Phase 1's exit test depends on test changes that Phase 2 step 6 makes",
+    "explanation": "O-62 (line 627) says Phase 1 passes with release 2's contradicts tests changed as listed in step 6. Step 6 (line 639) is in Phase 2, after Phase 1's exit. Phase 1 step 2 (line 608) already drops contradicts from reports, so those tests fail until step 6 is done. R-17 has the same ordering. Settle: move the test changes into Phase 1, or state the Phase 1 exit as the suite without those tests."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "RK-8",
+     "O-49"
+    ],
+    "headline": "RK-8 detects an unreadable Flaw through the full check, but the full check may not report on Flaws",
+    "explanation": "RK-8's detection (line 518) is \"Full check\", and its mitigation says the full check still reads the file. O-49 (line 439) says the full check does not report on Flaws and does not report on a Flaw. A full check that flags an unreadable Flaw reports on that Flaw, so both cannot hold. Settle: let the full check report re-entry failures inside Flaws, or name another detection for RK-8."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-1"
+    ],
+    "headline": "RK-1's detection cites a Phase 6 that does not exist; the counts it needs are future work",
+    "explanation": "The risk table (line 511) gives detection as \"drop and reject counts per review in Phase 6\". The plan has Phases 0 to 5 (line 573 onward). Future Improvements (line 568) lists \"Counting Flaws per review and per reviewer\" as future work. No phase measures drop or reject counts. Settle: give the counts a phase, or change RK-1's detection."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1"
+    ],
+    "headline": "A failed or empty hostile review run has no defined outcome, so it can read as \"no flaws\"",
+    "explanation": "Step 4 (line 402) runs the reviewer in the background. Step 5 (line 403) takes only lines in the form, or \"No flaws.\". A run that crashes, is cut off, or returns prose yields no lines, and nothing says whether the summary shows \"no flaws\" or a failed review. The person could approve an empty staging file believing the idea was reviewed. Settle: define a run with no output or no \"No flaws.\" line as a failure that the summary reports, and offer a re-run."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-43"
+    ],
+    "headline": "A pruned Flaw is not excluded from a new review, so a settled problem can return as a proposal",
+    "explanation": "R-9 (line 83) excludes a Flaw the idea holds (open, accepted or fixed) or the person rejected. A pruned Flaw is in neither set: prune leaves a pruned History row (line 206), and the bundle lists only rejected rows (line 413). A new review of the idea may propose the settled problem again, and the person must reject it again. Settle: list pruned rows in the bundle, or state that a pruned Flaw may be proposed again."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-49"
+    ],
+    "headline": "A fixed Flaw's problem can return as a full-check finding, which gates every confirmation",
+    "explanation": "O-49 (line 439) says the full check does not report a problem an open or accepted Flaw already records, and states the purpose: \"keeps a hostile review's Flaws from coming back as findings at every gate\". Fixed Flaws are not in the exception. If a fix leaves the text as the full check reads it, the problem returns as an open finding, and release 2's rule has every open finding gate confirming. Settle: extend the exception to fixed Flaws."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-49"
+    ],
+    "headline": "A conclusion restating a targeted claim as a new entry passes the gate and the full check",
+    "explanation": "O-1 (line 100) guarantees that neither side of a contradiction can become a conclusion, and the Overview (line 16) says no entry a Flaw targets can become one. The gate follows targets only (line 345, with R-13 keeping it so). A new conclusion with fresh text that restates the flawed claim is not a target, so confirming it is not refused. The full check does not report the problem either, because an open Flaw records it (O-49). Settle: refuse a new conclusion whose content repeats a targeted entry, or state that restatement is accepted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-37"
+    ],
+    "headline": "A hostile review of a release 2 idea can stage a Flaw that duplicates a legacy conflict",
+    "explanation": "O-37 and O-38 (lines 354 to 356) say each legacy conflict becomes one contradiction Flaw at the idea's first write. Staging creates a file with no items and does not write the idea (line 401). The repeat check reads only open, accepted and fixed Flaws (line 403), and a legacy conflict is none of these. The reviewer may therefore propose the same pair, and the merge, which migrates the idea first, adds it. The result is two open contradictions for one pair. Settle: migrate the idea at staging, or have the repeat check read legacy conflicts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12"
+    ],
+    "headline": "An open Flaw in an archived idea silently stops gating an active idea's entry",
+    "explanation": "O-12 and the Gates table (line 343) apply cross-idea gating only to other active ideas, and archiving is not gated (line 348). Archiving an idea with an open Flaw that targets an entry of an active idea releases that gate. Status and check show only open Flaws of other active ideas (lines 451 and 456), so nobody is shown the blocker. Settle: refuse archiving while the idea has open Flaws targeting another idea, or show archived open Flaws to the target idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-7"
+    ],
+    "headline": "The mitigation for source text that steers an assistant is not in the step that writes a Flaw body",
+    "explanation": "RK-7 (line 517) says the agent names such text by place and never quotes it. The Security section (line 505) says the agent leaves out credentials and personal data. Step 5 (line 403) makes the reviewer's explanation the body, with no step that does either. A reviewer that quotes an injected instruction from a source gets that quote committed with the idea. Settle: add a step to step 5 that strips quoted source text and secrets from the explanation, or drop the claim."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42"
+    ],
+    "headline": "Two pending hostile reviews of one idea can stage the same Flaw twice",
+    "explanation": "A review of an idea with a staging file pending reads the target as it is, and staged items are not in it (line 421). The repeat check reads the idea (line 403), so a Flaw already staged in IMPORT-016 is invisible to a second review, which can stage it again as IMPORT-017. Merged together, the idea holds two open Flaws for one problem. Settle: have the repeat check read pending hostile staging files of the idea, or refuse a second hostile stage while one is pending."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.haiku.2": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 385.1,
+  "tokens_in": 171303,
+  "tokens_out": 92051,
+  "cost_usd": 0.059932700000000005,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-3",
+     "O-21"
+    ],
+    "headline": "R-3 says every Flaw has targets; a gap may have none",
+    "explanation": "R-3 (hostile-draft.md, line 77) and R-1 say every Flaw records its targets. O-21 (line 236) and the type table (line 245) allow a gap with no targets, and CUJ 13 (FL-new5) and R-4 (line 78) rely on one. Settle: make targets optional in R-3, or require a target for each gap."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-7",
+     "O-60"
+    ],
+    "headline": "Default reviewer model: session model (O-7) or cheapest passing model (O-60)",
+    "explanation": "O-7 runs the review on the session's model, and the Settings table (hostile-draft.md, line 467) defaults hostile_model to inherit. O-60 (line 593) says the default is the cheapest model that passes Phase 0. These agree only if the cheapest passing model is inherit. Settle which default is decided before Phase 0, and fix the other."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15"
+    ],
+    "headline": "Phase 0 uses 150- and 500-line documents; R-15 measures 300- and 1,000-line ideas",
+    "explanation": "R-15 (hostile-draft.md, line 548) says Phase 0 measures cost on a 300-line and a 1,000-line idea. Phase 0 (line 589) builds two documents of about 150 and 500 lines and imports each as an idea, without saying how long the imported ideas are. Settle: state the imported idea sizes and check them, or change the measured sizes."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-23",
+     "O-32"
+    ],
+    "headline": "A fix may move an accepted Flaw into Fixed, which invariant 14 forbids",
+    "explanation": "O-23 (hostile-draft.md, line 203) moves an open or accepted Flaw into Fixed and leaves its state note alone. Invariant 14 (line 333) says a fixed Flaw's latest state is not accepted, and line 281 says fixed Flaws are not accepted. Nothing clears the note, so the directive as written leaves a file that fails idea check. Settle: state that a fix replaces the accepted note, or refuse fixing an accepted Flaw."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-42"
+    ],
+    "headline": "Reviewer targets in another idea are accepted, but the standard forbids them and the bundle cannot check them",
+    "explanation": "O-42 (line 403) accepts targets such as I-3 in IDEA-002 and has the agent check each target against the bundle. The standard's hostile section (standard, line 234) says targets are entries of this idea, never of another idea, and the bundle holds only IDEA-001. A cross-idea target can therefore never pass the check the agent is told to make. Settle: drop cross-idea targets from the reviewer's form, or accept them unchecked and say so."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-9",
+     "O-43"
+    ],
+    "headline": "A pruned Flaw can be proposed again, because the bundle lists only rejected Flaws",
+    "explanation": "R-9 (line 83) bars re-proposing held, open, accepted or fixed Flaws, and rejected ones. A pruned Flaw leaves the file as a History row. O-43 (hostile-draft.md, line 413) lists only rejected rows in the bundle. The standard (line 235) names \"Rejected and pruned Flaws\", a heading the bundle does not build. Settle: list pruned Flaws in the bundle under that heading."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 15 has IDEA-014 still active after CUJ 14 resolved it",
+    "explanation": "R-20 (CUJ 14 step 4, hostile-draft.md, line 140) resolves IDEA-014 on 2026-12-18. R-21 (CUJ 15, line 145) says \"In IDEA-014 (still active)\" and a later fix is undone. The text does not present CUJ 15 as an alternative to CUJ 14, so both cannot hold. Settle: label CUJ 15 as an alternative branch, or move it to another idea."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-21"
+    ],
+    "headline": "The next free Flaw number after FL-7 is FL-8, not FL-9",
+    "explanation": "R-19 (hostile-draft.md, line 133) allocates FL-1 to FL-7, with FL-7 kept as rejected. The dropped FL-new4 and FL-new8 leave no trace (O-5). CUJ 15 (line 147) says the re-added pruned Flaw would be FL-9, which needs an FL-8 that the journey never creates. Settle: change FL-9 to FL-8, or say where FL-8 comes from."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-19",
+     "O-26"
+    ],
+    "headline": "\"Come back once\" does not hold: a re-added Flaw can be pruned and re-added again",
+    "explanation": "O-19 (hostile-draft.md, lines 20 and 295) says a pruned Flaw comes back once if its fix is undone. Item 9 (line 212) re-adds a pruned Flaw once as a new Flaw. That new Flaw can itself be pruned and re-added under the same rule, so a Flaw can return each time its fix is undone. Settle: state that return happens once per lineage, or drop \"once\"."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-41"
+    ],
+    "headline": "The reviewer's read-only and nothing-written rules rest on its prompt alone",
+    "explanation": "R-2 (line 76) says nothing is written into the idea before approval. O-41 (line 410) and the source's step 4 (line 402) run the reviewer as a plain general-purpose subagent, controlled only by its prompt to read the bundle. Source text is untrusted (RK-7, line 517), so injected text could make the reviewer write the idea directly. The bundle does not restrict its file access. Check which tools a general-purpose subagent gets, and restrict the reviewer to read-only, or state that the prompt is the only control."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41"
+    ],
+    "headline": "No path when the reviewer fails, times out or returns nothing",
+    "explanation": "Step 5 (hostile-draft.md, line 403) handles lines in the Flaw form, lines that fail, and \"No flaws.\". It does not cover a run that errors, stops or returns nothing. The staging file then holds no items, and a silent failure looks like a clean review. Settle: state how a failed run is reported and whether its staging file is kept or discarded."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-7"
+    ],
+    "headline": "The reason for the model choice, \"needs deep reasoning\", has no evidence",
+    "explanation": "O-7 (hostile-draft.md, line 231) says a hostile review \"needs deep reasoning\", which is the reason for running it on the session's model. The bundle gives no source, measurement or Phase 0 result for that claim, and O-7 is recorded as the recommended answer. Settle: keep the choice as provisional until Phase 0 measures it, and cite the result once it exists."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41"
+    ],
+    "headline": "The reviewer reads a snapshot, and the design does not say what happens if the idea changes during the run",
+    "explanation": "Source line 421 covers only other imports' staged items. The bundle is built before the run, and the idea can change while it runs: an entry invalidated, a Flaw fixed. Targets must stand when written (line 236), but the design does not say whether the merge refuses, re-checks or records stale targets. Settle: state the merge's behaviour when a target has changed since the bundle was built."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.haiku.3": {
+  "model": "haiku",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 644.6,
+  "tokens_in": 260998,
+  "tokens_out": 145453,
+  "cost_usd": 0.0939002,
+  "no_flaws": true,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "R-20"
+    ],
+    "headline": "The window gap is FL-new5 in CUJ 13 but FL-3 in CUJ 14, and the receipt numbering does not give FL-3",
+    "explanation": "CUJ 13 (R-19) says the window gap is FL-new5, and the receipt (FL-1 to FL-6 created, FL-7 rejected) numbers the six kept items in order, which makes it FL-4, a gap. CUJ 14 (R-20) calls the window gap FL-3 and labels FL-4 an inconsistency. The merge's numbering rule is never stated. Settle by stating how placeholders map to identifiers and making CUJ 14 match."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-20",
+     "R-21"
+    ],
+    "headline": "CUJ 14 resolves IDEA-014 on 2026-12-18; CUJ 15 has it still active on 2026-12-23",
+    "explanation": "R-20 (CUJ 14 step 4) says `idea resolve` succeeds and adds a Resolution line dated 2026-12-18. R-21 (CUJ 15) says \"In IDEA-014 (still active)\" and reopens FL-3 on 2026-12-23. A resolved idea cannot be written by the reopen path unless resolve is undone, which the design does not describe. Settle by making CUJ 15 a different idea or by removing the resolution from CUJ 14."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-21"
+    ],
+    "headline": "CUJ 15 re-adds the pruned FL-3 as FL-9, but after FL-1 to FL-7 the next identifier is FL-8",
+    "explanation": "R-21 says a re-added Flaw would be \"FL-9\". No journey creates FL-8 (FL-new8 was dropped before numbering). Either a Flaw is missing from the walk-through or the number is wrong. Settle by stating which Flaws exist at that point, or by correcting the number."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-15"
+    ],
+    "headline": "The cost is to be measured on 300- and 1,000-line ideas, but Phase 0 measures on documents of about 150 and 500 lines",
+    "explanation": "R-15 (line 548) says cost is measured in Phase 0 \"on a 300-line and a 1,000-line idea\". Phase 0 Prototype 1 (line 589) builds two documents \"of about 150 and 500 lines\". The sizes differ, so the measurement does not cover what R-15 requires. Settle by using the same sizes in both places, or by adding the 300- and 1,000-line runs to Phase 0."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-60",
+     "O-7"
+    ],
+    "headline": "Phase 0 sets the default `hostile_model` to the cheapest passing model; O-7 and the settings table say the default is `inherit` (the session's model)",
+    "explanation": "O-60 (line 515) says \"The default hostile_model is the cheapest model that passes\". O-7 (line 231) runs the review on the session's model, and the settings table (line 467) gives `inherit` as the default. These match only if the session's model is also the cheapest passing one. Settle by stating which default the Phase 0 result sets, and making O-7 and the settings table say the same."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-44"
+    ],
+    "headline": "R-12 puts a reviewer persona made for ideas out of scope, but O-44 and Phase 4 ship a plugin-built `hostile-brief.md`, and Phase 0 makes that brief the default if the persona fails",
+    "explanation": "R-12 (line 89) excludes \"a reviewer persona made for ideas\" until release 4. O-44 (line 427) keeps a built-in `hostile-brief.md` as the fallback, Phase 4 step 14 creates it, and the Phase 0 decision rule (line 593) makes it the default reviewer if the persona fails. Whether a brief is a persona is a naming question, but the design's scope statement and its shipped files disagree. Settle by widening R-12's non-goal to cover the brief, or by dropping the brief from release 3."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-7",
+     "O-41"
+    ],
+    "headline": "The reviewer runs as a general-purpose subagent with the session's full tools, and nothing enforces that it only reads the bundle, though the source text is untrusted",
+    "explanation": "O-41 and the step-by-step text (line 402) say the reviewer \"reads only the bundle, the persona or brief copy, the standard copy and the source copies\". That is an instruction in the prompt, not a restriction. The sources are untrusted documents (RK-7 covers only that the prompt says they are data). A planted instruction in a source could drive the same tools that write files. Settle by restricting the reviewer's tools to read-only, or by stating that the design accepts this and why."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-41"
+    ],
+    "headline": "A background reviewer run that fails, times out or returns nothing has no handling step",
+    "explanation": "Step 4 (line 402) launches the reviewer in the background, and step 5 handles output lines and `No flaws.` only. If the run fails or never returns, the staging file stays open with no items, and the design says nothing about retry, timeout or discard. Settle by stating what the agent tells the person and what happens to the staging file."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-9",
+     "O-42"
+    ],
+    "headline": "No rule says how a reviewer line is recognised as a repeat of a held or rejected Flaw, so a reworded rejected Flaw passes",
+    "explanation": "R-9 (line 83) says a hostile review does not propose a Flaw the idea holds or the person rejected. O-42 (line 403) leaves out a repeat as \"already recorded\", but the design never defines a repeat: the same type and targets, the same headline, or some other test. A rejected Flaw reworded with a new headline would pass and be staged again. Settle by stating the match rule and what counts as a match."
+   }
+  ],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.1": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 12.2,
+  "tokens_in": 257527,
+  "tokens_out": 830,
+  "cost_usd": 0.5676944,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.2": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 10.9,
+  "tokens_in": 257553,
+  "tokens_out": 727,
+  "cost_usd": 0.3267256,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ },
+ "hostile-draft-src.opus.3": {
+  "model": "opus",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 9.6,
+  "tokens_in": 257545,
+  "tokens_out": 619,
+  "cost_usd": 0.3245328,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.1": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 7.7,
+  "tokens_in": 257127,
+  "tokens_out": 330,
+  "cost_usd": 0.2784095,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.2": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 10.4,
+  "tokens_in": 257213,
+  "tokens_out": 978,
+  "cost_usd": 0.0358479,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ },
+ "hostile-draft-src.sonnet.3": {
+  "model": "sonnet",
+  "bundle": "hostile-draft-src.md",
+  "wall_s": 7.8,
+  "tokens_in": 257511,
+  "tokens_out": 474,
+  "cost_usd": 0.16112900000000002,
+  "no_flaws": false,
+  "error": true,
+  "flaws": [],
+  "left_out": []
+ }
+}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "D"]
+PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "FL", "D"]
 KIND_NAMES = {
     "R": "requirement",
     "A": "assumption",
@@ -11,10 +11,13 @@ KIND_NAMES = {
     "I": "insight",
     "CN": "conclusion",
     "RK": "risk",
+    "FL": "Flaw",
     "D": "discarded entry",
 }
-# Section keys in file order; "Qr" is the Resolved subsection of Open questions.
-SECTION_KEYS = ["R", "A", "Q", "Qr", "O", "I", "CN", "RK", "D"]
+# Section keys in file order; "Qr" is the Resolved subsection of Open questions, and "FLf"
+# the Fixed subsection of Flaws, which a file not yet migrated lacks (release 3).
+SECTION_KEYS = ["R", "A", "Q", "Qr", "O", "I", "CN", "RK", "FL", "FLf", "D"]
+FLAW_SECTION_KEYS = ["FL", "FLf"]
 SECTION_TITLES = {
     "R": "## Requirements",
     "A": "## Assumptions",
@@ -24,13 +27,15 @@ SECTION_TITLES = {
     "I": "## Insights",
     "CN": "## Conclusions",
     "RK": "## Risks",
+    "FL": "## Flaws",
+    "FLf": "### Fixed",
     "D": "## Discarded",
 }
-NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK"]  # no D: discarding is a move
+NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "FL"]  # no D: discarding is a move
 # G§3: the kinds a new entry with `imported` provenance may have (every new kind).
 IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}
 # G§13: the entry sections of an import staging file, in order (no Resolved, no Discarded).
-STAGING_SECTION_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK"]
+STAGING_SECTION_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK", "FL"]
 STAGING_INTRO = {
     "target": "Nothing in this file is in {target} yet. It is merged when the person approves it.",
     "new": "Nothing in this file is an idea yet. It becomes one when the person approves it.",
@@ -46,8 +51,13 @@ LEGAL_MOVES = {
     "reframed": {("A", "Q"), ("Q", "O")},
 }
 MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
-HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened"}
+HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened", "rejected"}
 DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
+
+# G§3 (release 3): the types of a Flaw, written in its heading before the headline.
+FLAW_TYPES = ["contradiction", "inconsistency", "error", "gap", "unsupported"]
+# The kinds a Flaw may target: every kind but Flaws and discarded entries.
+TARGETABLE = {"R", "A", "Q", "O", "I", "CN", "RK"}
 
 ANY: set[str] | None = None  # "any kind"
 
@@ -79,6 +89,7 @@ LINKS = {
     "kills": LinkRule(ANY, {"Q", "O", "I"}, cross=False, sets_aside=True),
     "supersedes": LinkRule(ANY, ANY, cross=False, sets_aside=True, same_kind=True),
     "contradicts": LinkRule(ANY, ANY, cross=True),
+    "targets": LinkRule({"FL"}, TARGETABLE, cross=True),
     "addresses": LinkRule({"O"}, {"Q"}, cross=False, idea_ok=True),
     "meets": LinkRule({"O", "CN"}, {"R"}, cross=True),
     "fails": LinkRule({"O", "CN"}, {"R"}, cross=True),
@@ -89,14 +100,14 @@ LINKS = {
     # Written only by a take-down from another idea (G§5), never by a report link.
     "invalidates": LinkRule({"I", "A"}, {"R", "A", "I", "CN"}, cross=True),
 }
-# Links a report may write (on new entries or by a `link` directive).
+# Links a report may write (on new entries or by a `link` directive); `contradicts` is retired.
 REPORT_LINKS = [
     "rests on",
     "supports",
     "narrows",
     "kills",
     "supersedes",
-    "contradicts",
+    "targets",
     "addresses",
     "meets",
     "fails",
@@ -110,18 +121,20 @@ LINK_NAMES = [
     "kills",
     "supersedes",
     "contradicts",
+    "targets",
     "meets",
     "fails",
     "threatens",
     "mitigates",
 ]
 
-# G§3 notes: note -> the kind it belongs on (None: any kind).
-NOTES: dict[str, str | None] = {
-    "confirmed by": "CN",
-    "priority": "R",
-    "reopened": "Q",
-    "state": "RK",
+# G§3 notes: note -> the kinds it belongs on (None: any kind).
+NOTES: dict[str, set[str] | None] = {
+    "confirmed by": {"CN"},
+    "priority": {"R"},
+    "reopened": {"Q", "FL"},
+    "state": {"RK", "FL"},
+    "fixed by": {"FL"},
     "set aside": None,
     "also in": None,
     "invalidated by": None,
@@ -130,10 +143,11 @@ NOTES: dict[str, str | None] = {
 CUMULATIVE_NOTES = {"also in"}
 PRIORITIES = ["must", "should", "could", "won't"]
 RISK_STATES = ["open", "mitigated", "accepted"]
+FLAW_STATES = ["open", "accepted"]
 
 # G§10 "Who may send what": accepted only in a reconciling report.
 RECONCILING = {
-    "directives": {"move", "merge", "answer", "confirm", "prioritize", "invalidate", "kill", "close"},
+    "directives": {"move", "merge", "answer", "confirm", "prioritize", "invalidate", "kill", "close", "flaw"},
     "risk_states": {"closed", "happened", "accepted"},
     "links": {"kills", "supersedes"},
     "new_entry_notes": {"confirmed by", "priority"},
@@ -145,12 +159,14 @@ KIND_SPECIFIC = {
     "meets": {"O", "CN"},
     "fails": {"O", "CN"},
     "threatens": {"RK"},
-    "state": {"RK"},
+    "targets": {"FL"},
+    "state": {"RK", "FL"},
+    "fixed by": {"FL"},
     "priority": {"R"},
     "confirmed by": {"CN"},
     "answered by": {"Q"},
     "forked to": {"Q"},
-    "reopened": {"Q"},
+    "reopened": {"Q", "FL"},
     "invalidates": {"I", "A"},
 }
 

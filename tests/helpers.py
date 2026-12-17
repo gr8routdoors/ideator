@@ -155,11 +155,15 @@ def make_idea(
     movements: int | None = None,
     resolves_into: Iterable[str] = (),
     budget_lines: int = 1000,
+    *,
+    migrated: bool = True,
     **sections: list[str],
 ) -> str:
     """Build an idea file text from a compact description.
 
-    Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, D.
+    Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, FL, FLf
+    (fixed), D. With `migrated` (the default) the file has `## Flaws` and `### Fixed` (release 3);
+    with `migrated=False`, it is a release 2 file.
     An entry spec is "ID — headline" then optional provenance and body/tail lines.
     History rows are (old, new, op, note) tuples, dated `updated`.
     """
@@ -201,6 +205,7 @@ def make_idea(
         ("I", "## Insights"),
         ("CN", "## Conclusions"),
         ("RK", "## Risks"),
+        *([("FL", "## Flaws"), ("FLf", "### Fixed")] if migrated else []),
         ("D", "## Discarded"),
     ]
     for key, heading in titles:
@@ -259,9 +264,13 @@ REFUSAL_CASES: list[tuple[str, str, str]] = [
         "carries no 'confirmed by' note",
     ),
     (
-        "staged conclusion with an open conflict",
-        "**CN-new1 — Retry in the vendor client.**\n`imported` · wiki/Retry, Options · 2026-12-15\n",
-        "has an open conflict",
+        "staged conclusion targeted by an open Flaw",
+        (
+            "**CN-new1 — Retry in the vendor client.**\n`imported` · wiki/Retry, Options · 2026-12-15\n"
+            "**FL-new2 — contradiction: CN-new1 and I-new1 cannot both hold**\n`reviewed` · import · 2026-12-15\n"
+            "*targets:* CN-new1, I-new1\n"
+        ),
+        "cannot confirm CN-new1 as a conclusion",
     ),
     ("take-down", "**invalidate A-1 in IDEA-002 by I-1** · gone\n", "a take-down writes another idea"),
 ]

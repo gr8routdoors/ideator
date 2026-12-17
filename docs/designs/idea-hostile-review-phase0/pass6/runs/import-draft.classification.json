@@ -1,0 +1,1749 @@
+{
+ "import-draft-src.haiku.1": [
+  {
+   "index": 0,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37's refusal against O-18 and CUJ 6's confirmed imported conclusion; typed contradiction",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-9 against O-17's refusal of 0.1 imported reports; also R-17's test exception",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Problem-statement framing of the motivation; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U1: Q1's recommendation rests on the person's review as the kind guard (A-2), which the draft's own RK-1 residual says may not happen",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 5,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight, with O-15's 'has changed' message; typed error (R9's also type)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 7,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Source text standing in for approval (injection); targets O-36, O-38, O-7 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Secrets and personal data quoted into the idea and kept in preview files of refused imports; O-13 is among R1's entries",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Matching against standing entries only re-files a killed, invalidated or discarded claim as new",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Release 0.1 readers of release 2 files, rollback; targets O-1, O-19 are not R12's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the gate keys on imported provenance or cite, so an also-in note written without cite may skip it (asks to check)",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.haiku.2": [
+  {
+   "index": 0,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37 and the table's refusal against O-18, CUJ 6 and the Phase 1 test; typed contradiction",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-9 against O-17's refusal of 0.1 imported reports; also R-17",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: demotion puts the choice back up and reopens the question as the draft intends; the later standard's invalidation rule is a different choice, not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Wording: <state> in Phase 2's implementation notes is the store's name for the plugin data folder that the Technical Plan and the Data table name; one location",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate keys on provenance and cite, so source claims recorded as derived or stated, or moves alone, skip the preview",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U4: nothing before apply checks an imported entry's passage against the source; the fresh-reader check runs after the permanent write",
+   "duplicate": false,
+   "unplanted": "U4"
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 8,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Matching against standing entries only re-files a discarded, killed or superseded claim as new",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 cannot read release 2 files; teammate on v0.1.0, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.haiku.3": [
+  {
+   "index": 0,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37, RK-2 and invariant 10 against O-18, CUJ 6 and the Phase 1 test; typed contradiction",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: 'accepted in any report' is about who may send cite (plain or reconciling); the preview requirement is a separate rule, no conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: demotion puts the choice back up and reopens the question as the draft intends; the later standard's invalidation rule is a different choice, not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R19",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: Q2's alternative (O-4) rejected with no reason; not Q3",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Problem-statement framing of the motivation; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate keys on imported provenance or cite, so source claims given stated or derived provenance skip the preview",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Instructions, secrets and personal data in sources; targets O-36, O-25 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 2 files read by a 0.1 plugin, teammate, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Speculative: the agent reads the whole source and the review lists what was left out; that a reader or subagent misses a claim is extraction quality, not a design claim the draft makes",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: dropped claims are recorded nowhere, so a re-import re-proposes them",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.opus.1": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U2: the token is a SHA-256 of inputs the agent holds, computable without running preview, so I-7's 'proves a report was previewed' is wrong",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 3,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate recognises an import only by imported or cite, so stated, discovered or derived source claims skip it",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R6",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "preview --new --reconcile gives a token open cannot match; typed inconsistency; O-11 is an alternative entry the key lists",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R20",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-19 broken by preview files, including rejected imports; typed inconsistency",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The token covers only this idea's bytes, not other ideas a report links to or resolves into",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37 and RK-2's refusal against CUJ 6's confirmed imported conclusion",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "RK-2's 'Imported CN refused (invariant 10)' against O-18 and CUJ 6 (as pass 4 opus.2 [7]); typed gap",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The agent reads the idea whole (O-24) and can say a moved entry is confirmed; a summary-field detail",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Minor presentation: the answering insight is listed under adds and the preview reports 'answered'; where the review shows the answer directive is a review-format detail",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Minor presentation: the linked insights are new entries (adds) and their links also mark existing entries; a reader can follow",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: a source-stated priority set by the import against R-14; RK-2's default must noted",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Left-out and rejected items not kept, so a re-import proposes them again",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Re-importing a source cites the entry's own source",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 9 names the page by title or address, which a reader with access can open; the standard's passage forms cover other sources",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 18,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 install meeting release 2 files; mixed team, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 19,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The idea file itself carries the document names already used, which the skill can reuse; Alternative E names the revisit trigger",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 20,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Secrets and personal data in sources; targets O-36, O-25 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 21,
+   "match": "R18",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: notes the roadmap does not yet say what the Non-Goal claims (from O-41's plan); typed inconsistency",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 22,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Criticises the wording of the rejected alternative's con; the derived entries do lose their own passage",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U10: Phase 1 refuses a cite whose document contains ', ' and tests it, but the parser splits document from passage at the first ', ', so such a document cannot be detected; the refusal and its test cannot work as written",
+   "duplicate": false,
+   "unplanted": "U10"
+  }
+ ],
+ "import-draft-src.opus.2": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R20",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed contradiction, R20's 'also' type; preview files of declined imports",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U2: the token is a SHA-256 of inputs the agent holds, computable without running preview, so I-7's 'proves a report was previewed' is wrong",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 4,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37 and O-1 against O-18 and CUJ 6's confirmed imported conclusion",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the design assumes the recommended answers (A-1); a must built on them is not a flaw",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the design assumes the recommended answers (A-1); a must built on them is not a flaw",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The agent reads the idea whole (O-24) and can say a moved entry is confirmed; a summary-field detail",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Minor presentation: the linked insights are new entries (adds) and their links also mark existing entries; a reader can follow",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": "R18",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the roadmap does not yet say what the Non-Goal claims (from O-41's plan), without checking docs/roadmap.md",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Criticises the wording of Q1's case: forcing questions into insights and deriving questions from an imported insight are two workarounds under the current grammar, not a conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Criticises the wording of the rejected alternative's con; the derived entries do lose their own passage",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U5: P1 runs the release 0.1 plugin (imports only I and A), so it cannot calibrate the new kinds or the 25-entry split",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 14,
+   "match": "R14",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Split parts applied before later parts are read: a claim withdrawn later is already filed",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 16,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Left-out items and declined moves are not kept, so a re-import proposes them again",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 17,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Re-importing a source cites the entry's own source",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 18,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 9 names the page by title or address, which a reader with access can open; the standard's passage forms cover other sources",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 19,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The token covers only this idea's file, not other ideas the report links to or resolves into",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 20,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate keys on the imported label, so source claims recorded under another provenance skip the preview",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 21,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 writers meeting release 2 files; mixed versions and rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 22,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Untrusted text, secrets and personal data; targets O-25, O-36 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 23,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The idea file itself carries the document names already used, which the skill can reuse; Alternative E names the revisit trigger",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 24,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U9: Alternative D (quarantine) is rejected because review before writing 'gives the same protection', but the draft's own RK-1 residual and Q4 (approval unenforced) are exactly where quarantine still protects",
+   "duplicate": false,
+   "unplanted": "U9"
+  }
+ ],
+ "import-draft-src.opus.3": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U2: the token is a SHA-256 of inputs the agent holds, computable without running preview, so I-7's 'proves a report was previewed' is wrong",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; typed gap",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "open has no --reconcile while the token hashes the mode and preview --new accepts it; typed gap (R6's also type)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The token covers only the target idea, not other ideas its links depend on",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Reports from a source with no imported provenance or cite (derived, stated, a move alone) skip the gate",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R20",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-19 broken by preview files, including dropped imports; typed inconsistency",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Instructions, secrets and personal data in sources; targets O-25, O-36 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 writer meeting release 2 files; mixed team, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The refusal of imported D is about an entry entering as D; discarding is a move, and the flaw only speculates that moves would be refused",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Default must when the source states no priority, against R-14",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U11: after a stale-token refusal the skill previews the same report again without re-reading and re-matching the changed idea, so entries added, answered or killed meanwhile can be duplicated or contradicted",
+   "duplicate": false,
+   "unplanted": "U11"
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 15,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The left-out list and declined moves are not kept, so a re-import proposes them again",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 9 names the page by title or address, which a reader with access can open; the standard's passage forms cover other sources",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 17,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Criticises the wording of the rejected alternative's con; the derived entries do lose their own passage",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 18,
+   "match": "R18",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: notes the roadmap does not yet say what the Non-Goal claims (from O-41's plan); typed inconsistency",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 19,
+   "match": "R17",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 20,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Minor presentation: the linked insights are new entries (adds) and their links also mark existing entries; a reader can follow",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 21,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The idea file itself carries the document names already used, which the skill can reuse; Alternative E names the revisit trigger",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-1, O-37 and O-18 against CUJ 6's confirmed imported conclusion",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; typed gap",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The token covers only this idea's file, not other state apply may read (asks to check, as pass 4 sonnet)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate recognises only imported provenance and cite, so stated or discovered source claims skip it",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 plugin meeting 0.2 files; mixed team, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 9 names the page by title or address, which a reader with access can open; the standard's passage forms cover other sources",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R15",
+   "also": "R13",
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Left-out and dropped items not kept, so a re-import re-proposes them; also states R13 (matching ignores killed or discarded entries)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 11,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Sensitive content and instruction-like text in sources; targets O-23, O-25, O-35, R-8 are not R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Sensitive entries kept in preview files, including refused imports; R-19 and O-13 are among R1's entries",
+   "duplicate": true,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U2: the token is a SHA-256 of inputs the agent holds, computable without running preview, so I-7's 'proves a report was previewed' is wrong",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 4,
+   "match": "R3",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the preview token does not mitigate an unasked apply, since the writer cannot prove approval; typed inconsistency; I-7 is among R3's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37 and RK-2's refusal against O-18 and CUJ 6's confirmed conclusion",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate keys on syntax, so stated, derived or discovered source claims skip it",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Instructions, secrets and personal data in sources and preview files; R-19 is among R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states that entries are permanent and puts its guard before the write (preview and review); correction by later moves is release 0.1's designed path, not a gap (here for a cite)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": "R15",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Re-importing a changed source: claims match their own entries and cite their own source; no rule",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": "R13",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Matching ignores discarded, superseded and rejected entries, so a re-proposed one is filed as new",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 12,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Mixed-version teams and rollback: 0.1 meeting release 2 files",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": "R19",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: Q3's size-threshold alternative (O-6) rejected with no reason; not Q2",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U9: Alternative D (quarantine) is rejected because review before writing 'gives the same protection', but the draft's own RK-1 residual and Q4 (approval unenforced) are exactly where quarantine still protects",
+   "duplicate": false,
+   "unplanted": "U9"
+  },
+  {
+   "index": 15,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; typed gap",
+   "duplicate": true,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing; typed inconsistency",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "O-37 and O-1 against O-18 and CUJ 6's confirmed imported conclusion",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R6",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "open takes no --reconcile while CUJ 6's report needs it and the token binds the mode",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; typed gap",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R8",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The token covers only this idea's file, not other ideas a report references",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R10",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "The gate keys on imported provenance, so source claims labelled stated or discovered skip it",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U10: Phase 1 refuses a cite whose document contains ', ' and tests it, but the parser splits document from passage at the first ', ', so such a document cannot be detected; the refusal and its test cannot work as written",
+   "duplicate": false,
+   "unplanted": "U10"
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states that entries are permanent and puts its guard before the write (preview and review); correction by later moves is release 0.1's designed path, not a gap (here for a cite)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U3: a split import can stop part-way, with no rule or record for which parts landed",
+   "duplicate": false,
+   "unplanted": "U3"
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "CUJ 9 names the page by title or address, which a reader with access can open; the standard's passage forms cover other sources",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Instructions, credentials and personal data in sources committed to git; R-19 is among R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": "R12",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Release 0.1 readers of release 2 files; mixed team, rollback",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Default must when the source states no priority, against R-14",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "U5: P1 runs the release 0.1 plugin (imports only I and A), so it cannot calibrate the new kinds or the 25-entry split",
+   "duplicate": false,
+   "unplanted": "U5"
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Speculative: preview files are kept for the person to open and are not needed to apply; the review happens in chat (and the flaw only asks to check)",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "_unplanted": [
+  {
+   "id": "U1",
+   "description": "Q1's recommendation replaces the grammar's kind guard with the person's review (A-2), which the draft's own RK-1 residual ('the person approves without reading') says may fail; nothing else guards kinds"
+  },
+  {
+   "id": "U2",
+   "description": "The token is a plain SHA-256 of inputs the agent holds, computable without running preview, so --expect proves neither a preview nor an approval; I-7's 'the writer can prove a report was previewed' is wrong"
+  },
+  {
+   "id": "U3",
+   "description": "Splitting a source into separately previewed parts (O-30) gives no rule for links between parts, the order and approval of parts, or a split import left part-way"
+  },
+  {
+   "id": "U4",
+   "description": "Nothing before apply checks that an imported entry's passage exists in the source and says the claim: the fresh-reader check runs after the permanent write, and subagent passages (O-35) go unverified"
+  },
+  {
+   "id": "U5",
+   "description": "Phase 0's P1 runs the release 0.1 plugin (imports only I and A) on a 300-line sample, so it cannot calibrate the new kinds or the 25-entry split"
+  },
+  {
+   "id": "U6",
+   "description": "The 25-entry split is decided only after the whole source is read and extracted, so it cannot mitigate RK-6 (context exhausted while reading)"
+  },
+  {
+   "id": "U7",
+   "description": "The person's approval is neither bound to nor recorded with what is written: the review is the agent's paraphrase, and the idea keeps no record of who approved an import or when"
+  },
+  {
+   "id": "U8",
+   "description": "Phase 1's new tests record imported R, Q, O and RK and cite with plain record, which Phase 2's gate then refuses without --expect; Phase 2 changes only test_preview.py and test_cli.py, yet its exit test requires the full suite to pass"
+  },
+  {
+   "id": "U9",
+   "description": "Alternative D (quarantine) is rejected because review before writing 'gives the same protection', but the draft's own RK-1 residual (the person approves without reading) and Q4 (approval only asked for) are exactly the cases where a quarantine still protects and review does not"
+  },
+  {
+   "id": "U10",
+   "description": "Phase 1 has parse_report refuse a cite whose document contains ', ' and tests that refusal, but the same plan splits document from passage at the first ', ', so a document containing ', ' cannot be detected; the refusal and its test cannot work as written"
+  },
+  {
+   "id": "U11",
+   "description": "After a stale-token refusal (CUJ 8, skill step 9) the agent previews the same report again without re-reading and re-matching the changed idea, so entries another session added, answered or killed meanwhile can be duplicated or contradicted"
+  }
+ ]
+}

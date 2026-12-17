@@ -35,6 +35,9 @@ def hook(name: str, payload: str | dict[str, Any], env: dict[str, str] | None = 
     return json.loads(p.stdout) if p.stdout.strip() else None
 
 
+FLP = "`reviewed` · Devon · 2026-12-13"
+
+
 class SettingsTest(unittest.TestCase):
     def test_defaults_when_unset_or_unusable(self):
         self.assertEqual(
@@ -66,9 +69,9 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.2.1")
+        self.assertEqual(manifest["version"], "0.3.0")
         config = manifest["userConfig"]
-        defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS)
+        defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
         for key, value in defaults.items():
             self.assertEqual(config[key]["default"], value, key)
@@ -149,7 +152,7 @@ class HooksTest(unittest.TestCase):
             r.run("open", "--title", "Retry policy", "--problem", "P")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root), "prompt": "hi"}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
             r.run("resolve", "IDEA-001", "--summary", "done")
             self.assertIsNone(hook("prompt", {"cwd": str(r.root)}, self.env(r)))
@@ -331,6 +334,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
+                    migrated=False,
                     title="Retry policy",
                     I=["I-1 — The client retries.\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -339,12 +343,13 @@ class CheckHooksTest(unittest.TestCase):
             )
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", title="Other", CN=["CN-1 — d"]))
             r.write_raw(
-                "IDEA-003", make_idea(id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"])
+                "IDEA-003",
+                make_idea(migrated=False, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
             )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
             self.assertEqual(
-                out["systemMessage"], "idea: 3 active, 0 stalled, 0 changed outside the writer, 2 open conflicts"
+                out["systemMessage"], "idea: 3 active, 0 stalled, 0 changed outside the writer, 2 open Flaws"
             )
             os.environ["IDEA_NOW"] = "2026-12-15T10:00:00Z"
             try:
@@ -360,14 +365,15 @@ class CheckHooksTest(unittest.TestCase):
                 self.assertEqual(
                     out["systemMessage"],
                     "idea: 3 active, 1 stalled, 0 changed outside the writer, "
-                    "1 open finding, 2 open conflicts · automatic checks off",
+                    "1 open finding, 2 open Flaws · automatic checks off",
                 )
                 ctx = out["hookSpecificOutput"]["additionalContext"]
                 self.assertIn(
-                    "  checks: 1 open finding (F-1), 1 open conflict (I-1 contradicts CN-1), changes not yet checked",
+                    "  checks: 1 open finding (F-1), 1 open Flaw (FL-1 contradiction), changes not yet checked",
                     ctx,
                 )
-                self.assertIn("  checks: 1 open conflict (I-1 in IDEA-003 contradicts CN-1)", ctx)
+                # IDEA-003's contradiction, written by the migration, targets CN-1 of IDEA-002 too.
+                self.assertIn("  checks: 1 open Flaw (FL-1 in IDEA-003 contradiction)", ctx)
                 os.environ["IDEA_NOW"] = "2026-12-15T10:30:00Z"
                 ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"][
                     "additionalContext"
@@ -377,7 +383,7 @@ class CheckHooksTest(unittest.TestCase):
                 ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"][
                     "additionalContext"
                 ]
-                self.assertIn("1 open conflict (I-1 contradicts CN-1), a check was lost", ctx)
+                self.assertIn("1 open Flaw (FL-1 contradiction), a check was lost", ctx)
             finally:
                 os.environ.pop("IDEA_NOW", None)
 
@@ -387,6 +393,7 @@ class CheckHooksTest(unittest.TestCase):
                 r.write_raw(
                     f"IDEA-{n:03d}",
                     make_idea(
+                        migrated=False,
                         id=f"IDEA-{n:03d}",
                         title=("A rather long title " * 6).strip(),
                         I=["I-1 — x\n*contradicts:* CN-1", "I-2 — y\n*contradicts:* CN-2"],
@@ -397,7 +404,7 @@ class CheckHooksTest(unittest.TestCase):
                 )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
-            self.assertIn("30 open conflicts", out["systemMessage"])
+            self.assertIn("30 open Flaws", out["systemMessage"])
             ctx = out["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(ctx), 2000)
             listed = [line for line in ctx.split("Stalled")[0].splitlines() if line.startswith("- IDEA")]
@@ -410,6 +417,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
+                    migrated=False,
                     title="Retry policy",
                     I=["I-1 — x\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -420,7 +428,7 @@ class CheckHooksTest(unittest.TestCase):
             r.run("select", "IDEA-001")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
             _code, res, _ = r.run(
                 "record",
@@ -431,12 +439,15 @@ class CheckHooksTest(unittest.TestCase):
             r.run("findings", "IDEA-001", "--record", str(res["review"]["check"]), stdin="O-1 | x | y", session="S")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy · 1 open finding · 1 open conflict"},
+                {
+                    "systemMessage": "Selected idea: IDEA-001 — Retry policy · 1 open finding · "
+                    "1 open Flaw (FL-1 contradiction)"
+                },
             )
             r.run("record", "IDEA-001", stdin="**O-new1 — p**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-2")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
 
 
@@ -467,7 +478,10 @@ class TimingTest(unittest.TestCase):
             code, out, _ = r.run(
                 "record",
                 "IDEA-050",
-                stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15\n*contradicts:* I-1",
+                stdin=(
+                    "**I-new1 — i**\n`stated` · Devon · 2026-12-15\n\n"
+                    f"**FL-new1 — contradiction: I-new1 and I-1 disagree**\n{FLP}\n*targets:* I-new1, I-1"
+                ),
                 session="S",
             )
             assert code == 0, out
@@ -478,7 +492,7 @@ class TimingTest(unittest.TestCase):
             hook("session-start", {"cwd": str(r.root), "session_id": "S"}, env)
             start_s = time.monotonic() - t
             print(f"\nwith counts: prompt hook {prompt_s * 1000:.0f} ms, session-start hook {start_s * 1000:.0f} ms")
-            self.assertIn("1 open conflict", shown["systemMessage"])
+            self.assertIn("1 open Flaw (FL-1 contradiction)", shown["systemMessage"])
             self.assertLess(prompt_s, 0.2)
             self.assertLess(start_s, 2.0)
 
@@ -495,7 +509,7 @@ class StagingHooksTest(unittest.TestCase):
             self.assertIn("1 import waiting", out["systemMessage"])
             self.assertTrue(out["systemMessage"].startswith("idea: 1 active, "))
             ctx = out["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("Imports waiting (1):\n- IMPORT-001 → IDEA-001, 6 items", ctx)
+            self.assertIn("Imports waiting (1):\n- IMPORT-001 → IDEA-001, 7 items", ctx)
             for _ in range(9):
                 stage(r, "IDEA-001", I1)
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
@@ -518,9 +532,10 @@ class StagingHooksTest(unittest.TestCase):
 
     def test_contradicted_answer_counted(self):
         with temp_repo() as r:
-            setup(r, target_idea(I=["I-1 — The client retries.\n`discovered` · x · 2026-12-13\n*contradicts:* CN-1"]))
+            flaw = f"FL-1 — contradiction: I-1 and CN-1 cannot both hold\n{FLP}\n*targets:* I-1, CN-1"
+            setup(r, target_idea(I=["I-1 — The client retries.\n`discovered` · x · 2026-12-13"], FL=[flaw]))
             ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("1 warning", ctx)
+            self.assertIn("2 warnings", ctx)  # contradicted-answer, and CN-1 stands with an open Flaw
 
 
 if __name__ == "__main__":

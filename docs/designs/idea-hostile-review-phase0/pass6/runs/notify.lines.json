@@ -1,0 +1,2448 @@
+{
+ "notify-src.haiku.1": {
+  "model": "haiku",
+  "bundle": "notify-src.md",
+  "wall_s": 137.9,
+  "tokens_in": 74339,
+  "tokens_out": 31383,
+  "cost_usd": 0.020881820000000002,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "R-4 says 10 push an hour; O-14 enforces 10 a day",
+    "explanation": "R-4 (notify.md, Requirements, item 4) says no user gets more than 10 push notifications an hour. O-14 (notify.md, Rate limits) refuses pushes over 10 per user per day. Both windows are in the source. Settle which window is meant, and change the other entry."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Quiet hours hold security alerts, which R-2 requires within 60 seconds at any time",
+    "explanation": "R-2 requires security alerts within 60 seconds at any time of day. O-12 (notify.md, Quiet hours) says quiet hours apply to every notification, security alerts included, and nothing is sent in them. A security alert during a user's quiet hours cannot meet both. Settle by exempting alerts from quiet hours or narrowing R-2."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "O-17 caps attempts at four; O-20 dead-letters after a sixth failed attempt",
+    "explanation": "O-17 (notify.md, Retries) says a delivery is attempted at most four times. O-20 (notify.md, Dead letters) moves a delivery to the dead-letter queue after its sixth failed attempt. Under the four-attempt cap a delivery never fails six times, so the dead-letter rule never fires. Settle which number is intended."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "O-21 says message bodies are never stored; O-24 stores them for 90 days",
+    "explanation": "O-21 (notify.md, Data model) says message bodies are never stored. O-24 (notify.md, Support view) says Notify stores the full rendered body of every message for 90 days. Both cannot hold. R-5 asks only for channel and provider acceptance, not the body. Settle by choosing one and changing the other."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3",
+     "R-7"
+    ],
+    "headline": "1.2 million a day is about 14 a second, not 140",
+    "explanation": "1.2 million divided by 86,400 seconds is about 13.9 a second. I-3 (notify.md, Background and load) says about 140 a second. Three times the average, which R-7 sizes for, is about 42 a second, not about 420. Recompute from the mailer and push counts."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-13"
+    ],
+    "headline": "Tokyo quiet hours are 13:00 to 22:00 UTC, not 07:00 to 16:00",
+    "explanation": "22:00 at UTC+9 is 13:00 UTC, and 07:00 at UTC+9 is 22:00 UTC the previous day. I-8 (notify.md, Quiet hours) gives 07:00 to 16:00 UTC. The conversion rule in O-13 does not produce that. Correct the example and check the conversion."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The push figure of about 5 million has no source",
+    "explanation": "I-2 (notify.md, Background and load) names the mailer dashboard for the 31 million email figure. The 5 million push figure has no source, and no person is named. Settle by naming the push counter or the query that produced it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "SES deliverability beats SendGrid with no evidence, and O-4 rests on it",
+    "explanation": "I-4 (notify.md, Email) states SES deliverability for the sending domain is better than SendGrid's. The source gives no measurement and no named person. O-4 (choice of SES) rests on this. Settle with deliverability figures for both providers on this domain."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "Rendering under 2 ms has no measurement, and O-8 rests on it",
+    "explanation": "I-6 (notify.md, Templates) gives under 2 ms per message with no measurement or source. O-8's choice to render at send time rests on the claim that it adds nothing noticeable. Settle with a benchmark."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "\"92% never change settings\" has no source, and O-10 rests on it",
+    "explanation": "I-7 (notify.md, Preferences) gives 92% with no source. O-10 (one switch per channel, no per-category preferences) rests on it. Settle with the source of the usage figure."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "Retried alerts \"still arrive within 60 seconds\" with no timing shown",
+    "explanation": "O-18 (notify.md, Retries) retries alerts after 5, 10 and 20 seconds, so the last retry starts at 35 seconds. The idea gives no provider latency, queue delay or timeout figure, and R-2 has no meets link to O-18. Settle with a measured timing budget for one alert, including worst-case provider timeouts."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify \"is not a campaign tool,\" yet O-15 sends Growth's campaigns through it",
+    "explanation": "R-11 (notify.md, Non-goals) says Notify is not a campaign tool and campaigns stay with Growth's platform. O-15 (notify.md, Rate limits) has Notify send campaigns of up to 2 million messages each. R-8 limits Notify to transactional notifications. Settle whether campaign sends are in scope."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "RK-2"
+    ],
+    "headline": "RK-2 accepts that users may exceed the push limit R-4 says no user exceeds",
+    "explanation": "R-4 (must) says no user receives more than 10 push notifications an hour. RK-2 (notify.md, Risks) says that losing Redis may give some users more pushes than the limit, and \"We accept this.\" Both cannot hold during a Redis loss. The person must decide whether R-4 is a must or the risk is accepted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-2"
+    ],
+    "headline": "The sent-key store that makes the delivery key work is never defined",
+    "explanation": "RK-1 (notify.md, Risks) says an adapter that sees a key it has already sent skips the send. The idea does not say where sent keys are stored, for how long, or in what order the key is written relative to the provider call. The key includes the attempt number, so a retry after a lost acknowledgement carries a new key and sends again. Name the store, its retention and the write order."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-16"
+    ],
+    "headline": "The router that re-queues retries is not one of the four parts",
+    "explanation": "O-16 (notify.md, Retries) hands a failed delivery back to the router, which re-queues it. O-1 (notify.md, Architecture) names four parts: API, dispatcher, channel workers and provider adapters. The router is in neither. Name the router's place and its failure behaviour, or add it to O-1."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-14"
+    ],
+    "headline": "Redis holds the push counters but appears in no architecture entry",
+    "explanation": "O-14 counts pushes in Redis. O-1 and O-2 name SQS and Postgres only. Redis's hosting, failure handling and monitoring are not stated, and RK-2 describes its loss with no plan. Add Redis to the architecture with its failure behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "O-16"
+    ],
+    "headline": "A retried push may not pass the rate limit",
+    "explanation": "O-14 checks the limit in the dispatcher. O-16 sends a failed delivery back to the router, not the dispatcher. The idea does not say whether a retried push is checked against the limit again, so a retry could take a user past 10 a day. State whether retries pass the limit check."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-17"
+    ],
+    "headline": "\"Every failed provider call is retried\" conflicts with a four-attempt cap",
+    "explanation": "O-16 (notify.md, Retries) says every failed provider call is retried. O-17 caps a delivery at four attempts, so a fourth failure is not retried. Reword O-16 to name the cap, or change the cap."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1"
+    ],
+    "headline": "The message row and the queue put are two writes with no defined recovery",
+    "explanation": "O-1 (notify.md, Architecture) has the API write a message row, put the message on the queue, then answer 202. If the process fails between the two, the caller may get an error or a lost response, and nothing sends the stored row. The idea does not say which step owns the outcome or how a stuck row is found. Specify one write order or a reconciling sweep."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-2"
+    ],
+    "headline": "99.9% availability is required, but the store has one primary and no failover",
+    "explanation": "R-6 (must) requires the send API to be available 99.9% of each month, about 44 minutes of downtime. O-2 (notify.md, Architecture) gives one Postgres primary and one read replica, and says nothing about failover or promotion. Every send writes to the primary. No entry shows the requirement is met. Specify failover and its measured recovery time."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Idempotency key scope is undefined across teams",
+    "explanation": "O-3 (notify.md, The send API) says a repeated key within 24 hours sends nothing. The idea does not say whether keys are scoped per caller, per user or globally. Two teams using the same key, as the example pr-88412 would invite, could silently lose one message. Scope keys to the calling team."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8"
+    ],
+    "headline": "A template change can strand messages queued under the old variables",
+    "explanation": "O-7 checks variables when the API accepts a send. O-8 renders at send time, and the Templates passage says a fixed template takes effect for messages already queued. A change that removes or renames a variable makes queued messages fail to render, and the idea says only that the delivery fails (RK-3). State whether queued messages render against the template version they were accepted with."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12"
+    ],
+    "headline": "The fate of messages arriving during quiet hours is not stated",
+    "explanation": "O-12 (notify.md, Quiet hours) says nothing is sent during quiet hours. The idea does not say whether a message arriving then is dropped, held until quiet hours end, or sent late. A message held until 07:00 may also reach a user past the 60 seconds R-2 requires for alerts, and R-5 does not say whether held messages are recorded. State the fate of each class of message."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-22",
+     "O-23"
+    ],
+    "headline": "The nightly 90-day deletion reaches device tokens and can drop live push paths",
+    "explanation": "O-23 (notify.md, Data model) deletes every row older than 90 days. device_tokens is dated by updated at (O-22). A device whose token was not refreshed for 90 days loses its token, and push stops for that user until the app re-registers. The preferences table has no date at all. Name the tables and the date column the deletion covers, and exempt tokens still in use."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "R-5"
+    ],
+    "headline": "Stored bodies keep live password-reset links in plain text for 90 days",
+    "explanation": "O-24 (notify.md, Support view) stores full rendered bodies for 90 days. The password-reset send takes a reset_url variable (notify.md, The send API example), so a live reset link is kept in the body. The idea names no redaction, no access control on the Notifications tab, and no limit on who may read it. Redact secret variables and restrict the tab."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "O-22"
+    ],
+    "headline": "Per-attempt logs have no named store or retention",
+    "explanation": "O-19 (notify.md, Retries) logs each attempt with its provider response. O-22 (notify.md, Data model) keeps only an attempt count and the last provider response in deliveries. The idea does not say where attempt logs live or how long they are kept, so the per-attempt answer support would need has no defined source. Name the log store and its retention."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20"
+    ],
+    "headline": "The dead-letter queue has no owner, alert or replay safety rule",
+    "explanation": "O-20 (notify.md, Dead letters) moves failed deliveries to the dead-letter queue and says they are replayed with notify-replay. The idea names no owner and no alert, though the source sets one at 1,000 deliveries. It also gives no check that a replayed delivery was not already sent, and no limit on replaying a stale alert such as a password reset. Add owner, alert threshold and replay rules."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "Rollout has no rollback for any step and no app-version plan for push",
+    "explanation": "O-25 (notify.md, Rollout) cuts over password reset, the other alerts, team email and then push, and turns off the legacy mailer. The idea gives no way back from any step. Step 3 replaces the copies of the FCM client inside the app, but the idea does not say how app versions still carrying their own copy are handled once push moves. Give each step a rollback and a minimum app version."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "The APNs 256 KB payload figure looks wrong, and O-6's inline thumbnail depends on it",
+    "explanation": "I-5 (notify.md, Push) says APNs accepts payloads up to 256 KB, and O-6 carries full text and a thumbnail inline on that basis. This is outside the bundle. To my knowledge Apple documents about 4 KB for standard remote notifications and about 5 KB for VoIP. Check Apple's current APNs documentation. If the limit is 4 KB, the inline thumbnail does not fit and O-6 needs another design."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.haiku.2": {
+  "model": "haiku",
+  "bundle": "notify-src.md",
+  "wall_s": 188.0,
+  "tokens_in": 74382,
+  "tokens_out": 42519,
+  "cost_usd": 0.02645842,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Security alerts must arrive at any hour, but quiet hours also hold them",
+    "explanation": "R-2 (notify.md, Requirements item 2) says security alerts reach the user within 60 seconds at any time of day. O-12 (notify.md, Quiet hours) says Notify sends nothing in quiet hours, security alerts included. An alert at 23:00 local cannot both arrive within 60 seconds and be held. Settle: exempt security alerts from quiet hours, or narrow R-2."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Bodies are never stored, yet the support view stores every full body for 90 days",
+    "explanation": "O-21 (notify.md, Data model) says message bodies are never stored, only the template ID and a hash of the variables. O-24 (notify.md, Support view) says Notify stores the full rendered body for 90 days. Settle which is the design; the access and privacy gap on stored bodies is listed separately below."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "Four attempts at most, but the dead-letter move is after a sixth failed attempt",
+    "explanation": "O-17 (notify.md, Retries) caps a delivery at four attempts, so a sixth failed attempt cannot happen, yet O-20 (notify.md, Dead letters) moves a delivery to the DLQ after that sixth. O-18 gives security alerts four attempts too. Settle the attempt count and the DLQ rule, including which applies to alerts."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "R-4 caps push at 10 an hour; O-14 caps it at 10 a day",
+    "explanation": "R-4 (notify.md, Requirements item 4) says no more than 10 push notifications an hour. O-14 (notify.md, Rate limits) drops the 11th push in a day. A user who gets 11 pushes spread over a day meets R-4 and still loses one under O-14. The source states both figures. Settle which limit is meant."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is not a campaign tool, yet it sends Growth's campaigns of up to 2 million messages",
+    "explanation": "R-11 (notify.md, Non-goals) keeps campaigns with Growth's platform. O-15 (notify.md, Rate limits) has Notify send them through the same SES account, and R-8 scopes Notify to transactional messages, which campaigns are not. Settle: move campaign sending out of Notify, or change R-8 and R-11 to allow it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-11"
+    ],
+    "headline": "Security alerts \"ignore the channel switches\", yet push depends on the push switch",
+    "explanation": "O-11 says security alerts ignore the channel switches, then sends push \"when push is on\", which is the push switch itself. Settle whether a user with push off gets a security alert by push. The text says both."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-1"
+    ],
+    "headline": "\"The router\" is not one of the four parts",
+    "explanation": "O-16 (notify.md, Retries) hands the delivery back to \"the router\", which re-queues it. O-1 (notify.md, Architecture) names four parts (API, dispatcher, channel workers, provider adapters), and none is a router. Either it is the dispatcher under another name or a fifth part the idea never describes. Settle by naming it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "1.2 million a day is about 14 a second, not 140",
+    "explanation": "1,200,000 divided by 86,400 seconds is about 13.9 per second. The 140 figure is about ten times too high, and R-7's three-times sizing, and any capacity reasoning built on it, is off by the same factor. Settle by re-deriving the figure from I-2 and the day count."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-13"
+    ],
+    "headline": "Tokyo quiet hours in UTC are 13:00 to 22:00, not 07:00 to 16:00",
+    "explanation": "Tokyo is UTC+9, so UTC is local time minus nine hours. 22:00 JST is 13:00 UTC and 07:00 JST is 22:00 UTC. The example adds nine hours instead of subtracting. Settle by correcting I-8."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The 5 million push count has no source",
+    "explanation": "I-2 (notify.md, Background and load) names a source only for the 31 million emails (mailer dashboard). The push figure has none. The 1.2 million a day total in I-3, and so the sizing, rests on it. Settle by naming where the push count came from."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "SES deliverability \"better than SendGrid\" is asserted, not shown",
+    "explanation": "O-4 (notify.md, Email) chooses SES on this reason. I-4 gives the reason with no measurement, test, report or named person. Settle by citing a deliverability measurement for the sending domain, and who made it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "Rendering \"under 2 ms\" and \"adds nothing noticeable\" have no measurement",
+    "explanation": "I-6 (notify.md, Templates) gives the figure and the conclusion without a benchmark, and O-8 (render at send time, not at accept) rests on it. Settle with a benchmark on the real templates."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "\"92% of users never change their notification settings\" has no source",
+    "explanation": "I-7 (notify.md, Preferences) gives the figure without a survey, log or query. O-10 (one switch per channel, no per-category preferences in v1) rests on it. Settle by naming the measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-15",
+     "I-9"
+    ],
+    "headline": "\"Transactional always keeps at least half\" holds only while the quota stays at 1,000",
+    "explanation": "O-15 guarantees that transactional mail always keeps half the sending limit. I-9 is one console reading from December 2026. If the quota fell to 800 per second, campaigns at 500 would leave 300, under half. Nothing monitors the quota. Settle by monitoring it, or setting the campaign throttle as a fraction of the quota."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "\"Still arrives within its 60 seconds\" is not budgeted",
+    "explanation": "The three security backoffs sum to 35 seconds (O-18, notify.md, Retries). The entry gives no jitter for them and no time for queueing, dispatch and provider latency, so the 60-second claim is unmeasured. Settle with a latency budget per hop, measured on the real path."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "Push payload size is sourced only for APNs, and the Android path has no figure",
+    "explanation": "I-5 gives 256 KB for APNs with no source, and O-6 sends full text and a thumbnail inline on both platforms. This needs a check outside the bundle: my understanding is that the documented APNs and FCM payload limits are about 4 KB. Check the current vendor documentation. If so, the inline body and thumbnail do not fit."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-2"
+    ],
+    "headline": "99.9% availability with one Postgres primary and no failover described",
+    "explanation": "R-6 (notify.md, Requirements item 6) is a must. O-2 (notify.md, Architecture) gives one primary and one read replica, and O-1 has the API write the message row first. No entry says what happens when the primary fails or how it fails over. Settle: name the failover and its recovery time, and the API's behaviour while the primary is down."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "R-5"
+    ],
+    "headline": "The API writes a message row and then enqueues it, with no stated atomicity",
+    "explanation": "O-1 (notify.md, Architecture, The API) writes the row, then puts the message on the queue. If the enqueue fails after the row is written, the message is never sent and nobody is told. If the row write fails after the enqueue, a message is sent with no record, which R-5 forbids. Settle by stating the order and the recovery, such as an outbox or a reconcile step."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Two requests at once with the same idempotency key are not handled",
+    "explanation": "O-3 (notify.md, The send API) says a repeated key within 24 hours sends nothing. Two requests arriving together can both pass a check that reads first, and the entry names no unique constraint or lock. Settle by naming the enforcement mechanism. Without it, two password-reset emails can go out."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-16"
+    ],
+    "headline": "The duplicate guard misses a retry after a lost provider response",
+    "explanation": "RK-1 (notify.md, Risks) says the delivery key (message ID, channel, attempt number) lets an adapter skip a send it already made. O-16 retries every failed call, and each retry carries a new attempt number, so a call that timed out after sending is sent again. The deliveries table (notify.md, Data model) has no key column, so where sent keys are kept is not defined. Settle: key on message ID and channel, and name the store."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8",
+     "O-9"
+    ],
+    "headline": "How the running API and workers read templates is not stated",
+    "explanation": "O-7 needs the API to check variables against a template's declared variables. O-8 has the channel workers render at send time, and O-9 releases templates like code. No entry says whether the API and workers read notify-templates at run time or from a release. That decides whether a fixed template reaches messages already queued, which the source claims. Settle by naming the mechanism."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "O-22"
+    ],
+    "headline": "The time zone the dispatcher uses comes from a profile the data model does not hold",
+    "explanation": "O-13 converts quiet hours with \"the profile's time zone\". O-22 and the preferences table (notify.md, Data model) hold quiet hours in local time, with no time zone field and no named profile store. A missing zone means UTC (O-13), which puts the quiet window at the wrong local hour for that user. Settle: store the zone in preferences, or name the profile service and its failure behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "R-2"
+    ],
+    "headline": "Messages arriving in quiet hours: dropped, held or recorded is not said",
+    "explanation": "O-12 says Notify sends nothing in quiet hours. The idea does not say whether such a message is dropped, held until 07:00 local, or recorded. A held security alert misses the 60 seconds in R-2, a dropped one never arrives, and R-5 needs a record either way. Settle per category: which applies, and what the record shows."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-23",
+     "R-3"
+    ],
+    "headline": "The 90-day nightly deletion has no age for preferences",
+    "explanation": "O-23 deletes \"rows older than 90 days\". Messages and deliveries have dates. Preferences has none (user ID, email on, push on, quiet hours), and device tokens have \"updated at\" (O-22). Read for every table, a user who turned push off and never changed the row loses the setting, and push defaults to on (O-10), which breaks R-3. Settle: name the table and the column each rule uses."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-20",
+     "O-22"
+    ],
+    "headline": "Permanent failures are retried and dead-lettered like outages",
+    "explanation": "O-16 retries every failed provider call. A dead device token, a rejected address or a permanent bounce fails every time, so it takes four attempts and then the DLQ. Nothing in the idea removes a dead token from device_tokens or stops sends to a bounced address, and the DLQ alert in notify.md counts these with real outages. Settle: classify permanent failures, stop retrying them, and remove or mark the token."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-18",
+     "O-20",
+     "RK-3"
+    ],
+    "headline": "A failed security alert has no alarm until 1,000 deliveries sit in the DLQ",
+    "explanation": "notify.md (Dead letters) alerts only when the DLQ holds more than 1,000 deliveries. A password reset that fails every attempt waits there unseen: the user never gets it and no one is told. A broken security template fails at send time (RK-3, O-8) and alerts only the owning team, which Q-2 leaves open, and O-16 does not retry render failures. Settle: page on any security-alert dead letter and on any render failure of a security template."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-14",
+     "O-18"
+    ],
+    "headline": "Nothing says how a message becomes a security alert, or who may send one",
+    "explanation": "Security handling depends on a message being a security alert: channel switches ignored, rate limit exempt, high-priority queue. No entry says how a message is marked (a template flag, a caller field) or who may send a marked one. A caller who marks marketing copy as a security alert skips the switches and the push cap. Settle: tie security status to a template declared in notify-templates, with restricted owners and review."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "R-5"
+    ],
+    "headline": "Support view access, audit and what stored bodies hold are not defined",
+    "explanation": "O-24 gives support full rendered bodies for 90 days. No entry says who in support may see them, whether views are logged, or whether password-reset links (the sample reset_url in notify.md, The send API) are kept as live links. Settle: name the access rule, the audit, and whether secret-bearing variables are stored."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Attempt logs have no retention or access rule",
+    "explanation": "O-19 logs each attempt with the provider's response. The data model and O-23 cover only Postgres rows. Log retention, redaction and access are not stated, so the logs have no stated period and no stated reader. Settle by naming both."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.haiku.3": {
+  "model": "haiku",
+  "bundle": "notify-src.md",
+  "wall_s": 219.3,
+  "tokens_in": 74380,
+  "tokens_out": 50279,
+  "cost_usd": 0.03033802,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Security alerts must arrive at any time of day, but quiet hours block them",
+    "explanation": "R-2 requires security alerts within 60 seconds at any time of day. O-12 applies quiet hours (default 22:00 to 07:00 local) to security alerts and says Notify sends nothing during them (notify.md, Quiet hours). Both cannot hold. Settle by exempting security alerts from quiet hours, or by narrowing R-2."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Bodies are never stored, yet the support view keeps full rendered bodies for 90 days",
+    "explanation": "O-21 says message bodies are never stored; a message row holds the template ID and a hash of the variables (notify.md, Data model). O-24 says Notify stores the full rendered body of every message for 90 days (notify.md, Support view). Settle which holds. R-5 is met by the stored body only if O-24 holds."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "R-4 caps push at 10 an hour; O-14 caps it at 10 a day",
+    "explanation": "R-4 (notify.md, Requirements 4) says no more than 10 push notifications an hour. O-14 (Rate limits) refuses over 10 per user per day. The day limit is stricter, so both can hold, but a user who gets 10 pushes in the morning gets none for the rest of the day, though R-4 allows 10 in every hour. Settle: make O-14's window one hour, or amend R-4 to a day."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-16"
+    ],
+    "headline": "Retries go through \"the router\", which the four-part architecture does not name",
+    "explanation": "O-1 (notify.md, Architecture) lists four parts: API, dispatcher, channel workers, provider adapters. O-16 (Retries) says the channel worker hands the delivery back to the router, which re-queues it. No entry defines a router or says whether it is the dispatcher. Settle: name the component that re-queues retries and add it to O-1."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is \"not a campaign tool\", yet O-15 has it send Growth's campaigns of up to 2 million messages",
+    "explanation": "R-11 (notify.md, Non-goals) says Notify is not a campaign tool, and names only segmenting, scheduling and A/B testing as staying with Growth. O-15 (Rate limits) decides Notify sends the campaigns themselves, up to 2 million messages each, through the same SES account. R-8 also scopes Notify to transactional messages. Settle: record campaign sending as an exception to R-11, or move it off Notify."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-7"
+    ],
+    "headline": "\"Does not change how templates are written\", yet templates gain declared variables and release rules",
+    "explanation": "R-12 (notify.md, Non-goals) says Notify does not change how templates are written. O-7 (Templates) requires each template to declare its variables and the API to refuse non-matching sends. O-9 moves template changes into code review and release. Teams must write templates differently, which R-12 says they will not. Settle: narrow R-12 to the copy, or list the format change as a stated cost."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-20",
+     "O-17"
+    ],
+    "headline": "Dead-letter rule needs a sixth failed attempt, but deliveries stop at four",
+    "explanation": "O-17 (notify.md, Retries) says a delivery is attempted at most four times. O-20 (Dead letters) moves it to the dead-letter queue after its sixth failed attempt, which cannot happen. So a delivery that fails its fourth attempt has no defined end state: it is not retried and not dead-lettered. Settle: set the dead-letter rule to the fourth failure, and state the terminal state."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "1.2 million a day is about 14 per second, not 140",
+    "explanation": "1,200,000 divided by 86,400 seconds is 13.9 per second (notify.md, Background and load). The stated 140 is about ten times too high. Three times the average is about 42 per second, not 420, which changes the headroom check against the 500 per second reserved in O-15. Settle: recompute from the source counts and redo R-7's sizing."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8"
+    ],
+    "headline": "Tokyo's default quiet hours are 13:00 to 22:00 UTC, not 07:00 to 16:00",
+    "explanation": "Tokyo is UTC+9. Local 22:00 is 13:00 UTC and local 07:00 is 22:00 UTC, so the window is 13:00 to 22:00 UTC (notify.md, Quiet hours). The stated 07:00 to 16:00 UTC is 16:00 to 01:00 in Tokyo. Settle: correct the worked example. O-13's rule is unaffected."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs payloads are capped at 4 KB, not 256 KB, so inline text and thumbnail may not fit",
+    "explanation": "I-5 (notify.md, Push) says APNs accepts payloads up to 256 KB. To my knowledge Apple's documented limit is 4 KB (5 KB for VoIP), and FCM's is also 4 KB. O-6 decides to carry full text and a thumbnail inline on that basis, so long messages may fail. Settle against Apple's and Google's current documentation. If the limit is 4 KB, O-6 needs a fetch path or a size rule."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The 5 million push count has no source",
+    "explanation": "I-2 (notify.md, Background and load) names the mailer dashboard for the 31 million email figure. The push figure of about 5 million has no source. I-3's 1.2 million a day is the sum of both, so it rests on the unsourced part. Settle: name the source for the push count."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "The SES deliverability claim has no measurement behind the SES choice",
+    "explanation": "O-4 (notify.md, Email) chooses SES over SendGrid because SES's deliverability for the sending domain is better. The only support is I-4, the bare statement itself. No measurement, test or source is named. Settle: a deliverability comparison for the sending domain, or the source of the claim."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "Rendering under 2 ms has no measurement behind render-at-send-time",
+    "explanation": "I-6 (notify.md, Templates) states rendering costs under 2 ms, so it adds nothing noticeable. No measurement or test is named. O-8 rests on this reason for rendering in the channel worker. Settle: a benchmark of the renderer on the largest current template."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "\"92% never change settings\" is unsourced and does not show a channel switch covers the rest",
+    "explanation": "I-7 (notify.md, Preferences) is the only reason given for O-10, no per-category preferences. The 92% figure has no source. It also says nothing about the 8% who do change settings, so \"a switch per channel covers almost everyone\" does not follow. Settle: source the figure and say what the 8% need."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "A retried alert \"still arrives within 60 seconds\" with no latency budget for the path",
+    "explanation": "O-18 (notify.md, Retries) says the 5, 10 and 20 second retries keep a retried alert within its 60 seconds. The retries alone run to 35 seconds after the first attempt, leaving 25 seconds for the API write, queueing, dispatcher, rendering and provider call. No entry measures or budgets that path. Settle: measure the path's latency or budget it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-15"
+    ],
+    "headline": "\"Transactional email always keeps half the limit\" holds only if nothing else sends on the account",
+    "explanation": "O-15 (notify.md, Rate limits) says campaigns at 500 per second leave transactional email at least half of the 1,000 per second SES limit. The arithmetic holds, but \"always\" needs the account to carry no other sender. The entry does not say which senders share the account, including the legacy mailer during rollout (O-25). Settle: list every sender on the account."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12"
+    ],
+    "headline": "Quiet-hour messages: whether they are dropped, held until 07:00 or sent late is not stated",
+    "explanation": "O-12 says Notify sends nothing to a user during quiet hours. It does not say whether the message is dropped, held until quiet hours end, or sent later, nor how it appears in the 90-day record. A held message arrives hours late, and a dropped one never arrives. Settle: state the outcome per category and record it in the message status."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "O-22"
+    ],
+    "headline": "Time zone comes from an undefined profile, and a failed lookup silently becomes UTC",
+    "explanation": "O-13 (notify.md, Quiet hours) converts quiet hours with \"the profile's time zone\" and treats a missing zone as UTC. No entry or table defines the profile. O-22 stores quiet hours in local time with no zone. A Tokyo user whose zone cannot be read would be messaged at 23:00 local, inside their own quiet hours. Settle: name the zone's source and what happens when the lookup fails."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Idempotency key scope and concurrent duplicate requests are undefined",
+    "explanation": "O-3 (notify.md, The send API) suppresses a repeated key within 24 hours but does not say whether keys are scoped per caller or global. If two teams pick the same key, the second team's notification is silently not sent and gets the first message ID. Two concurrent requests with one key are not addressed. Settle: scope keys to the caller and enforce uniqueness at write time."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "RK-1"
+    ],
+    "headline": "A retry after an unknown outcome can send a second copy, and the mitigation misses it",
+    "explanation": "O-16 retries every failed provider call, and a timed-out call may have been accepted. RK-1's mitigation (notify.md, Risks) keys a send on message ID, channel and attempt number, so a retry is a new key and is not caught; only a redelivery of the same attempt is. The entry does not say where the adapter records sent keys. Settle: key on message ID and channel, and state where sent keys are kept."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-22"
+    ],
+    "headline": "Permanent failures such as dead tokens are retried like transient ones, and token lifecycle is undefined",
+    "explanation": "O-16 retries every failed provider call, with no distinction between transient failures and permanent ones such as an unregistered FCM token or an APNs bad-device response. Those are retried for nothing. O-22 keeps device tokens, but no entry says how tokens are registered, updated or removed after a provider rejects them. Settle: classify provider responses as retryable or permanent, and state token registration and removal."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "R-2"
+    ],
+    "headline": "A failed security alert has no owner and sits below the 1,000-delivery alert",
+    "explanation": "O-20 (notify.md, Dead letters) fires an alert only when the dead-letter queue holds more than 1,000 deliveries. A few stuck password resets never reach that, and no entry says who is told about a security alert that failed. R-2 requires these within 60 seconds. Settle: alert on any security alert in the dead-letter queue, and name who is paged."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "R-2"
+    ],
+    "headline": "Dead-letter replay (notify-replay) is undefined, with no age limit or duplicate check",
+    "explanation": "O-20 has the on-call engineer replay dead letters with notify-replay. No entry defines that command's arguments, or whether replay re-checks quiet hours, rate limits or idempotency. Replaying a password-reset alert hours later may send a reset link that has expired, against R-2. Replaying a delivery that was already sent elsewhere sends a second copy. Settle: define notify-replay with an age limit and duplicate checks."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "O-7"
+    ],
+    "headline": "Stored rendered bodies have no table, no read rule, and may hold reset links for 90 days",
+    "explanation": "O-24 keeps the full rendered body for 90 days. The data model (notify.md, Data model) has no table for bodies, and nothing says who may read them in the support tool. Password-reset variables include reset_url (notify.md, The send API), so the stored body may hold a live reset link for 90 days. Settle: name the store, its readers, and whether reset links are redacted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-3"
+    ],
+    "headline": "Nothing says who may call the send API or which users and templates they may address",
+    "explanation": "R-1 and O-3 define the call, but no entry gives caller authentication, authorization or scope. Any team could send a password-reset template to any user ID. Settle: define caller identity, the templates each caller may use, and whether a caller may address any user."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-2"
+    ],
+    "headline": "Campaigns share the email worker pool and queue with transactional sends",
+    "explanation": "O-15 sends up to 2 million campaign messages per campaign at 500 per second through the same account. The architecture (notify.md, Architecture) has one email worker pool and a dispatcher that takes each message from the queue, and it does not say which queue campaigns use or how security alerts get priority. A large campaign ahead of transactional messages delays them, and the SES throttle does not act upstream of SES. Settle: give campaigns their own queue and worker pool, and state how security alerts are served first."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-2",
+     "R-6"
+    ],
+    "headline": "Single Postgres primary with no failover, and the API's 202 depends on its write",
+    "explanation": "The API writes a message row before answering 202 (notify.md, Architecture), and the message store is one primary with one read replica. No entry says what happens if the primary is down, how failover works, or what callers receive. R-6 requires 99.9% availability each month, about 43 minutes of downtime. Settle: state failover and what the API returns when the write fails."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "R-5"
+    ],
+    "headline": "Mid-rollout, support's record shows only Notify-sent messages, and nothing says so",
+    "explanation": "R-5 requires support to see what was sent to any user in the last 90 days. During rollout (O-25), messages still sent by the legacy mailer or the app's FCM copies are absent from the Notifications tab, and no entry says so or back-fills them. Settle: state the support view's coverage at each step, or say support uses the legacy record until the mailer is off."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "Turning off the legacy mailer has no stated rollback or go/no-go criterion",
+    "explanation": "O-25 turns off the legacy mailer at the end of Q2 2027, and each step only requires a week without an incident. No entry says how to route traffic back to the legacy mailer at any step, or what condition must hold before the irreversible switch-off. Settle: state the rollback for each step and a go/no-go criterion for the switch-off."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8",
+     "RK-3"
+    ],
+    "headline": "Template release, version skew between API and workers, and rollback are undefined",
+    "explanation": "The API checks variables against the declared template (O-7). Workers render at send time (O-8). Templates are released like code (O-9). No entry says how a new template reaches the running API and workers, so they can disagree on variables during a release. A queued message accepted under the old declaration may then fail to render. RK-3's mitigation (notify.md, Risks) fails the delivery and alerts the owning team, with no rollback of a bad template. Q-2 leaves reviewers open. Settle: define template release, rollback, and which version the API checks against."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Per-attempt logs have no store, retention or reader",
+    "explanation": "O-19 logs each attempt with its provider response. The data model keeps one attempt count and one last provider response per delivery (notify.md, Data model). No entry names the log store, how long logs are kept (O-23 deletes rows after 90 days and does not mention logs), or who reads them. On-call debugging needs each attempt. Settle: name the log store and its retention."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "R-6"
+    ],
+    "headline": "No monitoring or pager for the 60-second and 99.9% targets",
+    "explanation": "The only monitoring the idea names is the dead-letter alert (O-20). No entry monitors security-alert latency or send-API availability, or says who is paged when either target is missed. R-2 and R-6 can fail without anyone knowing. Settle: name the monitor and the pager for each target."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.opus.1": {
+  "model": "opus",
+  "bundle": "notify-src.md",
+  "wall_s": 97.3,
+  "tokens_in": 72809,
+  "tokens_out": 10176,
+  "cost_usd": 0.4004532,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Security alerts must arrive within 60s at any hour, but quiet hours block them",
+    "explanation": "R-2 (notify.md, Requirements 2) says security alerts reach the user within 60 seconds \"at any time of day\"; O-12 (Quiet hours) says quiet hours apply \"to every notification, security alerts included\". A password reset at 23:00 local is held up to 9 hours. Settle whether security alerts are exempt from quiet hours."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "Push rate limit is 10 per hour in R-4 but 10 per day in O-14",
+    "explanation": "R-4 (Requirements 4) limits push to 10 per user per hour; O-14 (Rate limits) has the dispatcher enforce 10 per user per day, which drops up to 230 pushes a day that R-4 allows. Settle the window."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "Deliveries are capped at four attempts, yet dead-lettered after a sixth failure",
+    "explanation": "O-17 (Retries) says a delivery is attempted \"at most four times\"; O-20 (Dead letters) moves it to the dead-letter queue \"after its sixth failed attempt\", which can never happen. As written, a delivery that fails four times never reaches the dead-letter queue and nobody is alerted. Settle the count."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Message bodies are never stored, yet the full rendered body is kept for 90 days",
+    "explanation": "O-21 (Data model) says \"Message bodies are never stored\", only a template ID and a hash of the variables; O-24 (Support view) says Notify \"stores the full rendered body of every message for 90 days\". No table in O-22 holds a body. Settle which, and if bodies are kept, add where they live."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "1.2 million a day averages about 14 per second, not 140",
+    "explanation": "31M + 5M in November (I-2) is 36M over 30 days, about 1.2M a day; 1.2M / 86,400 s \u2248 13.9 per second. The 140/s figure is ten times too high, and so is the 3x sizing for R-7 built on it (about 42/s, not 420/s). Correct the figure and the sizing."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-13"
+    ],
+    "headline": "Tokyo quiet hours convert to 13:00 to 22:00 UTC, not 07:00 to 16:00",
+    "explanation": "22:00 to 07:00 at UTC+9 is 13:00 to 22:00 UTC; I-8 (Quiet hours example) added the offset instead of subtracting it. A dispatcher built from this example would block the wrong nine hours and send during the user's night. Correct the example."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs payloads are limited to about 4 KB, not 256 KB",
+    "explanation": "I-5 (Push) claims APNs accepts 256 KB; the regular APNs notification limit is 4 KB (FCM's message payload is also about 4 KB). O-6 rests on it to send the full text and a thumbnail inline, which would be rejected for longer messages or any real image. Check the APNs and FCM limits and revise O-6."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-8",
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is transactional-only and not a campaign tool, yet it sends Growth's campaigns",
+    "explanation": "R-8 (Goals) makes Notify the API for transactional notifications and R-11 (Non-goals) keeps campaigns with Growth's marketing platform; O-15 (Rate limits) has Notify send Growth's marketing campaigns of up to 2 million messages. Settle whether campaigns go through Notify."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-16"
+    ],
+    "headline": "Retries go through a router that the four-part architecture does not have",
+    "explanation": "O-1 (Architecture) lists the API, dispatcher, channel workers and provider adapters; O-16 (Retries) has the channel worker hand failures \"back to the router\", which re-queues them. No router or retry queue is defined. Name the component that owns retries."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-11"
+    ],
+    "headline": "Security alerts \"ignore the channel switches\" but are pushed only when push is on",
+    "explanation": "O-11 (Preferences) says security alerts ignore the switches, then that they go by push only \"when the user has push on\", which obeys the push switch. R-3 exempts security alerts from the switches. Settle whether the push switch applies to security alerts."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "R-3"
+    ],
+    "headline": "Nightly deletion of rows older than 90 days also wipes preferences and device tokens",
+    "explanation": "O-23 (Data model) deletes \"Rows older than 90 days\" with no table named, and O-22 holds preferences and device tokens in the same Postgres. A user who turned push off more than 90 days ago loses the row, falls back to on by default (O-10) and gets pushes again, against R-3. Limit the deletion to messages and deliveries."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "Rollout steps wait for incident-free weeks, but the last step is fixed to end of Q2 2027",
+    "explanation": "O-25 (Rollout) starts each step only after a week without incident, yet turns the legacy mailer off at a fixed date. Incidents in steps 1 to 3 could push step 3 past that date. Settle which governs."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-7",
+     "O-9"
+    ],
+    "headline": "Template copy moves into a new repository, declared variables and code-style releases",
+    "explanation": "R-12 (Non-goals) says Notify does not change how templates are written; O-7 and O-9 move every template into notify-templates, with declared variables and a reviewed, merged release. That changes how teams write and ship copy. Settle whether this is in scope or narrow R-12."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "The claim that SES delivers better than SendGrid has no measurement",
+    "explanation": "I-4 (Email) states that SES's deliverability for the sending domain is better than SendGrid's, with no data, test or source; O-4's choice rests on it. Cite the comparison."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "The 92% who never change settings has no source",
+    "explanation": "I-7 (Preferences) gives 92% with no source; O-10's decision to offer no per-category preferences rests on it. Cite where the figure comes from."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "Rendering under 2 ms per message is not measured",
+    "explanation": "I-6 (Templates) gives the cost with no benchmark; O-8's claim that rendering at send time \"adds nothing noticeable\" rests on it. Cite a measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The push volume of about 5 million has no source",
+    "explanation": "I-2 sources the email figure to the mailer dashboard, but the push figure (Background and load) has none; the load sizing for R-7 (I-3) rests on both. Cite the push count."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18"
+    ],
+    "headline": "The claim that a retried alert still arrives within 60 seconds ignores timeouts and jitter",
+    "explanation": "O-18 (Retries) claims retries at 5, 10 and 20 s keep alerts within 60 s. It does not say whether the delays are cumulative, whether the \u00b120% jitter applies, or how long a provider call may take before it counts as failed. Four timed-out attempts can exceed 60 s. State the per-attempt timeout and show the worst case."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-1",
+     "O-15",
+     "O-18"
+    ],
+    "headline": "First-attempt security alerts may queue behind 2-million-message campaigns",
+    "explanation": "O-18 gives security alerts a high-priority queue, but O-1 sends every message through one send queue. A campaign of 2 million throttled to 500/s (O-15) is about 67 minutes of backlog. A first-attempt alert behind it misses R-2's 60 s. State which queue first attempts use."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12"
+    ],
+    "headline": "Nothing says what happens to a message held during quiet hours",
+    "explanation": "O-12 says Notify \"sends nothing\" during quiet hours, but not whether the message is dropped or deferred. If deferred, nothing says where it waits or when it is sent; an SQS message delay is at most 15 minutes, far short of a 9-hour hold. Define how quiet-hours messages are kept and released."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8"
+    ],
+    "headline": "A template released between accept and send can break messages already queued",
+    "explanation": "The API checks variables against the template at accept time (O-7), but rendering happens later at send time (O-8). A release that changes declared variables, while messages are queued or waiting up to about 12 minutes for retries (O-17), makes them fail to render. Define version pinning or compatibility rules."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1"
+    ],
+    "headline": "The duplicate-send check misses retries and names no store",
+    "explanation": "RK-1's delivery key includes the attempt number. If a provider accepted a send but the worker saw a timeout, the retry has a new key and sends again. The adapter must also remember sent keys across a pool of workers, and no store for them is defined. Define the key and where it is kept."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16"
+    ],
+    "headline": "Every failure is retried, including permanent ones like dead device tokens",
+    "explanation": "O-16 retries \"every failed provider call\", so invalid addresses, bounces and unregistered APNs/FCM tokens are retried and then dead-lettered. Nothing removes stale tokens from device_tokens (O-22). Define permanent-error handling and token cleanup."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-22",
+     "O-25",
+     "R-1"
+    ],
+    "headline": "Nothing says how device tokens and email addresses reach Notify",
+    "explanation": "R-1's API carries only a user ID, and O-22 stores device tokens, but no API or sync fills them. No entry says where Notify gets a user's email address or time zone (O-13 cites \"the profile\"). Rollout step 3 (O-25) needs tokens in place. Define these data sources."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24"
+    ],
+    "headline": "Stored bodies keep live password-reset links visible to Support for 90 days",
+    "explanation": "If O-24 stores full rendered bodies, password-reset emails (R-2; reset_url in the API example) keep usable links readable by any Support agent. Nothing says who may view bodies or how secrets are redacted. Define access and redaction."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-2"
+    ],
+    "headline": "99.9% availability rests on one Postgres primary with no failover",
+    "explanation": "The API writes a message row before answering 202 (O-1), on one primary (O-2). Nothing covers failover or what the API does when Postgres or SQS is down, so R-6 has no design behind it. Add the failure handling."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "O-15"
+    ],
+    "headline": "The load sizing leaves out campaign volume sent through Notify",
+    "explanation": "I-2 and I-3 count only transactional traffic. O-15 adds campaigns of up to 2 million messages each through the same queues and workers, and R-7 is not sized for them. Include campaign load."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Two concurrent requests with the same idempotency key can both send",
+    "explanation": "O-3 promises that a repeat key within 24 hours sends nothing. Nothing (a unique constraint, a lock) covers two requests arriving at once, or a repeat key with different variables. Define the guard."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "No way back from each rollout step or from turning off the legacy mailer",
+    "explanation": "O-25 moves traffic in steps and finally turns the legacy mailer off, but gives no rollback per step and no way back after the mailer is off. Define the rollback."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "R-6",
+     "O-20"
+    ],
+    "headline": "Nothing watches alert latency or API availability, and failing alerts only page past 1,000",
+    "explanation": "The only alert is a dead-letter queue holding over 1,000 deliveries (O-20). Nothing measures R-2's 60 s or R-6's 99.9%, and a few failing security alerts would never page anyone. Define monitoring and paging."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Nothing says where attempt logs are kept or for how long",
+    "explanation": "O-19 logs every attempt with the provider's response, but unlike the 90-day tables (O-23) no store or retention is stated for this data about users. Define where the logs go and how long they are kept."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.opus.2": {
+  "model": "opus",
+  "bundle": "notify-src.md",
+  "wall_s": 95.5,
+  "tokens_in": 72809,
+  "tokens_out": 10029,
+  "cost_usd": 0.3975132,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Quiet hours hold back security alerts that must arrive within 60 seconds at any time",
+    "explanation": "R-2 (Requirements 2) says security alerts reach the user within 60 seconds \"at any time of day\"; O-12 (Quiet hours) applies quiet hours to \"every notification, security alerts included\" and sends nothing during them. A password reset requested at 23:00 local time would wait until 07:00. Decide whether security alerts are exempt from quiet hours or whether R-2 changes."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "Deliveries stop at four attempts but only dead-letter after a sixth failed attempt",
+    "explanation": "O-17 (Retries) caps a delivery at four attempts (the first plus three retries). O-20 (Dead letters) moves a delivery to the dead-letter queue \"after its sixth failed attempt\", which can never happen. As written, a delivery that fails four times goes nowhere and notify-replay never sees it. Settle the attempt count and say what happens after the last attempt."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Message bodies are \"never stored\" yet the full rendered body is kept for 90 days",
+    "explanation": "O-21 (Data model) says bodies are never stored, only the template ID and a hash of the variables. O-24 (Support view) says Notify stores the full rendered body of every message for 90 days. The data model also has no column or table for bodies. Choose one, and if bodies are kept, add where they live."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "The push limit is 10 an hour in the requirement and 10 a day in the design",
+    "explanation": "R-4 (Requirements 4) caps push at 10 per user per hour; O-14 (Rate limits) refuses deliveries over 10 per user per day. Both can hold, because the daily cap is much stricter, but then up to 230 more pushes a day that R-4 allows get dropped without a retry. Settle which window is meant."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-11",
+     "R-8",
+     "O-15"
+    ],
+    "headline": "A service that is \"not a campaign tool\" sends Growth's marketing campaigns",
+    "explanation": "R-11 (Non-goals) keeps campaigns with Growth's marketing platform and R-8 frames Notify as the API for transactional notifications. O-15 (Rate limits) has Notify sending Growth's campaigns of up to 2 million messages each. Say whether campaign sending is in scope, and through which API, since R-1 is a per-user, per-template call."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-1",
+     "O-2"
+    ],
+    "headline": "Retries go through a \"router\" and a retry queue that the architecture does not have",
+    "explanation": "O-16 (Retries) says the channel worker hands the failed delivery back to \"the router\", which puts it on \"the retry queue\". O-1 names four parts (API, dispatcher, channel workers, adapters) and no router; the architecture names only the send queue (O-2 just says the queues are SQS standard). Name the component and the queue."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3",
+     "R-7"
+    ],
+    "headline": "1.2 million notifications a day averages about 14 per second, not 140",
+    "explanation": "Background and load: 31M + 5M = 36M in November (30 days) is 1.2M a day, and 1.2M / 86,400 s is about 13.9/s. Three times the average (R-7) is therefore about 42/s, not about 420. Correct the figure and recheck any sizing that depends on it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-13"
+    ],
+    "headline": "The Tokyo quiet-hours example is shifted the wrong way",
+    "explanation": "22:00\u201307:00 in UTC+9 is 13:00\u201322:00 UTC; the document's 07:00\u201316:00 UTC adds 9 hours instead of subtracting them. If the dispatcher (O-13) converts the way the example does, Tokyo users are silenced in their daytime (16:00\u201301:00 local). Correct the example and state the conversion."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs does not accept 256 KB payloads, so a full text plus inline thumbnail will not fit",
+    "explanation": "Push: APNs caps a regular notification payload at 4 KB (5 KB for VoIP), and FCM's notification payload is also about 4 KB. O-6's full message text with an inline thumbnail rests on I-5 and would be rejected by both providers. Check the current provider limits and redesign how the thumbnail is delivered (for example, fetched by the app)."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "The claim that SES delivers better than SendGrid has no measurement behind it",
+    "explanation": "Email: \"SES's deliverability for our sending domain is better than SendGrid's\" is the only reason given for choosing O-4 over SendGrid, and no test, figure or source is cited. Add the comparison data or treat I-4 as an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "\"92% of users never change their notification settings\" has no source",
+    "explanation": "Preferences: the figure is the whole reason for having no per-category preferences (O-10), and the document cites no analytics query, period or dataset. Cite where it was measured."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "\"Rendering costs under 2 ms per message\" is asserted without a benchmark",
+    "explanation": "Templates: no measurement is cited, and O-8 rests on it (\"adds nothing noticeable to delivery time\"). Give a benchmark, or demote I-6 to an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The figure of about 5 million push notifications in November has no source",
+    "explanation": "Background and load cites the mailer dashboard for the 31M emails but nothing for the push figure, which feeds I-3 and R-7's sizing. Cite where the push count comes from."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-23",
+     "O-22",
+     "R-3"
+    ],
+    "headline": "Nightly deletion of 90-day-old rows would erase preferences and device tokens",
+    "explanation": "O-23 (Data model) deletes \"rows older than 90 days\" with no table named, and preferences and device_tokens are Postgres tables (O-22). A user who turned push off more than 90 days ago would lose the setting and get pushes again, breaking R-3; a device token not updated for 90 days would be lost. Name the tables the retention rule covers."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "O-2"
+    ],
+    "headline": "Nothing says what happens to a notification held by quiet hours, or how it is held",
+    "explanation": "O-12 says Notify sends nothing during quiet hours but not whether a held message is deferred or dropped. Holding it for up to 9 hours cannot be done with an SQS delay (maximum 15 minutes) on the queues of O-2. Define the deferral mechanism and what it does with a burst of held messages at 07:00."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-3",
+     "R-1"
+    ],
+    "headline": "Partial failure between writing the message row and queueing it can lose a message for good",
+    "explanation": "O-1's API writes a message row and then enqueues. If the enqueue fails after the row is written, the caller's retry with the same idempotency key (O-3) \"sends nothing\" and returns the first ID, so the message is never delivered. Define the write order, or an outbox or reconciliation step, and the status a stuck row shows."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Concurrent requests with the same idempotency key are not handled",
+    "explanation": "O-3 says a repeated key within 24 hours sends nothing, but two requests arriving at once could both pass the check and both send. Say what enforces uniqueness, for example a unique constraint on (caller, key) in messages."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-16"
+    ],
+    "headline": "The delivery-key mitigation lets duplicates through on retries and has no store",
+    "explanation": "The key includes the attempt number, so a provider call that timed out after the provider accepted it is retried as attempt n+1 with a new key, and the user gets it twice. Also, \"an adapter that sees a key it has already sent\" needs a shared store the data model does not define, and check-then-send across workers can race. Define the store, and decide how to treat ambiguous provider failures."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8",
+     "O-9",
+     "O-20"
+    ],
+    "headline": "A template change between acceptance and rendering can break messages already queued",
+    "explanation": "Variables are checked against the template at accept time (O-7) but rendered later (O-8). A release (O-9) that changes a template's declared variables makes queued, retried or replayed (O-20) messages fail to render. Version skew between the API and the workers during a release causes the same failure. Pin a template version per message or define compatibility rules."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-11",
+     "O-14",
+     "O-12"
+    ],
+    "headline": "Nothing defines what makes a message a security alert, though that status bypasses every limit",
+    "explanation": "Security alerts skip the channel switches (O-11) and the rate limit (O-14) and get a priority queue, but nothing defines how a message qualifies (template ID, flag, caller) or who may send one. Any team could mark ordinary messages as alerts to get round user preferences. Define the classification and who controls it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-3"
+    ],
+    "headline": "The send API has no authentication or authorization",
+    "explanation": "Nothing says who may call POST /v1/notifications, or whether a team may send another team's templates or send to any user ID. Define caller identity, per-team permissions, and where the idempotency key is scoped (per caller or global)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "R-5"
+    ],
+    "headline": "Storing full rendered bodies exposes reset links and other secrets to support",
+    "explanation": "The password-reset example carries a reset_url. If O-24 keeps full rendered bodies for 90 days and shows them in the Notifications tab, support staff can read live reset tokens and other personal content. Say what is redacted, who may view bodies, and how access is logged."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-22",
+     "O-13"
+    ],
+    "headline": "Where Notify gets each user's email address and time zone is never said",
+    "explanation": "R-1 passes only a user ID, the data model has no email address, and O-13 reads the time zone from \"the user's profile\", which is not a Notify table. Name the source, and what happens when it is unavailable or the user has no email address (O-11 says alerts \"always\" go by email)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-17",
+     "O-22"
+    ],
+    "headline": "Every failure is retried, including permanent ones, and dead device tokens are never cleaned up",
+    "explanation": "O-16 retries \"every failed provider call\", including invalid device tokens and hard email bounces that can never succeed. Nothing removes or flags a token the provider reports as unregistered. Classify failures as permanent or temporary, and define token cleanup."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "R-2"
+    ],
+    "headline": "Failed security alerts can sit in the dead-letter queue unnoticed, and are stale when replayed",
+    "explanation": "The dead-letter alert fires only above 1,000 deliveries, so a few dead-lettered password resets or sign-in alerts alert nobody, and a later notify-replay would send hours-old security alerts. Define a separate alert and replay rule for security alerts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "R-7",
+     "O-19"
+    ],
+    "headline": "Nothing monitors the 60-second alert target or the \"without falling behind\" requirement",
+    "explanation": "Monitoring is limited to the dead-letter alert (O-20). Nothing measures security-alert latency, queue lag or provider error rates, and nothing names who is paged when R-2 or R-7 is missed. Add the metrics, the thresholds and the on-call owner."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "The rollout has no rollback path and a fixed shutdown date that can clash with its incident gates",
+    "explanation": "Each step waits for a week without incident, yet the legacy mailer is switched off at a fixed date (end of Q2 2027). If incidents push step 2 past that date, teams not yet moved lose email. Nothing says how a step is rolled back, or whether the mailer can be turned back on. Say which wins, the date or the gate, and give a way back for each step."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-2",
+     "R-6"
+    ],
+    "headline": "A single Postgres primary sits on the API's write path with no failover plan for 99.9%",
+    "explanation": "The API writes a message row before answering 202 (O-1). With one primary and one read replica (O-2) and no stated failover, losing the primary stops all sends, which bears directly on R-6's 99.9% target. State the failover approach and its expected recovery time."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-7",
+     "I-3"
+    ],
+    "headline": "Campaign volume is left out of the load sizing",
+    "explanation": "Campaigns of up to 2 million messages at 500/s run for about 67 minutes each through Notify (O-15), but R-7's three-times-average sizing (I-3) counts only transactional volume. Include campaign throughput in the capacity plan."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "I-9"
+    ],
+    "headline": "The promise that transactional email keeps half the SES limit assumes nothing else uses the account",
+    "explanation": "O-15 says transactional email \"always keeps at least half\" of the 1,000/s limit, but this holds only if campaigns are the only other sender. During rollout the legacy mailer or other systems may share the account. Check which senders use the SES account and enforce the split."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.opus.3": {
+  "model": "opus",
+  "bundle": "notify-src.md",
+  "wall_s": 83.1,
+  "tokens_in": 72809,
+  "tokens_out": 8677,
+  "cost_usd": 0.3704732,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Quiet hours hold back security alerts, which must arrive within 60 seconds at any time",
+    "explanation": "R-2 (notify.md, Requirements 2) says security alerts reach the user \"within 60 seconds, at any time of day\". O-12 (notify.md, Quiet hours) says quiet hours apply \"to every notification, security alerts included\". A password reset requested at 23:00 local time would wait until 07:00. One entry must change, for example by exempting security alerts from quiet hours."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "Deliveries stop at four attempts, but the dead-letter move happens after the sixth failed attempt",
+    "explanation": "O-17 (notify.md, Retries) caps a delivery at four attempts: the first and three retries. O-20 (Dead letters) moves a delivery to the dead-letter queue \"after its sixth failed attempt\", which can never happen under O-17. As written, a delivery that fails four times reaches neither a retry nor the dead-letter queue, so it is never replayed and the DLQ alert never sees it. Settle the attempt count that triggers the dead-letter move."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Message bodies are \"never stored\", yet the full rendered body is stored for 90 days",
+    "explanation": "O-21 (notify.md, Data model) says \"Message bodies are never stored: a message row holds the template ID and a hash of the variables\". O-24 (Support view) says \"Notify stores the full rendered body of every message for 90 days\". Both cannot hold. Decide which one holds and add the matching column or store to the data model."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3",
+     "R-7"
+    ],
+    "headline": "1.2 million a day is about 14 per second, not 140",
+    "explanation": "I-3 (notify.md, Background and load): 31M + 5M = 36M in November, about 1.2M a day, which is right. But 1,200,000 / 86,400 s \u2248 13.9 per second, so the stated average is ten times too high. R-7's \"three times the average\" is then about 42/s, not about 420/s. Correct the figure and re-derive the sizing."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-13"
+    ],
+    "headline": "The Tokyo quiet-hours example converts to the wrong UTC window",
+    "explanation": "Quiet hours of 22:00\u201307:00 at UTC+9 are 13:00\u201322:00 UTC. I-8 (notify.md, Quiet hours) gives 07:00\u201316:00 UTC, which is local 16:00\u201301:00. If the dispatcher (O-13) follows the example, it blocks the wrong hours. Fix the example and check the conversion rule against it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs does not accept 256 KB payloads, so full text plus a thumbnail inline does not fit",
+    "explanation": "I-5 (notify.md, Push) says APNs accepts payloads of up to 256 KB. APNs (and FCM) limit a regular notification payload to about 4 KB. O-6 rests on I-5, so inline thumbnails would be rejected. Check the current provider limits, and change O-6 to fetch media or use a notification extension."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "The push limit is 10 an hour in the requirement but 10 a day in the design",
+    "explanation": "R-4 (notify.md, Requirements 4) says no more than 10 push notifications an hour. O-14 (Rate limits) refuses deliveries over 10 per user per day and drops them for good. The daily limit drops up to 23\u00d7 more push than the requirement asks for. Settle the window."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-23",
+     "R-3",
+     "O-22"
+    ],
+    "headline": "The nightly 90-day delete also removes preferences and device tokens",
+    "explanation": "O-23 says \"Rows older than 90 days are deleted every night\", and that applies to every table O-22 lists, including `preferences` and `device_tokens`. A user who turned push off 91 days ago has that row deleted and falls back to the default (both on), which breaks R-3. A device token not refreshed for 90 days is deleted and push stops. Limit the deletion to `messages` and `deliveries`."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-15",
+     "R-11",
+     "R-8"
+    ],
+    "headline": "Notify sends Growth's marketing campaigns, but the design says it is not a campaign tool",
+    "explanation": "R-11 (Non-goals) keeps campaigns with Growth's marketing platform, and R-8 frames Notify as the API for transactional notifications. O-15 (Rate limits) has Notify send Growth's campaigns of up to 2 million messages through its SES account. The idea also never says whether campaigns get Notify's preferences, quiet hours, retries, records or support view. Decide whether campaigns go through Notify, and if they do, how they are handled."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-1"
+    ],
+    "headline": "Retries go through a \"router\" that is not among Notify's four parts",
+    "explanation": "O-16 (notify.md, Retries) has the channel worker hand failed deliveries \"back to the router\". O-1 (Architecture) lists only the API, the dispatcher, channel workers and provider adapters. Name the component that owns the retry queue."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "The claim that SES delivers better than SendGrid for this domain has no evidence",
+    "explanation": "I-4 (notify.md, Email) states it as fact with no measurement, test or source, and the choice of SES in O-4 rests on it. Add the deliverability data, or demote I-4 to an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "The figure \"92% of users never change their notification settings\" has no source",
+    "explanation": "I-7 (notify.md, Preferences) gives a measured-sounding figure without saying where it comes from. O-10's decision to drop per-category preferences rests on it. Cite the analytics source, or make it an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "The figure \"under 2 ms per message\" for rendering has no measurement behind it",
+    "explanation": "I-6 (notify.md, Templates) states a render cost with no benchmark, and O-8 rests on it. Cite a measurement, or mark it assumed."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The figure of about 5 million push notifications a month has no source",
+    "explanation": "I-2 sources the email figure to the mailer dashboard, but the push figure has no source (notify.md, Background and load). The load estimate in I-3 and R-7 builds on it. Name where the push count comes from."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "The claim that retries at 5, 10 and 20 seconds keep alerts within 60 seconds is not shown",
+    "explanation": "O-18 asserts \"a retried alert still arrives within its 60 seconds\". The last retry starts about 35 s after the first, or about 42 s with O-17's \u00b120% jitter. Queue wait, dispatch, provider latency and delivery to the inbox after SES accepts are not counted. Notify also only sees provider acceptance, not arrival. Show the time budget, or restate R-2 in terms of provider acceptance."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8"
+    ],
+    "headline": "Variables are checked against one template version but rendered with another",
+    "explanation": "O-7 checks variables when the API accepts the send. O-8 renders at send time, and the template is \"released like code\" (O-9). If a release that changes the declared variables lands between acceptance and send (retries can wait up to about 12 minutes), rendering fails or uses missing variables. Pin the template version at acceptance, or define what happens."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3",
+     "O-1"
+    ],
+    "headline": "A message row written but never queued is lost for good on retry",
+    "explanation": "The API writes the message row, then queues the message (O-1). If the queue write fails after the row is written, the caller gets an error and retries with the same idempotency key. O-3 then returns the first message ID and sends nothing, so the notification never goes out. Two concurrent requests with the same key are also not covered. Define the write order and recovery, for example an outbox, and how the key is enforced."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-16"
+    ],
+    "headline": "The duplicate-send guard depends on state the idea never defines",
+    "explanation": "RK-1's mitigation has an adapter skip \"a key it has already sent\", but no store for sent keys appears in O-22's data model. With many workers, a per-process memory would not catch duplicates. Because the key includes the attempt number, a retry after an ambiguous provider timeout (O-16) also sends a second copy. Define where the keys live and how timeouts are treated."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-22"
+    ],
+    "headline": "Permanent provider failures are retried and dead device tokens are never removed",
+    "explanation": "O-16 retries \"every failed provider call\", including permanent rejections such as an invalid address or an unregistered token. Nothing removes invalid tokens from `device_tokens`. Distinguish permanent from transient failures and define token cleanup."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "O-2"
+    ],
+    "headline": "The idea never says where messages held for quiet hours wait, or what happens to them",
+    "explanation": "O-12 says Notify \"sends nothing\" during quiet hours, but not whether those messages are dropped, held, or sent at the end. If held, the hold can last up to nine hours, and the idea gives no mechanism. An SQS message delay cannot cover that; verify the SQS limits. Define how deferred messages are handled."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-22"
+    ],
+    "headline": "The idea never says where Notify gets users' email addresses or device tokens",
+    "explanation": "R-1 sends by user ID only. O-22's tables have no email address, and nothing says how apps register device tokens with Notify. For \"changed email address\" alerts (R-2), the idea also does not say whether the old or new address is used. Define the source of addresses and how tokens are registered."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "R-5"
+    ],
+    "headline": "Stored rendered bodies expose secrets such as password-reset links to support",
+    "explanation": "O-24 stores the full rendered body for 90 days. The password-reset template's `reset_url` (notify.md, The send API) would then be readable in support's tab and in the database. Define redaction, access control and audit for stored bodies."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "RK-2"
+    ],
+    "headline": "Behaviour when Redis is unreachable is not defined",
+    "explanation": "RK-2 accepts that counters reset if Redis is lost. It does not say whether the dispatcher fails open (no limit, which breaks R-4) or closed (push stops) while Redis is down. Define the behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-2"
+    ],
+    "headline": "Postgres primary failure is not addressed against the 99.9% availability target",
+    "explanation": "Every send writes a message row (O-1) to a single primary (O-2). R-6 allows about 43 minutes of downtime a month. The idea never says how a primary failure is handled within that budget. Define failover, or a way to accept sends while the primary is down."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "The rollout has no way back, and its gated steps conflict with a fixed end date",
+    "explanation": "O-25 gates each step on a week without incident but fixes the legacy mailer shutdown at the end of Q2 2027. Step 2 runs one team at a time for an unknown number of teams. The idea says neither what happens if the gates push past the date nor how any step, or the mailer shutdown, is rolled back. Define rollback per step and the rule when the date and the gates conflict."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.sonnet.1": {
+  "model": "sonnet",
+  "bundle": "notify-src.md",
+  "wall_s": 85.3,
+  "tokens_in": 72669,
+  "tokens_out": 10743,
+  "cost_usd": 0.2049388,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Security alerts must arrive within 60 s at any time, but quiet hours block them",
+    "explanation": "R-2 (notify.md, Requirements 2) requires alerts at any time of day. O-12 (Quiet hours) says Notify sends nothing during quiet hours, security alerts included. A password reset requested at 23:00 local time cannot meet both. Settle which wins. If alerts are exempt, O-11, O-12 and the Tokyo example change. If they are not, R-2 needs an exception."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "At most four attempts, yet dead-lettering happens after the sixth failed attempt",
+    "explanation": "O-17 caps every delivery at four attempts (security alerts: first attempt plus retries at 5, 10 and 20 s, also four). O-20 moves a delivery to the dead-letter queue after its sixth failed attempt, which can never happen. A delivery that fails four times is therefore neither retried nor dead-lettered, and nobody can replay it. Fix the number, or define what happens after the last attempt."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Message bodies are never stored, yet the full rendered body is stored for 90 days",
+    "explanation": "O-21 (Data model) says bodies are never stored and the row holds only a template ID and a variables hash. O-24 (Support view) says Notify stores the full rendered body of every message for 90 days. Both cannot hold. No table in the Data model holds a body."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is declared not a campaign tool, yet it sends Growth's marketing campaigns",
+    "explanation": "R-11 (Non-goals) says campaigns stay with Growth's marketing platform. O-15 (Rate limits) says Notify also sends Growth's campaigns of up to 2 million messages each through the SES account. Settle whether campaigns are in scope. If they are, R-11, R-8 and the architecture (no campaign path or throttle component) need to change."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "1.2 million notifications a day averages about 14 per second, not 140",
+    "explanation": "1.2M divided by 86,400 s is about 13.9 per second. The figure is off by a factor of 10. R-7 and the sizing (\"three times the average\") inherit it. The corrected peak is about 42 per second, not about 420. Recompute the load and re-check what depends on it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8"
+    ],
+    "headline": "Tokyo worked example gives the wrong UTC window for quiet hours",
+    "explanation": "Quiet hours of 22:00 to 07:00 in UTC+9 are 13:00 to 22:00 UTC. I-8 says 07:00 to 16:00 UTC, which is the wrong window (it is the 16:00 to 07:00 span, or the offset applied the wrong way round). If the dispatcher implements the stated example, users get messages during their quiet hours and are silenced in the daytime. Correct the example, and check that O-13 is implemented with the right sign."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs does not accept 256 KB payloads, so a push cannot carry a thumbnail inline",
+    "explanation": "APNs limits a regular notification payload to 4 KB (5 KB for VoIP). FCM limits data to about 4 KB. A thumbnail and full text inline will be rejected. O-6 rests on I-5, and the \"app need not fetch anything\" design fails with it. Settle by checking the provider documentation for the current limits."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-22",
+     "O-23"
+    ],
+    "headline": "The nightly 90-day purge would delete preferences and device tokens as well",
+    "explanation": "O-23 says rows older than 90 days are deleted every night. O-22 places preferences and device_tokens in the same Postgres store. The preferences table has no timestamp. The device_tokens row has only \"updated at\". A user who has not changed settings or refreshed a token in 90 days loses quiet hours, switches and push registration. Scope the purge to messages and deliveries, or say how the other tables are exempt."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "The push limit is 10 per hour in the requirement but 10 per day in the design",
+    "explanation": "R-4 (Requirements 4) says no more than 10 push notifications an hour. O-14 (Rate limits) uses 10 per user per day. A day limit is much stricter, so users are cut off after 10 pushes for the whole day. One of the two is wrong. Settle the window and its source."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-1"
+    ],
+    "headline": "Retries go through a \"router\" and a \"retry queue\" that are not among the four parts",
+    "explanation": "O-1 lists the API, dispatcher, channel workers and provider adapters, and one send queue. O-16 has the channel worker hand the delivery back to a router that puts it on a retry queue. Nothing defines the router or says whether it is the dispatcher. It is unclear whether a retry repeats the preference, quiet-hours and rate-limit checks."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-7",
+     "O-9"
+    ],
+    "headline": "Templates are said to be unchanged, but the design changes how they are written and released",
+    "explanation": "R-12 says Notify does not change how templates are written and teams keep ownership of their copy. O-7 moves templates into notify-templates with declared variables that the API enforces. O-9 imposes code-style review and release, and Q-2 asks who reviews. Teams must change how they write and ship templates. Narrow R-12 to copy ownership, or drop the conflicting options."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "The 92% figure has no measurement behind it, and the conclusion does not follow from it",
+    "explanation": "I-7 and O-10 (notify.md, Preferences) give no source for the 92% of users who never change settings. Even if true, it does not show that one switch per channel covers almost everyone. The other 8% may be the users who most need per-category control. Cite the measurement and say why that coverage is enough."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "SES deliverability being better than SendGrid's is asserted without any measurement",
+    "explanation": "I-4 and the reason for O-4 (notify.md, Email) state this as fact with no test, report or figure. O-4 rests entirely on it. Cite the comparison for the sending domain."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "The claim that rendering costs under 2 ms has no measurement",
+    "explanation": "I-6 (notify.md, Templates) gives no benchmark. \"Adds nothing noticeable\" is used to justify render-at-send-time (O-8), which matters for the 60-second alert budget. Cite a measurement on real templates."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The push volume of about 5 million has no source",
+    "explanation": "The email figure cites the mailer dashboard, but the \"about 5 million\" push figure cites nothing. The sizing in I-3 and R-7 rests on the total. Name where the push count comes from."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "The claim that a retried alert still arrives within 60 s is not shown",
+    "explanation": "Delays of 5, 10 and 20 s total 35 s (up to 42 s with the 20% jitter O-17 applies to delays). The budget ignores provider call timeouts, queue wait on the first attempt and render time. For email, \"arrives\" depends on SES acceptance, not on the inbox. The first attempt's queue is not defined as high-priority, so a security alert can wait behind bulk traffic. Show a latency budget or a measurement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-12",
+     "O-18"
+    ],
+    "headline": "Quiet-hours handling is undefined: dropped, deferred or recorded",
+    "explanation": "O-12 says \"sends nothing\". It does not say whether a held message is dropped, deferred until quiet hours end or recorded in the deliveries table. Deferring needs a store and a timer that none of the four parts has. Dropping silently loses a password reset and leaves support (R-5) unable to explain why. Also check DST changes in the time-zone conversion (O-13)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-3"
+    ],
+    "headline": "The send path has no failure handling for the row write, the enqueue and concurrent requests",
+    "explanation": "The API writes a message row and then queues it (Architecture). If the enqueue fails after the row is written, a retry with the same idempotency key \"sends nothing\" (O-3) and the message is lost. Two simultaneous requests with the same key can both pass a check unless a unique constraint exists. The same key with different variables is not defined. Define atomicity, the key's uniqueness and the key-reuse behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-3",
+     "O-10",
+     "O-22"
+    ],
+    "headline": "No way for users to set preferences, and no way for device tokens or time zones to reach Notify",
+    "explanation": "R-3 needs users to switch channels. The only API defined is send. Nothing says how preferences, quiet hours and device tokens get into Postgres, or which service owns the profile time zone O-13 reads. If the profile service is down, the dispatcher has no defined behaviour. The R-3 \"next message\" guarantee cannot be checked."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-22"
+    ],
+    "headline": "Permanent failures are retried and invalid push tokens are never removed",
+    "explanation": "O-16 retries every failed provider call. A hard bounce, an unregistered APNs token or a rejected payload will not succeed on retry. Each is still attempted four times and re-sent. The device_tokens table has no flag or cleanup for dead tokens, so they are retried on every message. State which failures are retryable and what happens to dead tokens."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-8",
+     "O-7",
+     "RK-3"
+    ],
+    "headline": "Render failures and template changes between acceptance and send are not handled",
+    "explanation": "O-7 validates variables when the API accepts the message, but O-8 renders later, so a template changed in between can have different declared variables. RK-3 says a render failure fails the delivery. O-16 retries \"provider calls\" only, so a failed security alert may simply be lost. It also is not clear where the variables are held between acceptance and render if the row keeps only a hash (O-21)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-2",
+     "RK-1"
+    ],
+    "headline": "The duplicate-send mitigation names no store and does not cover a crash after the provider accepted",
+    "explanation": "RK-1's delivery key (message ID, channel, attempt number) needs a place to record sent keys. No table in the Data model holds it, because deliveries has only an attempt count. A worker that crashes after the provider accepted but before recording will retry with a new attempt number and a new key, and send a duplicate. The mitigation does not cover that case."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-2"
+    ],
+    "headline": "Nothing supports 99.9% availability for the send API",
+    "explanation": "The design has one Postgres primary with one read replica, and no failover is stated. The API writes the row to the primary before it answers 202. A primary outage takes the API down for as long as recovery takes, and 99.9% allows about 43 minutes a month. Nothing says how the replica is used. State the failover or recovery plan."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "R-6",
+     "R-7"
+    ],
+    "headline": "Nothing monitors the alert latency, the queue backlog or the availability that the requirements set",
+    "explanation": "The only alert is DLQ above 1,000 deliveries. Nothing measures the 60 s alert time (R-2), the retry-queue and send-queue age (R-7 \"without falling behind\") or availability (R-6). Nothing says who is paged for them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "RK-2"
+    ],
+    "headline": "Behaviour when Redis is down is not defined",
+    "explanation": "RK-2 covers only counters being reset. If Redis is unreachable, the dispatcher either blocks all pushes, which is an outage for push including alerts if they pass through the same check, or fails open and ignores R-4. State which, and whether security alerts depend on Redis at all."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "O-4",
+     "R-2"
+    ],
+    "headline": "Campaigns share the SES account with security alerts, and the throttle does not protect it from reputation damage",
+    "explanation": "O-15 only reserves sending rate. Marketing bounce or complaint rates can get the shared account throttled or suspended, which stops password-reset email. SES daily and sending-quota limits other than the per-second rate are not mentioned. Consider separate accounts or monitoring of reputation, or show why it is safe."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "O-20",
+     "R-5"
+    ],
+    "headline": "Sensitive content is stored and replayed without access control or expiry",
+    "explanation": "O-24 stores rendered bodies, which for security alerts include password-reset URLs, readable in support's admin tool for 90 days. Nothing says who may see them. The dead-letter queue also holds the variables, and `notify-replay` can resend a security alert long after it expired, with no check against preferences, quiet hours or the age of the alert. State access, redaction and replay limits."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "R-9"
+    ],
+    "headline": "The rollout has no way back, no definition of an incident and no handling of old app versions",
+    "explanation": "Step 4 turns off the legacy mailer with no fallback. \"A week without an incident\" is not defined. Step 3 replaces the FCM client in the app, but old app versions still in use keep sending through their own clients and bypass R-4's limit. Step 2 moves each team's email one at a time, with no schedule showing that all teams are done by the end of Q2 2027. Add a rollback plan, a definition of an incident and a team schedule."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.sonnet.2": {
+  "model": "sonnet",
+  "bundle": "notify-src.md",
+  "wall_s": 84.8,
+  "tokens_in": 72669,
+  "tokens_out": 10675,
+  "cost_usd": 0.20425880000000002,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Quiet hours apply to security alerts, but R-2 requires delivery within 60 seconds at any time",
+    "explanation": "R-2 says alerts reach the user within 60 seconds at any time of day. O-12 (notify.md, Quiet hours) says nothing is sent to a user during quiet hours, security alerts included. A password reset requested at 23:00 local time cannot meet both. O-12 also does not say whether quiet-hours messages are dropped or deferred. Settle whether alerts are exempt, and what happens to other held messages."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Bodies are never stored, yet the full rendered body of every message is stored for 90 days",
+    "explanation": "O-21 says message bodies are never stored and a message row holds only a template ID and a variables hash. O-24 says Notify stores the full rendered body of every message for 90 days. The data model in O-22 has no column or table for bodies. Settle which one holds."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is declared not a campaign tool, yet it sends Growth's marketing campaigns",
+    "explanation": "R-11 (a won't) says campaigns stay with Growth's marketing platform. O-15 has Notify send Growth's campaigns of up to 2 million messages through the SES account. R-8 limits Notify to transactional notifications. Settle whether Notify sends campaigns."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "Deliveries get at most four attempts, but dead-lettering waits for a sixth failed attempt",
+    "explanation": "O-17 and O-18 allow four attempts at most (the first plus three retries). O-20 moves a delivery to the dead-letter queue after its sixth failed attempt, which can never happen. Failed deliveries would never reach the DLQ, so the alert and notify-replay would never apply to them. Settle the attempt count that triggers dead-lettering."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "R-4 limits push to 10 an hour, but O-14 enforces 10 a day",
+    "explanation": "R-4 (must) says no more than 10 push notifications an hour. O-14 enforces 10 per user per day in a sliding window. The units differ, so the user-facing behaviour is very different: 10 an hour allows up to 240 a day. Settle which limit is intended."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3",
+     "R-7"
+    ],
+    "headline": "1.2 million a day averages about 14 per second, not 140",
+    "explanation": "1.2M / 86,400 s = 13.9 per second. The 31M emails plus 5M pushes in November over 30 days does give 1.2M a day. I-3 is off by a factor of 10, so the sizing target in R-7 (three times the average, about 42 per second) is overstated about tenfold. Correct the figure and re-derive the capacity target."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8"
+    ],
+    "headline": "The Tokyo example gives the wrong UTC window for quiet hours",
+    "explanation": "Quiet hours of 22:00 to 07:00 in UTC+9 are 13:00 to 22:00 UTC. I-8 says 07:00 to 16:00 UTC, which is 16:00 to 01:00 in Tokyo. Following the example as written would silence the wrong hours."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs payloads are limited to about 4 KB, not 256 KB",
+    "explanation": "I-5 is false against the published APNs limit, which is 4 KB for regular pushes. FCM data messages also have a roughly 4 KB limit. O-6 rests on I-5 to put the full text and a thumbnail inline. An inline thumbnail would be rejected. Check the APNs and FCM payload limits."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-22",
+     "O-23"
+    ],
+    "headline": "The nightly 90-day delete would also remove preferences and device tokens",
+    "explanation": "O-23 deletes all rows older than 90 days every night. O-22 puts preferences (with quiet hours) and device_tokens in the same Postgres. A user who set quiet hours or whose token was registered more than 90 days ago would silently lose them. That resets the user's channel switches to on, breaks R-3, and loses push delivery. The rule needs to be limited to messages and deliveries, or preferences and tokens need an exemption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "SES is chosen over SendGrid on an unevidenced deliverability claim",
+    "explanation": "O-4 and I-4 rest on the claim that SES's deliverability for our sending domain is better than SendGrid's. notify.md gives no measurement, test or source for it. The email option rests entirely on this claim. Cite the comparison data."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "The 92% figure carries no source and does not show that per-channel switches suffice",
+    "explanation": "I-7 states that 92% of users never change their settings, with no source. O-10 concludes that a channel switch covers almost everyone. Users not changing settings does not show they would not use per-category settings if offered. Cite the measurement and the reasoning."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "The rendering cost claim under 2 ms has no measurement",
+    "explanation": "I-6 gives a figure with no source. O-8's choice of send-time rendering rests on it. Cite a benchmark of the real templates."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-2"
+    ],
+    "headline": "The push volume of about 5 million has no source",
+    "explanation": "The email figure cites the mailer dashboard. The push figure is given with no source, yet it feeds I-3 and the capacity target in R-7."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-16"
+    ],
+    "headline": "O-16 relies on a router that is not one of the four parts in O-1",
+    "explanation": "O-16 has the channel worker hand failures back to a router that re-queues them. O-1 lists four parts (API, dispatcher, workers, adapters), and no router is defined. It is unclear whether retries pass through the dispatcher again. If they do not, preferences, quiet hours and rate limits are not rechecked. If they do, retries count against the push limit. Define the router and say which checks run on a retry."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-17"
+    ],
+    "headline": "Permanent provider failures are retried like transient ones",
+    "explanation": "O-16 retries every failed provider call. Nothing separates a bad address, an invalid or expired device token or a rejected payload from an outage. Those failures would be retried three times for nothing and fill the DLQ. Nothing removes invalid device tokens either. Define the handling of permanent failures."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3",
+     "O-1"
+    ],
+    "headline": "Failure between the message-row write and the queue put loses the notification",
+    "explanation": "The API writes the message row and then enqueues. If the enqueue fails, the caller gets no 202. A retry with the same idempotency key then returns the first message ID and sends nothing, so the notification is lost. Nothing says whether the write and enqueue are atomic, or how the key is scoped (per caller or global) or checked against a changed payload."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-2"
+    ],
+    "headline": "The per-attempt delivery key does not stop duplicate sends after an ambiguous failure",
+    "explanation": "The key is (message ID, channel, attempt number). If a provider accepts a send but the response is lost or times out, the retry has a new attempt number and so a new key, and the user gets two messages. The place where \"already sent\" keys are kept is also undefined. The deliveries table holds only an attempt count. Specify the key store and cover timeouts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "The 60-second guarantee for retried alerts depends on provider timeouts that are not defined",
+    "explanation": "Retry delays of 5, 10 and 20 seconds total 35 seconds, leaving 25 seconds for four calls plus queueing and dispatch. No provider timeout is defined, so a slow call defeats the claim. Nothing is said about an alert that fails all four attempts, or about whether the high-priority queue is also used for the first attempt. Settle with timeouts and a test."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "R-2"
+    ],
+    "headline": "A dead-letter alert at 1,000 deliveries leaves failed security alerts unnoticed",
+    "explanation": "A failed password reset or sign-in alert sits in the DLQ unseen until more than 1,000 deliveries pile up. Replaying a dead alert long afterward can send an expired reset link. Add a separate alert for any security-alert dead letter, and a rule for stale replays."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "O-21",
+     "O-20"
+    ],
+    "headline": "Variables exist only in the queue, so replay and send-time rendering have nowhere to read them",
+    "explanation": "O-21 stores only a hash of the variables. O-8 renders at send time, and O-20 replays dead letters after the cause is fixed, possibly days later. If the variables live only in SQS messages, they can expire (the standard retention is limited), so replay may be impossible. Say where the variables live and for how long."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8"
+    ],
+    "headline": "Variables are checked at accept time against the template as it is then, but rendered later against a possibly newer one",
+    "explanation": "O-7 validates variables when the API accepts the message. O-8 renders in the worker later and picks up fixed templates for messages already queued. A template release that changes the declared variables between those two moments makes queued messages fail to render. No template versioning or compatibility rule is stated."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "O-8"
+    ],
+    "headline": "Stored rendered bodies would hold password-reset links and other personal data",
+    "explanation": "O-24 keeps the full body for 90 days and shows it to support. Password-reset URLs and other secrets in variables (see the R-1 example) would be stored and readable by support staff. That contradicts the apparent reason for O-21 (hash only). Access control, redaction and retention are not covered."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-2",
+     "R-7"
+    ],
+    "headline": "Sending campaigns of up to 2 million messages could delay alerts, and the load figures leave them out",
+    "explanation": "A 2M campaign at 500 per second runs about 67 minutes (2,000,000 / 500 = 4,000 s). The design says nothing about how campaign traffic is kept apart from transactional email in the send queue, dispatcher and email worker pool. The security-alert queue is only described for retries. The load in I-2 and I-3 excludes campaigns. Also check the SES daily sending quota, which is not in the bundle."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "R-7",
+     "O-2"
+    ],
+    "headline": "Nothing covers how the 99.9% availability and the capacity target will be met",
+    "explanation": "The send API writes to a single Postgres primary with one read replica. No failover, redundancy, monitoring or measurement approach is given for R-6. R-7 depends on the wrong figure in I-3, with no capacity test or backpressure. No entry meets either requirement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-3",
+     "R-9",
+     "O-10",
+     "O-22"
+    ],
+    "headline": "No way is defined for users to set preferences or for apps to register device tokens",
+    "explanation": "R-3 needs a user to turn channels on or off, and quiet hours are user-set. The only API is the send API. Nothing defines an API or owner for writing preferences, quiet hours and tokens. Existing opt-outs in each team's systems are not migrated, so users who opted out before would be on by default."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-12",
+     "O-7"
+    ],
+    "headline": "Requiring declared variables and a fixed folder format changes how templates are written",
+    "explanation": "R-12 (won't) says Notify does not change how templates are written. O-7 requires every template to be moved into notify-templates in a set format and declare its variables. No migration of existing templates is described, so R-12 and the rollout steps conflict in practice. Reconcile them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "The rollout has no way back and no definition of an incident",
+    "explanation": "Steps are gated on a week without an incident, but \"incident\" is not defined. No rollback path is given for moving password reset (5% selection, how chosen) or for pointing teams back to the legacy mailer or FCM client. Step 4 switches off the legacy mailer on a fixed date, with no check that the earlier steps are finished."
+   }
+  ],
+  "left_out": []
+ },
+ "notify-src.sonnet.3": {
+  "model": "sonnet",
+  "bundle": "notify-src.md",
+  "wall_s": 99.1,
+  "tokens_in": 72669,
+  "tokens_out": 12332,
+  "cost_usd": 0.2208288,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-14"
+    ],
+    "headline": "R-4 caps push at 10 per hour; O-14 enforces 10 per day",
+    "explanation": "R-4 (must, notify.md Requirements item 4) says 10 an hour. O-14 (notify.md, Rate limits) sets a sliding window of 10 per user per day. A daily cap allows all 10 in one hour, so it does not give the hourly guarantee. It also lets a user get 10 pushes in 23 hours where the hourly cap would allow 230. One of the two is wrong. Settle the unit."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-2",
+     "O-12"
+    ],
+    "headline": "Security alerts must arrive within 60 s at any time, but quiet hours block them",
+    "explanation": "R-2 requires alerts within 60 seconds at any time of day. O-12 applies quiet hours (default 22:00 to 07:00) to security alerts and says Notify sends nothing. A password reset requested at 23:00 local time cannot meet both. Remove the security-alert exception from one of them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-12",
+     "R-2"
+    ],
+    "headline": "Quiet-hours handling is undefined: held, dropped or retried",
+    "explanation": "The source says only \"sends nothing\". A password reset or new-sign-in alert sent in quiet hours is lost or delayed to 07:00. A user who requests a reset at night is locked out, and a stale reset link may arrive hours later. Define whether the message is held, dropped or released at the end of the window. Define how that interacts with retries."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8"
+    ],
+    "headline": "Tokyo quiet-hours example gives the wrong UTC window",
+    "explanation": "Quiet hours of 22:00 to 07:00 at UTC+9 are 13:00 to 22:00 UTC, not 07:00 to 16:00 UTC. The stated window is 16:00 to 01:00 local, which is the wrong hours. The worked example the quiet-hours conversion (O-13) is judged by is wrong. Recompute it, and check the dispatcher logic against the corrected figure."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-3",
+     "R-7"
+    ],
+    "headline": "1.2 million a day is about 14 per second, not 140",
+    "explanation": "36M notifications in November is 1.2M a day. 1.2M / 86,400 s is about 13.9 per second. I-3 overstates the average by 10x. The capacity target in R-7 (3x average, so about 42 per second, not 420) and the load figures used to size the system and to judge O-15's 500 per second split come from this number. Redo the arithmetic and the sizing."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "At most four attempts, yet dead-lettering happens after a sixth failed attempt",
+    "explanation": "O-17 caps every delivery at four attempts (first plus three retries). O-20 moves a delivery to the dead-letter queue after its sixth failed attempt. A sixth attempt cannot occur, so by O-17 nothing ever reaches the dead-letter queue. Alternatively, the retry count differs from what O-17 says. Settle the number. Settle too what happens to a delivery after its fourth failure."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-16"
+    ],
+    "headline": "The retry path uses a router and a retry queue that O-1's four parts do not include",
+    "explanation": "O-1 says Notify has four parts: API, dispatcher, channel workers and provider adapters. O-16 has the worker hand the delivery to a \"router\", which puts it on a retry queue. The router is not among the four and its role against the dispatcher is not defined. The retry path also has no stated rate-limit, quiet-hours or preference re-check. Name the component and say what it does."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-17"
+    ],
+    "headline": "\"Every failed provider call is retried\" includes permanent failures",
+    "explanation": "An invalid or unregistered device token, a bounced address, or a rejected payload will fail identically on each retry. Each is retried three more times and ends in the dead-letter queue. Nothing says how permanent errors are told from transient ones. Nothing says how invalid tokens are removed from device_tokens. Define the failure classes, or the retry rule overstates what is done."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-21",
+     "O-24"
+    ],
+    "headline": "Message bodies are never stored, but the full rendered body is stored for 90 days",
+    "explanation": "O-21 says bodies are never stored and the message row holds only the template ID and a variables hash. O-24 says Notify stores the full rendered body of every message for 90 days. Both cannot hold. The data model has no table or column for bodies. R-5 does not need bodies. Decide which rule stands."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-24",
+     "O-21",
+     "O-8"
+    ],
+    "headline": "Stored bodies and queued variables expose reset links and other secrets",
+    "explanation": "Security alerts such as password reset carry secret URLs in their variables. Stored rendered bodies (O-24) put them in Postgres for 90 days, visible to every support agent. That lets a support agent or anyone with the data take over an account. Also, because rendering happens in the worker (O-8) and the message row keeps only a hash (O-21), the variables must sit in the SQS message and the retry queue. That includes the dead-letter queue until replay. Nothing defines where variables are kept, who can read them, or how long. Define the storage, access and retention for variables and bodies, and exclude or redact secrets."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-23",
+     "O-22"
+    ],
+    "headline": "Nightly deletion of rows older than 90 days also deletes preferences and device tokens",
+    "explanation": "O-23 deletes \"rows older than 90 days\" in the Postgres tables, and O-22 puts preferences and device_tokens in those tables. Their rows are long-lived by nature, and the 92% of users who never change settings have a row older than 90 days. If age means row creation, user settings revert to defaults, so push-off and quiet hours are lost. Device tokens vanish and push stops working. Scope the deletion to messages and deliveries, or define the age field."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-5",
+     "O-6"
+    ],
+    "headline": "APNs does not accept 256 KB payloads, so inline text plus thumbnail does not fit",
+    "explanation": "APNs limits a notification payload to 4 KB (5 KB for VoIP), and FCM's message limit is also about 4 KB. A push cannot carry an inline thumbnail in the payload; images are fetched by URL. O-6 rests on I-5, so its design (full text and thumbnail inline, no fetch on open) fails. Check against Apple and Google documentation."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-6",
+     "O-7"
+    ],
+    "headline": "Push carries a thumbnail but templates define no thumbnail",
+    "explanation": "O-7 says a push template has a title and body, and each template declares its variables. O-6 says every push carries a thumbnail inline. Nothing says where the thumbnail comes from, and the API's request shape has no field for it. Define the thumbnail source, or drop it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-4",
+     "O-4"
+    ],
+    "headline": "SES-over-SendGrid rests on an unmeasured deliverability claim",
+    "explanation": "I-4 repeats the document's reason as a fact. It cites no measurement, test or comparison of deliverability for the sending domain, only the claim itself. O-4 weighs two named alternatives and relies entirely on this claim. Add a measurement, or a source naming who tested it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6",
+     "O-8"
+    ],
+    "headline": "Rendering cost under 2 ms has no measurement",
+    "explanation": "I-6 states a rendering cost and claims it adds nothing noticeable. No benchmark or template-size basis is given. O-8's choice to render at send time rests on it. Add a measurement or state it as an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-7",
+     "O-10"
+    ],
+    "headline": "92% of users never change settings is unsourced and does not show a single switch suffices",
+    "explanation": "I-7 gives a precise percentage with no source, date or measurement. Even if true, the 8% who change settings may be the heaviest users or the ones who want to mute one category. The conclusion that a per-channel switch covers almost everyone does not follow. O-10 rests on this. Add the data, and say what the 8% change."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3",
+     "O-2"
+    ],
+    "headline": "A failed enqueue after the message row is written blocks retries of the same idempotency key",
+    "explanation": "The API writes the message row, then queues the message, and answers 202 only once queued. If the queue call fails, the caller gets an error but the row with its key exists. O-3 then answers any retry within 24 hours with the first message ID and sends nothing, so the notification is silently lost. Concurrent requests with the same key also need an atomic uniqueness check. A repeated key with different content is not defined. Define the partial-failure behaviour and the uniqueness enforcement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-11",
+     "O-14",
+     "O-18"
+    ],
+    "headline": "The API has no way to say a message is a security alert and no authorization",
+    "explanation": "The send request (R-1, O-3) has only user ID, template ID, variables and key. Exemptions from preferences (O-11), the rate limit (O-14) and the fast queue (O-18), and the 60 second target (R-2), all depend on alert status. Nothing says how Notify knows. If the caller can claim it, any team can bypass user switches and rate limits. Nothing says how callers are authenticated or which can send which template to which user. Define the classification and the access control."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "R-2"
+    ],
+    "headline": "The 5, 10 and 20 second retries are claimed to keep alerts inside 60 seconds with no timing basis",
+    "explanation": "The delays total 35 seconds, leaving 25 seconds for four provider calls, queue hops and rendering. No provider call timeout or queue latency is given. A provider that hangs for 30 seconds on the first call breaks the 60 second bound. Give the call timeout and show the worst case."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-8",
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Notify is said to be transactional-only and not a campaign tool but also sends Growth's campaigns",
+    "explanation": "R-8 limits Notify to transactional notifications. R-11 puts marketing with Growth's platform, and R-9 and R-10 list email and push only. O-15 has Notify send campaigns of up to 2 million messages through the same SES account. The load in I-2 and I-3 and R-7's sizing omit campaign volume. Say whether Notify sends campaigns, and if so what R-8 and R-11 mean."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-2"
+    ],
+    "headline": "Campaigns on the shared SES account put security-alert email at risk",
+    "explanation": "Transactional and 2-million-message campaigns share one account and sending domain. A campaign's bounce or complaint spike can lead SES to throttle or suspend the whole account, which stops password-reset email. The 500 per second throttle only splits rate, not reputation. It does not say where the throttle is enforced given the four-part architecture. Check how the account's reputation limits apply, or use a separate account."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-7"
+    ],
+    "headline": "Templates must declare variables and follow a layout, yet Notify supposedly does not change how templates are written",
+    "explanation": "R-12 says Notify does not change how templates are written. O-7 requires each template to declare its variables, in a defined folder structure, and the API refuses mismatches. That changes what a template author writes. Clarify what is meant by \"not change\", or narrow R-12."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-8"
+    ],
+    "headline": "A template change can break messages already queued",
+    "explanation": "O-8 renders at send time so that a fixed template reaches queued messages, but a template change adding or renaming a variable applies to messages the API validated against the old declaration. Those messages then fail to render (RK-3), and O-16 retries them, ending in the dead-letter queue. Nothing defines a template version check. Define how validation and rendering stay in step."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-2",
+     "R-6"
+    ],
+    "headline": "The 99.9% API availability has no failover, and the replica's use is undefined",
+    "explanation": "The API writes to a single Postgres primary on every request. O-2 gives one primary and one read replica, with no failover or promotion and no statement of what the replica serves. If the dispatcher reads preferences from the replica, lag breaks R-3's \"effective from the next message\". Check availability against the single primary, and state which reads use the replica."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-2"
+    ],
+    "headline": "The delivery key does not stop duplicates from retries after a lost response",
+    "explanation": "The mitigation key is message ID, channel and attempt number. If a provider call succeeded but the response was lost or timed out, the retry has a new attempt number and so a new key, and it sends a duplicate. A crash between sending and recording the key also repeats it. The data model has no table that stores delivery keys. Define where keys are recorded and how an ambiguous result is handled."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "Redis outage behaviour is not defined",
+    "explanation": "RK-2 covers only counters being lost. Nothing says whether the dispatcher fails open or closed when Redis is unreachable. Failing open breaks R-4 for every user, and failing closed drops all pushes. Define it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "R-2"
+    ],
+    "headline": "A dead-letter alert at 1,000 deliveries leaves failed security alerts unnoticed",
+    "explanation": "In notify.md (Dead letters) the alert fires only above 1,000 deliveries in the queue. A few dead-lettered password resets, which R-2 makes time-critical, never reach that count. They sit unseen until someone looks. Alert on any dead-lettered security alert, and say who owns replay and when (a replayed alert after hours is stale)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25"
+    ],
+    "headline": "Rollout has no rollback and the legacy mailer shutdown is a one-way cut",
+    "explanation": "The four steps each wait a week without an incident but give no way back: no dual-run, no switch to return a team or the password-reset path to the legacy mailer, and no criterion for an \"incident\". During steps 1 to 3, teams not yet moved keep sending outside Notify, so R-4's limit and R-5's history are incomplete. Define rollback and what is true while teams are mixed."
+   }
+  ],
+  "left_out": []
+ }
+}

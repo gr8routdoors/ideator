@@ -7,6 +7,7 @@ from tests.helpers import fixture, grammar_blocks, make_idea
 
 # A file using every production of G§9.
 EVERY = make_idea(
+    migrated=False,
     id="IDEA-002",
     title="Everything",
     forked_from="Q-7 in IDEA-001",
@@ -267,6 +268,7 @@ class QueriesTest(unittest.TestCase):
     def test_g4_queries(self):
         idea = document.parse(
             make_idea(
+                migrated=False,
                 R=["R-1 — r", "R-2 — s\n*priority:* should · 2026-12-13 · x"],
                 CN=["CN-1 — c\n*fails:* R-1, R-2\n*contradicts:* I-1"],
                 I=["I-1 — i", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-1"],
@@ -298,6 +300,7 @@ RESOLVED = make_idea(
     history=[("RK-1", "-", "closed", 'no longer a concern (was: "r")')],
 )
 ACTIVE = make_idea(
+    migrated=False,
     id="IDEA-012",
     I=["I-4 — Resends.\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003\n*kills:* O-2 in IDEA-003"],
 )
@@ -365,3 +368,105 @@ class Release2NotationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- release 3: Flaws
+
+FL_PROV = "`reviewed` · hostile reviewer · 2026-12-16"
+FLAWS = make_idea(
+    id="IDEA-014",
+    migrated=True,
+    R=["R-3 — Retries are capped at three."],
+    O=["O-2 — Deliver jobs in order."],
+    I=["I-9 — The diagram shows five retries."],
+    FL=[
+        f"FL-1 — contradiction: R-3 caps retries at three; I-9 describes five\n{FL_PROV}\n*targets:* R-3, I-9",
+        f"FL-2 — unsupported: O-2 relies on the vendor guaranteeing ordering\n{FL_PROV}\nNo entry shows it.\n*targets:* O-2",
+        (
+            f"FL-3 — inconsistency: Two names for one queue\n{FL_PROV}\n*targets:* R-3\n"
+            "*state:* accepted · 2026-12-17 · Priya · tidy later"
+        ),
+        (
+            f"FL-5 — error: The interval is wrong\n{FL_PROV}\n*targets:* I-9\n"
+            "*state:* accepted · 2026-12-17 · Priya · later\n*state:* open · 2026-12-18 · Priya · now"
+        ),
+        (
+            f"FL-6 — gap: No rollback is described\n{FL_PROV}\n*fixed by:* 2026-12-16 · R-3 · Priya · covered\n"
+            "*reopened:* 2026-12-17 · fix now D-1"
+        ),
+    ],
+    FLf=[f"FL-4 — gap: No requirement for the window\n{FL_PROV}\n*fixed by:* 2026-12-16 · R-3 · Priya · R-3 says it"],
+    D=["D-1 — Gone."],
+    history=[("FL-7", "-", "rejected", 'Priya: wrong (was: "gap: x")'), ("A-1", "D-1", "invalidated", "no")],
+    resolution=["2026-12-19 · flaws accepted · FL-3"],
+)
+
+
+class FlawFormTest(unittest.TestCase):
+    def test_round_trip(self):
+        idea = document.parse(FLAWS)
+        self.assertEqual(document.render(idea), FLAWS)
+        self.assertTrue(idea.migrated)
+        types = {fl.id: fl.flaw_type for fl in idea.flaws()}
+        self.assertEqual(
+            types,
+            {
+                "FL-1": "contradiction",
+                "FL-2": "unsupported",
+                "FL-3": "inconsistency",
+                "FL-5": "error",
+                "FL-6": "gap",
+                "FL-4": "gap",
+            },
+        )
+        self.assertEqual(idea.entry("FL-2").headline, "O-2 relies on the vendor guaranteeing ordering")
+        self.assertEqual(idea.entry("FL-1").provenance.source, "hostile reviewer")
+        self.assertEqual([str(r) for r in idea.entry("FL-1").targets()], ["R-3", "I-9"])
+
+    def test_states_and_fixes(self):
+        idea = document.parse(FLAWS)
+        self.assertEqual(idea.flaw_state(idea.entry("FL-3")), "accepted")
+        self.assertEqual(idea.flaw_state(idea.entry("FL-5")), "open")
+        self.assertEqual([fl.id for fl in idea.open_flaws()], ["FL-1", "FL-2", "FL-5", "FL-6"])
+        fl4 = idea.entry("FL-4")
+        self.assertTrue(fl4.fixed)
+        self.assertEqual(str(idea.latest_fix(fl4)), "R-3")
+        reopened = idea.entry("FL-6").latest_note("reopened")
+        assert reopened is not None
+        self.assertEqual((reopened.value, str(reopened.ref)), ("fix", "D-1"))
+
+    def test_a_release_2_file_reads_and_renders_unchanged(self):
+        text = make_idea(migrated=False, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
+        idea = document.parse(text)
+        self.assertFalse(idea.migrated)
+        self.assertEqual(document.render(idea), text)
+        self.assertNotIn("## Flaws", text)
+        self.assertEqual(idea.legacy_conflicts(), ["I-1 contradicts I-2"])
+
+    def test_a_migrated_file_has_no_legacy_conflicts(self):
+        text = make_idea(migrated=True, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
+        self.assertEqual(document.parse(text).legacy_conflicts(), [])
+
+    def test_refusals(self):
+        cases = [
+            ("FL-1 — contradiction: R-3", "FL-1 — style: R-3", "must start with its type"),
+            ("FL-1 — contradiction: R-3", "FL-1 — R-3", "must start with its type"),
+            ("hostile reviewer · 2026-12-16\nNo entry", "a; b · 2026-12-16\nNo entry", "must not contain '; '"),
+            ("*state:* open · 2026-12-18 · Priya · now", "*state:* mitigated · 2026-12-18 · now", "a Flaw's 'state'"),
+            ("fix now D-1", "answer now D-1", "a Flaw's 'reopened'"),
+            ("*fixed by:* 2026-12-16 · R-3 · Priya · R-3 says it", "*fixed by:* 2026-12-16 · R-3", "'fixed by' must"),
+        ]
+        for old, new, want in cases:
+            with self.subTest(new=new):
+                self.assertIn(old, FLAWS)
+                with self.assertRaises(SchemaError) as cm:
+                    document.parse(FLAWS.replace(old, new, 1))
+                self.assertIn(want, str(cm.exception))
+
+    def test_sections_in_order(self):
+        text = FLAWS.replace("## Flaws", "## Flawz", 1)
+        with self.assertRaises(SchemaError):
+            document.parse(text)
+        no_fixed = FLAWS.replace("### Fixed\n\n", "", 1)
+        with self.assertRaises(SchemaError):
+            document.parse(no_fixed)

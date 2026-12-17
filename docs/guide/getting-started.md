@@ -33,10 +33,10 @@ Every setting has a default, so there is nothing to configure ([Settings](refere
 From then on, a notice under each message you send shows the selected idea:
 
 ```text
-Active idea: IDEA-001 — Retry policy for batch jobs
+Selected idea: IDEA-001 — Retry policy for batch jobs
 ```
 
-It is shown to you only. When the idea has open findings or open conflicts, which you meet on the [Consistency checks](consistency-checks.md) page, the notice counts them too.
+It is shown to you only. When the idea has open findings or open Flaws, which you meet on the [Consistency checks](consistency-checks.md) and [Flaws and hostile reviews](hostile-reviews.md) pages, the notice counts them too, naming up to five Flaws: `· 2 open Flaws (FL-1 contradiction, FL-4 gap)`.
 
 ## Coming back later
 

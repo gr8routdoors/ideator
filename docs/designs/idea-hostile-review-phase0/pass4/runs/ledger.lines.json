@@ -1,0 +1,2801 @@
+{
+ "ledger-src.haiku.1": {
+  "model": "haiku",
+  "bundle": "ledger-src.md",
+  "wall_s": 245.5,
+  "tokens_in": 134991,
+  "tokens_out": 56972,
+  "cost_usd": 0.03631582999999999,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys: O-6 keeps them forever, O-17 expires them after 7 days",
+    "explanation": "O-6 (ledger.md 6.3, \"kept forever\") and O-17 (ledger.md 10.2, \"expire after 7 days\") cannot both hold. The decision log (2026-12-05) records 7 days. Settle which one the design takes."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-17",
+     "R-1",
+     "I-15"
+    ],
+    "headline": "A 7-day dedupe window lets a replayed retry months later append a second entry",
+    "explanation": "I-15 says a retry can arrive months later from a replayed queue. After 7 days O-17 has dropped the key, so ledger-api appends the entry again, which breaks R-1 (must: exactly once). Keep the keys as O-6 says, or define how late replays are caught."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "Refund service writes billing_ledger directly, but I-2 says ledger-batch is its only writer",
+    "explanation": "R-10 (ledger.md 9.2, lines 327\u2013329) says the refund service's direct inserts into billing_ledger must be switched off before phase 3. I-2 (lines 46\u201352) and \u00a77.2 say only ledger-batch writes billing_ledger and the refund service writes ledger_inbox. Settle which is true: invalidate I-2, or change R-10."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Non-goal says this project does not touch the reporting and invoicing reads; phase 4 moves them",
+    "explanation": "R-11 (ledger.md 3.2) says invoicing, reporting, the finance warehouse and support tools keep querying billing_ledger and \"this project does not touch them\". O-15 (9.3, step 2) moves them to the Ledger Query API and drops billing_ledger. Drop the move from phase 4, or take R-11 out of scope."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts stay on payout-batch (won't), but O-23 moves the payout ledger onto the event store as a stretch goal",
+    "explanation": "R-12 (ledger.md 3.2) says the payout ledger stays on payout-batch. O-23 (15. Timeline, line 500) puts it on the event store in weeks 9 and 10 as a stretch. A stretch goal against a non-goal: say which one the plan carries."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after seven years",
+    "explanation": "R-4 (must, ledger.md 4) says no event is ever changed or deleted. O-18 (10.2) moves events older than 7 years to cold storage \"and then deleted\". Narrow R-4 to the live store, or drop the deletion and state the retention need."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "O-1 reconciles the two ledgers continuously; O-10 reconciles once a day",
+    "explanation": "O-1 (ledger.md 1. Summary, lines 22\u201323) says \"reconcile the two ledgers continuously\". O-10 (8.1) runs once a day, and I-9 says no continuous comparison is needed. Settle which one the design takes."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "Phase 3 switches at 02:00 only after the batch completes, but the batch normally runs until about 03:30",
+    "explanation": "O-14 (9.2) says each switch is at 02:00 UTC \"once the night's batch has completed\". I-1 (2.1) says the batch starts at 01:00, runs about two and a half hours, finishes around 03:30, and runs past 05:00 at month end. On a normal night the switch falls inside the batch run. Move the switch to after completion, or drop the no-overlap claim."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "O-4"
+    ],
+    "headline": "Reconciler sums events in cents and billing_ledger in dollars, so every active account drifts",
+    "explanation": "O-4 (6.1) defines amount as minor units (cents). O-10 (8.1) sums events and billing_ledger rows (numeric(12,2), major units) and calls drift a difference above 1.00. Without a conversion, every active account differs by a factor of 100. Specify the conversion in the reconciler."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "Drift paging names ledger-auditor, but the comparing component is ledger-reconciler",
+    "explanation": "O-21 (12.3) and \u00a712.4 name a ledger-auditor report as the drift source. \u00a75.1 and O-10 name ledger-reconciler as the comparer, and ledger-auditor appears nowhere else. Pick one name; the drift runbook depends on it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-4",
+     "I-8"
+    ],
+    "headline": "trace_id is the request trace for R-7 in O-4, but holds billing IDs for backfilled events in I-8",
+    "explanation": "O-4 (6.1) defines trace_id as the request trace for REQ-7. I-8 (10.1) says backfilled events keep the original billing_ledger IDs in trace_id. Those events then cannot be traced to an upstream request, against R-7 (\"any event\"). Give backfilled events their own field."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-16",
+     "O-12",
+     "R-3"
+    ],
+    "headline": "Backfill \"runs during phase 0\" but takes about ten days, and phase 0 is one week; RK-5 then lets phase 1 start early",
+    "explanation": "O-16 (10.1) says the backfill runs during phase 0 and takes about ten days. O-12 (9.1) makes phase 0 one week. RK-5 allows phase 1 to start before the backfill ends, yet O-16 says REQ-3 and REQ-9 hold \"from day one\". Settle the schedule and what \"day one\" means."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 49 events per second, not 486",
+    "explanation": "4,200,000 / 86,400 = 48.6 per second. The 486 figure is ten times too high. O-22 sizes for 1,500 events per second as \"three times the average\" (decision log, 2026-12-08), so the sizing is ten times too large. Recompute from the average and the month-end peak (7.9 million a day is about 91 per second). The \u00a713.2 costs sit under this sizing."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "I-8"
+    ],
+    "headline": "Logical replication may not carry sequence values, so the ID alignment the backfill relies on is unverified",
+    "explanation": "I-8 (10.1) says Postgres logical replication carries sequence values so billing_ledger.id stays aligned. The Postgres releases documented through 18 do not replicate sequence state via logical replication. Check the archive's version and whether sequences are synced another way; if not, keep the original IDs in a lookup table."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-4"
+    ],
+    "headline": "Amounts are defined as cents for any currency, which does not work for zero-decimal ISO 4217 currencies",
+    "explanation": "O-4 (6.1) says amount is a signed integer in minor units (cents), and currency is the account's ISO 4217 settlement currency. Some ISO 4217 currencies, such as JPY, have no minor unit, and the entry does not say how their amounts scale. Define the scale per currency and check the reconciler's rounding against it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "\"Loses roughly 0.3% of refunds a month\" is a measured figure with no measurement behind it",
+    "explanation": "I-6 (2.4, lines 83\u201384) gives the figure with no count, query, period or sample. It is named the main reason the project is funded this half. Cite the measurement, or mark it as an estimate."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-5"
+    ],
+    "headline": "Nine failed nights and four hours of delay are figures with no source",
+    "explanation": "I-5 (2.4, lines 80\u201382) says the batch failed on nine nights last quarter, with an average four-hour delay. No run log, ticket or count is cited. Attach the run record, or mark it as an estimate; it is part of the case for the change."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "Volumes and table sizes have no source, and the sizing, storage and cost rest on them",
+    "explanation": "I-3 (2.2, Volumes table) gives 4.2 million entries a day, 7.9 million at peak, 9.6 billion rows and 3.8 TB, with no query, date or measurement. O-22's sizing and I-11's storage estimate rest on these figures. Cite the measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day of lag, with no named person or record",
+    "explanation": "I-9 (8.2, lines 289\u2013292) attributes the acceptance to Finance but names no one and cites no record. O-10's once-a-day design and its 07:00 schedule rest on it. Name the person who confirmed it, with a date, or mark it as an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "\"At most 3 ms\" of dual-write overhead has no benchmark behind it",
+    "explanation": "I-10 (7.1, lines 232\u2013233) gives 3 ms at p99 with no benchmark or test cited. O-8 rejects the outbox on it (decision log, 2026-11-24) and claims to meet R-8 on it. Cite the measurement or the test."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-11"
+    ],
+    "headline": "\"About 1 KB per event\" is an unmeasured size behind the storage estimate",
+    "explanation": "I-11 (10.3, lines 395\u2013396) assumes about 1 KB per event with no measured envelope or sample. The 10.7 TB figure depends on it. Measure a sample of serialised events."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-16"
+    ],
+    "headline": "\"About ten days at the current copy rate\" gives no copy rate",
+    "explanation": "O-16 (10.1, lines 376\u2013377) says the copy takes about ten days at the current copy rate, but no rate is measured or cited. The backfill schedule and the phase 0 conflict rest on it. Cite a measured copy rate or a test copy."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "Q-4"
+    ],
+    "headline": "\"As FIN-12 allows\" is asserted while Q-4 asks who signs off FIN-12 compliance for the cold tier",
+    "explanation": "O-18 (10.2, lines 390\u2013391) says deletion after seven years is allowed \"as FIN-12 allows\". Q-4 (16) asks who signs off FIN-12 compliance for the cold-storage tier. No sign-off is recorded. Settle Q-4 before relying on the deletion."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-27"
+    ],
+    "headline": "Latency page drops the \"for 10 minutes\" condition from its passage",
+    "explanation": "O-27 (12.3, line 434) says ledger-api p99 above 10 ms for 10 minutes. The entry says \"p99 above 10 ms\" with no duration, so it would page on any single spike. Restore the 10-minute condition or record the change."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-14"
+    ],
+    "headline": "\"SRE supports it\" is an attribution with no named person or record",
+    "explanation": "I-14 (5.4, lines 170\u2013172) says SRE supports Kafka but names no one and cites no record. O-2 is weighed on it. Name the person or drop the claim."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "A failed ledger-api call after the upstream commit leaves the entry in ledger_inbox only, with no retry",
+    "explanation": "\u00a77.2 commits first and then calls ledger-api. If the call fails or times out, no entry re-sends it, and the batch and reconciler only catch it in the next night's comparison. No entry says whether checkout or the refund fails. Add a retry path, an outbox, or a reconciler-driven repair with an owner."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "The dedupe key is inserted before the append; a failure between them leaves a key that points at no event",
+    "explanation": "\u00a76.3 says ledger-api inserts the key, then appends. No entry says whether the insert and the append share a transaction, or what the stored event ID is if the append never happens. A retry would then return an event ID for an event that does not exist, and R-1 would fail silently while the upstream logs that ID (\u00a77.2, step 6). Use one transaction, or a pending state."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "R-1"
+    ],
+    "headline": "Events moved to the dead-letter topic have no defined replay or owner",
+    "explanation": "O-28 (12.4) moves a poison event to ledger.events.dlq and pages. The consumer resumes from its stored offsets, so the event is skipped and the ledger lacks it until someone acts. No entry names who replays or fixes DLQ events, or how the balance is corrected. Add a replay step and an owner."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-27",
+     "O-18"
+    ],
+    "headline": "An archiver stuck past the 14-day topic retention loses events, and only a ticket is raised",
+    "explanation": "O-27 (12.3) makes archiver lag over an hour a ticket, not a page. O-18 keeps the Kafka topic for 14 days, and the archive is the long-term store (O-26). An archiver stuck longer than 14 days lets events expire before they reach ledger_events, against R-3. Set a page threshold inside the retention window and name the recovery step."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "ledger-api names no caller authentication and no rule on who may write credits or adjustments",
+    "explanation": "\u00a75.2 and O-3 let any upstream service call ledger-api with an entry. No entry says how callers are authenticated, which services may write credit and adjustment types, or what approves them. These events move money, so add authorization and say what enforces approval."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10",
+     "O-12"
+    ],
+    "headline": "The refund-service switch-off is a must with no step, owner or check in the plan",
+    "explanation": "R-10 (9.2) says the refund service's direct inserts must be switched off before phase 3. No phase in O-12, no step in O-25 and no alert in O-27 names this switch, its owner or a check. If it is missed, refunds are written twice, as the passage warns. Add it to a phase with an owner and a check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-12"
+    ],
+    "headline": "The reconciler compares every account, so in phase 1 the 99% not yet dual-written show as drift",
+    "explanation": "\u00a78.1 compares each account. O-12 turns dual writes on for 1%, then 10%, then 100%. Accounts without dual writes have billing_ledger rows and no events, so their counts differ, and the drift rate goes far above 0.1%. That pages and turns ledger_v2_read off. The design does not scope the reconciler to dual-written accounts. Scope it, or state that the drift rate excludes them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-5"
+    ],
+    "headline": "Per-type counts have no mapping for reversal events, which the batch never produces",
+    "explanation": "\u00a78.1 compares counts per entry type across both ledgers. O-4's types include reversal, and O-5 corrections are reversal events. The Summary (line 15\u201316) says corrections today need a batch re-run, so billing_ledger has no reversal rows to match. Accounts with corrections would drift. Define the mapping, or exclude reversals from the count."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-10"
+    ],
+    "headline": "Invoicing at 06:00 reads phase 3 rows before the 07:00 reconciler checks them",
+    "explanation": "O-25 steps 5 and 6 have invoicing read billing_ledger at 06:00 and the reconciler compare the projector's rows at 07:00. \u00a78.1 says the reconciler runs after invoicing. A step's first drift is therefore invoiced before anything compares it. Add a check before 06:00, or hold invoicing for the step's accounts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "R-5"
+    ],
+    "headline": "A phase 3 rollback between the 02:00 switch and 06:00 leaves invoicing without the account's rows",
+    "explanation": "O-19 (11) deletes the projector's rows and says the batch rebuilds them in \"one batch run\". The batch runs at 01:00 (I-1), so a rollback after the switch and before 06:00 means the next run is the following night. Invoicing at 06:00 then reads no rows for those accounts. The rollback window and what invoicing does are not defined. Restrict rollback to after invoicing, or define the invoicing behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "I-2"
+    ],
+    "headline": "The batch rebuilds a rolled-back account from ledger_inbox, but it reads only the day's rows, and ledger_inbox retention is not given",
+    "explanation": "\u00a711 says the batch \"rebuilds its rows from ledger_inbox\". I-2 and \u00a72.1 say the batch reads the day's ledger_inbox rows and computes running balances. A rebuild needs the account's phase 3 history, and the projector rows that carried its balances are deleted first. The design does not define the rebuild procedure or how long ledger_inbox is kept. Specify both."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "O-16"
+    ],
+    "headline": "Phase 4 drops billing_ledger with no way back and no check of the backfilled history",
+    "explanation": "O-15 (9.3, step 3) drops billing_ledger and ledger_inbox. \u00a711 covers only phases 1 to 3, and R-6 (should) stops at phase 3. \u00a78.1 reconciles only the previous day's entries, so the backfilled history (I-3, O-16) is never compared before the drop. Add a backfill reconciliation before phase 4, and state whether phase 4 can be undone."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-11",
+     "O-16"
+    ],
+    "headline": "The storage estimate covers only new events and omits the 9.6 billion backfilled rows",
+    "explanation": "I-11 (10.3) sizes 4.2 million new events a day over seven years at 10.7 TB. O-16 copies every billing_ledger row into ledger_events as an event. I-3 gives 9.6 billion rows (3.8 TB). At the document's own 1 KB per event, that history adds roughly 9.6 TB. The $6,400 Postgres archive line (13.2) is not shown to include it. Re-size the archive with the backfill."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.haiku.2": {
+  "model": "haiku",
+  "bundle": "ledger-src.md",
+  "wall_s": 284.3,
+  "tokens_in": 135030,
+  "tokens_out": 66407,
+  "cost_usd": 0.04104018,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are \"kept forever\" in O-6 and \"expire after 7 days\" in O-17",
+    "explanation": "O-6 (6.3, lines 205\u2013213) says ledger_dedupe is never pruned. O-17 (10.2, lines 389\u2013390; decision log 2026-12-05) says keys expire after 7 days and a nightly job drops them. Both cannot hold. Settle which is the design and mark the other superseded."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-1",
+     "O-17"
+    ],
+    "headline": "A 7-day dedupe expiry lets a replayed retry write a second event, breaking R-1",
+    "explanation": "R-1 (must) requires each entry to appear exactly once. I-15 says a retry can arrive months later from a replayed queue. After day 7 the key is gone, so ledger-api appends again. O-17 is recorded as decided, so R-1 cannot hold under it. Settle by keeping keys (as O-6 says), or by showing that no replay can arrive after 7 days, which the document does not show."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after 7 years, and Kafka expires them at 14 days",
+    "explanation": "R-4 (must): \"no event is ever changed or deleted\". O-18 and 10.2 (lines 381\u2013391) move events older than 7 years to cold storage and then delete them. The Kafka topic is kept 14 days. Settle by stating an exception to R-4 for FIN-12 expiry, or by dropping the deletion, and by saying which store holds the event for 7 years."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "R-11 keeps the readers on billing_ledger; O-15 moves them off it and drops the table in this project",
+    "explanation": "R-11 (won't, lines 104\u2013107) says invoicing, reporting, the finance warehouse and support tools keep querying billing_ledger and \"this project does not touch them\". O-15 and 9.3 (lines 338\u2013344) move all four to the Ledger Query API and drop billing_ledger. Settle by removing R-11 from the non-goals and stating the move as scope, or by moving phase 4 out of this project."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal that stays on payout-batch, and also a stretch goal to move in weeks 9\u201310",
+    "explanation": "R-12 (won't, lines 108\u2013109) says the payout ledger \"stays on\" payout-batch. O-23 (line 500, and the timeline row for weeks 9\u201310) moves it onto the event store. A stretch goal against a non-goal. Settle by dropping the stretch goal, or by changing R-12 with a reason."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 has the refund service writing billing_ledger directly, which I-2 says no upstream service does",
+    "explanation": "I-2 (2.1, lines 46\u201352) says ledger-batch is the only writer to billing_ledger and upstream services only insert into ledger_inbox. R-10 (lines 327\u2013329) says the refund service's direct inserts into billing_ledger must be switched off. The refund sequence in 7.2 writes only the refund row and the ledger_inbox row. Settle by checking the refund service: invalidate I-2 or change R-10. If R-10 is right, the dual-write and reconciler design assumes the wrong writers."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "The 02:00 switch is set \"once the night's batch has completed\", but the batch runs 01:00 to about 03:30",
+    "explanation": "O-14 (lines 331\u2013334) switches each phase 3 step at 02:00 UTC \"once the night's batch has completed ... so that no batch run overlaps the switch\". I-1 (lines 41\u201344) says the batch starts at 01:00, runs about two and a half hours, and on month-end nights runs past 05:00. At 02:00 the batch is still running. Settle by moving the switch to after the batch finishes, and saying what happens when a month-end run overlaps the 06:00 invoicing."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-4",
+     "O-10"
+    ],
+    "headline": "Events hold amounts in cents, but the reconciler sums billing_ledger in dollars with no conversion",
+    "explanation": "O-4 (line 187) defines amount as a signed integer in minor units (cents). O-10 (8.1, lines 279\u2013281) sums billing_ledger, which stores numeric(12,2) in major units (dollars), and tests for a difference above 1.00 with no conversion. Almost every active account would show a difference about a hundred times its real size, and O-11 would then turn ledger_v2_read off for all accounts. Settle by stating the conversion, or the unit of each sum."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-4",
+     "O-16"
+    ],
+    "headline": "trace_id is the upstream request trace in O-4 but holds billing_ledger IDs for backfilled events in O-16",
+    "explanation": "O-4 (lines 180\u2013194) defines trace_id as \"Request trace, for REQ-7\", and O-4 meets R-7. O-16 (lines 370\u2013374) and I-8 say the backfilled events keep their billing_ledger ID in trace_id. The backfilled history (9.6 billion rows, I-3) therefore cannot be traced to an upstream request, so \"meets R-7\" does not hold for it. Settle by giving legacy IDs their own field, and stating how backfilled events meet R-7."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "O-21"
+    ],
+    "headline": "The reconciler is ledger-reconciler in one place and ledger-auditor in the drift alert and runbook",
+    "explanation": "O-10 (lines 180\u2013186) and 5.1 (line 144) name ledger-reconciler as the component that compares the ledgers. O-21 (12.3 and 12.4, lines 437\u2013445) pages on \"ledger-auditor reports drift\" and tells the on-call to open \"the ledger-auditor report\". No component named ledger-auditor is defined. Settle by naming one component, or defining the second."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-11",
+     "O-25"
+    ],
+    "headline": "Drift below 0.01% is \"fixed within the week\", but a cut-over step requires no drift",
+    "explanation": "8.3 (lines 296\u2013301) pauses the cut-over only at 0.01% to 0.1%, so below 0.01% the cut-over continues. 9.4 step 1 (lines 350\u2013352) requires the last reconciler run to show no drift for the step's accounts before the step runs. The two rules disagree on whether any drift stops a step. Settle by stating which rule gates it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 48.6 events per second, not 486",
+    "explanation": "4,200,000 \u00f7 86,400 seconds \u2248 48.6. I-7 (line 455) gives 486, ten times too high. O-22 sizes for 1,500 per second as \"three times the average\" (decision log 2026-12-08). Three times the real average is about 146, so the sizing, and the cost in I-12 (about $19,550 a month), rest on a wrong figure. Settle by recomputing the average and peak from the source volumes and re-sizing."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-16",
+     "O-12"
+    ],
+    "headline": "The backfill is said to run during phase 0 and take about ten days, but phase 0 is one week",
+    "explanation": "O-16 (lines 365\u2013376) says the backfill \"runs during phase 0 and takes about ten days\". O-12 (lines 312\u2013318) and the timeline (week 5 only, lines 495\u2013503) give phase 0 one week, which is seven days. RK-5 (line 488) says phase 1 may start before the backfill ends, which contradicts O-16's claim that REQ-3 and REQ-9 hold from day one. Settle by stating the backfill's real length and the phase 1 start it implies, or by lengthening phase 0."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-2",
+     "O-10"
+    ],
+    "headline": "RK-2 says reconciliation catches projector balance bugs, but the reconciler never reads account_balance or ledger_view",
+    "explanation": "RK-2 (line 385) mitigates a projector bug that corrupts balances with \"reconciliation catches drift\". O-10 (8.1, lines 270\u2013281) compares ledger_events with billing_ledger only. account_balance, which the Accounts service reads from phase 2 and shows to merchants, is compared with nothing. Settle by adding a comparison of the projections with the events, or by dropping the mitigation claim."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss, named as the reason for funding, has no measurement behind it",
+    "explanation": "I-6 (2.4, lines 83\u201386) gives a monthly loss of about 0.3% of refunds and says it is \"the main reason the project is funded this half\". The passage gives no query, sample, period or count of ledger_inbox against billing_ledger. Settle by counting refunds in ledger_inbox with no billing_ledger row over a named period."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day's lag is acceptable, with no named person, date or link; O-10 rests on it",
+    "explanation": "I-9 (8.2, lines 289\u2013292) attributes the acceptance of up to a day's lag to Finance. It names no person, date or message. O-10 (rests on I-9) and the 2026-11-27 decision build the once-a-day reconciliation on it. Settle with the Finance confirmation itself: who, when, and where it was given."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The \"at most 3 ms at p99\" overhead has no measurement, and O-8's rejection of the outbox rests on it",
+    "explanation": "I-10 (lines 232\u2013233) gives the 3 ms bound with no benchmark, load or environment. O-8 (rests on I-10; decision 2026-11-24) uses it to reject a transactional outbox, while the synchronous write waits for in-sync-replica acknowledgements from multi-AZ brokers. Settle with a load test of the synchronous path through ledger-api against R-8's 10 ms."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-5"
+    ],
+    "headline": "Nine failed batch nights and four-hour average delays are given with no source",
+    "explanation": "I-5 (2.4, lines 78\u201382) says the batch failed on nine nights last quarter and each failure delayed invoicing by four hours on average. It names no run record, log or query. Settle by citing the batch run records for that quarter."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-3"
+    ],
+    "headline": "Entry volumes and table size have no source, and the sizing and growth figures rest on them",
+    "explanation": "I-3 (2.2, lines 56\u201362) gives 4.2 million entries a day, 7.9 million at peak, 9.6 billion rows and 3.8 TB, with no query or measurement named. O-22 (sizing), O-6 and I-17 (dedupe growth) and I-11 (archive growth) derive from these figures. Settle by citing the dated query that produced them."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "Q-4"
+    ],
+    "headline": "Deleting events after seven years is said to be what FIN-12 allows, with no FIN-12 text, and Q-4 leaves its sign-off open",
+    "explanation": "O-18 (10.2, lines 389\u2013391) says events older than seven years are deleted \"as FIN-12 allows\". The document quotes no FIN-12 passage. Q-4 (line 515) asks who signs off FIN-12 compliance for the cold tier, so the permission is itself unresolved. Settle with the FIN-12 passage and the Q-4 sign-off."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "If the ledger-api call fails after the refund commits, no entry is appended and no one is defined to retry it",
+    "explanation": "In the 7.2 sequence (lines 238\u2013247) the refund commits and then calls ledger-api. A failed call, or a crash after commit, appends nothing. No retry, re-drive from ledger_inbox, or alert is defined. The only backstop is the daily reconciler, whose drift below 0.01% is a ticket \"fixed within the week\" (8.3). R-1 (must) can fail for up to a week. Settle by defining the retry and its owner, for example re-driving from ledger_inbox."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "The key is stored before the append, so a failed append leaves a key that returns an event ID never written",
+    "explanation": "O-6 (lines 205\u2013208) has ledger-api insert the key into ledger_dedupe, then append. If the Kafka append fails after the insert, a retry finds the key and returns \"the stored event ID\", which names an event that was never appended. The entry is then lost while R-1 says it was recorded. Settle by appending before the key is kept, or by putting both in one transaction, and by saying what a retry returns."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-13"
+    ],
+    "headline": "The idempotent projector covers ledger_view and balances, not the billing_ledger rows it starts writing in phase 3",
+    "explanation": "O-7 (lines 215\u2013217) puts the offset and the projection update in one transaction, so a restart \"re-applies nothing\". O-13 (lines 322\u2013325) and 9.4 step 3 (line 353) have the projector also write billing_ledger rows in phase 3, and the document does not put those writes in that transaction. A restart in that window can write a billing_ledger row twice, which invoicing then reads. Settle by putting the billing_ledger write in the same transaction, or by keying those rows so a repeat is rejected."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13"
+    ],
+    "headline": "The projector's billing_ledger rows need running balances, and nothing defines how the projector computes them",
+    "explanation": "2.1 (lines 46\u201352) says the batch computes running balances and validates the day's rows before writing billing_ledger. O-13 says the projector writes rows \"in the batch's format\", but the document never says how the projector computes the running balance or validates the rows. Invoicing reads those rows at 06:00. Settle by specifying the projector's computation and its check against the batch's output."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "R-5"
+    ],
+    "headline": "Phase 3 writes reach invoicing at 06:00 but are first checked by the reconciler at 07:00",
+    "explanation": "9.4 steps 3\u20136 (lines 352\u2013356) have the projector write the billing_ledger rows, invoicing read them at 06:00, and the reconciler compare them at 07:00. A wrong write is invoiced before the check that would catch it, and nothing before 06:00 checks the step's rows. Settle by adding a pre-invoicing check of the step's rows, or by holding invoicing for those accounts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "R-6"
+    ],
+    "headline": "The phase 3 rollback depends on ledger_inbox holding each account's full history, which the document never states",
+    "explanation": "Section 11 (lines 410\u2013412) rebuilds a rolled-back account from ledger_inbox. 2.1 (lines 46\u201350) says the batch reads \"the day's ledger_inbox rows\", and the retention table (10.2) does not list ledger_inbox. Rebuilding running balances needs earlier rows, and O-15 drops the table in phase 4. Settle by stating ledger_inbox's retention and that the rebuild reads all of an account's rows."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-6"
+    ],
+    "headline": "Nothing gives a way back after phase 4 drops billing_ledger and ledger_inbox",
+    "explanation": "Section 11 covers phases 1 to 3 only. O-15 and 9.3 (lines 340\u2013344) drop both tables and move invoicing, reporting, the finance warehouse and support tools to the Ledger Query API. The 9.4 sequence has no rollback or check for that move, and the document does not say it intends no way back. Settle by stating the phase 4 rollback, for example keeping the tables for a set period, or by recording that none is intended."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10"
+    ],
+    "headline": "No step in the cut-over plan switches off the refund service's direct billing_ledger inserts or checks that they are off",
+    "explanation": "R-10 (lines 327\u2013329) says the inserts must be switched off before phase 3. The phase table (9.1, lines 312\u2013318) and the step sequence (9.4) name no such step, owner or check. Settle by adding a step with an owner and a verification in phase 0 or 2."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-9"
+    ],
+    "headline": "Per-service dual-write percentages do not say that every service picks the same accounts",
+    "explanation": "7.3 (lines 258\u2013262) sets the dual-write flag per service and per percentage of accounts. Nothing says the percentage selects the same accounts in checkout, refund, credits and the adjustments adapter. If one service dual-writes an account and another does not, the event store lacks entries the batch wrote, and the reconciler reports drift. Settle by stating that bucketing is by account and shared across services, and how a split account is handled."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "O-9"
+    ],
+    "headline": "If ledger-api is down while ledger_v2_primary is on, nothing says whether the charge or refund fails, queues or proceeds",
+    "explanation": "RK-1 (line 484) says a Kafka outage \"stops all ledger writes\" and mitigates it with multi-AZ brokers only. In phase 3 the new ledger is primary and the batch stops writing (7.3, lines 258\u2013260), so an ledger-api outage stops writes to the source of truth. The document does not say what an upstream service does with the failed write, or how the ledger catches up afterward. Settle with a stated behaviour and recovery path."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-2",
+     "O-27"
+    ],
+    "headline": "The projector lag alert ignores R-2 breaches shorter than five minutes",
+    "explanation": "R-2 (line 121) requires balances visible within 5 seconds for 99% of events. O-27 (lines 288\u2013291; 12.3, line 435) pages only when lag is above 5 s for 5 minutes. A lag of 10 s lasting four minutes breaks R-2 for every event in that window and raises no page. Settle by alerting on the p99 of event-to-visible time, which the document does not measure."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-3",
+     "O-18"
+    ],
+    "headline": "Archiver lag is only a ticket, but Kafka keeps events for 14 days, so a stuck archiver can lose events R-3 requires",
+    "explanation": "R-3 (must, seven years) depends on the archiver writing ledger_events (5.3, lines 162\u2013166). O-27 (12.3, line 436) makes archiver lag over one hour a ticket, and 10.2 (line 384) keeps the topic 14 days. An archiver stuck for more than 14 days loses events from the topic while the ticket sits unread. There is no page and no named owner. Settle by paging on archiver lag measured against the 14-day limit, and naming who acts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28"
+    ],
+    "headline": "The poison-event runbook moves the event to a dead-letter topic and pages, but gives no replay or repair step",
+    "explanation": "12.4 (lines 446\u2013447) says the projector moves an event it cannot apply to ledger.events.dlq after three attempts and pages. No runbook step says who inspects the DLQ, how the event is re-applied to ledger_view and account_balance, or by when. Until then the balance is missing an event, and the reconciler does not read the projections (see the RK-2 error). Settle by adding the replay step and its owner."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Rolling back phase 1 stops dual writes, and nothing refills the event store for the entries written while they were off",
+    "explanation": "Section 11 (lines 402\u2013406) says turning ledger_v2_dual_write off stops events, and the batch stays authoritative. When the flag is turned on again, the event store has no events for entries written in the gap, and no step backfills them. The reconciler's count check would flag them as drift. Settle by stating a backfill from ledger_inbox for the gap before any re-enable."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-14",
+     "O-15"
+    ],
+    "headline": "Phase 4 drops ledger_inbox, but the adjustments tool's path into it is left undefined",
+    "explanation": "R-14 (won't, \"in this phase\", lines 111\u2013112) leaves the adjustments tool outside this phase, to publish events through a thin adapter. 7.2 says the adjustments adapter writes ledger_inbox as the other services do. O-15 (line 343) drops ledger_inbox. The document does not say where the adjustments tool writes after the table is dropped, or when that changes. Settle by stating it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "The sequence-alignment claim needs a PostgreSQL version check: as far as I know, logical replication did not carry sequence values through version 18",
+    "explanation": "I-8 (lines 371\u2013374) says logical replication carries sequence values, so billing_ledger.id stays aligned, and O-16 relies on this to keep the original IDs in trace_id without a lookup table. This is outside the bundle: check the release notes for the PostgreSQL version the archive runs, and whether sequence synchronisation is configured. If the sequences are not aligned, the trace_id claim fails."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.haiku.3": {
+  "model": "haiku",
+  "bundle": "ledger-src.md",
+  "wall_s": 328.7,
+  "tokens_in": 135037,
+  "tokens_out": 75880,
+  "cost_usd": 0.041125550000000004,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Non-goal R-11 keeps reporting and invoicing on billing_ledger; O-15 moves them off",
+    "explanation": "R-11 (3.2, lines 104\u2013107) says this project does not touch the reporting consumers, and it is won't. O-15 (9.3) moves invoicing, reporting, the finance warehouse and support tools to the Ledger Query API and drops billing_ledger. Both cannot hold, and 3.2 and 9.3 disagree with each other. Settle: drop the non-goal or remove the O-15 step."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "I-2",
+     "R-10"
+    ],
+    "headline": "I-2 says ledger-batch is the only writer to billing_ledger; R-10 says the refund service inserts into it directly",
+    "explanation": "I-2 (2.1, lines 46\u201352) says every service other than ledger-batch only reads billing_ledger. R-10 (9.2, lines 327\u2013329) requires the refund service's direct inserts into billing_ledger to be switched off before phase 3, so they exist. Settle by checking the refund service's writes, then invalidate I-2 or change R-10."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "Phase 3 switch at 02:00 is set after the batch completes, but the batch finishes around 03:30",
+    "explanation": "I-1 (2.1) says ledger-batch starts at 01:00, runs about two and a half hours, and runs past 05:00 on month-end nights. O-14 (9.2) switches each step at 02:00 \"once the night's batch has completed, so that no batch run overlaps the switch\". The batch overlaps the switch, which is the double-write of refunds that 9.2 warns about. Settle: move the switch after the batch, or drop the rule and handle the overlap."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 but expire after 7 days in O-17",
+    "explanation": "O-6 (6.3) says ledger_dedupe is never pruned. O-17 (10.2) says keys expire after 7 days and a nightly job drops them. The decision log (2026-12-05) records 7 days, but 6.3 was never changed. Settle: keep one, and see the next line for why it matters."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "R-1"
+    ],
+    "headline": "7-day dedupe expiry lets a replayed retry write a second entry, which breaks R-1",
+    "explanation": "I-15 says a retry can arrive months later from a replayed queue. With keys gone after 7 days, the same refund can be appended again, so R-1 (must, exactly once) fails. O-17 neither links to R-1 nor admits the failure. Settle: keep keys at least as long as a replay can arrive, or have the person accept duplicates as a risk."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "The drift alert names ledger-auditor; the component that compares drift is ledger-reconciler",
+    "explanation": "O-21 (12.3) and the drift runbook (12.4) use a ledger-auditor report. 5.1 and O-10 name ledger-reconciler as the drift comparer, and ledger-auditor appears nowhere else. Settle: use one component name and say which one writes the report."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "R-12"
+    ],
+    "headline": "Stretch goal to move payouts onto the event store against a won't requirement and a non-goal",
+    "explanation": "O-23 (15) puts the payout ledger on the event store in weeks 9 and 10. R-12 is won't, and 3.2 says the payout ledger \"stays on\" payout-batch. The timeline row also appears in section 15. Settle: take the stretch goal out of the timeline, or move R-12 from won't to an option."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-4",
+     "I-8"
+    ],
+    "headline": "trace_id means the upstream request trace in O-4, but holds billing_ledger IDs for backfilled events in I-8",
+    "explanation": "O-4 (6.1) defines trace_id as \"Request trace, for REQ-7\". I-8 (10.1) says backfilled events keep the original billing_ledger IDs in trace_id. Backfilled events therefore cannot be traced to an upstream request, which R-7 requires. Settle: add a separate field for the original ID, or state that R-7 does not cover backfilled history."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 48.6 events per second, not 486, so the 1,500/s sizing's basis is wrong",
+    "explanation": "I-7 gives 486 events per second. 4,200,000 divided by 86,400 is about 48.6. O-22 sizes for 1,500/s as \"three times the average\" (13.1; decision log 2026-12-08). On the correct average, the sizing is about ten times the stated basis. The brokers, pods and the $19,550 monthly cost in I-12 follow from it. Settle: correct I-7, then re-decide the sizing and re-cost it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Stated reason for keeping IDs is wrong: logical replication copies row data, not sequence state",
+    "explanation": "I-8 (10.1, lines 371\u2013374) says logical replication carries sequence values so billing_ledger.id stays aligned. Stock PostgreSQL logical replication sends row changes; sequence state is not in that stream, and newer versions offer only an explicit sequence refresh. Check against the version in use. The original IDs survive as ordinary column values in the copied rows, so O-16 may stand, but the reason given is wrong. Settle: restate the reason."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-16",
+     "O-12"
+    ],
+    "headline": "A ten-day backfill cannot finish inside phase 0, which is one week",
+    "explanation": "O-16 says the backfill runs during phase 0 and takes about ten days. O-12 (9.1) gives phase 0 one week, and section 15 puts phase 0 in week 5 alone. RK-5 then lets phase 1 start before the backfill ends, while O-16 says history holds \"from day one\". Settle: state when the backfill ends and what phases 1 and 2 can read until then."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-12"
+    ],
+    "headline": "R-12 asks to move payouts off payout-batch; its source says the payout ledger stays on it",
+    "explanation": "R-12 (3.2, lines 108\u2013109) has the headline \"Move merchant payouts off payout-batch\", set to won't. The passage says the payout ledger \"is built by a separate job, payout-batch, and stays on it\". That is a non-goal, not a requirement to move. Settle: rewrite R-12 as the non-goal."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-27"
+    ],
+    "headline": "The ledger-api p99 alert drops the 10-minute window that its source gives",
+    "explanation": "O-27 says \"ledger-api p99 above 10 ms\" with no duration. 12.3 (lines 431\u2013438) says \"p99 above 10 ms for 10 minutes\". The entry would page sooner than the source does. Settle: restore the window."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "\"At most 3 ms at p99\" for synchronous dual writes has no measurement, and the choice over the outbox rests on it",
+    "explanation": "I-10 (7.1) gives the overhead with no measurement, test or method. The decision log says only \"3 ms overhead\". O-8 (rests on I-10) rejects the outbox on this basis. Settle: measure the added p99 on the charge path with dual writes on, against the 10 ms in R-8."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day's lag is acceptable, with no person, date or record; O-10 rests on it",
+    "explanation": "I-9 (8.2) gives an attribution, not a source. Nothing names the Finance person, a date or a written approval. O-10 (daily reconciliation) rests on it. Settle: record who agreed, when, and where, as a confirmed-by note."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss, the main funding reason, has no count, query or period behind it",
+    "explanation": "I-6 (2.4) gives a rate with no method: no count of ledger_inbox refunds missing from billing_ledger, no period, no query. The case for funding rests on it. Settle: run the count over a month and record the query and result."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-5"
+    ],
+    "headline": "Nine failed nights and a four-hour average delay have no source",
+    "explanation": "I-5 (2.4) gives a count and an average with no log, query or period. The fragility problem rests on them. Settle: attach the batch run history the figures came from."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-11"
+    ],
+    "headline": "A per-event size estimate is entered as an insight; the document's own table suggests about 400 bytes",
+    "explanation": "I-11 (10.3) says \"at about 1 KB per event\", which is an estimate, so it is at most an assumption. The document's table gives 3.8 TB for 9.6 billion rows, about 400 bytes a row. O-18's storage figures and the storage line in I-12 use the 1 KB figure. Settle: measure event size on a sample, or make I-11 an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-14",
+     "O-2"
+    ],
+    "headline": "\"Supported by SRE\" is an attribution with no named person or record",
+    "explanation": "I-14 (5.4) says SRE supports Kafka. Nothing names who or where. I-14 supports O-2, whose reason is that Kafka is already operated. Settle: name the SRE owner and cite the statement, or drop the attribution."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-22"
+    ],
+    "headline": "The three-times-average daily peak behind the 1,500/s sizing has no measurement",
+    "explanation": "\"Traffic peaks at about three times the average\" (13.1) is the only support for the factor. The measured month-end day in I-3 (7.9 million) is about 1.9 times the daily average, not three. O-22 rests on this. Settle: measure the peak hour over a representative period and size from that."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10"
+    ],
+    "headline": "No option, phase step or timeline row plans the switch-off of the refund service's direct billing_ledger inserts",
+    "explanation": "R-10 is must and must hold before phase 3, but no option (O-1 to O-28), phase step (9.3, 9.4) or timeline row (section 15) covers the work, an owner, or a check that the inserts have stopped. Settle: add an option or phase step with an owner and a check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "The dedupe key is inserted before the append with no shared transaction, so a failed append leaves a key for an event never written",
+    "explanation": "O-6 (6.3) inserts the key, then appends. If the append fails after the insert (broker down, timeout), the key remains. The upstream retry gets an event ID that was never written, the entry is lost, and R-1 fails. The doc names no transaction, cleanup or repair. Settle: write the key and event in one transaction, or add a cleanup path that covers a crash between the two steps."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "A crash between the upstream commit and the ledger-api call loses the entry, and no step replays it",
+    "explanation": "O-8 (7.2) commits the refund row and ledger_inbox row, then calls ledger-api. If the service crashes or the call is lost after the commit, nothing replays it: O-8 rejects the outbox, and the doc names no durable retry. In phases 1 and 2 the batch still writes billing_ledger, so the daily reconciler (O-10) would show drift. O-11 gives only a ticket, page or pause, with no repair step. Settle: add durable replay of committed but unsent entries, and a repair step."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-13"
+    ],
+    "headline": "In phase 3 the reconciler compares events with rows built from those same events, so an entry missing from both goes unseen",
+    "explanation": "O-13 (9.2) has the projector write billing_ledger rows for phase-3 accounts, and 9.4 step 6 compares those rows with the events. An entry that never reached the event store is absent from both sides. ledger_inbox still receives it (11) but is never compared, so the I-6 loss pattern could recur undetected. Settle: compare each phase-3 account's events with ledger_inbox for the same day."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-11"
+    ],
+    "headline": "The reconciler compares every account, so accounts outside dual writes all show drift and trip the above-0.1% action",
+    "explanation": "8.1 calls an account in drift when its counts differ. At phase 1 with 1% dual writes, the other 99% have billing_ledger rows and no events, so each active one counts as drift. The drift rate then exceeds 0.1%, which O-11 maps to turning ledger_v2_read off and paging. The doc never limits the comparison to flagged accounts. Settle: define the comparison's scope for each phase."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-14"
+    ],
+    "headline": "A phase-3 step is first checked at 07:00, after invoicing has read its rows at 06:00",
+    "explanation": "9.4 step 5 has invoicing read billing_ledger at 06:00. Step 6 has the reconciler compare at 07:00, and 8.1 says it runs after invoicing. A bad step's rows reach that morning's invoices before any comparison. Settle: check before 06:00, or keep the step's accounts out of the 06:00 read until they pass."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-19"
+    ],
+    "headline": "The phase-3 drift response turns off a read flag that does not stop invoicing reading drifted rows",
+    "explanation": "8.3 says drift above 0.1% means paging and turning ledger_v2_read off. In phase 3 the source of truth is ledger_v2_primary (7.3, 11), and the projector still writes billing_ledger rows that invoicing reads at 06:00. Turning off the read flag changes only the Accounts service's reads, so drifted rows still reach invoices. Settle: state the phase-3 action, which per O-19 is turning off primary for the affected accounts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Phase-3 rollback deletes rows before the batch rebuilds them at the next night's run, and ledger_inbox's retention is not stated",
+    "explanation": "11 and O-19 delete the projector's billing_ledger rows for the account, then rebuild from ledger_inbox \"one batch run\" later. A rollback during the day means the next batch run comes after that day's 06:00 invoicing, so the account's invoice finds no rows. 2.1 describes ledger_inbox as the day's rows, and 10.2 gives it no retention, so the rebuild may not reach back to the start of phase 3. Settle: state ledger_inbox's retention and rebuild before 06:00."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-26",
+     "O-16"
+    ],
+    "headline": "account_balance is projected only from ledger.events.v1, but backfilled history sits in the archive, so phase-2 balances omit it",
+    "explanation": "5.3 and O-26 have the projector consume ledger.events.v1, which keeps 14 days (O-18). O-16 writes backfilled events to ledger_events in the archive database. No step moves backfilled history into the projection, so Accounts balances in phase 2 would show only post-dual-write activity. The reconciler reads ledger_events, so it would not show this. Settle: say how backfilled events reach the projection, or rebuild account_balance from the archive."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "R-1"
+    ],
+    "headline": "The backfill copy and dual writes overlap in phase 1 with no dedupe between backfill events and dual-write events",
+    "explanation": "O-16 copies billing_ledger by logical replication, and RK-5 lets phase 1 start before it ends. An entry written by a dual write and also copied by the backfill appears twice in ledger_events. That breaks R-1 and doubles the reconciler's sums. The doc does not say where the copy stops or whether backfill events pass through ledger-api's dedupe. Settle: set a cut-off shared with the dual-write start, or dedupe the backfilled side."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-18",
+     "O-27"
+    ],
+    "headline": "Kafka keeps 14 days and is the only copy until the archiver writes; a stalled archiver has no defined limit and only a ticket",
+    "explanation": "O-18 sets Kafka retention to 14 days. The archiver writes ledger_events, the long-term store (5.3). O-27 makes archiver lag over an hour a ticket, not a page. No entry says what happens if the archiver is down longer than 14 days. Events would then expire unarchived, against R-3 and R-4. Settle: page on archiver lag well before the retention window, and state the response."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-4"
+    ],
+    "headline": "The event envelope has no schema version, though events are immutable and kept seven years",
+    "explanation": "6.1 lists the envelope's fields and none is a schema or version field. Events are immutable (R-4) and kept seven years (R-3), so new projectors will read old formats. The doc does not say how. Settle: add a version field and a rule for reading older versions."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Nothing says who may call ledger-api to write, so any caller that can reach it can post money movements",
+    "explanation": "O-3 (5.2) and 6.1 describe ledger writes from upstream services, with no authentication, authorisation or caller allow-list. A caller that can reach ledger-api could append charges or credits to any account. The doc has no security section. Settle: state caller authentication and which services may write which entry types."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.opus.1": {
+  "model": "opus",
+  "bundle": "ledger-src.md",
+  "wall_s": 150.7,
+  "tokens_in": 132535,
+  "tokens_out": 16489,
+  "cost_usd": 0.621229,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 but dropped after 7 days in O-17",
+    "explanation": "O-6 (ledger.md 6.3, lines 210\u2013212) says \"ledger_dedupe is never pruned\"; O-17 (10.2, lines 387\u2013390, and the 2026-12-05 decision log) says keys expire after 7 days and a nightly job drops them. Settle which retention ledger_dedupe has."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-17",
+     "I-15",
+     "R-1"
+    ],
+    "headline": "With 7-day dedupe keys, a retry that arrives months later is appended a second time, breaking R-1",
+    "explanation": "I-15 (6.3) says retries can arrive months later from a replayed upstream queue. O-17 drops keys after 7 days, so ledger-api finds no key and appends a duplicate event, which breaks the \"exactly once\" in R-1. Either show that no retry arrives after 7 days or keep the keys at least as long as the oldest possible retry."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 says the refund service inserts into billing_ledger directly; I-2 says only the batch writes it",
+    "explanation": "I-2 (2.1, lines 51\u201352): \"ledger-batch is the only writer to billing_ledger; every other service only reads it.\" R-10 (9.2, lines 327\u2013329) requires turning off \"the refund service's direct inserts into billing_ledger\". Both cannot be true. Check the refund service code and correct one of the entries."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "The non-goal says reporting consumers keep reading billing_ledger, but phase 4 moves them and drops the table",
+    "explanation": "R-11 (3.2, lines 104\u2013107): invoicing, reporting, the finance warehouse and support tools \"keep querying billing_ledger exactly as they do today. This project does not touch them\". O-15 (9.3, lines 341\u2013343) moves exactly those consumers to the Ledger Query API and drops billing_ledger. Either drop the non-goal or take phase 4's consumer move out of scope."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal, yet the timeline plans to move the payout ledger as a stretch goal",
+    "explanation": "R-12 (3.2, lines 108\u2013109): the payout ledger \"stays on\" payout-batch. O-23 (15, line 500) schedules \"payout ledger onto the event store (stretch)\" in weeks 9\u201310. Decide whether payouts are in scope."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "O-1 reconciles continuously; O-10 reconciles once a day at 07:00",
+    "explanation": "O-1 (Summary, lines 22\u201323) says \"reconcile the two ledgers continuously\". O-10 (8.1, and 8.2 \"there is no need for a continuous comparison\") says once a day. Settle which."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "Drift alerts and runbooks name a ledger-auditor that the component list never defines",
+    "explanation": "O-21 (12.3 and 12.4) pages when \"ledger-auditor reports drift\" and starts the runbook from its report. The component that produces drift reports is ledger-reconciler (5.1, 8.1). Name a single component, or define ledger-auditor and say who owns it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4"
+    ],
+    "headline": "The reconciler compares a sum in cents with a sum in dollars, so nearly every account shows drift",
+    "explanation": "O-4 (6.1) stores amount as a signed integer in cents. O-10 (8.1, lines 278\u2013280) compares SUM(amount) over ledger_events with SUM(amount) over billing_ledger, which is numeric(12,2) in major units, and does no conversion. Any account whose sum is above about 1.01 differs by more than the 1.00 tolerance. The tolerance's unit (RK-3) is also undefined. State the conversion and the unit of the tolerance."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "Switching at 02:00 UTC \"once the night's batch has completed\" is impossible, because the batch runs 01:00\u201303:30",
+    "explanation": "I-1 (2.1): the batch starts at 01:00 and finishes around 03:30, and on month-end nights runs past 05:00. O-14 (9.2, lines 331\u2013332) switches at 02:00 \"so that no batch run overlaps the switch\", which guarantees an overlap. Move the switch time after the batch's latest finish, or gate it on the batch having completed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "O-25",
+     "O-13"
+    ],
+    "headline": "Entries between the batch's daily cut-off and the 02:00 switch may land in neither ledger",
+    "explanation": "O-25 step 3: the projector writes billing_ledger rows only from the moment of the switch. Step 4: the next batch run skips those accounts entirely. Entries for those accounts recorded after the cut-off of the batch's \"day's rows\" but before the switch are written by neither. Define the batch's day boundary and who writes entries that fall in that window."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million a day is about 48.6 events per second, not 486",
+    "explanation": "4,200,000 / 86,400 = 48.6/s. I-7 (13.1, line 455) is off by a factor of ten. O-22 rests on it: three times the average is about 146/s, so sizing for 1,500/s (6 brokers, 12 pods, 16 consumers, and the cost in I-12) is roughly ten times what the stated reasoning supports. Redo the sizing and the cost."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-22"
+    ],
+    "headline": "The peak-to-average ratio of three that the sizing rests on has no measurement",
+    "explanation": "O-22 (13.1, lines 456\u2013457) says \"Traffic peaks at about three times the average in the European afternoon\", with no source, and the sizing decision rests on that ratio. The only measured peak, 7.9 million a day at month-end (I-3), is a daily total, not a per-second peak. Cite a measurement of per-second peak traffic."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Postgres logical replication does not carry sequence values to the subscriber",
+    "explanation": "I-8 (10.1, lines 371\u2013374) says it does. In my knowledge of Postgres, sequence state is not replicated by logical replication (this is outside the bundle, so verify against the Postgres version in use). O-16 rests on I-8, and the 2026-12-03 decision gives it as the reason. Also, the id values are copied as column data anyway, so the sequence is not what keeps IDs aligned. Check the docs for the version in use and restate the reason."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-4",
+     "R-7"
+    ],
+    "headline": "The backfill puts billing_ledger row IDs in trace_id, which O-4 reserves for the upstream request trace",
+    "explanation": "O-4 (6.1) defines trace_id as \"Request trace, for REQ-7\". O-16 (10.1, line 374) has backfilled events \"keep the original IDs in their trace_id\". For backfilled events, trace_id then holds no request trace, so R-7 cannot hold for them, and the field means two things. Use a separate field, or say R-7 does not apply to backfilled history."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-12",
+     "O-24"
+    ],
+    "headline": "The backfill takes about ten days but is placed in the one-week phase 0",
+    "explanation": "O-16 (10.1, lines 376\u2013377) runs the backfill during phase 0 and says it takes about ten days. O-12 and O-24 give phase 0 one week (week 5). By the document's own figures, the overrun RK-5 rates \"medium\" likelihood is certain. Fix the plan or the estimate."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-8",
+     "R-1"
+    ],
+    "headline": "Nothing marks where backfill history ends and dual-written events begin, so entries can be recorded twice",
+    "explanation": "Logical replication (O-16) keeps streaming billing_ledger rows, and RK-5's mitigation lets phase 1 start before the backfill ends. An entry dual-written to ledger-api (O-8) that the batch also writes to billing_ledger that night is converted into a second \"backfill\" event with no shared idempotency key. That breaks R-1. Define the cut-off per account, and how backfill events are deduplicated against live events."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-26",
+     "O-12"
+    ],
+    "headline": "Backfilled history never reaches account_balance, so phase 2 shows balances without pre-migration history",
+    "explanation": "O-16 converts rows into events inside the archive database (ledger_events). O-26: the projector builds account_balance and ledger_view only from the Kafka topic. Nothing feeds backfilled history to the projector, so when phase 2 moves Accounts reads to account_balance, balances leave out everything before dual writes started. Say how projections are seeded with history."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-11",
+     "I-12",
+     "O-16"
+    ],
+    "headline": "The storage and cost estimates leave out the 9.6 billion backfilled events",
+    "explanation": "I-11 counts only new events (4.2 GB a day). O-16 adds the 9.6 billion rows of billing_ledger (I-3: 3.8 TB as rows, about 9.6 TB at I-11's 1 KB per event) to ledger_events on day one. The archive and its cost in I-12 are understated by more than the whole seven-year growth figure. Add the backfill to the estimate."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-18",
+     "R-4"
+    ],
+    "headline": "Events are deleted after seven years, but R-4 says no event is ever deleted",
+    "explanation": "R-4 (REQ-4): \"no event is ever changed or deleted\". O-18 (10.2, lines 390\u2013391): events older than 7 years \"are moved to cold storage and then deleted\". Narrow R-4 or change the retention."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-2",
+     "O-26",
+     "O-18"
+    ],
+    "headline": "Rebuilding projections from events has no defined source once Kafka keeps only 14 days",
+    "explanation": "RK-2's mitigation is \"rebuild projections from events\". The projector reads only ledger.events.v1 (O-26), which O-18 keeps for 14 days. Rebuilding ledger_view (2 years) or account_balance needs a replay from ledger_events, which the projector does not consume. R-9's on-demand replay needs the same path. Define the replay path."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "Synchronous dual writes with no outbox lose the event whenever the call after commit fails",
+    "explanation": "O-8 (7.2) commits ledger_inbox first, then calls ledger-api (step 4). If the service crashes, or ledger-api or Kafka is down (RK-1), the entry exists only in ledger_inbox and nothing retries it. In phase 3 the batch skips that account, so the entry is lost entirely. That breaks R-1, which I-16's rejection of the outbox does not address. Define how a failed post-commit call is retried."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "O-3"
+    ],
+    "headline": "A key inserted before a failed append makes retries return an event that was never written",
+    "explanation": "O-6: ledger-api inserts the key before appending and, on a retry, returns the stored event ID. If the Kafka append (O-3) fails or times out after the insert, every retry finds the key and gets back an ID with no event behind it, so the entry is silently lost and R-1 breaks. Define what the key holds before the append is acknowledged, and how it is cleared on failure."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The \"at most 3 ms\" overhead behind choosing dual writes has no measurement",
+    "explanation": "I-10 (7.1, lines 232\u2013233) states a p99 guarantee with no benchmark. O-8 meets R-8 and the no-outbox decision rests on it. Each write includes a Postgres dedupe insert and an all-in-sync-replica Kafka acknowledgement, and O-27 itself tolerates ledger-api p99 up to 10 ms. Cite a measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day of reconciliation lag names no person and no record",
+    "explanation": "I-9 (8.2, lines 289\u2013291) attributes the confirmation to Finance with no name, date or link. O-10 and the 2026-12-01 decision rest on it. Name who confirmed it and where."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% refund-loss figure that funds the project has no measurement behind it",
+    "explanation": "I-6 (2.4, lines 83\u201386) states \"roughly 0.3% of refunds each month\" and calls it the main reason for funding, without citing a query, report or period. Cite the measurement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-11",
+     "I-6"
+    ],
+    "headline": "Known batch losses will appear as drift and can page or pause the cut-over on their own",
+    "explanation": "If the batch drops about 0.3% of refunds (I-6), every such refund appears as count drift in O-10. O-11 then treats it as a fault in the new path (pages, pauses, turns reads off). Nothing tells drift caused by the batch apart from drift caused by the new path. Define how drift is attributed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-5"
+    ],
+    "headline": "Reversal events have no matching row in the batch ledger, so a single correction shows up as drift",
+    "explanation": "O-10 compares counts of entries per type. O-5 records each correction as a reversal plus, optionally, a new event, while today a correction is a batch re-run (I-13) that adds no reversal row. Every corrected account then differs in counts. Say how corrections are counted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-9",
+     "O-12"
+    ],
+    "headline": "The reconciler does not limit its comparison to accounts and services the flags have enabled",
+    "explanation": "O-9 sets flags per service and per percentage of accounts, and phase 1 starts at 1%. O-10 computes drift over all accounts with activity, so the 99% with no events, and accounts with only some services dual-writing, all appear as drift. Restrict the comparison to enabled accounts and services."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-13",
+     "RK-2"
+    ],
+    "headline": "In phase 3 the reconciler compares the projector with its own source and cannot catch a projector fault",
+    "explanation": "O-25 step 6: the reconciler compares \"the projector's rows with the events\". Once the projector writes billing_ledger (O-13), both sides come from the same events, so a lost event or a projector bug (RK-2, \"reconciliation catches drift\") produces no drift. Define an independent check for accounts already cut over."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-19"
+    ],
+    "headline": "Drift above 0.1% in phase 3 only turns reads off, so invoicing keeps reading the faulty rows",
+    "explanation": "O-11's strongest action is to turn ledger_v2_read off. In phase 3, invoicing reads projector-written billing_ledger rows (O-13), and nothing in O-11 switches ledger_v2_primary off. Say what drift in phase 3 triggers."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "I-2"
+    ],
+    "headline": "One batch run cannot rebuild an account that has been primary for days",
+    "explanation": "O-19 says a phase 3 rollback takes \"one batch run\" and rebuilds from ledger_inbox. I-2 says the batch processes \"the day's rows\". An account that has been primary for several days needs every day since its cut-over rebuilt (including running balances). Define a multi-day rebuild."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-13"
+    ],
+    "headline": "The projector's billing_ledger writes are outside its offset transaction, so a restart can double-write rows",
+    "explanation": "O-7 makes the projection update and the stored offset atomic, which stops re-applying. In phase 3 the projector also writes billing_ledger (O-13), presumably in a different database, and nothing puts those writes in the same transaction. A restart (O-28's runbook) can then write rows twice, which invoicing reads. State how billing_ledger writes are made idempotent."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "O-13",
+     "R-5"
+    ],
+    "headline": "An event sent to the dead-letter queue is never reprocessed, and in phase 3 it misses invoicing",
+    "explanation": "O-28 moves an event it cannot apply to ledger.events.dlq and pages, but defines no path to fix and re-apply it. Meanwhile account_balance is wrong, and in phase 3 the billing_ledger row is missing when invoicing reads at 06:00. A Kafka outage (RK-1) has the same effect. Define DLQ reprocessing and what invoicing does when rows are late (R-5)."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-14",
+     "O-15"
+    ],
+    "headline": "Phase 4 drops ledger_inbox while the adjustments tool still writes it",
+    "explanation": "R-14 (3.2) keeps ledger_inbox for the adjustments tool in this phase, behind a thin adapter. O-15 drops ledger_inbox in phase 4, and no step stops the tool, or any upstream service, from inserting into it. Add a step that stops the inserts before the drop."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "O-19"
+    ],
+    "headline": "Phase 4 drops billing_ledger and ledger_inbox with no way back",
+    "explanation": "O-19 covers rollback only for phases 1\u20133, and the document never says on purpose that phase 4 has no rollback. Dropping the tables (O-15 step 3) and removing the flags makes it irreversible. Define a fallback, such as keeping snapshots for a period."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "O-18",
+     "O-26"
+    ],
+    "headline": "Moving the warehouse and reporting to the Query API leaves them with only two years of history",
+    "explanation": "O-26: the Ledger Query API reads ledger_view and account_balance. O-18 keeps ledger_view for 2 years. The finance warehouse and reporting, which today read the full billing_ledger (I-4), would lose everything older. Q-3 asks this only for support tools. Say where these consumers read older history."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3"
+    ],
+    "headline": "Nothing says who may write to ledger-api or how callers are authenticated",
+    "explanation": "O-3 accepts ledger entries from upstream services, and the caller sets the source, amount and idempotency key. No entry says who may write, how callers are authenticated, or what stops one caller using another's keys. Define write authorization."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.opus.2": {
+  "model": "opus",
+  "bundle": "ledger-src.md",
+  "wall_s": 142.2,
+  "tokens_in": 132548,
+  "tokens_out": 15651,
+  "cost_usd": 0.4140736,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 but expire after 7 days in O-17",
+    "explanation": "O-6 (ledger.md 6.3, lines 210\u2013213) says ledger_dedupe \"is never pruned\", and I-17 sizes it at 1.5 billion rows a year on that basis. O-17 (10.2, lines 387\u2013390, and decision log 2026-12-05) drops keys after 7 days with a nightly job. Both cannot hold. Settle which retention applies and drop the other entry along with the reasoning built on it."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 switches off refund-service inserts into billing_ledger, which I-2 says do not exist",
+    "explanation": "I-2 (2.1, lines 46\u201352) says ledger-batch is the only writer to billing_ledger and upstream services only read it. R-10 (9.2, lines 327\u2013329) requires the refund service's \"direct inserts into billing_ledger\" to be switched off before phase 3. One of them is wrong. Check whether the refund service writes billing_ledger directly, and correct I-2 or drop R-10."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "The non-goal says invoicing and other readers are untouched; phase 4 moves them",
+    "explanation": "R-11 (3.2, lines 104\u2013107) says invoicing, reporting, the finance warehouse and support tools keep querying billing_ledger and \"this project does not touch them\". O-15 (9.3, lines 341\u2013343) moves all four to the Ledger Query API and drops billing_ledger. Either the non-goal is withdrawn or phase 4 cannot drop billing_ledger."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal but are also a stretch goal in weeks 9 and 10",
+    "explanation": "R-12 (3.2, lines 108\u2013109) says the payout ledger \"stays on\" payout-batch. O-23 (15, line 500) schedules moving it onto the event store. Remove the stretch goal or the non-goal."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "The summary promises continuous reconciliation; the decided design reconciles once a day",
+    "explanation": "O-1 (1. Summary, line 23) says \"reconcile the two ledgers continuously\". O-10 and I-9 (8.1, 8.2) run it once a day at 07:00 and say \"there is no need for a continuous comparison\". Align O-1 with O-10."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "The drift alert and runbook name ledger-auditor; the component is ledger-reconciler",
+    "explanation": "O-21 (12.3, 12.4) pages on and starts the runbook from a \"ledger-auditor\" report. The only comparing component (5.1, 8.1) is ledger-reconciler. Name one component, or define ledger-auditor."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+    "explanation": "R-4 (REQ-4) says \"no event is ever changed or deleted\". O-18 (10.2, lines 390\u2013391) moves events older than 7 years to cold storage \"and then deleted\". Narrow R-4 to corrections, or drop the deletion."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "The 02:00 UTC phase 3 switch lands in the middle of the batch run",
+    "explanation": "O-14 (9.2, lines 331\u2013332) switches at 02:00 UTC \"once the night's batch has completed, so that no batch run overlaps the switch\". I-1 (2.1) says the batch starts at 01:00 and finishes around 03:30, past 05:00 on month-end nights. At 02:00 the batch is still running, so the switch overlaps it. A batch that read the flag before 02:00 writes the same accounts the projector now writes. Move the switch after the batch's latest finish, or gate it on batch completion."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4"
+    ],
+    "headline": "The reconciler sums cents against dollars, so almost every active account shows drift",
+    "explanation": "O-4 (6.1) stores amount as signed integer cents. O-10 (8.1, lines 278\u2013283) compares SUM(amount) over ledger_events with SUM(amount) over billing_ledger in numeric(12,2) dollars, with a 1.00 tolerance. A $5.00 account sums to 500 on one side and 5.00 on the other, so it drifts. The tolerance's unit is also undefined (1 cent or 1 dollar). Convert to one unit before comparing, and state the tolerance in that unit."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 49 events per second, not 486",
+    "explanation": "4,200,000 / 86,400 \u2248 48.6/s. I-7 (13.1, line 455) is ten times too high. O-22 (decision 2026-12-08) sizes for 1,500/s as \"three times the average\", but three times the real average is about 146/s. Even the month-end day is 7.9M / 86,400 \u2248 91/s, about 274/s at three times peak. The sizing and the cost in I-12 rest on the wrong figure. Redo the sizing from the correct rate."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Postgres logical replication does not carry sequence values to the subscriber",
+    "explanation": "I-8 (10.1, lines 371\u2013374) says logical replication carries sequence values along with the rows. PostgreSQL documents \"sequence data is not replicated\" as a logical replication restriction in its released versions. The decision \"Backfill with logical replication\" (2026-12-03) is justified by this claim. The original IDs are copied as column data anyway, so sequence alignment is not what keeping them needs. Check the Postgres version in use and correct the rationale."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-4"
+    ],
+    "headline": "The backfill puts billing_ledger row IDs into trace_id, the field defined for the upstream request trace",
+    "explanation": "O-4 (6.1) defines trace_id as \"Request trace, for REQ-7\". O-16 and I-8 store old billing_ledger IDs there. Backfilled events then carry a value that is not a trace, and R-7 cannot be met for them. Use a separate field for the legacy ID."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-26"
+    ],
+    "headline": "Backfilled history goes only to ledger_events, so account_balance starts with no opening balance",
+    "explanation": "O-16 writes backfill events into the Postgres archive. O-26 (5.3) says the projector builds account_balance and ledger_view from the Kafka topic only. Nothing gives the projections the pre-migration balance. When phase 2 moves the Accounts service to account_balance, merchants see balances that hold only the entries since dual writes began. Define how projections are seeded from the backfill."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "RK-5"
+    ],
+    "headline": "Backfill running alongside dual writes copies entries twice into ledger_events",
+    "explanation": "RK-5's mitigation lets phase 1 begin before the backfill ends. Logical replication (O-16) keeps copying the rows the batch writes into billing_ledger during phase 1, and those same entries also reach ledger_events through ledger-api. That gives two events per entry, breaking R-1. Define a cut-off for the backfill, or deduplicate backfilled rows against dual-written events."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-17",
+     "R-1"
+    ],
+    "headline": "Dropping dedupe keys after 7 days lets the months-late retries of I-15 append duplicates",
+    "explanation": "I-15 (6.3) says retries can arrive months later from a replayed upstream queue. Under O-17 their keys are gone after 7 days, so ledger-api appends a second event, breaking R-1. Either keep keys long enough to cover that window or state how late retries are rejected."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "The dedupe key is inserted before the append, so a failed append leaves a key with no event",
+    "explanation": "O-6 (6.3, lines 207\u2013208) inserts the key, then appends to Kafka. If the append or the broker acknowledgement fails, or ledger-api crashes in between, the key exists. The retry gets back a stored event ID for an event that was never written, and the entry is lost (R-1). Define the key's state while the append is pending and how a failed append is undone."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "Nothing covers a ledger-api call that never happens after the upstream commit",
+    "explanation": "O-8 (7.2) commits the ledger_inbox row first, then calls ledger-api. If the service crashes or ledger-api is down, or ledger-api's validation (5.2 step 2) rejects an entry already committed, the entry exists only in ledger_inbox. In phases 1 and 2 this shows up as drift a day later. In phase 3 the batch skips the account (O-13), so the entry is lost. Rejecting the outbox is a choice, but this failure case still needs a handler: a retry queue, or replay from ledger_inbox."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-13"
+    ],
+    "headline": "Entries made between the last batch cut-off and the 02:00 switch are written by nobody",
+    "explanation": "The batch handles \"the day's\" ledger_inbox rows (I-2). After the switch it skips the step's accounts (O-25 step 4), and the projector writes billing_ledger rows only from the switch onwards (step 3). Entries made on switch day before 02:00 belong to the next batch run, which skips those accounts. Nothing writes them to billing_ledger, so invoicing misses them. Define who writes the pre-switch entries."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-13"
+    ],
+    "headline": "The projector's offset transaction does not cover its phase 3 writes to billing_ledger",
+    "explanation": "O-7 stores the offset in the same transaction as the ledger_view and account_balance update. In phase 3, O-13 also writes billing_ledger, a table the idea never places in that transaction. A restart then duplicates or skips rows that invoicing reads. State whether the billing_ledger write is in the same transaction, and if not, how it is made idempotent."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-10",
+     "RK-2"
+    ],
+    "headline": "In phase 3 the reconciler compares the projector's output with its own input",
+    "explanation": "Once the projector writes billing_ledger (O-13), the 07:00 run compares projector rows with the events they came from (O-25 step 6). A projector bug, or an event that never reached the topic, no longer shows up as drift. Yet RK-2's mitigation relies on \"reconciliation catches drift\", and O-25 step 1 gates each step on it. Define an independent comparison for phase 3, for example against ledger_inbox."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11"
+    ],
+    "headline": "The worst drift action turns off ledger_v2_read, which does nothing to phase 3 primary accounts",
+    "explanation": "O-11 (8.3): above 0.1% drift, \"turn ledger_v2_read off for all accounts\". In phase 3 the wrong data comes from ledger_v2_primary, through the billing_ledger rows that invoicing reads. Turning off the read flag leaves invoicing on the drifted rows. Add a phase 3 action, for example ledger_v2_primary off under O-19."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19"
+    ],
+    "headline": "Phase 3 rollback assumes a batch that only reads the day's inbox can rebuild weeks of history",
+    "explanation": "O-19 (11, lines 410\u2013412) deletes the projector's rows and has the batch rebuild them \"in one batch run\". I-2 says the batch reads only the day's ledger_inbox rows, while an account may have been primary for up to three weeks. Rows already invoiced or copied to the finance warehouse are also deleted underneath those readers. Define how the batch rebuilds a multi-day range, and what happens to rows already consumed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "O-19"
+    ],
+    "headline": "Phase 4 drops billing_ledger and ledger_inbox with no way back",
+    "explanation": "O-19 covers rollback for phases 1 to 3 only. O-15 moves four consumers to the Ledger Query API and drops both tables, so a fault found in phase 4 has nothing to restore. Either state that there is no way back by choice or define one, for example keeping the tables read-only for a period."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-2",
+     "O-18",
+     "O-26"
+    ],
+    "headline": "Rebuilding projections from events has no source beyond Kafka's 14 days",
+    "explanation": "RK-2's mitigation is \"rebuild projections from events\". The projector consumes only the Kafka topic (O-26), which O-18 keeps for 14 days, and nothing defines a replay of the projector from ledger_events. A projection corrupted more than 14 days back cannot be rebuilt as described. Define the rebuild path from the archive."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "R-1"
+    ],
+    "headline": "An event sent to the dead-letter queue leaves the account's balance wrong, and nobody owns reapplying it",
+    "explanation": "O-28 moves an event the projector cannot apply to ledger.events.dlq and pages. Later events for the same account are applied without it, so the per-account order is broken and the balance is wrong. Nothing says who reapplies the event, in what order, or what readers see meanwhile. Define how the dead-letter queue is drained and its effect on account_balance."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-27"
+    ],
+    "headline": "The reconciler reads ledger_events, which the archiver may have up to an hour behind",
+    "explanation": "O-10 sums from ledger_events, written by the archiver (O-26). O-27 only raises a ticket when the archiver is more than an hour behind. Events not yet archived at 07:00 show as drift and can page on-call or turn off reads (O-11). Make the reconciler wait for the archiver to catch up, or read the projections instead."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-5"
+    ],
+    "headline": "Corrections have different shapes in the two ledgers, so they produce count drift",
+    "explanation": "O-10 compares entry counts per type. A new-ledger correction is a reversal plus an optional new event (O-5). In the batch, a correction is a re-run (I-13), with no reversal type in billing_ledger. Every corrected account then shows differing counts. Define how corrections map between the ledgers for the comparison."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-27",
+     "R-5"
+    ],
+    "headline": "A batch still running at 05:30 only raises a ticket, though R-5 requires invoicing at 06:00",
+    "explanation": "O-27 makes \"ledger-batch still running at 05:30 UTC\" a ticket. That leaves 30 minutes before invoicing (R-5, a must) with nobody paged. I-1 says month-end runs pass 05:00. Name who acts and how."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-11",
+     "O-16",
+     "I-12"
+    ],
+    "headline": "The storage and cost estimates leave out the 9.6 billion backfilled rows",
+    "explanation": "I-11 gives 10.7 TB over seven years from new events only. O-16 adds 9.6 billion historical rows as events (I-3). At about 1 KB each that is about 9.6 TB more, roughly doubling the archive. I-12's \"$250, rising\" for storage does not include it either. Redo both estimates with the backfill."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-3",
+     "O-6"
+    ],
+    "headline": "No entry says who may write to ledger-api or how idempotency keys are kept apart across callers",
+    "explanation": "Any caller that can reach ledger-api can append money movements. Callers choose keys like `refund:{refund_id}` (O-3), so two services using the same key would get each other's event ID back and the second entry would be lost. Define authentication for callers and per-source key namespaces."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The \"at most 3 ms at p99\" overhead that justifies synchronous dual writes has no measurement",
+    "explanation": "I-10 (7.1, lines 232\u2013233) states the figure, and O-8's decision and its meets R-8 rest on it. Nothing in the idea or the document says how it was measured. Each write includes a Postgres dedupe insert plus waiting for all in-sync replicas. Cite a benchmark or load test."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss, the main reason for funding, has no source",
+    "explanation": "I-6 (2.4, lines 83\u201386) states the figure with no measurement, query or report behind it, and the case for doing this now rests on it. Cite how it was measured."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day of lag, with no name or record of who confirmed it",
+    "explanation": "I-9 (8.2, lines 289\u2013292) is the reason for O-10's once-a-day decision. Name who in Finance confirmed it and where, or treat it as an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18"
+    ],
+    "headline": "That FIN-12 allows deleting events after 7 years is asserted without support",
+    "explanation": "R-3 says only that history is retained 7 years. Q-4 shows FIN-12 sign-off for the cold-storage tier is still open, yet O-18 deletes \"as FIN-12 allows\". Cite the FIN-12 clause that allows deletion."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.opus.3": {
+  "model": "opus",
+  "bundle": "ledger-src.md",
+  "wall_s": 151.1,
+  "tokens_in": 132560,
+  "tokens_out": 16437,
+  "cost_usd": 0.42988960000000004,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 but expire after 7 days in O-17",
+    "explanation": "O-6 (ledger.md 6.3, lines 210\u2013213) says ledger_dedupe \"is never pruned\" because a retry can arrive months later (I-15), and I-17 sizes the table on that basis. O-17 (10.2, lines 387\u2013390, decision log 2026-12-05) drops keys after 7 days. By I-15's own rule, a retry that arrives after 7 days would be appended a second time, which breaks R-1. Settle which retention holds. If it is 7 days, say what protects R-1 from late retries."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 assumes the refund service inserts into billing_ledger directly; I-2 says only the batch does",
+    "explanation": "I-2 (2.1, lines 46\u201352) says ledger-batch is \"the only writer to billing_ledger\" and upstream services only read it. R-10 (9.2, lines 327\u2013329) says the refund service's direct inserts must be switched off before phase 3. Both cannot be true. Check the refund service. If the direct inserts exist, I-2 is wrong and the double-write path is also live today. If they do not, R-10 is moot."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "Non-goal R-11 leaves the readers of billing_ledger untouched, but phase 4 moves them all",
+    "explanation": "R-11 (3.2, lines 104\u2013107) says invoicing, reporting, the finance warehouse and support tools \"keep querying billing_ledger exactly as they do today. This project does not touch them\". O-15 (9.3, lines 341\u2013343) moves all four to the Ledger Query API and drops billing_ledger. Either the non-goal or phase 4 must change. If phase 4 stays, the consumer migration needs its own requirements and plan."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+    "explanation": "R-4 (REQ-4) says \"no event is ever changed or deleted\". O-18 (10.2, lines 390\u2013391) moves events older than 7 years to cold storage \"and then deleted\". Settle whether R-4 means \"never deleted within the retention period\", and reword it or O-18."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "O-1 reconciles the ledgers continuously; O-10 reconciles once a day",
+    "explanation": "O-1 (1. Summary, line 23) says \"reconcile the two ledgers continuously\". O-10 (8.1\u20138.2, decision 2026-11-27) runs once a day at 07:00 UTC and says \"there is no need for a continuous comparison\". Settle which one is meant."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal, but the timeline moves the payout ledger as a stretch goal",
+    "explanation": "R-12 (3.2, lines 108\u2013109) says the payout ledger \"stays on\" payout-batch. O-23 (15. Timeline, line 500) moves it onto the event store in weeks 9\u201310. Remove one, or narrow the non-goal."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-14",
+     "O-15"
+    ],
+    "headline": "Phase 4 drops ledger_inbox although the adjustments tool keeps it in this phase",
+    "explanation": "R-14 (3.2, lines 111\u2013112) keeps ledger_inbox for the back-office adjustments tool \"in this phase\", with a thin adapter. O-15 (9.3 step 3) drops ledger_inbox within the same project. Say what the adjustments tool writes to after phase 4, or move that drop out of scope."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "Drift alerts and the drift runbook name ledger-auditor, a component defined nowhere",
+    "explanation": "The drift is computed by ledger-reconciler (O-10, 5.1 components table). O-21 and the 12.4 runbook page on, and start from, a \"ledger-auditor report\". No such component exists in 5.1. Either rename it ledger-reconciler or define ledger-auditor and its owner. Otherwise the drift page has no defined source."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-4"
+    ],
+    "headline": "The backfill puts billing_ledger row IDs into trace_id, the field meant for R-7 request traces",
+    "explanation": "O-4 (6.1) defines trace_id as \"Request trace, for REQ-7\". O-16 / I-8 (10.1, lines 373\u2013374) store the original billing_ledger IDs there. Backfilled events then cannot be traced to an upstream request (R-7), and trace_id holds two kinds of value. Use a separate field, or state that R-7 excludes history."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4"
+    ],
+    "headline": "The reconciler compares a sum in cents with a sum in dollars",
+    "explanation": "O-4 stores amount as signed integer minor units (cents). O-10 (8.1, lines 278\u2013283) compares SUM(amount) from ledger_events with SUM(amount) from billing_ledger, which is numeric(12,2) in major units. With no conversion, the sums differ by about a factor of 100. Every account with non-trivial activity would exceed the 1.00 tolerance and count as drift. That triggers the O-11 \"above 0.1%\" action on the first run. Specify the conversion and the unit of the 1.00 tolerance."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million a day is about 49 events/s, not 486, so the sizing rests on a figure 10 times too high",
+    "explanation": "4,200,000 / 86,400 s \u2248 48.6/s. I-7 (13.1, line 455) says 486. O-22 multiplies this by three for the peak and sizes for 1,500/s. With the correct figure, three times the average is about 146/s, and the month-end average (7.9 million a day) is about 91/s. Redo the sizing and the O-22/I-12 costs, which may be over-provisioned about tenfold."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "The 02:00 UTC phase 3 switch falls while the nightly batch is still running",
+    "explanation": "O-14 (9.2, lines 331\u2013332) switches at 02:00 \"once the night's batch has completed, so that no batch run overlaps the switch\". I-1 (2.1) says the batch starts at 01:00 and normally finishes around 03:30, and on month-end nights runs past 05:00. At 02:00 the batch is mid-run. Move the switch after the batch's actual completion, or gate it on a completion signal."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Postgres logical replication does not replicate sequence values",
+    "explanation": "I-8 (10.1, lines 371\u2013374) says logical replication \"carries sequence values to the subscriber\". PostgreSQL's documented restrictions for logical replication exclude sequence data; only the column values in replicated rows arrive. The \"IDs stay aligned without a lookup table\" reason for O-16 (decision 2026-12-03) is wrong as stated. Check against the Postgres version in use. The row IDs arrive as column values anyway, so restate the reason."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-16",
+     "RK-5"
+    ],
+    "headline": "The ten-day backfill cannot finish in the one-week phase 0, yet the overrun is rated only \"medium\" likelihood",
+    "explanation": "O-16 runs the backfill during phase 0 and says it takes about ten days. O-12/O-24 give phase 0 one week (week 5). By the idea's own figures the overrun is certain, not \"medium\" (RK-5). Plan the backfill across phase 1 or start it earlier, and restate RK-5."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "O-3",
+     "R-1"
+    ],
+    "headline": "No recovery when the ledger-api call fails after the upstream transaction has committed",
+    "explanation": "O-8 (7.2 steps 3\u20135) commits the refund and the ledger_inbox row, and only then calls ledger-api, with no outbox. If the service crashes, the call times out, Kafka is down (RK-1), or ledger-api's validation (O-3 step 2) rejects the entry, the entry is in ledger_inbox but never in the new ledger. Nothing re-drives it, so R-1 fails, and in phase 3 the entry is lost from billing_ledger too. Define who retries the call, from what record, and how a rejected entry is surfaced."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "Inserting the dedupe key before the append can turn a failed append into a lost entry",
+    "explanation": "O-6 (6.3, lines 207\u2013208): ledger-api inserts the key first; if the key exists, it returns the stored event ID. If the Kafka append then fails or the pod dies, a retry finds the key and returns an event ID that was never appended. The entry is lost and the caller is told it succeeded. Define the order, or make key and append atomic or recoverable (for example, store the key only after acknowledgement, or record pending state)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "O-4"
+    ],
+    "headline": "The idempotency key is not scoped by source or account, so a key collision silently drops an entry",
+    "explanation": "O-3/O-6 dedupe on the caller-supplied idempotency_key alone. If two services, or two accounts, produce the same key string, the second write returns the first write's event ID and is never recorded. Nothing defines namespaces per service or validates that the stored event matches the request. Scope the key (for example by source and account) or check the payload on a hit."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "O-25",
+     "R-5"
+    ],
+    "headline": "Entries written between the night's batch and the 02:00 switch reach neither writer of billing_ledger",
+    "explanation": "O-25 step 3: after the switch, the projector writes billing_ledger rows for the step's accounts. Step 4: the batch skips those accounts on its next run. Entries for those accounts made earlier that day, before the switch, are in ledger_inbox for the next run, which skips them. The projector already processed them before the flag was on. Invoicing at 06:00 then misses them. Define who writes the pre-switch entries of the switch day."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-25",
+     "RK-2"
+    ],
+    "headline": "In phase 3 the reconciler compares the new ledger with itself",
+    "explanation": "O-13 has the projector write billing_ledger rows for phase-3 accounts from the same events. O-25 step 6 has the reconciler \"compare the projector's rows with the events\". Both sides then derive from ledger.events.v1. A projector bug common to both writers, or an event that never reached ledger-api (the gap above), cannot show as drift. Yet RK-2 relies on \"reconciliation catches drift\". Compare against ledger_inbox in phase 3, or state what catches these cases."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-5"
+    ],
+    "headline": "Comparing counts per entry type mismatches corrections between the two ledgers",
+    "explanation": "O-10 counts entries per entry type in each ledger. A correction in the new ledger is a reversal event plus an optional new event (O-5). Today a correction is a batch re-run (I-13), which produces no reversal row in billing_ledger. Any account with a correction would show differing counts and be reported as drift. Define how corrections are matched."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-16"
+    ],
+    "headline": "Backfilled history is never reconciled; the reconciler covers only the previous day",
+    "explanation": "O-10 (8.1, lines 271\u2013273) compares only \"the previous day's entries\" of accounts with activity. The 9.6 billion backfilled rows (O-16) are never checked against billing_ledger before O-15 drops it. A conversion error in the backfill would go unnoticed until the source is gone. Add a full-history reconciliation before phase 4."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-12",
+     "R-1"
+    ],
+    "headline": "No cut-off is defined between the backfill and dual writes, so entries can be doubled or missed",
+    "explanation": "O-16 copies billing_ledger with logical replication (a continuing stream) and converts the rows to events. Dual writes (O-12, phase 1) start per account at 1%, 10%, 100% over three weeks. Nothing says which entries come from the backfill and which from dual writes. An account's entries after its dual-write start would be converted from replicated rows and also dual-written (duplicates). If replication stops at a snapshot, entries between the snapshot and dual-write start would be in neither (missing). Both break R-1. Define the per-account boundary."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "I-6"
+    ],
+    "headline": "The backfill copies the batch's lost refunds into the new ledger's history",
+    "explanation": "I-6 says about 0.3% of refunds reach ledger_inbox but never billing_ledger. O-16 backfills only from billing_ledger, so those refunds are absent from the 7-year history (R-3, R-9) the new ledger claims to hold \"from day one\". Say whether lost refunds are recovered from ledger_inbox, or accept the loss explicitly."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-11",
+     "I-12",
+     "O-16"
+    ],
+    "headline": "The storage and cost estimates leave out the 9.6 billion backfilled events",
+    "explanation": "I-11 sizes the archive from new traffic only (4.2 GB a day, 10.7 TB over seven years). O-16 adds 9.6 billion historical rows (3.8 TB in billing_ledger today), about 9.6 TB at I-11's 1 KB per event. That roughly doubles the archive in its first year and is missing from I-12's $250 storage line. Add the backfill to both."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "I-2"
+    ],
+    "headline": "A phase-3 rollback relies on the batch rebuilding weeks of history, but the batch reads only the day's rows",
+    "explanation": "O-19 (11, lines 410\u2013412) says the batch rebuilds a rolled-back account from ledger_inbox. I-2 / 2.1 say the batch reads \"the day's ledger_inbox rows\". An account primary for weeks has rows from many days that a normal run does not read. Define the rebuild run and its duration. Also say what invoicing reads at 06:00 between deleting the projector's rows and the batch run that replaces them: by O-19 that billing_ledger is missing the account's rows, which breaks R-5."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "R-1"
+    ],
+    "headline": "After a phase-1 rollback, re-enabling dual writes leaves a hole in the new ledger",
+    "explanation": "O-19: turning ledger_v2_dual_write off makes \"events stop\". Nothing backfills the entries made while it was off before the flag goes back on. The new ledger then misses them, against R-1, and they show as drift. Define how the gap is refilled."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-19"
+    ],
+    "headline": "The drift actions never touch ledger_v2_primary, so a high-drift phase 3 keeps running",
+    "explanation": "O-11's strongest action turns ledger_v2_read off. In phase 3 the new ledger is primary and writes billing_ledger (O-13), so turning read off does not stop wrong rows reaching invoicing. In phase 1, read is not on yet, so the action does nothing. Define drift actions per phase, including a ledger_v2_primary rollback (O-19)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-9",
+     "O-13"
+    ],
+    "headline": "Per-service primary flags can leave one account written partly by the batch and partly by the projector",
+    "explanation": "O-9 sets flags per service and per percentage of accounts. O-13 has the batch skip a phase-3 account as a whole. If ledger_v2_primary is on for refunds but not for checkout on the same account, the batch skips the account, and its checkout entries are written by nobody (or by both, if the batch skips only per service). Define the unit of the primary flag."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-7",
+     "O-13"
+    ],
+    "headline": "The projector's offset transaction does not cover its phase-3 writes to billing_ledger",
+    "explanation": "O-7 makes the projector's projection update and offset atomic so that \"a restart re-applies nothing\". In phase 3 the projector also writes billing_ledger (O-13), possibly in another database. Nothing says those writes share the transaction. A crash between them duplicates or drops billing_ledger rows on restart (O-28's restart runbook). State that it is one transaction, or how billing_ledger writes are made idempotent."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "O-26"
+    ],
+    "headline": "A dead-lettered event leaves the account's balance silently wrong, and there is no way to replay it",
+    "explanation": "O-26 applies events in partition order. O-28 moves an event it cannot apply to ledger.events.dlq and, by implication, carries on. Later events for that account are applied without it, so account_balance and ledger_view are wrong until fixed. Nothing defines replaying the DLQ in order, or blocking the account meanwhile. RK-2's \"rebuild projections from events\" also needs a source beyond Kafka's 14 days (O-18), and none is defined. Define DLQ replay and a rebuild from ledger_events."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-6"
+    ],
+    "headline": "Dropping billing_ledger and ledger_inbox in phase 4 is irreversible and has no way back",
+    "explanation": "O-15 stops the batch, moves four consumers and drops both tables in one week. R-6 and O-19 cover rollback only for phases 1\u20133. If a consumer fails on the Ledger Query API after the drop, nothing can be restored. Keep a snapshot or delay the drop, or state on purpose that there is no undo."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% lost-refund figure, which the case for funding rests on, has no measurement",
+    "explanation": "I-6 (2.4, lines 83\u201386) gives \"roughly 0.3% of refunds each month\" and calls it the main reason for funding. The document cites no query, report or owner. Link the measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The \"at most 3 ms\" overhead of synchronous dual writes is asserted without measurement",
+    "explanation": "I-10 (7.1, lines 232\u2013233) supports O-8's choice and its meets R-8. Each call includes a network round trip, a Postgres dedupe insert and a wait for acknowledgement from all in-sync replicas (O-3), and no benchmark is cited. Link a measurement or a load test."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a day of reconciliation lag names no person and no record",
+    "explanation": "I-9 (8.2, lines 289\u2013292) is the reason for O-10 (decision 2026-11-27), but neither the idea nor ledger.md names who in Finance confirmed it or where. Add the confirmer."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-5"
+    ],
+    "headline": "Nine failed nights at four hours each is a measured figure with no source",
+    "explanation": "I-5 (2.4, lines 80\u201382) gives counts and averages without an incident list or report. Link the source."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-22"
+    ],
+    "headline": "\"Traffic peaks at about three times the average\" has no measurement",
+    "explanation": "O-22 (13.1, line 456) bases the 1,500/s sizing on a peak ratio the document never measures. Link the traffic data."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.sonnet.1": {
+  "model": "sonnet",
+  "bundle": "ledger-src.md",
+  "wall_s": 87.9,
+  "tokens_in": 132325,
+  "tokens_out": 11722,
+  "cost_usd": 0.2629235,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 48.6 events/s, not 486",
+    "explanation": "4,200,000 / 86,400 = 48.6 per second, so I-7 is off by 10x. The \u00d73 peak is then about 146/s, not 1,458. O-22 sizes for 1,500/s on this figure: 6 brokers, 12 pods, 16 consumers, and the cost in I-12. Recompute the rate and re-justify the sizing."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 has the refund service inserting directly into billing_ledger; I-2 says it only reads it",
+    "explanation": "I-2 (ledger.md 2.1) says ledger-batch is the only writer to billing_ledger and the refund service only inserts into ledger_inbox. R-10 requires switching off the refund service's \"direct inserts\" into billing_ledger. Settle whether such inserts exist. If they do, I-2 is wrong. If not, R-10 and the double-write risk behind it are moot."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "R-11 keeps invoicing, reporting, the warehouse and support tools on billing_ledger and untouched; O-15 migrates them",
+    "explanation": "R-11 (a non-goal) says this project does not touch them. O-15 (phase 4) moves them all to the Ledger Query API and drops billing_ledger. Either the non-goal is wrong or phase 4 is out of scope."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal in R-12 but O-23 moves the payout ledger as a stretch goal",
+    "explanation": "R-12 says payout-batch \"stays on it\". O-23 schedules the payout ledger onto the event store in weeks 9\u201310. Remove one or restate the scope."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "O-6 keeps dedupe keys forever; O-17 drops them after 7 days",
+    "explanation": "The two entries give opposite retention for ledger_dedupe. The document (6.3 against 10.2 and the decision log) does the same. I-15 says retries can arrive months later, and R-1 requires exactly once. After 7 days a late retry is appended again, so O-17 breaks R-1. Settle one retention."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+    "explanation": "R-4 says \"no event is ever changed or deleted\". O-18 moves events older than 7 years to cold storage \"and then deleted\". Reconcile, for example by scoping R-4 to the retention period."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "O-14 switches at 02:00 UTC \"once the night's batch has completed\", but the batch runs 01:00 to about 03:30",
+    "explanation": "I-1 says the batch starts at 01:00 and finishes around 03:30, and on month-end nights runs past 05:00. At 02:00 the batch is mid-run, so the stated reason (no overlap) fails. Pick a time after the batch ends, or tie the switch to batch completion rather than the clock."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4",
+     "O-16"
+    ],
+    "headline": "The reconciler compares event sums in cents with billing_ledger sums in dollars",
+    "explanation": "O-4 stores amount as signed integer minor units (cents). O-10 compares SUM(amount) over ledger_events with SUM over billing_ledger, which holds numeric(12,2) in major units. No conversion step is given. Every account with entries would differ by far more than the 1.00 tolerance (RK-3), so drift would be nearly 100%. The backfill conversion in O-16 does not say it divides or multiplies by 100 either. Settle by stating the unit conversion in the comparison and the backfill."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Postgres logical replication does not carry sequence values to the subscriber",
+    "explanation": "I-8 claims logical replication carries sequence values, so billing_ledger.id stays aligned. Logical replication does not replicate sequence state, though it does copy the id column values of the rows. The decision in O-16 (and the decision-log reason) rests on this claim. Check against the Postgres documentation. The claim is also unnecessary if the rows' id values are copied."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "The summary reconciles continuously but reconciliation runs once a day",
+    "explanation": "O-1 says \"reconcile the two ledgers continuously\". O-10 and I-9 say once a day at 07:00, with no need for continuous comparison. State one."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-12"
+    ],
+    "headline": "The backfill takes about ten days but phase 0 lasts one week",
+    "explanation": "O-16 says the backfill runs during phase 0 and takes about ten days. O-12 gives phase 0 one week. O-24 allots week 5 to phase 0, with phase 1 in week 6. RK-5 records the risk, but O-16 states it as fact. Align the durations."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "R-1",
+     "RK-5"
+    ],
+    "headline": "Backfill and dual writes can overlap, so entries can be recorded twice",
+    "explanation": "RK-5's mitigation lets phase 1 start before the backfill ends. An entry written by dual write and also present in billing_ledger (written by the batch) is converted to a source=backfill event. The backfill events carry no idempotency key (O-6), so nothing prevents duplicates and R-1 can fail. The boundary rule (cut-off date or key) is missing."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1",
+     "O-6"
+    ],
+    "headline": "Nothing handles a failed or missed ledger-api call after the upstream commit",
+    "explanation": "O-8 commits the upstream transaction, then calls ledger-api, with no outbox. A crash or a ledger-api or Kafka error after the commit loses the event. No retry or replay path is defined, and no one finds out until the next-day reconciler (O-10). O-6 compounds this: it inserts the dedupe key before the append, so if the append fails, a retry gets back a stored event ID for an event that was never written. Define the failure behaviour and a recovery path."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The 3 ms p99 overhead for synchronous dual writes has no measurement",
+    "explanation": "I-10 says at most 3 ms at p99, and the choice of dual writes without an outbox (O-8, R-8) rests on it. The write waits for all in-sync replicas and does a dedupe insert first, and ledger-api's own alert (O-27) is at 10 ms. The document gives no benchmark or test. Add a measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" a one-day reconciliation lag with no named person or record",
+    "explanation": "I-9 attributes the confirmation to Finance without naming anyone or giving a link. The once-a-day decision in O-10 rests on it. Name who confirmed it and where."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss is a measured figure with no measurement",
+    "explanation": "I-6 states roughly 0.3% of refunds a month are lost, and calls it the main reason the project is funded. Neither the idea nor the document gives data, a query, or a period. Add the source."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-6",
+     "O-11",
+     "O-25"
+    ],
+    "headline": "If the batch loses refunds, drift never reads zero",
+    "explanation": "I-6 says the batch loses refunds that reach ledger_inbox but not billing_ledger. The new ledger will record those refunds, so the reconciler (O-10) counts them as drift. A drift rate above 0.01% pages or pauses the cut-over (O-11). O-25 step 1 requires a no-drift run. Say how known batch losses are separated from migration defects, or the gates cannot be met."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-19"
+    ],
+    "headline": "The drift response of turning off ledger_v2_read does not cover phase 3",
+    "explanation": "Above 0.1%, O-11 turns ledger_v2_read off for all accounts. That only moves the Accounts service. Accounts already primary stay primary, and the batch is skipping them. In phase 1 the action does nothing. O-19 needs a per-account primary rollback in phase 3, but O-11 does not call for it. State the action for each phase."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "O-25",
+     "R-5"
+    ],
+    "headline": "Entries between the last batch run and the flag switch are not written to billing_ledger",
+    "explanation": "In O-25, the projector starts writing billing_ledger rows for the accounts only after the flag is set (step 3), and the batch skips them from its next run (step 4). Entries from ledger_inbox that arrived after the last batch run and before the switch have no owner. Neither the projector nor the batch writes them. Invoicing at 06:00 (R-5) could then miss them. Define whether the projector backfills those entries."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "R-5",
+     "RK-1"
+    ],
+    "headline": "Invoicing has no guard against a late or failed projector or Kafka outage",
+    "explanation": "In phase 3 the batch skips the account and billing_ledger is filled by the projector. If the projector lags or Kafka is down (RK-1) at 06:00, invoicing reads incomplete rows without any check. No lag gate or fallback is defined, though R-5 requires invoicing is never delayed. Settle what invoicing does when projector lag exceeds the threshold."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10",
+     "O-12",
+     "O-25"
+    ],
+    "headline": "The refund service's direct-insert switch-off has no owner, step or verification",
+    "explanation": "R-10 requires it before phase 3, but none of the phases, O-25's sequence, or the timeline schedules it. No owner or check is given for it. Without it, refunds are written twice for phase 3 accounts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "O-25",
+     "R-6"
+    ],
+    "headline": "Phase 3 rollback leaves readers with missing rows and may need more than a day of inbox data",
+    "explanation": "O-19 deletes the projector's rows first, then relies on the next batch run to rebuild. Until then billing_ledger lacks those accounts' rows, which readers (support, reporting, and invoicing if the batch is late) see. The batch is described as reading \"the day's\" ledger_inbox rows (I-2), but a rebuild after days of phase 3 needs more. Define the rebuild scope and what readers see meanwhile."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-6"
+    ],
+    "headline": "Phase 4 drops billing_ledger and ledger_inbox with no way back",
+    "explanation": "O-19 covers phases 1\u20133 only. Phase 4 stops the batch, repoints all readers, and drops both tables. No restore path or retention of a final copy is given if a defect appears afterwards."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-11",
+     "O-16"
+    ],
+    "headline": "The storage estimate leaves out the backfilled history",
+    "explanation": "I-11 sizes only new events (4.2 GB a day, about 10.7 TB in 7 years). O-16 puts 9.6 billion historical rows (I-3) into ledger_events as events at the same envelope size, about 9.6 TB more at 1 KB each. The 3-node Postgres archive (O-22) and the cost in I-12 ($250 for storage growth) are sized without it. Recompute."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-17",
+     "O-6"
+    ],
+    "headline": "\"Postgres handles with monthly partitions\" for 1.5 billion new rows a year is unsupported",
+    "explanation": "I-17 asserts it with no test or sizing. The dedupe table is never pruned in O-6, yet it is not in the storage estimate (I-11) or cost (I-12). Provide evidence, or include it in the sizing."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "The drift alert comes from ledger-auditor, but the comparison is done by ledger-reconciler",
+    "explanation": "O-21 pages when \"ledger-auditor reports drift\" and the runbook starts from its report. The component list and O-10 define only ledger-reconciler. Either ledger-auditor is an undefined component or it is a second name for the reconciler. Name one."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.sonnet.2": {
+  "model": "sonnet",
+  "bundle": "ledger-src.md",
+  "wall_s": 110.5,
+  "tokens_in": 132325,
+  "tokens_out": 14858,
+  "cost_usd": 0.1618239,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 but expire after 7 days in O-17",
+    "explanation": "O-6 (ledger.md 6.3) says ledger_dedupe is never pruned, because retries can arrive months later (I-15, I-17). O-17 (10.2 and Decision log 2026-12-05) drops keys after 7 days. After 7 days a late retry is appended again, which breaks R-1. Settle which one holds. If 7 days stands, I-15 and I-17 and the \"never pruned\" reason fall."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-10",
+     "I-2"
+    ],
+    "headline": "R-10 has the refund service inserting into billing_ledger; I-2 says only ledger-batch writes it",
+    "explanation": "I-2 (ledger.md 2.1) says the batch is the only writer to billing_ledger and every other service only reads it. R-10 (9.2) requires the refund service's direct inserts to be switched off, which presumes it makes them. Both cannot be true. Check the refund service code. If the inserts exist, I-2, O-8 and the rollback story are wrong."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "R-11 says no consumer's read path is changed; O-15 moves invoicing, reporting, warehouse and support tools in phase 4",
+    "explanation": "R-11 (3.2) says invoicing, reporting, the finance warehouse and support tools keep querying billing_ledger and the project does not touch them. O-15 (9.3) moves all four to the Ledger Query API and drops billing_ledger. Either the non-goal or phase 4 is wrong."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal in R-12, yet O-23 schedules moving the payout ledger in weeks 9-10",
+    "explanation": "R-12 (3.2) says the payout ledger stays on payout-batch. O-23 (15 Timeline) lists it as a stretch goal next to phase 2. A stretch goal against a non-goal is a scope conflict. Remove one."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted; O-18 deletes events after 7 years",
+    "explanation": "R-4 (REQ-4) is absolute: no event is changed or deleted. O-18 (10.2) moves events older than 7 years to cold storage and then deletes them. Qualify R-4 with a retention exception, or change O-18."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "Q-4"
+    ],
+    "headline": "The claim that FIN-12 allows deleting events after 7 years is not evidenced",
+    "explanation": "O-18 says deletion is \"as FIN-12 allows\", but R-3 cites FIN-12 only for a 7-year retention. Nothing in the idea shows what FIN-12 says about deletion or about the cold-storage tier. Q-4 shows the compliance sign-off for that tier is still open. Cite the FIN-12 passage."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 48.6 events per second, not 486",
+    "explanation": "4,200,000 / 86,400 = 48.6. I-7 is ten times too high. O-22 sizes for 1,500 events per second as 3 times 486, so the sizing and the I-12 cost rest on a wrong rate. The true peak at 3 times the average would be about 146 per second. Recompute, or justify the 1,500 figure differently."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4",
+     "RK-3"
+    ],
+    "headline": "The reconciler sums cents against dollars, so the sums differ by 100x and the 1.00 tolerance has no stated unit",
+    "explanation": "O-4 stores amount as integer minor units (cents). O-10 compares SUM(amount) over ledger_events with SUM(amount) over billing_ledger, which is numeric(12,2) in major units. The idea gives no unit conversion. Every account with a nonzero sum would then be in drift. RK-3's tolerance of 1.00 is a cent on one side and a dollar on the other. State the normalisation and the unit of the tolerance."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Postgres logical replication does not carry sequence values to the subscriber",
+    "explanation": "Logical replication copies row changes only. Sequences are not replicated, so the claimed alignment of the billing_ledger.id sequence is false. O-16 and the 2026-12-03 decision rest on I-8, so the advantage given for the backfill method is wrong. Check against the Postgres documentation. Note too that the backfill puts row IDs into trace_id, which O-4 defines as the request trace for R-7."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "A 02:00 UTC switch cannot be after the batch completes, because the batch runs until about 03:30",
+    "explanation": "I-1 (2.1) says the batch starts at 01:00 and finishes around 03:30, and on month-end nights it runs past 05:00. O-14 says the step is switched at 02:00 UTC once the night's batch has completed, so that no batch run overlaps. At 02:00 the batch is normally still running. The switch lands mid-run, and the batch may process an account the projector also writes (a duplicate under R-1). Fix the time or the condition."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-12",
+     "RK-5"
+    ],
+    "headline": "The backfill takes about ten days but is said to run during phase 0, which is 1 week",
+    "explanation": "O-16 (10.1) says the backfill runs during phase 0 and takes about ten days. O-12 (9.1) gives phase 0 as 1 week, and the timeline starts the backfill in week 5 with phase 1 in week 6. By the idea's own numbers the backfill overruns phase 0 for certain. RK-5 rates that only \"medium\" likelihood. O-16 also claims R-3 and R-9 hold \"from day one\", which is untrue while the backfill is still running."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-6",
+     "O-3"
+    ],
+    "headline": "Idempotency is not atomic across the dedupe table and the Kafka append",
+    "explanation": "O-6 inserts the key into Postgres before appending to Kafka. If ledger-api crashes or the append fails after the insert, a retry finds the key and returns a stored event ID that does not exist. The entry is then lost, which breaks R-1 \"exactly once\". Concurrent retries have a similar race. Define how a key with no event is detected and repaired."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-1",
+     "O-8",
+     "O-25"
+    ],
+    "headline": "Synchronous dual write has no handling when the call to ledger-api fails after the commit",
+    "explanation": "O-8 commits the upstream transaction and then calls ledger-api, with no outbox. If the service crashes or ledger-api or Kafka is down (RK-1), the entry exists in ledger_inbox but never reaches the new ledger. Once an account is primary (O-25 step 4), the batch skips it and the entry is lost for good. Nothing says whether the charge fails, retries, or queues, or how the daily reconciler's findings get repaired. Specify the failure path."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-13",
+     "R-1"
+    ],
+    "headline": "Entries recorded between the batch's last read and the switch are written by neither path",
+    "explanation": "The batch reads ledger_inbox at about 01:00. The switch is at 02:00. After the switch the batch skips the account, and the projector \"starts writing\" rows only from then on. Entries made between the batch's read and the switch exist as events and in ledger_inbox but never reach billing_ledger, so invoicing at 06:00 and the readers who still query billing_ledger miss them. Say how the projector backfills those rows."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10",
+     "O-20",
+     "O-9"
+    ],
+    "headline": "No entry or phase schedules or owns switching off the refund service's inserts or the batch's flag-skip change",
+    "explanation": "R-10 is a must before phase 3, but no option, phase or owner covers it. The same goes for making ledger-batch read the flag and skip accounts (O-25 step 4), while O-20 says Billing owns the batch. If either is late, refunds are written twice and the cut-over cannot start. Name who does it and where it is gated."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-25",
+     "O-11",
+     "I-6"
+    ],
+    "headline": "The drift gate and thresholds do not account for the batch's own known losses",
+    "explanation": "I-6 says the batch loses about 0.3% of refunds, so the old ledger is missing entries the new one has. The reconciler counts entries per type, so that shows as drift. O-25 step 1 needs \"no drift\", and O-11 and O-21 page and pause on rates above 0.01%. Refund accounts may never pass the gate, or the pages may be a false alarm from the old system. Say how known batch losses are handled in the comparison."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-26",
+     "I-5"
+    ],
+    "headline": "The 07:00 reconciler start is fixed, but its inputs can be late",
+    "explanation": "O-10 says the reconciler runs after the batch and invoicing finish. It is scheduled at a fixed 07:00. Month-end batches run past 05:00, and failures have delayed invoicing by four hours (I-5), so invoicing would run until about 10:00. The archiver may also lag up to an hour before a ticket (O-27), and the reconciler reads ledger_events. A run on partial data reports false drift and could trigger the ledger_v2_read shut-off in O-11. Define what the reconciler waits for."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "I-11",
+     "I-12",
+     "O-22"
+    ],
+    "headline": "The storage estimate and cost omit the backfilled history",
+    "explanation": "I-11 estimates the archive at 4.2 GB a day (about 10.7 TB over 7 years) from new events only. O-16 converts every one of the 9.6 billion billing_ledger rows (I-3) into events. At the same 1 KB per event that is about 9.6 TB more, which I-11, the $250 storage line in I-12 and the archive sizing in O-22 do not include. The dedupe table is also not counted. Redo the estimate."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-6",
+     "O-15",
+     "O-19"
+    ],
+    "headline": "Phase 4 drops billing_ledger and ledger_inbox with no way back",
+    "explanation": "O-19 covers rollback for phases 1 to 3 only. O-15 stops the batch, moves invoicing and the other readers to the Query API, and drops the old tables within a one-week phase. It adds no restore point, backup or parallel run. A defect found after that leaves no batch to restore, and R-5 (invoicing never delayed) is at risk. ledger_view keeps only 2 years (O-18), and the idea never says how the moved readers get older history (Q-3)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "R-5"
+    ],
+    "headline": "A phase 3 rollback leaves rows missing until the next batch run",
+    "explanation": "O-19 deletes the projector's rows for the account first, and the batch rebuilds them at its next run (up to a day). If the rollback is done after the batch run and before the 06:00 invoicing, invoicing reads a ledger with those accounts' rows missing. The idea does not say when a rollback may be started, or how invoicing is protected in the gap."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "R-1"
+    ],
+    "headline": "A DLQ'd event has no replay path and breaks per-account order",
+    "explanation": "O-28 sends an event the projector cannot apply to ledger.events.dlq after three attempts, and the projector then continues. Later events for that account are applied without it, so the balance is wrong. The DLQ has no owner, retention or replay path, and the entry never reaches ledger_view or the balance. The ledger on-call is told only that a page was raised."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss is given without a measurement or a source",
+    "explanation": "I-6 (ledger.md 2.4) states a figure for today's system and calls it the main reason the project is funded. No count, query, period or owner is shown, and no entry gives the cause of the loss. Cite the query or report."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The claim that dual writes add at most 3 ms at p99 has no measurement",
+    "explanation": "I-10 (ledger.md 7.1) states \"at most 3 ms at p99\" and says it is well inside the 10 ms budget of R-8. O-8 rests on I-10, and the decision to reject the outbox also uses it. O-3 waits for all in-sync replicas of a replication-factor-3, multi-AZ topic, and no test or benchmark is given. A measurement against the real path would settle it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "A confirmation attributed to Finance names no person, date or record",
+    "explanation": "I-9 (ledger.md 8.2) says Finance has confirmed that a day of reconciliation lag is acceptable. The idea names no person and links to no record, and the decision to reconcile once a day (O-10) rests on it. Link the confirmation."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-17"
+    ],
+    "headline": "The claim that Postgres handles 1.5 billion new dedupe rows a year with monthly partitions has no basis",
+    "explanation": "I-17 (6.3) asserts it with no measurement or reference, and the claim is the stated answer to the growth that O-6 accepts. It is also contradicted by O-17, which drops keys to \"keep ledger_dedupe small\". Give the evidence, or drop it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-10"
+    ],
+    "headline": "The drift alert and runbook rely on a ledger-auditor that the idea never defines",
+    "explanation": "O-21 pages when ledger-auditor reports drift and starts the runbook from its report (ledger.md 12.3 and 12.4). Everything else, including O-10 and O-11, names ledger-reconciler as the component that measures and lists drift. Either the auditor is the same thing under another name, or it is an undefined component with no owner and no deployment in phase 0."
+   }
+  ],
+  "left_out": []
+ },
+ "ledger-src.sonnet.3": {
+  "model": "sonnet",
+  "bundle": "ledger-src.md",
+  "wall_s": 125.8,
+  "tokens_in": 132325,
+  "tokens_out": 17298,
+  "cost_usd": 0.1862239,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-6",
+     "O-17"
+    ],
+    "headline": "Dedupe keys are kept forever in O-6 and dropped after 7 days in O-17",
+    "explanation": "O-6 (ledger.md 6.3) says ledger_dedupe is never pruned and grows by about 1.5 billion rows a year. O-17 (ledger.md 10.2 and the 2026-12-05 decision) drops keys after 7 days with a nightly job. Both are marked decided or stated as the design. Settle which one holds. If it is 7 days, O-6's reasoning and I-17 fall away."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-17",
+     "I-15",
+     "R-1"
+    ],
+    "headline": "7-day dedupe lets a months-late retry append a duplicate, breaking R-1",
+    "explanation": "I-15 (ledger.md 6.3) says a retry can arrive months later from a replayed upstream queue. After 7 days its key is gone, so ledger-api appends a second event for the same business operation. R-1 is a must for exactly once. O-17 gives only \"keeps the table small\" as its reason. Show that no retry or replay arrives after 7 days, or lengthen retention."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "I-2",
+     "R-10"
+    ],
+    "headline": "I-2 says the batch is the only writer to billing_ledger; R-10 says the refund service inserts into it directly",
+    "explanation": "I-2 (ledger.md 2.1) says every other service only reads billing_ledger. R-10 (ledger.md 9.2) says the refund service has direct inserts into billing_ledger that must be switched off before phase 3. One of them is wrong. Check the refund service's code."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-14",
+     "I-1"
+    ],
+    "headline": "O-14 switches at 02:00 UTC \"once the night's batch has completed\", but the batch runs 01:00 to about 03:30",
+    "explanation": "I-1 (ledger.md 2.1) has ledger-batch start at 01:00 and run about 2.5 hours, so at 02:00 it is mid-run. It can run past 05:00 on month-end nights. So \"no batch run overlaps the switch\" cannot hold at 02:00. Pick a time after the batch's real finish, or make the switch wait on batch completion."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-11",
+     "O-15"
+    ],
+    "headline": "The non-goal says invoicing, reporting, the warehouse and support tools are untouched; phase 4 moves them all to the Ledger Query API",
+    "explanation": "R-11 (ledger.md 3.2) says this project does not touch those consumers. O-15 (ledger.md 9.3 step 2) moves exactly those consumers to the Ledger Query API in phase 4. The scope is stated both ways. Either R-11 is wrong or O-15 is out of scope."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-12",
+     "O-23"
+    ],
+    "headline": "Payouts are a non-goal, yet the timeline plans moving the payout ledger onto the event store as a stretch",
+    "explanation": "R-12 (ledger.md 3.2) says the payout ledger stays on payout-batch. O-23 (ledger.md 15) schedules moving it onto the event store in weeks 9 and 10. Remove the stretch item or drop the non-goal."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-10"
+    ],
+    "headline": "O-1 says the two ledgers are reconciled continuously; O-10 reconciles once a day",
+    "explanation": "O-1 (ledger.md 1) says \"reconcile the two ledgers continuously\". O-10 (ledger.md 8.1) and I-9 (ledger.md 8.2) say once a day, with \"no need for a continuous comparison\". State which one the migration uses."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-10",
+     "O-4"
+    ],
+    "headline": "The reconciler compares event sums in cents with billing_ledger sums in dollars",
+    "explanation": "O-4 (ledger.md 6.1) stores amount as an integer in minor units (cents). O-10 (ledger.md 8.1) says billing_ledger holds numeric(12,2) in major units. It sums both and calls drift a difference above 1.00 with no conversion. Unconverted, a 10.00 balance reads as 1000 against 10.00, so nearly every account with a balance drifts. If converted, the 1.00 tolerance is a different amount than intended. State the conversion and the tolerance's unit."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-22"
+    ],
+    "headline": "4.2 million entries a day is about 48.6 events per second, not 486, so sizing is ten times too high",
+    "explanation": "4,200,000 / 86,400 = 48.6 per second. I-7 (ledger.md 13.1) says 486. O-22 builds on it: 3 x 486 is about 1,500. The correct peak is about 146 per second, or about 270 using the 7.9 million month-end figure. Recompute the sizing, and support the \"three times\" peak factor with a measurement."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-8",
+     "O-16"
+    ],
+    "headline": "Logical replication does not carry sequence values to the subscriber",
+    "explanation": "I-8 (ledger.md 10.1) says it does, so the id sequence stays aligned. Postgres logical replication copies row data but not sequence state, so the subscriber's sequence is not advanced. O-16's stated reason is wrong. The copied rows already carry their ids, so alignment is not needed for the trace_id plan. Check the Postgres version and its replication documentation."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-4"
+    ],
+    "headline": "Backfilled events put billing_ledger.id into trace_id, which O-4 defines as the upstream request trace",
+    "explanation": "O-4 (ledger.md 6.1) says trace_id is the request trace used to meet R-7. O-16 (ledger.md 10.1) stores a ledger row id in it. For backfilled events, tracing to the upstream request (R-7) returns a row id. Use a separate field, or say R-7 does not apply to backfilled events."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-16",
+     "O-12"
+    ],
+    "headline": "The backfill takes about ten days but phase 0 lasts one week",
+    "explanation": "O-16 (ledger.md 10.1) says the backfill runs during phase 0 and takes about ten days. O-12 (ledger.md 9.1) gives phase 0 one week, and the timeline gives it week 5. Ten days is longer than seven. O-16 says REQ-3 and REQ-9 hold from day one, which fails if phase 1 starts before it finishes (RK-5 allows that). Reconcile the durations, or say what holds if phase 1 overlaps the backfill."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "R-1"
+    ],
+    "headline": "Nothing prevents the backfill and dual writes from recording the same entry twice",
+    "explanation": "O-16 gives backfilled events no idempotency_key rule. RK-5 says phase 1 can start before the backfill ends. An entry that dual writes recorded and the batch later wrote to billing_ledger would be backfilled again as a \"backfill\" event. R-1 is a must for exactly once. Define the backfill cutoff and the key used for backfilled rows."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-11",
+     "O-16"
+    ],
+    "headline": "The storage estimate leaves out the 9.6 billion backfilled rows",
+    "explanation": "I-11 (ledger.md 10.3) counts only 4.2 GB a day of new events, 10.7 TB over seven years. O-16 converts all 9.6 billion rows of billing_ledger (I-3) to events. At the same 1 KB each that is about 9.6 TB more. The Postgres archive sizing, I-12 cost and I-11 omit it. Re-estimate with the backfill included."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-8",
+     "R-1"
+    ],
+    "headline": "A crash or error after commit and before the ledger-api call loses the entry in the new ledger",
+    "explanation": "O-8 (ledger.md 7.2) commits the upstream transaction, then calls ledger-api, with no outbox. If the process dies, or ledger-api or Kafka is down (RK-1), the entry exists only in ledger_inbox. No replay or retry from ledger_inbox is defined. In phase 3 the batch skips those accounts, so the entry never reaches billing_ledger either. The reconciler only reports it a day later. The design also does not say whether the charge fails or proceeds when ledger-api is unavailable. Define a retry or repair path and the charge-path behaviour."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-6",
+     "R-1"
+    ],
+    "headline": "Inserting the dedupe key before the append leaves a key with no event on a failure",
+    "explanation": "O-6 (ledger.md 6.3) inserts the key first, then appends. If the append fails or the process dies, a retry finds the key and returns the stored event ID, which is empty or nonexistent. The entry is lost while the caller believes it was recorded. Two concurrent calls with the same key also race. Say how the key and the append are made atomic, or how a key without an event is repaired."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-10",
+     "O-8"
+    ],
+    "headline": "The 3 ms p99 overhead of synchronous dual writes has no measurement",
+    "explanation": "I-10 (ledger.md 7.1) states \"at most 3 ms at p99\" with no benchmark or source. The call waits for acknowledgement from all in-sync replicas and a Postgres dedupe insert. O-8 and its rejection of the outbox rest on this figure to meet R-8. Give a measurement or load test."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-6"
+    ],
+    "headline": "The 0.3% monthly refund loss is given with no measurement or source",
+    "explanation": "I-6 (ledger.md 2.4) states \"roughly 0.3%\" and calls it the main reason for funding. It names no measurement, period or count. Link to the reconciliation or analysis that produced it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "O-10"
+    ],
+    "headline": "\"Finance has confirmed\" names no person, date or record",
+    "explanation": "I-9 (ledger.md 8.2) gives no one who confirmed it. O-10's once-a-day schedule rests on it. Link the confirmation to a named person and a record."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-17"
+    ],
+    "headline": "The claim that Postgres handles 1.5 billion new dedupe rows a year with monthly partitions is not evidenced",
+    "explanation": "I-17 (ledger.md 6.3) asserts it with no test or sizing. It also assumes O-6 is chosen, while O-17 says keys are dropped after 7 days. Back it with a benchmark, or remove it with O-6."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-4",
+     "O-18"
+    ],
+    "headline": "R-4 says no event is ever deleted, but O-18 deletes events after 7 years",
+    "explanation": "R-4 (ledger.md 4) says no event is ever changed or deleted. O-18 (ledger.md 10.2) moves events older than 7 years to cold storage and then deletes them. Restate R-4 to cover the retention period only, or change O-18."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-18",
+     "Q-4"
+    ],
+    "headline": "\"As FIN-12 allows\" is asserted although Q-4 asks who signs off on FIN-12 compliance for cold storage",
+    "explanation": "O-18 (ledger.md 10.2) says deletion is allowed under FIN-12. R-3 only says history is kept 7 years. Q-4 shows compliance of the cold tier is not signed off. Cite the FIN-12 passage and the sign-off."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-27",
+     "O-10"
+    ],
+    "headline": "The drift alert and runbook rely on a ledger-auditor that is not defined; the component is ledger-reconciler",
+    "explanation": "O-21 and O-27 (ledger.md 12.3 and 12.4) say ledger-auditor reports drift and drives the drift runbook. No entry defines it, gives it an owner, or lists it as a component. O-10 and O-11 describe drift detection by ledger-reconciler. If they differ, the page has no producer. If they are one, correct the name."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "I-1",
+     "I-5"
+    ],
+    "headline": "The fixed 07:00 reconciler run can start before a late batch finishes and report false drift",
+    "explanation": "O-10 (ledger.md 8.1) runs at 07:00 \"after the batch and invoicing have finished\". I-1 says the batch can run past 05:00 on month-end nights, and I-5 says failures delay it by about four hours. A late or failed batch leaves billing_ledger incomplete at 07:00, so the run reports drift. By O-11 that means a page, a pause, or read switched off for every account. Make the run depend on batch completion, or say how a late run is handled."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-10",
+     "O-25",
+     "O-13"
+    ],
+    "headline": "After phase 3 the reconciler compares the projector's own billing_ledger rows with the events",
+    "explanation": "O-25 step 6 (ledger.md 9.4) compares rows the projector wrote from the events with those same events. A projector bug is then invisible, as is anything missing from the events (see O-8). No independent source, such as ledger_inbox, is compared. Invoicing at 06:00 (step 5) also uses those rows before the 07:00 check, and RK-2's mitigation \"reconciliation catches drift\" fails for these accounts. Add a comparison against ledger_inbox, or say why it is not needed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-13",
+     "O-14"
+    ],
+    "headline": "The handoff from batch to projector can lose or double entries in the window around the switch",
+    "explanation": "O-25 steps 2 to 4 (ledger.md 9.4) set the flag, have the projector write rows from then on, and have the batch skip those accounts on its next run. Entries recorded in ledger_inbox since the batch's last read but before the flag are written by neither, unless the projector backfills them. If the batch has already run, the projector writes while the batch has not yet skipped. Define the cutoff and who writes entries that straddle it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-10",
+     "O-25",
+     "O-19"
+    ],
+    "headline": "Switching off the refund service's direct inserts has no step, owner or rollback",
+    "explanation": "R-10 (ledger.md 9.2) is a must before phase 3, but it appears in neither the phase table, the O-25 sequence nor the timeline. The O-19 rollback also does not re-enable it. A refund written both directly and by the projector appears twice, which R-1 forbids. Add it to the plan, with a check and a way back."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-11",
+     "O-12",
+     "O-19"
+    ],
+    "headline": "The remedy for drift above 0.1% is ledger_v2_read off, which does not address drift in phases 1 or 3",
+    "explanation": "O-11 (ledger.md 8.3) says to turn ledger_v2_read off. In phase 1 it is already off. In phase 3 it does not undo ledger_v2_primary or the projector's rows (O-19 does that per account). Drift in those phases has no defined action beyond a pause. State the action per phase."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "R-5"
+    ],
+    "headline": "Phase 3 rollback is undefined for multi-day primary periods and for invoicing",
+    "explanation": "O-19 (ledger.md 11) deletes the projector's rows, then the batch rebuilds from ledger_inbox, which the batch reads as \"the day's rows\" (I-2). An account primary for days or weeks needs many days rebuilt, which one batch run may not do. Between the deletion and the batch run, readers including 06:00 invoicing see missing rows, which touches R-5. Define the rebuild range and the rollback timing."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-15",
+     "R-6",
+     "R-5"
+    ],
+    "headline": "Phase 4 drops billing_ledger and ledger_inbox with no way back and moves invoicing in the same week",
+    "explanation": "O-15 (ledger.md 9.3) stops the batch, switches invoicing, reporting, the warehouse and support tools to the Query API, and drops the 3.8 TB table and ledger_inbox. O-19 covers phases 1 to 3 only. After the drop, a problem in the Query API read path has no fallback, and invoicing must still run at 06:00 (R-5). Give a retained backup or archive of the dropped data, a rollback or dual-read for the consumers, and a hold before the drop."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-28",
+     "R-1"
+    ],
+    "headline": "A dead-lettered event leaves the account's balance wrong with no replay procedure",
+    "explanation": "O-28 (ledger.md 12.4) moves an event it cannot apply to ledger.events.dlq after three attempts, pages, and continues. Later events for that account are applied without it, so account_balance and ledger_view are wrong. No runbook says how to drain or replay the DLQ or who owns it. Define the procedure, and whether the account's partition stops instead."
+   }
+  ],
+  "left_out": []
+ }
+}

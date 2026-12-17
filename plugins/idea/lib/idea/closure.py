@@ -72,9 +72,10 @@ def _names_idea(r: Ref, idea_id: str, *, own: bool) -> bool:
 
 class Graph:
     """The dependency relation over the ideas a loader returns. `load(idea_id)` returns the
-    idea as the gate reads it (the gated idea as the command would leave it)."""
+    idea as the gate reads it (the gated idea as the command would leave it). Without a store,
+    no idea file is read: only the ideas `load` returns for the identifiers links name."""
 
-    def __init__(self, store: Store, load: Load, overrides: Iterable[Idea] = ()) -> None:
+    def __init__(self, store: Store | None, load: Load, overrides: Iterable[Idea] = ()) -> None:
         self.store = store
         self.load = load
         # Ideas read as given rather than from their files: the gated idea as the command
@@ -93,14 +94,15 @@ class Graph:
         """(idea ID, text) of every idea file, read once per gate."""
         if self._texts is None:
             self._texts = []
-            for oid, p in index.idea_files(self.store.ideas_dir):
+            files = index.idea_files(self.store.ideas_dir) if self.store is not None else []
+            for oid, p in files:
                 try:
                     self._texts.append((oid, p.read_text(encoding="utf-8")))
                 except (OSError, UnicodeDecodeError):
                     continue
         return self._texts
 
-    def _holders_linking_into(self, idea_id: str) -> list[Idea]:
+    def holders_linking_into(self, idea_id: str) -> list[Idea]:
         """The active and resolved ideas, other than `idea_id`, that may hold a link into it."""
         needle = f" in {idea_id}"
         seen: set[str] = set()
@@ -127,7 +129,7 @@ class Graph:
         out: dict[str, list[Node]] = {}
         idea = self.idea(idea_id)
         if idea is not None:
-            holders = [(idea_id, idea)] + [(other.id, other) for other in self._holders_linking_into(idea_id)]
+            holders = [(idea_id, idea)] + [(other.id, other) for other in self.holders_linking_into(idea_id)]
             for holder_id, holder in holders:
                 for holder_entry, end in _backward_links_into(idea_id, idea, holder, own=holder is idea):
                     nodes = out.setdefault(end, [])

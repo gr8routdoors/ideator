@@ -43,14 +43,17 @@ HEADER_FIELDS: list[Field] = [
 ]
 FIELD_NAMES = [f[0] for f in HEADER_FIELDS]
 
-LAST_USED_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK", "C"]
+LAST_USED_KEYS = ["R", "A", "Q", "O", "I", "CN", "RK", "FL", "C"]
+# Release 2 wrote `last_used` without `FL`, which then reads as 0 (G§13).
+RELEASE_2_LAST_USED_KEYS = [k for k in LAST_USED_KEYS if k != "FL"]
 
 
 def _is_last_used(v: object) -> bool:
     if not isinstance(v, dict):
         return False
     d = cast("dict[Any, Any]", v)
-    return sorted(d) == sorted(LAST_USED_KEYS) and all(_is_int(x) for x in d.values())
+    keys = sorted(d)
+    return keys in (sorted(LAST_USED_KEYS), sorted(RELEASE_2_LAST_USED_KEYS)) and all(_is_int(x) for x in d.values())
 
 
 # The header of an import staging file (G§13).
@@ -77,14 +80,14 @@ STAGING_NEW_HEADER_FIELDS: list[Field] = [
     ("resolves_into", _is_str_list, "a list of strings"),
     ("budget_lines", _is_int, "a whole number"),
 ]
+# Release 3's optional keys of a staging file, last and in this order, each present only when set.
+STAGING_OPTIONAL_FIELDS: list[Field] = [
+    ("for_review", lambda v: v is True, "true"),
+    ("review", lambda v: v == "hostile", '"hostile"'),
+]
 
 
-def read_header(text: str, fields: list[Field] = HEADER_FIELDS) -> tuple[dict[str, Any], str]:
-    """Return (header dict, body text). Raise SchemaError on any deviation."""
-    names = [f[0] for f in fields]
-    lines = text.split("\n")
-    if not lines or lines[0] != "---":
-        raise SchemaError("the file must start with a '---' header line")
+def _header_keys(lines: list[str]) -> list[str]:
     keys: list[str] = []
     i = 1
     while i < len(lines) and lines[i] != "---":
@@ -93,6 +96,20 @@ def read_header(text: str, fields: list[Field] = HEADER_FIELDS) -> tuple[dict[st
             raise SchemaError(f"header line {i + 1} is not 'key: <JSON value>'")
         keys.append(key)
         i += 1
+    return keys
+
+
+def read_header(
+    text: str, fields: list[Field] = HEADER_FIELDS, optional: list[Field] | None = None
+) -> tuple[dict[str, Any], str]:
+    """Return (header dict, body text). Raise SchemaError on any deviation. `optional` fields
+    may follow `fields`, each present or absent, in their order."""
+    lines = text.split("\n")
+    if not lines or lines[0] != "---":
+        raise SchemaError("the file must start with a '---' header line")
+    keys = _header_keys(lines)
+    fields = fields + [f for f in optional or [] if f[0] in keys]
+    names = [f[0] for f in fields]
     for key in keys:
         if key not in names:
             raise SchemaError(f"unknown header field '{key}'")
@@ -135,8 +152,10 @@ def _staging_fields(*, is_new: bool) -> list[Field]:
 def read_staging_header(text: str) -> tuple[dict[str, Any], str]:
     """The header of a staging file: with `budget_lines` when its second line is `target: "new"`."""
     lines = text.split("\n", 3)
-    return read_header(text, _staging_fields(is_new=len(lines) > 2 and lines[2] == 'target: "new"'))
+    is_new = len(lines) > 2 and lines[2] == 'target: "new"'
+    return read_header(text, _staging_fields(is_new=is_new), STAGING_OPTIONAL_FIELDS)
 
 
 def write_staging_header(header: dict[str, Any]) -> str:
-    return write_header(header, _staging_fields(is_new=header.get("target") == "new"))
+    optional = [f for f in STAGING_OPTIONAL_FIELDS if f[0] in header]
+    return write_header(header, _staging_fields(is_new=header.get("target") == "new") + optional)

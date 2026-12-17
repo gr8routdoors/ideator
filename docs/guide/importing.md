@@ -14,7 +14,7 @@ Even a single quoted sentence goes this way, shown in one line for you to approv
 
 ## What Claude proposes
 
-Claude picks out what bears on the problem and matches each claim against the idea. A claim the idea already holds gets an `also in` note on that entry, rather than a copy. A claim that adds to, limits or conflicts with an entry becomes a new entry linked to it (`supports`, `narrows`, `contradicts`). A claim that answers an open question becomes an insight that answers it. Anything that would overturn an entry, such as a conclusion the source contradicts, is flagged for your decision. The full table is in the import design ([step 4 of "The import, step by step"](../designs/idea-import.md#the-import-step-by-step-the-skill)).
+Claude picks out what bears on the problem and matches each claim against the idea. A claim the idea already holds gets an `also in` note on that entry, rather than a copy. A claim that adds to or limits an entry becomes a new entry linked to it (`supports`, `narrows`). A claim that conflicts with an entry becomes a new entry and a contradiction [Flaw](hostile-reviews.md#flaws) targeting both, raised by `import`; a claim that settles one of the idea's open Flaws, such as a corrected passage in a revised document, comes with a proposed fix of that Flaw. A claim that answers an open question becomes an insight that answers it. Anything that would overturn an entry, such as a conclusion the source contradicts, is flagged for your decision. The full table is in the import design ([step 4 of "The import, step by step"](../designs/idea-import.md#the-import-step-by-step-the-skill)).
 
 Every imported entry carries its **source**: the document and the passage, which is a timestamp and speaker, a heading, or a line range ([Where each entry came from](ideas.md#where-each-entry-came-from)):
 
@@ -30,7 +30,7 @@ Claude gives the staging file's path and a numbered summary in five groups:
 
 *   **New entries**, each with a placeholder (`I-new1`), its kind, headline and passage, and the number it would get.
 *   **Changes to existing entries**, numbered `C-1`, `C-2`, and so on.
-*   **Needs your decision:** priorities, conclusions, moves, merges, `kills`, `supersedes` and `contradicts` links, confirmations, accepted risks, and revived entries (entries the source brings back after they were discarded), each with what it causes. Claude says when a change would overturn a confirmed conclusion.
+*   **Needs your decision:** priorities, conclusions, moves, merges, `kills` and `supersedes` links, confirmations, accepted risks, contradiction Flaws, fixes, acceptances and rejections of Flaws, and revived entries (entries the source brings back after they were discarded), each with what it causes. Claude says when a change would overturn a confirmed conclusion.
 *   **Check's findings**, beside the items they are about, or a note that the check is still running.
 *   **Left out**, each with its reason, and passages already imported.
 
@@ -46,7 +46,7 @@ Tell Claude what to change, by item:
 *   "cut I-new1 down to what was actually said"
 *   "bring back the item about the old client"
 
-Claude rewrites the staging file, shows you what changed, including any change in effects or findings, and asks again. If you drop a change that would have overturned an entry, Claude offers a question that keeps the disagreement open, such as "Does CN-1 still hold, given I-new2?".
+Claude rewrites the staging file, shows you what changed, including any change in effects or findings, and asks again. If you drop a change that would have overturned an entry, Claude drops the Flaw's fix with it, and the contradiction Flaw stays open.
 
 ## Approving and the merge
 
@@ -58,7 +58,11 @@ The merge waits for the checks ([What waits for a check](consistency-checks.md#w
 
 The writer merges only the staging file as you were shown it. If the idea changed in the meantime in a way that changes what the import would do, for example another session answered the same question, the writer refuses the merge and refreshes the staging file, and Claude shows you what changed. If only the numbers the new entries would get changed, Claude merges without asking again.
 
-The **receipt** lists every entry created with its final number (`I-new1 → I-2`), every existing entry changed, questions reopened, open conflicts added, warnings, and the idea's size. Each imported entry is now an ordinary entry, which you can revise like any other.
+The **receipt** lists every entry created with its final number (`I-new1 → I-2`), every existing entry changed, questions reopened, the Flaws created and rejected and how many are open, warnings, and the idea's size. Each imported entry is now an ordinary entry, which you can revise like any other.
+
+## Importing documents to review them
+
+If the documents are drafts you mean to review ("import both as a new idea, I want to review them"), Claude imports them **for review**. Their decisions then arrive as options, each saying that the document records it as decided, and nothing is confirmed: the writer refuses a conclusion or a confirmation in such an import. You choose an option later, once its Flaws are settled. The consistency check of such an import finds the documents' own contradictions and errors, which block the merge; Claude offers to keep each as a Flaw in the import, so the idea starts with them. The usual next step is a [hostile review](hostile-reviews.md#a-hostile-review). The import design gives the full matching table ([The import matching table](../designs/idea-hostile-review.md#the-import-matching-table)).
 
 ## Imports that wait, and dropping one
 
@@ -88,4 +92,4 @@ Copies of a source are kept only in `.ideas/.scratch/` (Claude's copy of pasted 
 
 The import design walks through more cases: a wiki page into an existing idea, an idea that changed before the merge, a source Claude cannot open, and a source that tries to steer Claude ([Critical User Journeys](../designs/idea-import.md#critical-user-journeys-cujs)).
 
-**Next:** the [Reference](reference.md), or [Troubleshooting](troubleshooting.md) when something goes wrong.
+**Next:** [Flaws and hostile reviews](hostile-reviews.md).

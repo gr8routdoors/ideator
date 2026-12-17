@@ -56,9 +56,25 @@ Something other than fixes changed since the last full check; the parenthesis sa
 
 Claude waits for its own check, and ends another session's check rather than make you wait.
 
-### `… has an open conflict: … settle one side first (invalidate, kill or supersede it)`
+### `… cannot confirm … as a conclusion: …` or `… open Flaws: …`
 
-Decide which side no longer holds, and Claude settles it ([Open conflicts](consistency-checks.md#open-conflicts)). If the message adds `is in a resolved idea: take it down from here`, see [When a resolved idea turns out wrong](consistency-checks.md#when-a-resolved-idea-turns-out-wrong).
+An open Flaw targets what you are confirming, or the idea still has open Flaws when you resolve it. Fix, accept or reject each one named (a contradiction can only be fixed or rejected), and Claude tries again ([What a Flaw holds up](hostile-reviews.md#what-a-flaw-holds-up)). If the message says `settle it there`, the Flaw belongs to another idea. For a contradiction with a resolved idea, see [When a resolved idea turns out wrong](consistency-checks.md#when-a-resolved-idea-turns-out-wrong).
+
+### `… is a hostile review of … not yet merged; merge or discard it first`
+
+An idea has one hostile review waiting at a time. Finish that one (approve it, or ask Claude to discard it), then ask for the new review.
+
+### `… is an import for review: stage the decision as an option`
+
+The import is [for review](importing.md#importing-documents-to-review-them), so it holds no conclusions. Claude stages the decision as an option; you choose it after the import.
+
+### `… stages a contradicts link (…), retired in release 3: …`
+
+A staging file from release 2 records a contradiction the old way. Claude drops or replaces that item and stages the contradiction as a Flaw.
+
+### `… not yet migrated …; the next change migrates the folder, or run idea migrate`
+
+Session start found idea files from release 2. Nothing is wrong: the next change upgrades the whole folder ([Upgrading from 0.2 to 0.3](upgrading.md#upgrading-from-02-to-03)).
 
 ### Claude says checks are unavailable in this session
 

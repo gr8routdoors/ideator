@@ -1,0 +1,1 @@
+Round 3 (this folder) is void: the persona asked for "Working notes" of every candidate before the Flaw lines, and the model safeguards stopped 22 of 36 runs as a request for internal reasoning (API Error: safeguards flagged). A persona must not ask for that; round 3b (pass6/) drops the instruction and keeps the rest. persona.md here is the round 3 persona as run.

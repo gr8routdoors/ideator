@@ -79,12 +79,12 @@ Closing is your decision; no rule decides when an idea is finished.
 
 **Resolving** says the problem is answered. Ask Claude to resolve the idea, and it:
 
-1.  shows you what is still open: open questions, and where any was forked; risks not closed, including risks in other ideas that threaten this one; conclusions that fail a `must` requirement; open conflicts, with an offer to settle each;
+1.  shows you what is still open: open questions, and where any was forked; risks not closed, including risks in other ideas that threaten this one; conclusions that fail a `must` requirement; open Flaws, with an offer to work through them and to prune the fixed ones;
 2.  runs a full consistency check and shows you its findings;
 3.  asks whether the problem is answered, and agrees a one-line summary with you;
 4.  resolves it.
 
-The Resolution section records the date, your summary, and what was left open: questions, risks not closed, and conclusions failing a `must`. A resolved idea stays in `.ideas/`. Resolving waits for the check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)).
+The Resolution section records the date, your summary, and what was left open: questions, risks not closed, conclusions failing a `must`, and Flaws you accepted. A resolved idea stays in `.ideas/`. Resolving waits for the check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)).
 
 **Archiving** closes an idea without claiming it is answered: **abandoned**, with a reason, or **superseded** by another idea you name. A resolved idea can also be marked superseded. An archived idea moves to `.ideas/.archive/`. Nothing blocks archiving.
 

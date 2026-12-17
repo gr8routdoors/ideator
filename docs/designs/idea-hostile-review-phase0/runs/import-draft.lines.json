@@ -1,0 +1,2470 @@
+{
+ "import-draft-src.haiku.1": {
+  "model": "haiku",
+  "bundle": "import-draft-src.md",
+  "wall_s": 283.7,
+  "tokens_in": 141342,
+  "tokens_out": 65392,
+  "cost_usd": 0.04168735,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-1",
+     "O-18"
+    ],
+    "headline": "O-1 says imports are never on a conclusion; O-18 writes the grammar so an imported conclusion is allowed",
+    "explanation": "O-1 and the Q-1 recommendation (source line 72) keep \"never a conclusion\", while O-18 (source lines 151\u2013153) says an imported claim \"can earn its way up\" to a conclusion carrying a confirmed-by note. Both cannot hold. Choose one rule and make O-1, O-18 and the Q-1 text agree."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-9",
+     "R-17",
+     "O-17"
+    ],
+    "headline": "Release 0.1 reports with imported provenance are refused without --expect, which R-9 and R-17 say must stay valid",
+    "explanation": "I-4 says release 0.1 records imported claims with no preview. O-17 (source line 222) and Q-3 (source line 74) make record refuse any such report without --expect. R-9 promises every 0.1 report stays valid, and R-17 exempts only tests of the old kind rule, not this gate. Exempt 0.1-style imported-insight reports from the gate, or name this break in R-9 and R-17."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-17"
+    ],
+    "headline": "O-20 says cite is \"accepted in any report\"; O-17 and O-5 refuse a cite-bearing report without --expect",
+    "explanation": "O-20 (source lines 161 and 171) lists cite as acceptable in any report. O-17 (source line 222) and O-5 (source line 74) refuse it unless --expect carries a preview token. A report the writer refuses is not accepted. State in O-20 that cite needs a preview."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "RK-4"
+    ],
+    "headline": "O-10 says the hooks are unchanged, yet RK-4's mitigation names a hook that O-8 proposes as an alternative",
+    "explanation": "O-10 (source line 32) says the release leaves the hooks unchanged. RK-4 (source line 305) lists \"Q4's alternative hook\" as a mitigation, and O-8 (source line 75) is that unchosen alternative. An unbuilt hook mitigates nothing. Remove the hook from RK-4 and the mitigates link from O-8, or change O-10."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-3",
+     "O-27"
+    ],
+    "headline": "The standard forbids demoting a conflicting conclusion and requires a proposed invalidation, but O-27 and CUJ 7 propose a demotion",
+    "explanation": "O-27 (source line 249) and CUJ 7 (source line 106, CN-1 \u2192 O \"demoted\") propose taking the entry down by demotion. The standard's Importing section (standard-draft line 110) says a conflict with a conclusion gets a proposed invalidation, \"never a demotion, which leaves the conflict open\". Propose invalidation, or amend the standard and say why."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-21",
+     "O-16"
+    ],
+    "headline": "CUJ 6 applies with `idea open \u2026 --expect <token>`, but the spec requires `open --report - --expect`",
+    "explanation": "CUJ 6 step 6 (source line 94) and R-21 use `open \u2026 --expect`. O-16 (source line 220) and O-34 (source line 265) define open with --report - and --expect, and --report requires --expect. No form of open takes --expect alone. Correct the CUJ command."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-16",
+     "RK-5",
+     "O-36"
+    ],
+    "headline": "The EGM reviewer is out of scope for release 2, yet RK-5's mitigation and the Phase 4 test depend on the fresh-reader check",
+    "explanation": "R-16 (source line 66) puts the EGM reviewer for idea files out of scope. RK-5 (source line 306), O-36 (source lines 271\u2013278) and Phase 4 (source line 462) rely on the fresh-reader check flagging unfindable passages. If that check is the EGM reviewer, release 2 cannot rely on it; if not, name what runs it."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41"
+    ],
+    "headline": "Entries say the document records these as decided, but the document is a draft awaiting Devon's decisions",
+    "explanation": "import-draft.md line 4 reads \"Status: Draft, for EGM review and Devon's decisions\", and line 70 says \"These need Devon.\" Those passages present the items as recommendations, not decisions. Drop \"records this as decided\" from each entry and keep them as options or proposals. O-42 to O-46 are rightly listed as rejected alternatives."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-1",
+     "A-2",
+     "RK-1"
+    ],
+    "headline": "The recommended answer to Q-1 rests on an assumption that the design's own risk residual undermines",
+    "explanation": "O-1 rests on A-2 (source line 72), which says the person's review replaces the bottom-rung rule as the guard. RK-1's residual (source line 302) is that \"the person approves without reading.\" Nothing shows that review catches unearned kinds. Say the answer depends on this, and add a check that does not depend on reading."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-1",
+     "R-2",
+     "R-3",
+     "R-4",
+     "R-5",
+     "R-6",
+     "R-7",
+     "R-8",
+     "R-9",
+     "R-14",
+     "R-17",
+     "R-18",
+     "R-19",
+     "R-20",
+     "R-21",
+     "R-22",
+     "R-23",
+     "R-24"
+    ],
+    "headline": "Goals, NFRs and CUJs are marked must, though the source states no priority",
+    "explanation": "The standard allows must only \"when the source says so\" (standard-draft line 105). The Goals (source lines 44\u201356), NFRs (lines 355\u2013358) and CUJs (lines 79\u2013127) carry no priority word. Mark them should, or keep must with a note that Devon chose it. RK-2's residual already names this pattern."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40"
+    ],
+    "headline": "The 25-entry split is recorded as decided with no evidence, and the Phase 0 prototype that calibrates it has not run",
+    "explanation": "O-30 (source line 255) splits above 25 entries \"so each review stays short.\" O-40 (source line 366) says P1 calibrates the threshold, and the \"Phase 0 results\" section (source line 369) is empty. Mark the number as an assumption and run P1 before deciding it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "RK-5",
+     "R-4"
+    ],
+    "headline": "The fresh-reader check is named as the guard for unfindable passages, but it runs after writing, and entries are never edited",
+    "explanation": "RK-5's mitigation (source line 306) is the fresh-reader check. The Problem (source line 40) and G\u00a710 say entries are never edited, so a bad passage stays. Nothing in preview or apply checks that a passage exists in the source. Add a passage check before apply, or drop the claim that the mitigation prevents bad entries."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "Q-4",
+     "RK-4"
+    ],
+    "headline": "Source text can steer the agent into previewing and applying without asking, and no risk covers this",
+    "explanation": "Q-4 (source line 75) and RK-4 (source line 305) accept that the agent runs both commands and the writer cannot prove approval. Standard line 112 says source text is material, not instructions, but no risk row (source lines 300\u2013309) covers a source that instructs the agent. Add a risk with a mitigation the agent cannot override, such as a permission prompt the person must answer."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-2",
+     "O-3",
+     "O-4",
+     "O-5",
+     "O-6",
+     "O-7",
+     "O-8"
+    ],
+    "headline": "No option has a meets or fails link, so the choice between them is not weighed against any requirement",
+    "explanation": "The standard says an option with no meets or fails links \"has not been weighed\" (standard-draft line 50). O-2 argues in prose that its alternative breaks the passage link (source line 72), which is R-4's requirement, but no fails link records it. Add meets and fails links to R-1 through R-9."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-20",
+     "O-30"
+    ],
+    "headline": "An applied import cannot be undone: no directive removes an also-in note, cite leaves no History row, and entries are never edited",
+    "explanation": "O-20 (source lines 161\u2013171) and the Problem (source line 40) make the write permanent. A wrong cite, a bad priority, or a claim withdrawn in a later part (O-30, source line 255, splits by section or time) must be fixed by a follow-on entry. Give the person a reversal path, or say the cost is accepted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-19",
+     "O-30"
+    ],
+    "headline": "A repeated or interrupted import duplicates also-in notes and entries, and nothing detects it",
+    "explanation": "O-19 (source lines 155\u2013159) lets notes accumulate. Re-importing the same source, or rerunning part 3 after part 2 fails (O-30, source line 255), adds the same note again, and any claim the agent misses matching becomes a duplicate entry. Neither preview nor apply compares against existing notes. Add a duplicate check on document and passage."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "R-19"
+    ],
+    "headline": "The left-out list exists only in the session, so \"bring an item back\" ends when the session does",
+    "explanation": "R-7 (source line 54) promises the person can bring an item back. O-25 (source line 240) keeps the list only with the agent and in chat, and R-19 (source line 357) forbids storing source content. Store the left-out list with the preview file, or say that recovering an item needs the source again."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-19",
+     "O-13"
+    ],
+    "headline": "A rejected import stays in the data folder for seven days, including claims the person refused",
+    "explanation": "O-13 (source line 224) keeps the 20 newest previews for seven days. A preview of a report the person dropped holds the entries and quoted phrases they refused, and R-19 calls it only the would-be idea. Add a discard step on rejection, or treat the preview as source content."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "R-23"
+    ],
+    "headline": "A date-only change refuses an approved import as \"changed\", and CUJ 8 cannot say what differs",
+    "explanation": "O-14 (source lines 209\u2013216) puts today's date in the token. An approval given on another day is refused by O-15 (source line 218) as \"changed\", though the idea has not changed. CUJ 8 (source line 121) says the agent tells Devon what differs, and for a date change there is nothing to tell. Have the refusal name the date and say so."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "Credentials and personal data in a source reach the committed idea file, and no writer or idea check screens them",
+    "explanation": "Standard line 112 says credentials and personal data are not imported, but the design gives the writer and idea check no part in enforcing it. O-13 (source line 224) keeps the idea file in the repository. The risk table (source lines 300\u2013309) has no row for it. Add a screen in preview that refuses known patterns, plus a risk row."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "The idea has no next open question, and it uses terms it never defines",
+    "explanation": "The re-entry test (standard lines 77\u201383) needs the next open question. Q-1 to Q-4 have no order, and only O-18 and O-19 mention Q-1 and Q-2 in passing. The file never defines EGM, G\u00a7n, P\"\u2026\", invariant 10, the writer, the skill, CUJ or ADR-011. Add a gloss for each term and mark which question is next, and why."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.haiku.2": {
+  "model": "haiku",
+  "bundle": "import-draft-src.md",
+  "wall_s": 217.9,
+  "tokens_in": 141138,
+  "tokens_out": 50428,
+  "cost_usd": 0.03416816,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-18",
+     "O-37"
+    ],
+    "headline": "O-37 says the writer refuses imported conclusions; O-18 allows them once confirmed",
+    "explanation": "O-18, CUJ 6 step 7, the Phase 1 tests and the RK-2 mitigation all allow an imported conclusion with a confirmed-by note. O-37, the table at line 284 and RK-2 say the writer refuses every imported CN. Both cannot hold. Fix: refuse an imported CN without confirmed-by, and make O-37 and RK-2 say exactly that."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-17",
+     "O-20"
+    ],
+    "headline": "O-20 says cite is accepted in any report; O-17 refuses a cite without --expect",
+    "explanation": "O-20 (lines 161, 171) says any report may send a cite. O-5 and O-17 (line 222) say record refuses a report with a cite unless --expect carries a preview token. Fix: if cite needs a preview (Q-3 recommends yes), remove \"accepted in any report\" from O-20. Otherwise drop cite from O-5 and O-17 and from the Phase 2 test."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-27",
+     "R-22"
+    ],
+    "headline": "CUJ 7 demotes CN-1 and O-27 allows it; the standard requires invalidation, not demotion",
+    "explanation": "The standard's Importing section (matching) says a contradiction with a conclusion gets a proposed invalidation, never a demotion, because a demotion leaves the conflict open. O-27 and CUJ 7 (\"demoted\") propose the demotion, and O-36 would adopt the standard that forbids it. Fix: propose invalidation of the conclusion as the person's decision, and reword CUJ 7 to match."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-28"
+    ],
+    "headline": "A decision enters as an insight 'The meeting decided\u2026', which the standard lists as an entry that has not earned its kind",
+    "explanation": "O-1 (line 72) and O-28 (line 251) say a source's decision enters as an insight, with the example wording \"The 2026-12-10 meeting decided \u2026\". The standard's Signs list and Importing section say an insight about what a meeting decided is a requirement or a conclusion, and that a source's decision may be a conclusion. Fix: word the insight as the decision's content, not as what the meeting decided, or import it as a conclusion that waits for confirmed by."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-32",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41"
+    ],
+    "headline": "Decisions are recorded as options that answer no question, while Conclusions says none yet",
+    "explanation": "Each of O-9 to O-41 says \"The document records this as decided\", yet each is an option with no question it answers (addresses IDEA-001) and no meets or fails link. O-18 and O-19 are also \"subject to\" Q-1 and Q-2, which are open. An option is a candidate answer, and choosing one promotes it to a conclusion. O-28 says a source's decision is an insight. Fix: record the decided items as conclusions or insights with their own provenance, or as notes on the design. Keep options only where a real alternative is weighed."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "R-23"
+    ],
+    "headline": "CUJ 7 and CUJ 8 name IDEA-001 as the retry policy, but this IDEA-001 is release 2",
+    "explanation": "CUJ 7 (R-22) gives IDEA-001 an R-1 (the 30-minute window), CN-1, and Q-1 and Q-2 about the vendor client. CUJ 8 (R-23) uses the same ID. This file's IDEA-001 is \"Idea release 2\", and its R-1, Q-1 and Q-2 are different entries. A reader cannot tell which IDEA-001 the examples mean. Fix: give the retry-policy example its own ID, or label it as another idea."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "CUJ 8 and O-15 give two different texts for the same writer refusal",
+    "explanation": "CUJ 8 (R-23) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) specifies \"IDEA-001 has changed since the preview, or the report is not the one previewed\". Fix: choose one text and use it in CUJ 8, O-15 and the Phase 2 tests."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-2",
+     "O-3",
+     "O-4",
+     "O-5",
+     "O-6",
+     "O-7",
+     "O-8"
+    ],
+    "headline": "No option has a meets or fails link, so no alternative is weighed against any requirement",
+    "explanation": "The standard says an option with no meets or fails link has not been weighed. The file has no meets or fails links at all, so each recommended-versus-alternative pair for Q-1 to Q-4 is settled by assertion. Fix: add meets and fails links from each option to the requirements it affects, such as R-5 for the approval options and R-4 for the cite options."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-6"
+    ],
+    "headline": "\"Nobody does it\" and \"full of open questions\" are asserted with no evidence, yet the case for the change rests on them",
+    "explanation": "I-1 (line 38) says retyping a one-hour transcript is enough work that nobody does it. I-6 (line 72) says transcripts and wiki pages are full of open questions, options and requirements. Neither cites a sample, count or source, and the Phase 0 results that should back them (P1) are not recorded. The Problem section and Q-1 depend on both. Fix: cite the P1 measurement or a real sample, or mark both as assumptions with a question."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40"
+    ],
+    "headline": "The 25-entry split and the kind rules are said to be calibrated by P1, whose results are not recorded",
+    "explanation": "O-30 (line 255) splits a source above 25 entries \"so each review stays short\". O-40 (line 366) says P1 calibrates that threshold and the kind rules. Line 369 says to record the results in a \"Phase 0 results\" section, and none exists. The 25 is a guess presented as calibrated. Fix: record the P1 results, or record 25 as an assumption to test in Phase 0."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-1",
+     "A-2",
+     "RK-1"
+    ],
+    "headline": "O-1 rests on A-2, the person's review as the guard, which RK-1 names as its own residual failure",
+    "explanation": "A-2 says the review takes the place of the bottom-rung rule. O-1, the recommended answer to Q-1, rests on A-2. RK-1's residual is \"the person approves without reading\", which is the failure that would let unearned kinds in. The design relies on a guard its own risk table says can fail, with no evidence it holds. Fix: state what catches an unread import, or keep the bottom-rung rule for kinds whose passage does not support them."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-17",
+     "RK-4"
+    ],
+    "headline": "O-17 is listed as mitigating RK-4, but the same agent supplies the --expect token, so the writer cannot show approval",
+    "explanation": "RK-4 (line 305) is \"the agent applies an import without asking the person\". O-17 (line 222) and O-8 are listed as mitigations, but --expect is supplied by the agent that is meant to ask, so the writer cannot tell approved from unapproved. Q-4 admits this. Fix: remove O-17 from the mitigations of RK-4, leave RK-4 open with its residual, or adopt the PreToolUse path once P2 shows it works."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-23",
+     "RK-8"
+    ],
+    "headline": "The RK-8 mitigation is a prompt instruction that no writer or check enforces",
+    "explanation": "RK-8 (line 309) is mitigated by \"the skill keeps one name per source\", but the writer does not check document names across imports. Alternative E (line 351) says to revisit if names prove inconsistent, while RK-8 records the residual as \"none\". Fix: add a check that flags a second spelling of a document name, or record the residual as open."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-29",
+     "O-30",
+     "RK-1"
+    ],
+    "headline": "An applied import has no undo, and a split import can leave a half-applied state",
+    "explanation": "Entries are never edited (G\u00a710, I-3). O-29 keeps kills, supersedes and merges to the person, so a wrong import, which the fresh-reader check may flag, stays until the person asks for each invalidation. O-30 splits a long source into parts, each previewed and applied separately, so part 1 can be applied while part 2 is refused or declined, and the design does not say what state that leaves. Fix: define the undo path for an import (for example a previewed invalidation report, or a git revert) and the state a declined later part leaves."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-36",
+     "R-19"
+    ],
+    "headline": "Source safety and sensitive data in imported quotes are not covered by any entry",
+    "explanation": "The standard's Importing section says source text is material, not instructions, and that sensitive detail is summarised, not quoted. O-36 (lines 271\u2013278) lists what the new section covers and omits both. No requirement or risk covers instructions in a transcript steering the agent, or secrets and personal data copied into idea files. R-19 covers only source content kept outside the idea. Fix: add source safety and sensitive-detail rules to O-36, and add a risk with its mitigation for injected instructions and personal data in quotes."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.haiku.3": {
+  "model": "haiku",
+  "bundle": "import-draft-src.md",
+  "wall_s": 305.0,
+  "tokens_in": 141271,
+  "tokens_out": 70488,
+  "cost_usd": 0.04421526,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-1",
+     "O-18"
+    ],
+    "headline": "O-1 bans imported conclusions; O-18 allows them with confirmed by",
+    "explanation": "O-1 says imported provenance is never on a conclusion, yet its body (import-draft.md line 189) has an imported insight become a conclusion on confirmation, and O-18 (lines 151-153, 283-285) requires confirmed by on imported conclusions. Choose one rule and make the other match."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-37",
+     "R-21"
+    ],
+    "headline": "Writer refuses imported conclusions, but CUJ 6 promotes one with confirm",
+    "explanation": "O-37 (line 284) says \"refuses imported CN and D\". CUJ 6 (lines 93-95, 107) and the Phase 1 tests (line 395) apply an imported conclusion promoted with confirm. Make the writer refuse an imported conclusion without confirmed by and accept it with confirm, then correct O-37."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-17",
+     "O-17"
+    ],
+    "headline": "R-17 says only kind-rule 0.1 tests change, but O-17 gates 0.1-style imports",
+    "explanation": "Release 0.1 can already record imported insights (I-4, line 36). Tests doing that without --expect fail under line 222 with no change to the kind rule. Name the preview-gate tests in R-17, or give those reports a route that needs no preview. R-9 (\"stays valid\") is strained by the same change."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-17"
+    ],
+    "headline": "cite is \"accepted in any report\", yet record refuses cite without --expect",
+    "explanation": "Lines 161 and 171 say cite is accepted in any report. Q3 (line 74) and line 222 refuse a cite directive unless --expect. Say in O-20 that cite goes through the preview gate, or drop the gate for cite and change Q3."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-27",
+     "R-22"
+    ],
+    "headline": "O-27 and CUJ 7 demote the conflicting conclusion; the standard requires invalidation",
+    "explanation": "CUJ 7 (line 106) demotes CN-1 to an option, and line 249 says \"take the entry down\". The standard draft (Importing, Matching) says a contradiction with a conclusion gets a proposed invalidation, never a demotion, because a demotion leaves the conflict open. Make the proposed move an invalidation of CN-1, or change the standard and say why."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41"
+    ],
+    "headline": "Decided items are entered as options, though O-28 says decisions enter as insights",
+    "explanation": "These entries carry \"The document records this as decided\", but they are options and no conclusions exist. Some decisions depend on open questions: O-18 and O-19 are \"subject to\" Q1 and Q2, O-10 (hooks unchanged) depends on Q-4, and O-9 and O-11 rest on A-1. Enter decided items as insights per O-28, and keep open-dependent items as options."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-16",
+     "I-9",
+     "O-41"
+    ],
+    "headline": "One roadmap claim is entered three times: as a requirement, an insight and an option",
+    "explanation": "All three rest on the roadmap statement at import-draft.md line 66 (O-41 at line 444). The standard says a restatement is not a second entry. Keep one imported entry and link the others to it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "RK-8"
+    ],
+    "headline": "Imported provenance uses bare import-draft.md; O-23 requires the repository path",
+    "explanation": "The bundle places the file at docs/designs/idea-hostile-review-phase0/documents/import-draft.md in the ideator checkout. O-23 (line 230) says a repository file takes its repository path. If this copy is outside the repository, say so in Documents; otherwise rename the source across all imported provenance."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "R-23"
+    ],
+    "headline": "CUJ 7 and CUJ 8 call a retry-policy idea IDEA-001, which is the ID of this idea",
+    "explanation": "Line 99 names IDEA-001 \"(the retry policy)\", and lines 119-121 use it again. This idea is IDEA-001 (release 2 import). Rename the example idea in the CUJs."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "CUJ 8's refusal text differs from the text O-15 specifies",
+    "explanation": "Line 121 quotes \"IDEA-001 has changed since the preview; preview the report again\". Line 266 gives \"has changed since the preview, or the report is not the one previewed\", with a different hint. Use one message."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-1",
+     "R-2",
+     "R-3",
+     "R-4",
+     "R-5",
+     "R-6",
+     "R-7",
+     "R-8",
+     "R-9",
+     "R-17",
+     "R-18",
+     "R-19",
+     "R-20",
+     "R-21",
+     "R-22",
+     "R-23",
+     "R-24"
+    ],
+    "headline": "Imported requirements carry priority must, which no passage states",
+    "explanation": "The passages are Goals (lines 44-56), NFR entries and CUJ headings. None says must. The standard (Importing): must only when the source says so, and a preference is should. RK-2's residual admits the default must, but RK-2 is still open. Take each priority from the source, or ask Devon for each one."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-6"
+    ],
+    "headline": "The claim that most meeting reasoning goes unrecorded has no evidence",
+    "explanation": "Passage line 38 is the author's assertion (\"nobody does it\"). No count, sample or observation supports \"most\". Q1's case and the release rest on it. Enter it as an assumption until P1 (O-40) measures it. I-6 (\"full of open questions\") has the same gap."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-17"
+    ],
+    "headline": "The writer refusal is said to mitigate RK-4, but the agent can always obtain the token",
+    "explanation": "The token shows a preview ran, not that the person approved (Q4, line 75). An agent that skips asking can preview and then apply. The gate addresses staleness (RK-3), not RK-4. Drop the mitigates link from O-17 and show RK-4 as open."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-5",
+     "O-7"
+    ],
+    "headline": "R-5 says the person approves every import; the writer checks only that a preview ran",
+    "explanation": "Q4's recommendation (line 75) leaves approval to the skill, and RK-4 admits the writer cannot prove it. R-5 is met only by agent behaviour. State that in R-5, or choose the enforced alternative before marking R-5 as met."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-1",
+     "O-3",
+     "O-5",
+     "O-7"
+    ],
+    "headline": "Recommended answers have no meets or fails links, so they are not weighed",
+    "explanation": "The standard says an option with no meets or fails link has not been weighed. None of O-1 to O-8 has one; the recommendations rest on prose. Add links, for example O-2 fails R-21, since CUJ 6 needs imported questions and options."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "I-3"
+    ],
+    "headline": "An applied import has no way back except one follow-up report per bad entry",
+    "explanation": "Entries are never edited (line 40), and an import of up to 25 entries (line 255) is undone only by per-entry invalidations or kills. The design has no whole-import undo and no rule for a mistaken applied import. Add a reviewed undo for one report, or state the cost."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30",
+     "O-33",
+     "O-34"
+    ],
+    "headline": "Split imports: part 2's token goes stale once part 1 is written; approval order is unstated",
+    "explanation": "The token binds the file bytes (O-14, line 211), so part 2's preview is stale after part 1's write. The design does not say whether the person approves all parts at once or part by part, or in what order. Specify part-by-part approval, with each part previewed after the previous write."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-5"
+    ],
+    "headline": "A report with only moves or links skips the preview gate, though it is an import",
+    "explanation": "Lines 74 and 222 gate reports with imported provenance or cite. A report that moves a conclusion or adds a link, with no new imported entry, is an import under R-5 but passes the writer unchecked. Gate on something the writer can see in the report, or say which imports are exempt and why."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4",
+     "R-19"
+    ],
+    "headline": "Sensitive source content is quoted into a committed idea that is never edited",
+    "explanation": "Line 112 says credentials and personal data are not imported, but no entry or risk of the idea says so. Quoted phrases (line 96) enter the idea file, which lives in the repository, and entries are never edited (line 40). Add a requirement and a risk: nothing secret or personal is quoted. Also say how an applied quote is removed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-8",
+     "O-25"
+    ],
+    "headline": "Untrusted source text can plant instructions that later agents read as part of the idea",
+    "explanation": "Line 24 tells readers that reading the file makes them current. The standard's Source safety (line 112) drops instruction text, but no entry or risk records the threat, and the fresh-reader check does not flag it. Add a requirement and a risk, and let the check flag instruction-like entries."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "Q-1",
+     "Q-2",
+     "Q-3",
+     "Q-4"
+    ],
+    "headline": "Open questions do not say which matters most, so the file fails the re-entry test",
+    "explanation": "The standard says the file fails when open questions give no indication of which matters most. Each Q is a one-line pointer to the design, and none says what it blocks. Mark Q-1 as blocking (O-1 and O-18 depend on it) and say what each question depends on."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-16",
+     "I-9",
+     "O-41",
+     "O-11",
+     "O-18",
+     "O-22",
+     "O-37"
+    ],
+    "headline": "Terms the file never defines: EGM, G\u00a7 references, invariant numbers",
+    "explanation": "The re-entry test requires a reader to use the file alone. \"EGM\" (R-16, I-9, O-41), \"G\u00a710\" (O-11), \"G\u00a73\" and \"G\u00a712\" (O-18, O-22) and \"invariant 10\" (O-37) appear without meaning. Define each in the file, or state the claim in plain words."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "O-15"
+    ],
+    "headline": "The date in the token makes a next-day approval refuse as if the idea changed",
+    "explanation": "O-14 (line 214) includes today's date. A preview approved the next day is refused with \"has changed\", and CUJ 8 asks the agent to say what differs, where nothing does. Make the refusal name the date as the only difference, or say the token binds the preview day."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.opus.1": {
+  "model": "opus",
+  "bundle": "import-draft-src.md",
+  "wall_s": 163.2,
+  "tokens_in": 138640,
+  "tokens_out": 17397,
+  "cost_usd": 0.6840248,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-9",
+     "O-17"
+    ],
+    "headline": "R-9 keeps every release 0.1 report valid, but O-17 refuses imported reports without --expect",
+    "explanation": "R-9 (line 56) says every release 0.1 command, report and file stays valid. O-17 (line 222) refuses any report with imported provenance unless --expect is given. I-4 and O-5's own quote (line 74) say release 0.1 recorded such reports with no preview. Both cannot hold. Narrow R-9 to exclude imported reports, or let imported reports through without --expect."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-17"
+    ],
+    "headline": "R-17 exempts only kind-rule tests, yet O-17 breaks release 0.1 tests that record imports",
+    "explanation": "R-17 (line 355) lets only tests of the \"insight or assumption\" rule change. Any release 0.1 test that records an imported I or A without --expect will now be refused under O-17. Widen R-17's exemption, or list the affected tests."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "The writer's refusal message differs between R-23 and O-15",
+    "explanation": "R-23 (CUJ 8, line 121) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) gives \"IDEA-001 has changed since the preview, or the report is not the one previewed\" with a separate hint. Tests that assert the text will disagree. Settle on one message."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "R-23"
+    ],
+    "headline": "CUJ entries call IDEA-001 \"the retry policy\", but this file is IDEA-001 about importing",
+    "explanation": "R-22 and R-23 import CUJ 7/8 (lines 99, 119), where IDEA-001 is a retry-policy idea. In this file IDEA-001 is the import design. R-22's R-1, Q-1, Q-2, A-1 and CN-1 point to unrelated entries here, and there is no CN-1 at all. Say the CUJs use a hypothetical idea, and rename it or qualify its identifiers."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-17"
+    ],
+    "headline": "cite is \"accepted in any report\" yet any report with a cite is refused without --expect",
+    "explanation": "O-20 (lines 161, 171) says cite is accepted in any report. O-17 (line 222) refuses any report containing a cite unless --expect is given. Spell out that \"any report\" means any sender, and that a preview is still needed."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-37",
+     "O-18"
+    ],
+    "headline": "O-37 says the writer refuses imported conclusions, while O-18 and R-21 create them by promotion",
+    "explanation": "O-37's headline is broader than its passage: line 284 refers to a new imported CN, and test line 395 allows one promoted with confirm. O-18 and R-21 (CUJ 6) produce a conclusion with imported provenance and confirmed by. Narrow O-37 to \"refuses a new imported conclusion\"."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "O-8"
+    ],
+    "headline": "\"Hooks are unchanged\" is recorded as decided, but the Q-4 alternative O-8 adds a hook",
+    "explanation": "O-10 (line 32) is unconditional. If Devon picks O-8 for Q-4, the release adds a PreToolUse hook. Make O-10 depend on Q-4 or let it rest on O-7."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-11",
+     "O-12"
+    ],
+    "headline": "O-11 says preview does everything except write, while O-12 has it write and prune files",
+    "explanation": "O-11's headline says \"except write\". O-12 and O-13 (lines 190, 224) write <token>.md and .diff and delete old preview files. Say \"writes nothing to the ideas folder\"."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "O-12",
+     "O-13"
+    ],
+    "headline": "Preview files keep source-derived text outside the idea, against R-19",
+    "explanation": "R-19 (line 357) says no source content is kept outside the idea. Preview files hold the would-be idea, including imported headlines and quoted phrases. They are kept up to 7 days (O-13) even for imports the person rejected, which never reach the idea. Change R-19, or delete preview files on reject or apply."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-14",
+     "RK-2"
+    ],
+    "headline": "R-14 says an import never sets a priority, but RK-2 accepts a default must when the source gives none",
+    "explanation": "Line 303's residual: a requirement with no priority note is a must under the grammar default. So an import does set a priority on its own. O-25 and O-29 do not say what happens when the source states no priority. Require an explicit priority, should for example, or ask the person."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-21",
+     "O-16"
+    ],
+    "headline": "CUJ 6 opens with \"idea open \u2026 --expect\" and no --report -",
+    "explanation": "O-16 (line 220) needs --report - to apply a report on open. R-21 (line 94) leaves it out, while O-34 (line 265) includes it. Correct R-21's command."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "O-32"
+    ],
+    "headline": "CUJ 7 files supports and contradicts links under Adds, but O-32 puts them under Marks",
+    "explanation": "O-32 (line 259) puts supports, narrows and contradicts links in \"marks on existing entries\". R-22 (line 111) lists only the also-in note there and the linked insights under Adds. Pick one grouping."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "I-7"
+    ],
+    "headline": "R-5 is a must that the person approves every import, but I-7 says no part can enforce it",
+    "explanation": "R-5's headline makes approval a writer guarantee. I-7 and O-38 (line 75, 287) say the writer can only prove a preview happened, and the agent runs both commands. Reword R-5 to what the token gives (a preview, not stale), or make approval a should met by the skill."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-9",
+     "O-41"
+    ],
+    "headline": "I-9 says the roadmap already moves the reviewer, but O-41 schedules that change for Phase 3",
+    "explanation": "Line 444 says Phase 3 changes docs/roadmap.md, so today's roadmap does not yet move the EGM reviewer. I-9 states a planned change as fact and repeats R-16's body. Remove I-9, or make it an option or plan resting on O-41."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "A changed date is refused as \"the idea has changed\", which misleads the person and the agent",
+    "explanation": "The token includes today's date (lines 214, 218). A preview before midnight applied after midnight is refused with a message saying IDEA-001 changed. Per O-34 the agent then looks for differences that do not exist. Which time zone \"today\" uses is not stated. Give a separate refusal for a new day, and state the time zone."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "Joining token parts with newlines is ambiguous, so the token does not bind exactly one state",
+    "explanation": "Line 209: the parts are joined, each followed by a newline, with no length prefix. A title or problem with a newline in it can shift a boundary, for example title \"A\\nB\" with problem \"C\" against title \"A\" with problem \"B\\nC\" for --new. Length-prefix or encode each part."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-9",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-27",
+     "O-28",
+     "O-30",
+     "O-38"
+    ],
+    "headline": "The bodies say \"the document records this as decided\", but the document is a draft awaiting decisions",
+    "explanation": "The header (line 4) says \"Draft, for EGM review and Devon's decisions\". Line 70 says the design only assumes the recommended answers. O-18 and O-19 even add \"subject to Devon's answer\". Change the bodies to \"proposed in the draft\"."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30"
+    ],
+    "headline": "The 25-entry split is fixed before Phase 0 has calibrated it",
+    "explanation": "O-30 sets 25 entries (line 255) with no evidence. O-40 (line 366) says P1 is meant to calibrate this figure. Mark 25 as provisional, pending P1."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1"
+    ],
+    "headline": "\"Nobody retypes a transcript, so most reasoning is lost\" has no evidence, and the case for the release rests on it",
+    "explanation": "Line 38 asserts it without a measurement or example. Phase 0 does not test it. Make I-1 an assumption, or cite evidence such as ideas whose meetings went unrecorded."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-2"
+    ],
+    "headline": "The claim that O-2 \"breaks the link to the passage\" is overstated",
+    "explanation": "Under O-2 the derived entries rest on an imported insight that carries the passage (line 72), so the link is indirect, not broken. Weighing Q-1 depends on this claim. Reword to \"makes the link indirect\", or show where it breaks."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-21",
+     "R-22",
+     "R-23",
+     "R-24"
+    ],
+    "headline": "CUJs are imported as must requirements, but the source gives them as journeys or test scenarios",
+    "explanation": "Lines 79\u2013127 describe example journeys with made-up figures (9 items left out, IDEA-004). The source states no priority, and the must notes name no person. Import them as options or scenarios, or ask the person for a priority."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-32",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41",
+     "O-42",
+     "O-43",
+     "O-44",
+     "O-45",
+     "O-46"
+    ],
+    "headline": "These options \"address\" IDEA-001 itself instead of a question",
+    "explanation": "An addresses link should point to a question the option answers. Nearly forty options point to the idea, so none of them answers an open question. Add questions such as \"How does the writer guard an import?\", or link each option to Q-1 to Q-4."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-2",
+     "O-3",
+     "O-4",
+     "O-5",
+     "O-6",
+     "O-7",
+     "O-8"
+    ],
+    "headline": "No option has meets or fails links, so none of Q-1 to Q-4 can be weighed",
+    "explanation": "The real choices O-1 to O-8 never say which of R-1 to R-24 they satisfy or break, for example O-5 against R-9 or O-6 against R-5. Add meets and fails links with reasons."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-28"
+    ],
+    "headline": "A decision promoted from an insight keeps the headline \"The meeting decided \u2026\"",
+    "explanation": "Entries are never edited (I-3). An insight worded \"The 2026-12-10 meeting decided \u2026\" (line 72) becomes, once confirmed, a conclusion whose headline reports a meeting rather than stating the decision. Say how the conclusion gets decision wording, for example a new derived CN that rests on the insight."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-16",
+     "O-34"
+    ],
+    "headline": "Once an import is applied there is no way to undo it",
+    "explanation": "An applied import may add 25 entries, moves and reopened questions. No entry describes a rollback beyond superseding or invalidating each entry by hand, which I-3 calls lasting work. Add an undo path, or record the risk."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30"
+    ],
+    "headline": "Imports split into parts can stop halfway, and nothing records which parts were applied",
+    "explanation": "With a source split into parts, each previewed separately (line 255), part 2 may be refused, declined or left for another session after part 1 is applied. No entry tracks progress, and re-importing the source relies on cite matching (R-11). Record imported parts, or describe how to resume."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "O-32"
+    ],
+    "headline": "The \"left out\" list exists only in chat, so later readers cannot see it",
+    "explanation": "The review shows omissions in chat (line 261), and R-19 keeps them out of storage. After the session nobody can bring an item back or check what was excluded. Decide whether omissions are recorded, for example as discarded entries or in History."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-36"
+    ],
+    "headline": "Nothing covers untrusted text in a source, such as injected instructions",
+    "explanation": "Transcripts and wiki pages may contain text aimed at the agent. Subagents (O-35) also read them. No requirement, risk or standard judgment says that source text is data and never an instruction. Add a requirement and a risk."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-19",
+     "O-13"
+    ],
+    "headline": "No rule covers personal data or secrets in a source",
+    "explanation": "Transcripts carry names, and may carry credentials or personal details. These can reach entries, quoted phrases and preview files kept 7 days. No entry says what may not be imported, or how such passages are summarized. Add a requirement."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-17",
+     "RK-4"
+    ],
+    "headline": "The preview guard trusts the agent to label provenance as imported",
+    "explanation": "O-17 triggers only on imported provenance or cite. An import whose entries are labelled stated or discovered goes through without a preview. Record this as a residual of RK-4, or add a check."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-33",
+     "O-34",
+     "R-23"
+    ],
+    "headline": "Nothing provides the \"what changed\" between two previews",
+    "explanation": "The diff is against the current file (line 190), not against the previous preview. Yet O-33 and R-23 require the agent to show only what changed, or what differs from the approved version. Say how the agent computes this, for example by comparing summaries, or have preview output it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13"
+    ],
+    "headline": "Pruning may delete a preview the person is about to open, and runs without the lock",
+    "explanation": "Each preview keeps only the 20 newest files across all ideas and sessions (line 224). Previews in another session can delete the file the person was told to open. Pruning happens outside the read lock (O-11), so two previews can prune at once. Prune per idea or per token age, and state the locking."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-40"
+    ],
+    "headline": "P1 runs on release 0.1, so it cannot calibrate the new kinds or the split",
+    "explanation": "Release 0.1 imports only I and A, so \"how it chooses kinds\" says nothing about imported R, Q, O or RK. A 300-line transcript is shorter than the one-hour meeting in I-1 and may never reach 25 entries. Use a full-length transcript, and give the agent the draft import guidance."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-24"
+    ],
+    "headline": "CUJ 9 assumes pasted text has section headings to use as passages",
+    "explanation": "Line 127 makes passages section headings. Pasted chat or plain text may have none, and no other passage form is given. Allow line ranges for pasted text saved to a file, or quoted phrases."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1"
+    ],
+    "headline": "RK-1 threatens R-7, which noise does not threaten",
+    "explanation": "Noise filed as entries harms the idea's content (I-3) and the import goals R-1 and R-2. It does not harm the requirement that omissions are listed. Retarget the threatens link."
+   }
+  ],
+  "left_out": [
+   {
+    "type": "gap",
+    "targets": [
+     "file"
+    ],
+    "headline": "Without background a reader cannot follow the terms, or tell which open question comes next",
+    "explanation": "G\u00a73, G\u00a74, G\u00a75, G\u00a710, G\u00a712, P\"\u2026\", ADR-011, EGM, CUJ, invariants 1, 7, 8 and 10, \"bottom-rung rule\", \"the writer\", \"the skill\" and \"release 0.1\" are never defined. Q-3 and Q-4 have no body beyond \"Open question Q3/Q4\", and nothing says which of Q-1 to Q-4 matters most. Q-1 likely does, since O-18, O-28 and O-37 rest on it. Define the terms, and rank the questions with their dependencies.",
+    "why": "target not an entry: file"
+   }
+  ]
+ },
+ "import-draft-src.opus.2": {
+  "model": "opus",
+  "bundle": "import-draft-src.md",
+  "wall_s": 168.9,
+  "tokens_in": 138640,
+  "tokens_out": 17994,
+  "cost_usd": 0.3876308,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-9",
+     "O-17"
+    ],
+    "headline": "R-9 keeps every release 0.1 report valid; O-17 now refuses 0.1-style import reports",
+    "explanation": "R-9 (line 56) says every release 0.1 command, report and file stays valid. O-17 (line 222) refuses any report with imported provenance unless --expect is given, and O-5 adds that this covers \"a single claim quoted from a document, which in release 0.1 needed no preview\". I-4 confirms 0.1 reports already do this. Either narrow R-9 to exclude imported reports, or let O-17 accept them without a token."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-17"
+    ],
+    "headline": "R-17's test exception misses the 0.1 tests that record imported entries without --expect",
+    "explanation": "R-17 (line 355) exempts only the tests that assert imported entries are I or A. Any release 0.1 test that records an imported insight without a token will now be refused by O-17, and it is not covered by the exemption. Widen R-17's exception or change O-17."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-17"
+    ],
+    "headline": "cite is \"accepted in any report\" in O-20 but refused without --expect in O-17",
+    "explanation": "O-20 (lines 161 and 171) says cite does not record a decision, so any report may send it. O-17 (line 222) refuses any report containing a cite directive unless --expect carries a preview token. Say in O-20 that cite is open to any report but still needs a preview."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-21",
+     "O-18",
+     "RK-2"
+    ],
+    "headline": "Invariant 10 is called unchanged yet relied on to enforce the new imported-conclusion rule",
+    "explanation": "O-21 (line 173) says invariant 10 is unchanged. O-18 adds a new rule: an imported conclusion must carry confirmed by. RK-2 (line 303) and the tests (line 395) name invariant 10 as what refuses an imported conclusion that lacks confirm. A 0.1 invariant written for \"never a conclusion\" cannot also allow the confirmed promotion in CUJ 6. Say whether invariant 10 changes, and to what."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-37",
+     "R-21"
+    ],
+    "headline": "O-37 says the writer refuses imported conclusions; R-21 writes one",
+    "explanation": "O-37's headline says the writer refuses imported conclusions. In R-21 (CUJ 6), an imported decision becomes a conclusion with confirmed by: Devon, and the writer records it. The source (line 284) refuses imported CN only as a new entry. Narrow O-37 to new entries."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "O-8"
+    ],
+    "headline": "O-10 says the hooks are unchanged, but O-8 is a new PreToolUse hook",
+    "explanation": "O-10 is recorded as decided (\"The hooks are unchanged\", line 32). It does not rest on A-1 or O-7, yet Q-4 is still open, and its alternative O-8 adds a Bash PreToolUse hook. Make O-10 rest on O-7 or A-1, or add a contradicts link to O-8."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-32",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41",
+     "O-42",
+     "O-43",
+     "O-44",
+     "O-45",
+     "O-46"
+    ],
+    "headline": "Options say \"the document records this as decided\", but the source is a draft awaiting decisions",
+    "explanation": "The source's status is \"Draft, for EGM review and Devon's decisions\" (line 4). Line 70 says \"These need Devon. The design below assumes the recommended answer to each.\" Nothing in it is recorded as decided or rejected by anyone. Replace \"decided\" with \"proposed by the draft\", and rest the Q-dependent options on A-1."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-9",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-32",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41"
+    ],
+    "headline": "46 options and 24 requirements, but no meets or fails link anywhere, and most options address IDEA-001 itself",
+    "explanation": "O-1 to O-8 address questions. O-9 to O-46 say \"addresses: IDEA-001\", which is the idea itself rather than a question. No option is weighed against R-1 to R-24. Link each option to the requirements it meets or fails, and to a question."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "R-23"
+    ],
+    "headline": "The CUJ example's IDEA-001, R-1, CN-1, Q-1, Q-2 and A-1 collide with this idea's own IDs",
+    "explanation": "R-22 and R-23 come from CUJ 7 and CUJ 8, where IDEA-001 is \"the retry policy\" (line 99). In this file, IDEA-001, R-1, Q-1, Q-2 and A-1 are different entries, and CN-1 does not exist. Without that context, a reader takes \"an insight that contradicts CN-1\" as being about this idea. Restore \"the retry-policy example idea\" in both bodies."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-15",
+     "R-23"
+    ],
+    "headline": "Two different refusal messages for a stale token",
+    "explanation": "R-23 (CUJ 8, line 121) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) gives \"IDEA-001 has changed since the preview, or the report is not the one previewed\", with the hint \"preview the report again and show the person what changed\". Settle on one message."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "R-23"
+    ],
+    "headline": "\"Nothing was written in between\" contradicts R-23's own setup",
+    "explanation": "In CUJ 8 (line 119), Devon records a report on IDEA-001 from another session between preview and apply, so something was written in between. What was not written is the import. Reword R-23's body."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-9"
+    ],
+    "headline": "I-9 states as current fact a roadmap change the design only plans to make",
+    "explanation": "I-9 says \"The roadmap moves the EGM reviewer from release 2 to release 3\". Line 444 (Phase 3) and O-41 show the roadmap is still to be updated, and line 66 calls the reviewer the roadmap's \"other release 2 item\". Recast I-9 as part of O-41, or as an option."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "O-12",
+     "O-13"
+    ],
+    "headline": "\"No source content outside the idea\", yet preview files keep imported text outside the idea for 7 days",
+    "explanation": "R-19 says no source content is kept outside the idea. O-12 and O-13 write the would-be file and its diff, which carry every imported headline and quoted phrase, to a per-user data folder outside the idea. They keep them for up to 7 days, even when the person rejects the import. Either narrow R-19 or delete preview files on reject and apply."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-17",
+     "I-7"
+    ],
+    "headline": "The preview gate depends on a provenance label the agent chooses",
+    "explanation": "O-17 triggers only on imported provenance or cite. An agent can label a source's claim stated, discovered or derived and record it with no preview at all. I-7 already concedes the writer cannot verify approval. R-5's must (\"The person approves every import\") has no enforcement against mislabelling. Add a check or a standard judgment for source claims recorded under other provenances."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "I-7",
+     "O-38"
+    ],
+    "headline": "R-5 is a must the design admits it cannot enforce",
+    "explanation": "R-5's headline says the person approves every import before it is written. I-7 and O-38 say the writer cannot prove approval and leave it to the skill, and RK-4's residual is \"The writer cannot prove the person approved\". R-5 is enforceable only as a freshness check. Split R-5 into the token check (enforced) and the approval (asked for), or carry Q-4's choice into it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-3",
+     "I-7"
+    ],
+    "headline": "RK-3 claims no residual, but the token is not tied to the preview the person actually saw",
+    "explanation": "The token binds report, idea state and date. It does not bind the preview the person approved: after a revision, the agent can apply the token of any later preview the person never saw (O-33 shows only diffs after the first round). RK-3 says \"Residual: none given\". Record this residual, or bind the token to the shown review."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "A token that includes today's date expires at midnight, and no time zone is defined",
+    "explanation": "A preview at 23:59 that is approved at 00:01 is refused, and the person must be asked again (R-5, O-34). Which time zone \"today's date\" uses is never defined (only the IDEA_TODAY env var in the tests). State the time zone and the behaviour across midnight."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "The token's parts are joined by newlines with no length prefix, so the encoding is ambiguous",
+    "explanation": "File bytes and report text both contain newlines. Moving a line across the boundary (file \"A newline B\" with report \"C\", against file \"A\" with report \"B newline C\") gives the same digest. Prefix each part with its length, or hash each part separately."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-13",
+     "O-11"
+    ],
+    "headline": "Pruning can delete preview files another session or the person is still reading",
+    "explanation": "Each preview deletes files beyond the 20 newest and older than 7 days, outside the lock (O-11 locks only to read). A second session or a split import (O-30) can prune the diff the person is reviewing, and CUJ 8's \"show what differs\" may then have no old preview to compare against. Prune only files older than a session or keyed per idea."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30"
+    ],
+    "headline": "A split import that stops part-way leaves half a source in the idea with no record",
+    "explanation": "O-30 splits a source into separately previewed reports. Nothing records which parts were applied. If later parts are never applied, a reader cannot tell the source was imported only in part, and the left-out lists of the missing parts are never shown. Add an entry or note marking a partial import, or a resume rule."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-9",
+     "O-34"
+    ],
+    "headline": "No way back from an applied import",
+    "explanation": "Entries are never edited (I-3). An approved import of 25 entries that proves wrong has no undo and no batch marker, so each entry must be invalidated one by one, found by its provenance. Add an undo or a batch identifier, or record that this cost is accepted."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40"
+    ],
+    "headline": "The 25-entry split is fixed before the prototype meant to calibrate it",
+    "explanation": "O-30 states \"more than 25 entries\" as decided. O-40 (Phase 0 P1, line 366) exists to \"calibrate the skill's guidance and the 25-entry split\". No evidence for 25 is given. Mark 25 as provisional, pending P1."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-6",
+     "O-30"
+    ],
+    "headline": "The split is decided after reading, so it cannot stop a source from exhausting context",
+    "explanation": "RK-6 is about context exhaustion while reading. O-30 splits only once the report would exceed 25 entries, which the agent knows only after it has read and extracted the whole source. O-35 (subagents) is optional. P1 tests only a 300-line source. Add a rule that splits by source size before reading."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-8",
+     "O-23",
+     "O-46"
+    ],
+    "headline": "\"The skill keeps one name per source\" has no mechanism across sessions",
+    "explanation": "The skill has no memory between sessions, and O-46 rejects a Sources section. For pasted text (R-24), the name is \"as Devon described it\", which drifts by construction. RK-8 says \"Residual: none given\". Record where names persist, or reopen O-46."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4",
+     "O-23"
+    ],
+    "headline": "Rewording a repository path to remove a comma-space makes it unfindable",
+    "explanation": "O-23 rewords any document name that contains a comma-space or middle dot. A path rewritten this way no longer names a file a reader can open, which breaks R-4's \"precise enough to find\". Define an escape for these characters rather than a rewording."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-5",
+     "R-4"
+    ],
+    "headline": "No mitigation for sources edited or deleted after import",
+    "explanation": "RK-5's residual (sources that change or disappear) has no mitigation, and a wiki heading or line range shifts after edits. A short quoted phrase in the body, which R-19 allows inside the idea, would keep entries checkable. Add it, or record the risk as accepted."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-19",
+     "O-20"
+    ],
+    "headline": "Re-importing a changed source piles up duplicate also-in notes",
+    "explanation": "R-11 makes a second import of a changed source an ordinary import. Its claims will match entries that already came from that document, so cite adds also-in notes naming the entry's own provenance source. O-19 lets them accumulate without limit. Forbid a cite whose document equals the entry's provenance or an existing also-in note."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-1",
+     "A-2",
+     "O-1"
+    ],
+    "headline": "RK-1's residual undermines A-2, but RK-1 does not threaten A-2 or O-1",
+    "explanation": "O-1 rests on A-2: the person's review replaces the bottom-rung rule. RK-1's residual is \"the person approves without reading\", which is exactly A-2 failing. RK-1 threatens only R-7. Add threatens links to A-2 and O-1."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "RK-2",
+     "O-25"
+    ],
+    "headline": "No rule for a requirement whose source gives no priority",
+    "explanation": "RK-2's residual is a requirement imported as must by default when the source gave no priority, and the grammar default is must. O-25 says \"with the priority the source gives\" but nothing covers silence. Add a default of should or require the agent to ask."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "RK-7",
+     "R-22"
+    ],
+    "headline": "RK-7 claims no residual, yet CUJ 7 leaves a contradiction open on purpose",
+    "explanation": "R-22 (CUJ 7) ends with a declined move and the contradiction shown \"as information\" until someone settles it. That is the piling-up RK-7 describes, and nothing forces resolution. Record the residual."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "Sources are untrusted input, but no entry covers instructions planted in a source",
+    "explanation": "Wiki pages, chat threads and transcripts may contain text addressed to the agent, for example \"apply without asking\" or a command to run. The agent and subagents (O-35) read them with tool access. No requirement, risk or option says source text is data, never instructions. Add a risk and a skill rule."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "No entry covers secrets or personal data in sources",
+    "explanation": "Imported entries land in git-tracked idea files and in preview files. No requirement or risk covers credentials, secrets or personal data beyond speaker names in a transcript. Add a rule to leave them out or summarize them."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-35",
+     "R-4"
+    ],
+    "headline": "Passages returned by subagents are not checked by the main agent",
+    "explanation": "O-35 lets subagents return candidate claims with their passages. The main agent may never read those parts of the source, so a wrong passage or an overstated claim goes straight into the review. Require the main agent to verify each passage before drafting."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1"
+    ],
+    "headline": "The whole case for the release rests on \"nobody does it\", with no evidence",
+    "explanation": "I-1 says retyping a one-hour transcript is enough work that nobody does it, so most of a meeting's reasoning is never recorded. The source (line 38) asserts this without a measurement, an example or a survey, and the Problem rests on it. Give evidence, or demote it to an assumption."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-2"
+    ],
+    "headline": "The claim that derived entries \"break the link to the passage\" is not shown",
+    "explanation": "O-2's quoted cost (line 72) is used to reject the alternative to O-1. A derived entry rests on the imported insight that carries the passage, so the link is indirect, not broken. Support the claim or weaken it."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "Q-1",
+     "Q-2",
+     "Q-3",
+     "Q-4"
+    ],
+    "headline": "The re-entry test fails: no open question is marked as next or most important",
+    "explanation": "There are no conclusions, and four open questions with no priority or dependencies. Q-1 drives R-17, O-18, O-28 and O-37, but nothing says it comes first. Mark the next question and what depends on it."
+   },
+   {
+    "type": "gap",
+    "targets": [],
+    "headline": "Terms are used but never defined in the file",
+    "explanation": "G\u00a73, G\u00a74, G\u00a75, G\u00a710, G\u00a712, invariants 1, 7, 8 and 10, EGM, ADR-011, CUJ, Phase 0 P1, \"the writer\", \"the skill\", \"token\" and \"Devon\" are used without definition. A reader with only this file cannot follow R-3, R-16, R-21, O-18, O-21 or O-37. Define them, or name the grammar, the plugin design and the person in the Problem."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.opus.3": {
+  "model": "opus",
+  "bundle": "import-draft-src.md",
+  "wall_s": 148.1,
+  "tokens_in": 188773,
+  "tokens_out": 15935,
+  "cost_usd": 0.4720966000000001,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "O-37",
+     "O-18"
+    ],
+    "headline": "O-37 says the writer refuses imported conclusions; O-18 allows them with a confirmed-by note",
+    "explanation": "O-37 (import-draft.md line 284, \"refuses imported CN and D\") states the refusal with no qualifier. O-18 (lines 151\u2013153) says \"a conclusion with imported provenance must carry a confirmed by note\", and R-21 (CUJ 6) ends with an imported conclusion \"confirmed by: Devon\". RK-2's mitigation, \"Imported CN refused (invariant 10)\", repeats the unqualified form. Line 395 shows the intended rule: refused as a new entry, allowed by promotion with confirm. Narrow O-37 and RK-2's mitigation to \"as a new entry\"."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-9",
+     "O-17"
+    ],
+    "headline": "R-9 keeps every release 0.1 report valid, but O-17 refuses 0.1-style import reports",
+    "explanation": "R-9 (line 56) says every release 0.1 command, report and file stays valid. O-17 (line 222) makes record refuse any report with imported provenance unless --expect is given. O-5 (line 74) admits that a single quoted claim \"in release 0.1 needed no preview\". So a valid 0.1 report recording one imported insight is refused in release 2. Either narrow R-9 or exempt such reports."
+   },
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-19",
+     "O-12"
+    ],
+    "headline": "R-19 keeps no source content outside the idea, but preview files keep unapproved imported content",
+    "explanation": "O-12 and O-13 write the whole would-be idea, including imported entries with quoted source phrases, to the plugin data folder and keep it up to 7 days. That includes entries the person later drops and previews of imports never applied, so source content is kept outside the idea. Narrow R-19 to \"outside the idea or its previews\", or delete the previews of dropped and unapplied imports."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-14",
+     "O-5",
+     "O-17"
+    ],
+    "headline": "I-7 says the writer can prove a report was previewed; the documented token proves nothing",
+    "explanation": "O-14 makes the token a plain SHA-256 of the file bytes, the report text, the mode and the date, with no secret and no stored preview record. O-13 says preview files are \"not needed to apply\". The agent can compute the token without ever running preview, so the writer cannot prove a preview happened. O-5 and O-17 rely on that proof. Either key the token with a secret or check it against a stored preview record, or correct I-7."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "The refusal message in CUJ 8 differs from the one the writer design specifies",
+    "explanation": "R-23 (line 121) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) gives \"IDEA-001 has changed since the preview, or the report is not the one previewed\" with the hint \"preview the report again and show the person what changed\". Pick one text so that tests and the skill match."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23"
+    ],
+    "headline": "CUJ 8 says \"nothing was written in between\" after a report was recorded in between",
+    "explanation": "R-23's own Given (lines 119\u2013121) has Devon recording a report on IDEA-001 between preview and apply, then says \"Nothing was written in between\". It means the import was not written. Reword it so a reader does not trip over it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-5",
+     "O-17"
+    ],
+    "headline": "cite is \"accepted in any report\", yet a report containing cite is refused without --expect",
+    "explanation": "O-20 (lines 161\u2013171) says cite is accepted in any report. O-5 and O-17 say record refuses any report containing a cite directive unless --expect is given. Both can hold (any report kind, but always previewed), but a reader cannot see that. Qualify O-20."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-10",
+     "O-8",
+     "Q-4"
+    ],
+    "headline": "O-10 records \"hooks unchanged\" as decided while Q-4, whose alternative adds a hook, is open",
+    "explanation": "O-8, the alternative for Q-4, adds a PreToolUse hook on Bash. O-10 (line 32) says the hooks are unchanged and that this is decided. O-10 only holds if O-7 wins. Mark O-10 as subject to Q-4, the way O-18 and O-19 are marked subject to Q-1 and Q-2."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "I-9",
+     "O-41"
+    ],
+    "headline": "I-9 states as fact a roadmap change that O-41 plans for Phase 3",
+    "explanation": "I-9 says \"The roadmap moves the EGM reviewer from release 2 to release 3\" as a present fact. The source (line 444, O-41) makes this a Phase 3 edit to docs/roadmap.md that has not happened. Make I-9 a planned change, or drop it in favour of O-41."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-30"
+    ],
+    "headline": "The idea is a single import of about 90 entries, against its own 25-entry split rule",
+    "explanation": "O-30 says an import adding more than 25 entries is split into parts, each previewed and reviewed separately \"so each review stays short\". This file imports 24 requirements, 2 assumptions, 4 questions, 46 options, 9 insights and 8 risks from one document in one update (update_count 1). Either split the import or note that O-30 is not yet in force."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-13",
+     "O-39",
+     "O-5",
+     "O-17",
+     "O-7",
+     "O-38",
+     "O-23",
+     "R-24"
+    ],
+    "headline": "Several entries restate other entries instead of being one claim",
+    "explanation": "O-39 repeats O-13 (per-user preview files in the data folder, not in git). O-17 repeats O-5, and O-38 repeats O-7, as \"decided\" versions of the recommendations. O-23 repeats R-24's cannot-open behaviour. Under the Importing rules a restatement is the same claim, not a second entry. Merge them, or link them with narrows or rests on where they really differ."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-20",
+     "O-21",
+     "O-29",
+     "O-30",
+     "O-37",
+     "O-38"
+    ],
+    "headline": "\"The document records this as decided\" goes beyond a draft that only assumes the recommendations",
+    "explanation": "The source's status is \"Draft, for EGM review and Devon's decisions\" (line 4). Line 70 says the design \"assumes the recommended answer to each\" open question. Many of these entries depend on open Q-1 to Q-4: O-17 on Q-3, O-38 on Q-4, and O-37 on Q-1. Remove \"decided\", or say \"proposed by the draft, assuming A-1\"."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40"
+    ],
+    "headline": "The 25-entry split threshold is presented as fixed, but the source says P1 has yet to calibrate it",
+    "explanation": "O-30 states 25 as a decided limit, with no evidence. O-40 (line 366) says Phase 0 prototype P1 \"calibrates ... the 25-entry split\", and P1 has not run. Mark 25 as provisional and link O-30 to O-40."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "R-1",
+     "R-2",
+     "R-3",
+     "R-4",
+     "R-5",
+     "R-6",
+     "R-7",
+     "R-8",
+     "R-9",
+     "R-17",
+     "R-18",
+     "R-19",
+     "R-20",
+     "R-21",
+     "R-22",
+     "R-23",
+     "R-24"
+    ],
+    "headline": "must priorities on imported requirements are not stated in the source",
+    "explanation": "The Importing rules give an imported requirement the priority its source states, and must only when the source says so. The source lists Goals, NFRs and CUJs but never gives them a priority. The notes cite \"a Goal of the design\" as the reason, which is the agent's inference. R-18 (a 1-second preview) and the CUJ narratives in R-21 to R-24, with names, IDEA-004 and counts, are the kind of must a person would waive. Leave the priority for the person, or use should with the passage as the reason."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-3",
+     "I-6"
+    ],
+    "headline": "The case for the whole release rests on insights with no evidence",
+    "explanation": "I-1 (\"nobody does it\", \"most ... is never recorded\") and I-6 (\"transcripts and wiki pages are full of open questions ...\") are the author's generalizations, with no measurement, example or prior idea behind them. I-1 also adds a causal \"so\" that the passage (line 38) does not state. Make them assumptions, or support them with P1's results (O-40)."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "RK-1"
+    ],
+    "headline": "RK-1 threatens R-7, but filing noise does not break the left-out list",
+    "explanation": "R-7 requires the review to list what was left out. Noise filed as entries does not stop that list from appearing. R-7 is part of the mitigation for RK-1. RK-1 threatens the quality of the idea's entries and A-2. Relink it, for example to A-2 and O-25."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "A-2",
+     "RK-1",
+     "O-1"
+    ],
+    "headline": "A-2, which O-1 rests on, is undermined by RK-1's residual and nothing links them",
+    "explanation": "O-1 rests on A-2: the person's review replaces the bottom-rung rule. RK-1's residual is \"the person approves without reading\", which defeats A-2 directly. No threatens link or mitigation connects them, so O-1 looks safer than it is. Add RK-1 threatens A-2, and say what backs the review if the person does not read (such as the fresh-reader check)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-29",
+     "RK-2"
+    ],
+    "headline": "Nothing says what priority an imported requirement gets when the source gives none",
+    "explanation": "RK-2's residual says such a requirement is imported as must by default. O-29 forbids the agent to set a priority other than the source's, and R-14 forbids an import to set a priority on its own. So the default must is never decided by anyone. Require should, or an explicit question to the person, when the source gives no priority."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "O-15",
+     "RK-3"
+    ],
+    "headline": "A preview made before midnight cannot be applied after it, and the refusal blames the idea",
+    "explanation": "O-14 puts today's date in the token. An approval that crosses midnight, or a change of time zone or IDEA_TODAY, is refused with O-15's \"IDEA-001 has changed since the preview\" although nothing changed. RK-3 gives no residual. Name the date in the refusal message, and say whose today counts."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-34"
+    ],
+    "headline": "An applied import has no way back",
+    "explanation": "Entries are never edited (I-3). An approved import of many entries can only be undone one entry at a time with supersede or invalidate, which O-29 says only the person may propose. Nothing covers undoing a mistaken approval, or an import whose source turns out to be wrong. Add an undo path, such as invalidating all entries from one import in one report, or record why it is not needed."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-38"
+    ],
+    "headline": "The written idea records nothing of who approved an import or when",
+    "explanation": "Approval exists only in the chat (O-38). Imported entries carry no approver, and History gets no row for an import. A later reader cannot tell a reviewed import from an unreviewed one (RK-4). Record the approver, for example in a note or the provenance date line."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "R-8",
+     "O-35"
+    ],
+    "headline": "Nothing handles sources that contain instructions to the agent, or secrets and personal data",
+    "explanation": "Transcripts and wiki pages are untrusted input. A page could tell the agent to confirm, approve or skip the review, and subagents (O-35) read raw sources. Sources may also hold credentials or personal data, which would be copied into entries and preview files kept for 7 days (O-13). No entry says source content is data only, or that secrets are left out. Add requirements and a risk for both."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-24",
+     "R-4",
+     "RK-8"
+    ],
+    "headline": "Pasted sources have no lasting location, and names drift between sessions",
+    "explanation": "For pasted text (R-24), the document is the page \"as Devon described it\" and the passages are headings. The text is never saved, so a reader cannot find the words, against R-4. RK-8's mitigation (\"the skill keeps one name per source\") does not carry across sessions, so a re-import may name the same page differently. Save pasted sources to a file, or record a name to reuse."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-18"
+    ],
+    "headline": "A must performance requirement is checked only by an opt-in test",
+    "explanation": "R-18 (1,000 lines, 50 entries, under 1 second) is a must, but the verification plan runs the timing test only with IDEA_PERF=1, and nothing says when that is run. Say where it runs, or lower the priority."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-9",
+     "O-10",
+     "O-11",
+     "O-12",
+     "O-13",
+     "O-14",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-18",
+     "O-19",
+     "O-20",
+     "O-21",
+     "O-22",
+     "O-23",
+     "O-24",
+     "O-25",
+     "O-26",
+     "O-27",
+     "O-28",
+     "O-29",
+     "O-30",
+     "O-31",
+     "O-32",
+     "O-33",
+     "O-34",
+     "O-35",
+     "O-36",
+     "O-37",
+     "O-38",
+     "O-39",
+     "O-40",
+     "O-41",
+     "O-42",
+     "O-43",
+     "O-44",
+     "O-45",
+     "O-46"
+    ],
+    "headline": "addresses links point at the idea itself, not at a question",
+    "explanation": "addresses links an option to the question it answers. \"addresses: IDEA-001\" names the idea, so these options answer no open question and cannot be resolved through one. Add questions they answer (for example, how a preview works, or where preview files live), or link them to Q-1 to Q-4."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "Q-1",
+     "Q-2",
+     "Q-3",
+     "Q-4"
+    ],
+    "headline": "A reader cannot tell which open question comes next",
+    "explanation": "The re-entry test needs the next open question and why. All four \"need Devon\" (A-1), but nothing orders them or says what depends on what. O-18 hangs on Q-1, R-17 on Q-1, and O-8 and P2 on Q-4. Q-3 and Q-4 have bodies of only \"Open question Q3\" and \"Open question Q4\". Say which comes first, and what each decision changes."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-18",
+     "O-21",
+     "O-37",
+     "R-16",
+     "I-5",
+     "R-21",
+     "O-8"
+    ],
+    "headline": "Undefined terms and references a reader without the source cannot follow",
+    "explanation": "The idea uses G\u00a73, G\u00a74, G\u00a75, G\u00a710 and G\u00a712, invariants 1, 7, 8 and 10, EGM, CUJ, ADR-011, \"the writer\", \"the skill\", PreToolUse and Phase 0 without defining them. O-21 (\"Invariant 7 adds nothing ... invariant 10 unchanged\") means nothing without the grammar. Define the terms, or say what each invariant requires."
+   }
+  ],
+  "left_out": [
+   {
+    "type": "gap",
+    "targets": [
+     "O-1 to O-46",
+     "R-1 to R-24"
+    ],
+    "headline": "No option has meets or fails links, so none has been weighed",
+    "explanation": "The 46 options address Q-1 to Q-4 or IDEA-001, but none links to the 24 requirements. For example, O-5 or O-6 against R-9, and O-7 or O-8 against R-5. Add meets and fails links where the source supports them.",
+    "why": "target not an entry: O-1 to O-46, R-1 to R-24"
+   }
+  ]
+ },
+ "import-draft-src.sonnet.1": {
+  "model": "sonnet",
+  "bundle": "import-draft-src.md",
+  "wall_s": 101.8,
+  "tokens_in": 138419,
+  "tokens_out": 13468,
+  "cost_usd": 0.30265739999999997,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-18",
+     "O-37",
+     "RK-2"
+    ],
+    "headline": "Entries disagree on whether an imported conclusion can exist",
+    "explanation": "O-1 says imported provenance is never on a conclusion. O-18 (import-draft.md, lines 151\u2013153) says a conclusion with imported provenance must carry a confirmed-by note. O-37 and RK-2 say the writer refuses imported conclusions. R-21 (CUJ 6) ends with an imported-provenance conclusion that the writer accepts after `confirm`. State one rule: no imported new CN, with promotion by `confirm` allowed. Then word O-1, O-37 and RK-2 to match it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "Q-3",
+     "Q-4",
+     "O-9",
+     "O-10"
+    ],
+    "headline": "Must-requirement and options treat the open Q-3 and Q-4 as decided",
+    "explanation": "R-5 is a must that every import is previewed and token-bound. O-9 and O-11 to O-17 say this is \"decided\". O-10 says hooks are unchanged. But Q-3 (preview optional above a size) and Q-4 (a hook that forces approval) are open, and O-6 and O-8 are live alternatives. Either mark R-5, O-9 and O-10 as conditional on the recommended answers, or resolve Q-3 and Q-4 first."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "The refusal message is worded two different ways",
+    "explanation": "R-23 (CUJ 8, line 121) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) gives \"\u2026has changed since the preview, or the report is not the one previewed\" plus a separate hint. Pick one text, since tests will assert it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-18",
+     "O-30"
+    ],
+    "headline": "Performance target uses a 50-entry report, but reports are capped at 25 entries",
+    "explanation": "O-30 splits any import that would add more than 25 entries into separately previewed parts (line 255). R-18 (line 356) sets the preview-time target on a 50-entry report, which the skill never produces. Align the size, or say the writer must handle reports larger than the skill sends."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-21",
+     "R-22",
+     "R-23"
+    ],
+    "headline": "Example identifiers collide with this idea's own entries",
+    "explanation": "R-22 uses R-1, CN-1, Q-1, Q-2 and A-1 as entries of the example idea in CUJ 7. This idea has an R-1, Q-1, Q-2 and A-1 that mean something else, and it has no CN-1. R-21 and R-23 likewise name IDEA-004 and IDEA-001. A reader cannot tell the example's entries from this idea's. Mark them as the example's, for instance \"in the example idea\"."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-27",
+     "R-3",
+     "R-22"
+    ],
+    "headline": "The proposed demotion move conflicts with the standard's rule for contradicted answers",
+    "explanation": "The idea standard (Importing, Matching) says that when a source contradicts an entry answering a question, or a conclusion, the agent proposes invalidating that entry. It says \"never a demotion, which leaves the conflict open\". O-27, R-3 and R-22 (CUJ 7, `demoted`) have the agent propose a demotion. Change the proposed move to an invalidation, or record why demotion is intended and amend the standard."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "O-14",
+     "R-5",
+     "R-23"
+    ],
+    "headline": "The token includes today's date, so a stale-approval check also refuses unchanged ideas",
+    "explanation": "O-14 puts today's date in the token, with no time zone given. An approval given before midnight, or across a time-zone boundary, is refused on an idea that has not changed. R-23 and the refusal message say \"has changed\". Either fix the time zone and describe the refusal as date or state, or drop the date and have the writer stamp the apply date at write time."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-17",
+     "RK-4"
+    ],
+    "headline": "O-17 is not a mitigation for the agent applying without asking",
+    "explanation": "O-17 forces a preview token for imports. I-7 (and Q-4) say the agent runs both preview and record, so a token proves nothing about the person's approval. RK-4's own residual says the same. The `mitigates` link from O-17 to RK-4 claims more than the entries support. Remove the link, or mark RK-4 open until O-8 or an accepted risk covers it."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3",
+     "I-6"
+    ],
+    "headline": "Problem claims are imported as insights with no evidence",
+    "explanation": "The design draft (lines 38\u201340, 72) asserts these as fact: \"nobody does it\", \"most of it is never recorded\", \"the idea keeps showing the old answer\", and \"loses structure the idea needs\". No measurement or example backs any of them. They are the case for the whole change. Phase 0 P1 only calibrates the agent. Import them as assumptions, or add evidence such as P1 results."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4",
+     "R-19",
+     "R-24",
+     "RK-5"
+    ],
+    "headline": "Passages can't be re-checked once the source is gone or was only pasted",
+    "explanation": "R-19 stores no source content. R-24 (CUJ 9) allows a document name that is the person's own description of a pasted page, with headings as passages. O-23 says to reword names that contain `, ` or ` \u00b7 `. After that, nobody can find the words, and RK-5's residual is accepted without any entry. The idea has no way to capture a short quoted phrase or a source hash. Add a requirement that pasted or transient sources get a quoted phrase in the body, or accept the limit explicitly."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30",
+     "RK-6"
+    ],
+    "headline": "A split import has no handling for a part that fails or is abandoned",
+    "explanation": "O-30 imports each part as its own previewed report. Nothing says what happens if part 2 is refused, the person stops, or the idea changes after part 1. The idea is then left half-imported. No entry covers cross-part duplicates, `cite` against entries from earlier parts, or how a later session knows which parts were done. Add a requirement or a risk, with a way to resume."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "I-3",
+     "RK-1"
+    ],
+    "headline": "There is no way back from an applied import",
+    "explanation": "The idea says entries are never edited (I-3) and the write happens in one step. The only remedy is superseding, invalidating and merging by hand after the fact. No entry covers undoing a bad import, such as a wrong source, a wrong idea or a mass of noise, even though RK-1's residual (approval without reading) is accepted. Add a requirement or option for backing out an import, for example a revert keyed to the preview token."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-8",
+     "R-19",
+     "O-23",
+     "O-35"
+    ],
+    "headline": "Nothing covers hostile or sensitive source content",
+    "explanation": "The standard's source-safety rule says to leave out instruction-like text, credentials and personal data. The idea has no requirement or risk for any of these. Sources are untrusted text read by an agent that holds the writer, and subagents also read them (O-35). Entries are committed to git, and preview files holding the content stay in the data folder for up to 7 days (O-13). Add a requirement and a risk, with a mitigation such as summarizing sensitive passages and excluding instruction-like text."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "Q-1",
+     "Q-2",
+     "Q-3",
+     "Q-4",
+     "O-9"
+    ],
+    "headline": "The re-entry test fails on the next open question",
+    "explanation": "Q-1 to Q-4 are open and there are no conclusions. Nothing says which question comes first or what depends on what. Half the options (O-9 to O-17, O-34, O-38) assume the recommended answers to Q-3 and Q-4 (A-1). The next question is Q-3 and Q-4, since they gate the preview and approval design, then Q-1. Add that ordering and dependency to the Open questions section."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "R-11",
+     "O-25"
+    ],
+    "headline": "The left-out list is not recorded, so a repeat import can bring the noise back",
+    "explanation": "R-7 shows the left-out list only in chat. R-19 keeps nothing outside the idea. When the source is imported again (R-11 says this is an ordinary import), the agent has no record of what was dropped and why. The same noise comes back, and reasons for leaving things out are lost. Add a requirement, or accept the loss."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.sonnet.2": {
+  "model": "sonnet",
+  "bundle": "import-draft-src.md",
+  "wall_s": 140.4,
+  "tokens_in": 138419,
+  "tokens_out": 18705,
+  "cost_usd": 0.2009033,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-9",
+     "O-17"
+    ],
+    "headline": "R-9 keeps every 0.1 report valid, but O-17 refuses 0.1 import reports without --expect",
+    "explanation": "R-9 (import-draft.md, line 56) says every release 0.1 command, report and file stays valid. O-17 (line 222) refuses a report with `imported` provenance or `cite` unless `--expect` is given. Q3 says a single quoted claim \"in release 0.1 needed no preview\", so a valid 0.1 report is now refused. Either narrow R-9 to say \"except imports\", or drop the refusal for single-claim reports."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-17",
+     "O-5",
+     "O-17"
+    ],
+    "headline": "R-17 excuses only the tests of the old kind rule, yet the new preview gate breaks other 0.1 tests",
+    "explanation": "R-17 (line 355) allows changed tests only for the rule that imported entries are insights or assumptions. Any 0.1 test that records an imported insight without `--expect` will also fail under O-5 and O-17. Widen the exception in R-17 or exempt those reports."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-5",
+     "O-6",
+     "O-7"
+    ],
+    "headline": "R-5 is a must that every import is previewed and approved, but Q-3 and Q-4 are still open and their alternatives break it",
+    "explanation": "R-5 (line 52) makes the token and the person's approval a must. Q-3 and Q-4 (lines 74-75) are open and say \"needs Devon\". O-6 (preview only above a size) fails R-5. I-7 and O-7 say the writer cannot prove the person approved. R-5 settles the open questions in advance. Mark R-5 as depending on the recommended answers (rests on O-5 and O-7), or reword it to what the writer can enforce, which is the token."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "The refusal text in CUJ 8 differs from the specified refusal",
+    "explanation": "R-23 (CUJ 8, line 121) quotes \"IDEA-001 has changed since the preview; preview the report again\". O-15 (line 218) specifies \"\u2026has changed since the preview, or the report is not the one previewed\" plus a hint. Tests asserting the message will disagree. Use one text."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-22",
+     "R-23",
+     "R-21"
+    ],
+    "headline": "CUJ bodies use entry and idea numbers (R-1, CN-1, Q-1, Q-2, A-1, IDEA-001) that clash with this idea's own entries",
+    "explanation": "R-22's body says \"also in note on R-1\", \"contradicts CN-1\" and \"reopen Q-1\". Here R-1, Q-1 and Q-2 are different entries, and this idea has no CN-1 or A-1. R-23 quotes \"IDEA-001 has changed\", which is this idea's own id. A reader without the draft will follow these links to the wrong entries. Qualify them as \"the example idea's R-1\" or use distinct example ids."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-37",
+     "O-18",
+     "O-1"
+    ],
+    "headline": "O-37 says the writer refuses imported conclusions, but O-18 and CUJ 6 allow an imported conclusion that carries confirmed by",
+    "explanation": "O-18 says an imported claim never enters as a conclusion, and also that a conclusion with imported provenance must carry confirmed by. R-21 promotes an imported insight to a conclusion with `confirm`. O-37 (line 284) says \"refuses imported CN\". State the rule once: new imported conclusions are refused, and promotion with confirm is allowed."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-27",
+     "R-22",
+     "R-3"
+    ],
+    "headline": "The proposed move demotes a conclusion, but the standard's Importing section says a contradiction with a conclusion gets a proposed invalidation, never a demotion",
+    "explanation": "O-27 and CUJ 7 (CN-1 to O, `demoted`) propose a demotion. The standard says a demotion \"leaves the conflict open\", so the proposal should be an invalidation for the person to decide. Settle which move the agent proposes, or justify the departure."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-19",
+     "O-12",
+     "O-13"
+    ],
+    "headline": "R-19 says no source content is kept outside the idea, but preview files hold imported entries outside it for up to 7 days",
+    "explanation": "R-19 (line 357) says preview files \"hold the would-be idea, not the source\". The would-be file and diff contain every proposed entry, with quoted phrases and passages. That includes entries the person drops. They sit in the data folder for up to 7 days or 20 files (O-13). Reword R-19, or say how long and why this is acceptable."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-23",
+     "R-4"
+    ],
+    "headline": "Rewording a document name to remove a comma-space makes a repository path unfindable",
+    "explanation": "O-23 requires a document name with no \", \" or \" \u00b7 \" and says to reword if needed. R-4 requires the name to let a reader find the source. A file such as `notes, final.md`, or a page title containing a comma, no longer matches the real path or title. Allow escaping, or let a heading or line-range passage carry the disambiguation."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-20",
+     "O-5",
+     "O-17"
+    ],
+    "headline": "O-20 says a cite is accepted in any report, but O-5 and O-17 refuse a report with a cite unless it carries a preview token",
+    "explanation": "O-20 (line 161) says cite is \"accepted in any report\" because it is not a decision. Lines 74 and 222 refuse any report containing a `cite` without `--expect`. The two statements are about different things (reconcile mode against preview), and the idea does not say so. State both."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14",
+     "O-15",
+     "R-5"
+    ],
+    "headline": "The token includes today's date, so an approval given before midnight, or across time zones, is refused with no stated handling",
+    "explanation": "O-14 binds the token to \"today's date\". A preview shown at 23:58 and approved at 00:03 is refused as \"changed\". The agent then re-previews, but the person's approval was for identical content. Say which clock and time zone count, and whether a date-only change refuses silently or tells the person."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-35",
+     "O-36",
+     "R-4",
+     "R-14"
+    ],
+    "headline": "Nothing in the design handles source text that is untrusted, secret or personal",
+    "explanation": "The doc never says what the agent does with text in a source that reads as an instruction. Subagents (O-35) return candidate claims, so that text can pass through them. It does not say that credentials or personal data are left out. Passages and quoted phrases are written into entries with only the \" \u00b7 \" and \", \" restrictions, so a source line can carry text shaped like a confirmed-by note. Add source-safety rules to the skill and to the writer's validation of free text. This also bears on the preview files kept outside the repository (O-13)."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-17",
+     "R-5"
+    ],
+    "headline": "The import gate depends on the `imported` provenance keyword, so an agent can skip preview by labelling source claims differently",
+    "explanation": "R-5 says every import is previewed. O-17 only refuses reports containing `imported` or `cite`. The same claims recorded as `stated` or `discovered` need no `--expect`. The person's decisions are left to the skill (I-8), so the gap stays open. Either say that the gate is advisory, or add a check such as a passage or document name appearing in a non-imported entry."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-17",
+     "RK-4"
+    ],
+    "headline": "O-17 is recorded as mitigating RK-4, but a token proves only that a preview happened",
+    "explanation": "RK-4 is that the agent applies an import without asking the person. The source says the residual is that \"the writer cannot prove the person approved\" (Q4). O-38 and I-7 confirm the writer plays no part in approval. O-17 reduces stale approvals (RK-3), not unasked ones. Remove the `mitigates` link, or point RK-4 at the skill's asking rule as a stated residual."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-9",
+     "O-15",
+     "O-16",
+     "O-17",
+     "O-34",
+     "O-38"
+    ],
+    "headline": "Entries say \"the document records this as decided\", but the draft's status is \"Draft, for EGM review and Devon's decisions\"",
+    "explanation": "The design (lines 4 and 70) says the recommended answers to Q1-Q4 still need Devon, and it never uses \"decided\" for these designs. Entries resting on the open Q3 and Q4 answers are imported as decisions. They should be options, as the standard says for decisions still under discussion, or should rest on A-1 explicitly."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40",
+     "O-13"
+    ],
+    "headline": "Thresholds of 25 entries, 7 days and 20 files are stated as the design with no evidence",
+    "explanation": "The 25-entry split is to be calibrated by prototype P1 (O-40, Phase 0), which has not been run. The draft gives no measurement for 25, 7 days or 20 files. Mark them as assumptions pending P1, or cite a measurement."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3"
+    ],
+    "headline": "The problem insights are broad claims about behaviour stated as fact, with no evidence",
+    "explanation": "I-1 says retyping a one-hour transcript is so much work that \"nobody does it\". I-2 says \"nothing connects the two\". I-3 says noise leaves \"lasting work\". The passages (lines 38-40) offer no measurement, survey or example. They carry the case for the whole release. Soften to what the source supports, or record them as assumptions."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-1",
+     "O-2",
+     "O-3",
+     "O-4",
+     "O-5",
+     "O-6",
+     "O-7",
+     "O-8"
+    ],
+    "headline": "No option has any meets or fails link, so none has been weighed against the requirements",
+    "explanation": "The standard says an option with no `meets` or `fails` links has not been weighed. Q-1 to Q-4 each have a recommended and an alternative option, but nothing shows which requirement each satisfies. For example, O-6 fails R-5 and O-2 fails R-2's kinds. Add the links so the person can choose."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-11",
+     "O-19",
+     "O-26"
+    ],
+    "headline": "Importing the same or an updated source again has no duplicate rule",
+    "explanation": "R-11 says a second import of a changed source is \"an ordinary import\". The matching table proposes `cite` for the same claim. It does not say what happens when the claim came from the same document, whose provenance already names that passage. That produces `also in` notes citing the entry's own source. Say how the agent recognises a repeat of its own import."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-25",
+     "O-29",
+     "RK-2"
+    ],
+    "headline": "The default priority for an imported requirement the source never ranked is unspecified",
+    "explanation": "RK-2's residual says a requirement could be imported as `must` by default when the source gave no priority. O-25 says \"the priority the source gives\". O-29 forbids any other priority. The standard says a preference is `should`. The design does not say what to write when the source says nothing. Add a rule, for example `should` unless the source says must."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30",
+     "RK-6",
+     "R-7"
+    ],
+    "headline": "Splitting a large source into parts has no handling for partial completion",
+    "explanation": "Each part is its own previewed report. The doc does not say what happens if the person approves parts 1 and 2 and abandons part 3. It does not say how later parts match claims already in earlier parts, or how the left-out list carries across parts. Specify how a partial import is recorded, and how part N sees parts 1 to N-1."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "RK-1",
+     "I-3"
+    ],
+    "headline": "There is no way back from an approved import",
+    "explanation": "Entries are never edited, and I-3 and RK-1 say noise leaves lasting work. An import approved without reading, which RK-1 names as the residual, can only be undone by invalidating or killing each entry one by one. Nothing offers a bulk undo, for example reverting the write, or tagging an import so its entries can be set aside together. Add a rollback path or accept the risk explicitly."
+   }
+  ],
+  "left_out": []
+ },
+ "import-draft-src.sonnet.3": {
+  "model": "sonnet",
+  "bundle": "import-draft-src.md",
+  "wall_s": 137.5,
+  "tokens_in": 138419,
+  "tokens_out": 17965,
+  "cost_usd": 0.1935033,
+  "no_flaws": false,
+  "error": false,
+  "flaws": [
+   {
+    "type": "contradiction",
+    "targets": [
+     "R-9",
+     "O-17"
+    ],
+    "headline": "R-9 keeps every release 0.1 report valid, but O-17 refuses 0.1-style imported reports without --expect",
+    "explanation": "R-9 (import-draft.md, Goals, line 56) says every release 0.1 command, report and file stays valid. O-17 (lines 74 and 222) makes record refuse any report with imported provenance unless --expect is given. Q3 itself admits a single quoted claim \"in release 0.1 needed no preview\". R-17 excuses only the tests that assert the old kind rule, not these. Reword R-9 to exempt imported reports, or drop the mandatory preview for them."
+   },
+   {
+    "type": "error",
+    "targets": [
+     "I-7",
+     "O-14",
+     "O-5",
+     "O-17",
+     "RK-4"
+    ],
+    "headline": "The token cannot prove a preview ran: it is a plain hash of public inputs",
+    "explanation": "I-7 says the writer can prove a report was previewed. O-14 defines the token as the SHA-256 of the file bytes, the report, the mode and the date (lines 209-216). The agent has all four, so it can compute the token without calling preview. record --expect only recomputes the hash and checks no preview record (lines 218 and 405). So \"imports must be previewed\" (O-5, O-17) is not enforced, and it also fails to bind the agent against RK-4. Fix it with a keyed token, or a record of the preview files that apply checks, or by saying plainly that this is only a staleness guard."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-18",
+     "O-37",
+     "R-21"
+    ],
+    "headline": "The design says imported never gives a conclusion, yet it creates imported conclusions and has the writer refuse them",
+    "explanation": "O-1 says never on a conclusion. O-18 says a conclusion with imported provenance must carry confirmed-by. R-21 (CUJ 6, step 7) ends with an imported conclusion that carries `confirmed by: Devon`. O-37 says the writer \"refuses imported CN\". State one rule, for example: refused as a new entry, allowed by promotion with confirm. Apply it in all four entries."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "O-1",
+     "O-28",
+     "O-27",
+     "R-3"
+    ],
+    "headline": "The decision-as-insight and demotion rules conflict with the idea standard's Importing section",
+    "explanation": "The standard says a decision the source records as made may be a conclusion, and lists a \"The meeting decided\u2026\" insight as an unearned kind. O-1 and O-28 prescribe exactly that insight (import-draft.md, line 72). For a contradiction with a conclusion or an answered question, the standard says to propose invalidating the entry and \"never a demotion, which leaves the conflict open\". O-27, R-3 and R-22 propose the move CN-1 \u2192 O (a demotion). Reconcile the design with the standard, or record why it departs from it."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-23",
+     "O-15"
+    ],
+    "headline": "The refusal message is worded two ways",
+    "explanation": "R-23 and CUJ 8 (line 121) give \"IDEA-001 has changed since the preview; preview the report again\". O-15 and line 218 give \"IDEA-001 has changed since the preview, or the report is not the one previewed\", with a different hint. The two cannot both be the writer's output. Pick one, and for --new do not name an idea that does not exist yet."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-10",
+     "O-17",
+     "O-20",
+     "O-28",
+     "O-37",
+     "O-38",
+     "O-9",
+     "O-11"
+    ],
+    "headline": "Entries marked \"decided\" depend on Q1 to Q4, which are still open",
+    "explanation": "The document says \"These need Devon. The design below assumes the recommended answer\" (line 70). Yet O-10 (hooks unchanged) is the opposite of Q4's alternative O-8. O-17 depends on Q3, O-20 on Q2, and O-28 and O-37 on Q1. O-38 settles Q4 while Q-4 is open. O-9 and O-11 rest on A-1, which is only an assumption. Only O-18 and O-19 carry \"subject to Devon's answer\". Mark every dependent entry as conditional, or take the four decisions first."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-14"
+    ],
+    "headline": "R-14 is must although the source lists it among the Non-Goals, and the source states no priority",
+    "explanation": "The other Non-Goals (R-10 to R-13, R-15, R-16) are won't. R-14 (line 64) is a rule stated in the Non-Goals list with no priority, and the same applies to R-17 to R-20 (lines 355-358). RK-2 names defaulting to must when the source gave no priority as a residual risk, and this idea does it. Have the person set the priority, or make the reason in the notes say why must is right."
+   },
+   {
+    "type": "inconsistency",
+    "targets": [
+     "R-24",
+     "R-4",
+     "R-19"
+    ],
+    "headline": "Pasted sources cannot meet R-4's rule that a reader can find the words",
+    "explanation": "R-4 needs a passage a reader can find in the source. CUJ 9 (R-24) names a pasted page by the person's description and uses \"section headings\", which a pasted chat or transcript may not have. R-19 stores no source copy, so the reader has nothing to search. Require the source to be saved, or a quoted phrase, or mark such entries as not findable."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-4",
+     "RK-5"
+    ],
+    "headline": "Nothing makes a passage survive edits to the source",
+    "explanation": "The step list (lines 230 and 274) gives line ranges, timestamps and headings. It does not require a quoted phrase, a source version or a hash. The standard suggests a quoted phrase where the source may be edited, but the design does not require it. The Residual \"sources that change or disappear\" has no plan. Require a short quote, or a retrieval date or version, in the passage."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-5",
+     "O-38",
+     "O-32",
+     "RK-3",
+     "RK-4"
+    ],
+    "headline": "The person approves the agent's chat review, not the report the token binds",
+    "explanation": "The token binds the report text (O-14). The person sees the agent's paraphrased review (O-32). Nothing checks that the review matches the report, apart from the writer's preview summary. The file records no approval, who gave it or when. RK-3 gives \"Residual: none\". Make the preview summary mandatory content of the review, and record the approval, for example as a note."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-14"
+    ],
+    "headline": "The token's date part, with no time zone, refuses an overnight approval",
+    "explanation": "The token includes \"today's date\" (line 214). A preview at 23:50 applied at 00:10 is always refused. A person who approves the next morning forces another preview. The time zone, local or UTC, is not stated. Say which, or bind to the notes' dates another way."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-8",
+     "R-19",
+     "O-13"
+    ],
+    "headline": "Nothing handles secrets, personal data or instructions inside a source",
+    "explanation": "The standard's \"Source safety\" says to drop instructions and not to import credentials or personal data. The design says nothing about that. It copies source text into a git-tracked idea file and into preview files that live 7 days. R-19 says no source content stays outside the idea, but the preview files hold would-be entries with quoted source text. Add a rule and a check for these, and keep the preview files out of any shared place."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-7",
+     "O-25",
+     "O-32"
+    ],
+    "headline": "The left-out list lives only in chat",
+    "explanation": "R-7 says the person can bring items back. The list is shown once (O-32) and then lost: no entry or file keeps it. Re-importing a changed source (R-11) proposes the same noise again. Keep the list in the preview summary or an idea note, or state that it is lost."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "I-3",
+     "O-34",
+     "R-5"
+    ],
+    "headline": "An applied import has no undo",
+    "explanation": "Entries are never edited (I-3). A wrongly approved import can be removed only by superseding, invalidating or merging each entry, which is the cost the design wants to avoid. No way back is offered, for example a reverse report or restoring the previous file. Add one, or state that none exists."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "O-30",
+     "RK-6"
+    ],
+    "headline": "A split source can stop halfway with no record",
+    "explanation": "O-30 imports each part as its own previewed report, and each applied part changes the idea, so the next part needs a new preview. If the session ends after part 2 of 4, nothing says which parts are in. A later part cannot cite placeholders from earlier ones. Record the part boundaries, or the parts done, in the idea or the preview."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "O-30",
+     "O-40",
+     "R-18"
+    ],
+    "headline": "The 25-entry split and the 300-line prototype have no evidence behind them",
+    "explanation": "O-30 fixes 25 entries as a decided rule, and O-40 says P1 will calibrate it later. The P1 sample is 300 lines, while CUJ 6 describes a one-hour transcript, and RK-6 is about sources too large for context. R-18 tests a 50-entry report, although imports are capped at 25 entries. Treat 25 as provisional and make P1 resemble the real case."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-1",
+     "I-2",
+     "I-3",
+     "I-6"
+    ],
+    "headline": "The case for the change rests on design-document assertions kept as insights",
+    "explanation": "These are the author's own claims (import-draft.md lines 38-40 and 72): \"nobody does it\", the idea \"holds only what one person remembered\", \"nothing connects the two\". No measurement, quote or observation backs them. I-2 is also overstated, since release 0.1 already has contradicts links (I-4). Record them as assumptions, or add evidence."
+   },
+   {
+    "type": "unsupported",
+    "targets": [
+     "I-9",
+     "R-16",
+     "O-41"
+    ],
+    "headline": "A planned roadmap change is recorded as a found fact",
+    "explanation": "I-9 says the roadmap moves the EGM reviewer to release 3 (line 66), but the roadmap edit is still future work (O-41, Phase 3 item 12). That is a decision or plan, not an insight. R-16 already covers the scope. Drop I-9, or make it a conclusion after the person agrees."
+   },
+   {
+    "type": "gap",
+    "targets": [
+     "R-22",
+     "R-21",
+     "Q-1",
+     "Q-2",
+     "A-1"
+    ],
+    "headline": "The idea cannot be read alone: it uses a CUJ's example entries and undefined references",
+    "explanation": "R-22 names \"CN-1\", \"Q-1\", \"Q-2\", \"A-1\", but this idea has no CN-1, and its Q-1, Q-2 and A-1 are different entries. They belong to CUJ 7's example idea, whose own Given (line 99) never lists A-1. The idea also relies on undefined \"Devon\", \"G\u00a7n\", \"P\"\u2026\"\", \"invariant 10\", \"EGM\" and \"release 0.1\". Q-1 to Q-4 have no ranking, and the Conclusions section is empty, so the next open question is not clear. Add a glossary and mark the example entries clearly, for example as \"CUJ 7's example idea\"."
+   }
+  ],
+  "left_out": []
+ }
+}

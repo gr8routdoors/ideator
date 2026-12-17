@@ -10,7 +10,7 @@ import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn
+from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, cast
 
 if TYPE_CHECKING:
     from idea.store import Store
@@ -78,6 +78,8 @@ def _add_report_commands(add_parser: AddParser) -> None:
     sg.add_argument("--budget", type=int)
     sg.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
     sg.add_argument("--report", metavar="PATH")
+    sg.add_argument("--for-review", action="store_true", help="stage decisions as options, to review them (OQ8)")
+    sg.add_argument("--hostile", action="store_true", help="stage a hostile review of the idea (no report is read)")
 
     dr = add_parser("drop", help="remove items from a staging file")
     dr.add_argument("staging")
@@ -146,6 +148,7 @@ def _add_check_commands(add_parser: AddParser) -> None:
     c = add_parser("check", help="failures, warnings and information")
     c.add_argument("idea", nargs="?")
     add_parser("reindex", help="rebuild index.yml")
+    add_parser("migrate", help="turn release 2's contradicts links into contradiction Flaws")
     rb = add_parser("review-bundle", help="prepare a consistency check by hand")
     rb.add_argument("idea")
     rb.add_argument("--full", action="store_true")
@@ -153,6 +156,7 @@ def _add_check_commands(add_parser: AddParser) -> None:
         "--confirming", action="store_true", help="list the gated entries of the confirming report (stdin or --report)"
     )
     rb.add_argument("--report", metavar="PATH", help="read the confirming report from PATH instead of stdin")
+    rb.add_argument("--hostile", action="store_true", help="rebuild a hostile review's bundle (IMPORT-NNN)")
 
     fi = add_parser("findings", help="record, resolve or list a check's findings")
     fi.add_argument("idea")
@@ -296,6 +300,8 @@ def stage_command(run: Run) -> Any:
     from idea import staging
 
     a = run.args
+    if a.hostile:
+        return _stage_hostile(run)
     if a.new:
         if a.idea:
             usage_exit("stage takes IDEA-NNN or --new, not both")
@@ -304,14 +310,42 @@ def stage_command(run: Run) -> Any:
         sources = run.sources()
         budget = run.budget(a.budget)
         return staging.stage_new(
-            run.store, a.title, a.problem, a.resolves_into, budget, run.report_text(), sources, **run.writer_options
+            run.store,
+            a.title,
+            a.problem,
+            a.resolves_into,
+            budget,
+            run.report_text(),
+            sources,
+            for_review=a.for_review,
+            **run.writer_options,
         )
     if not a.idea:
         usage_exit("stage needs IDEA-NNN or --new")
     if a.title or a.problem or a.resolves_into or a.budget is not None:
         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
     sources = run.sources()
-    return staging.stage(run.store, a.idea, run.report_text(), sources, **run.writer_options)
+    return staging.stage(run.store, a.idea, run.report_text(), sources, for_review=a.for_review, **run.writer_options)
+
+
+def _stage_hostile(run: Run) -> Any:
+    """`stage IDEA-NNN --hostile [--source …]`: each flag it cannot take is refused with its reason."""
+    from idea import staging
+
+    a = run.args
+    if a.new:
+        usage_exit("--hostile reviews an existing idea; it does not go with --new")
+    if a.for_review:
+        usage_exit("--hostile stages only Flaws; it does not go with --for-review")
+    if a.report:
+        usage_exit("--hostile reads no report; it does not go with --report")
+    if a.title or a.problem or a.resolves_into or a.budget is not None:
+        usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
+    if not a.session:
+        usage_exit("--hostile needs --session: the sources, bundle and reviewer files live in the check record")
+    if not a.idea:
+        usage_exit("stage --hostile needs IDEA-NNN")
+    return staging.stage_hostile(run.store, a.idea, run.sources(), session=a.session)
 
 
 def drop_command(run: Run) -> Any:
@@ -436,6 +470,12 @@ def review_bundle_command(run: Run) -> Any:
     from idea import store
 
     a = run.args
+    if a.hostile:
+        if a.full or a.confirming or a.report:
+            usage_exit("--hostile goes without --full, --confirming and --report")
+        from idea import staging
+
+        return staging.hostile_bundle(run.store, run.staging_id(a.idea))
     if a.confirming and not a.full:
         usage_exit("--confirming goes only with --full")
     if a.report and not a.confirming:
@@ -473,6 +513,12 @@ def reindex_command(run: Run) -> Any:
     return store.reindex(run.store)
 
 
+def migrate_command(run: Run) -> Any:
+    from idea import store
+
+    return store.migrate_ideas(run.store)
+
+
 COMMANDS: dict[str, Callable[[Run], Any]] = {
     "open": open_command,
     "record": record_command,
@@ -496,7 +542,16 @@ COMMANDS: dict[str, Callable[[Run], Any]] = {
     "review-bundle": review_bundle_command,
     "findings": findings_command,
     "reindex": reindex_command,
+    "migrate": migrate_command,
 }
+
+
+def with_migration(out: Any, migration: dict[str, Any]) -> Any:
+    """A result with what migrating the folder did first (release 3), when it did anything."""
+    if migration and isinstance(out, dict):
+        result: dict[str, Any] = {**cast("dict[str, Any]", out), **migration}
+        return result
+    return out
 
 
 def main(argv: list[str]) -> None:
@@ -518,11 +573,13 @@ def main(argv: list[str]) -> None:
         try:
             out = command(run)
         except Refused as ex:
-            emit(dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra), 1)
+            emit(
+                dict({"ok": False, "error": ex.message, "hint": ex.hint}, **ex.extra, **run.store.migration.fields()), 1
+            )
         succeeded = True
     finally:
         clear_scratch(args, succeeded=succeeded)
-    emit(out, 0)
+    emit(with_migration(out, run.store.migration.fields()), 0)
 
 
 if __name__ == "__main__":

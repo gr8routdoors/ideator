@@ -59,6 +59,14 @@ Batch jobs fail on transient vendor errors, and nobody has decided which layer s
 
 *(none yet)*
 
+## Flaws
+
+*(none yet)*
+
+### Fixed
+
+*(none yet)*
+
 ## Discarded
 
 *(none yet)*

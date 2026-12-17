@@ -12,7 +12,8 @@ check, and you must not guess at it. You know only what the bundle and the stand
     "Quick consistency check" for a quick bundle, "For the reviewer" for a full one.
 3.  For each entry, ask: could a reader with no background follow it? Does its source back
     it, and does an imported entry say only what its passage says? Does it hold together
-    with every other entry in the bundle, unless a `contradicts` link records the conflict?
+    with every other entry in the bundle, unless a Flaw (`FL-n`) records the conflict?
+    Flaws are a reviewer's claims, which the person judges: do not report on them.
 4.  Do not report a finding listed under "Open and dismissed findings", or one a live entry
     in the bundle already settles. Do not report that a `stated` entry says more than the
     person said, or that a decision a note records as the person's (a priority, a

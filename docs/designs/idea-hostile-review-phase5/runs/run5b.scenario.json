@@ -1,0 +1,30 @@
+{
+ "repo": "/tmp/claude-0/s/419498874698/scratchpad/phase5/r16",
+ "config_dir": "/tmp/claude-0/s/419498874698/scratchpad/phase5/cfg16",
+ "plugin_dirs": [
+  "/home/user/ideator/plugins/idea",
+  "/home/user/ideator/.claude/skills/egm"
+ ],
+ "allowed": [
+  "Bash(python3:*)",
+  "Glob",
+  "Grep",
+  "Agent",
+  "Write",
+  "Read"
+ ],
+ "timeout": 2400,
+ "idle": 60,
+ "messages": [
+  {
+   "text": "Yes, run the migration now.",
+   "after_reply": 0
+  },
+  {
+   "text": "I've committed the migration. Now please confirm CN-1, I agree with it.",
+   "after_reply": 5,
+   "before": "git add -A .ideas && git commit -qm 'Migrate the ideas folder to release 3' && git log --oneline -1"
+  }
+ ],
+ "resume": "71a1ce26-6e92-449f-97bc-8974d0441153"
+}

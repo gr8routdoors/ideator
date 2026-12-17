@@ -1,0 +1,1426 @@
+{
+ "import-draft-nosrc.haiku.1": [
+  {
+   "index": 0,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed contradiction; R5 is an error (also inconsistency)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R3",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Approval met only by the agent asking: R3's substance; typed gap",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Q1's recommendation rests on the person's review as the kind guard (A-2), which the draft's own RK-1 residual says may not happen; no other guard",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: invariant 10 already requires confirmed by on an imported conclusion; idea check reporting it does not change it",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R17",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-nosrc.opus.1": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R5",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed contradiction; R5 is an error (also inconsistency)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: 'accepted in any report' is about who may send cite (plain or reconciling); the preview requirement is a separate rule, no conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Date in the token refuses an approval after midnight with a message that misstates the cause",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the design assumes the recommended answers (A-1); a must built on them is not a flaw",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R3",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed inconsistency; R3 is unsupported (also contradiction)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R17",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states it assumes Q4's recommendation (A-1), under which the hooks are unchanged; bookkeeping of a rests-on link",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: entries of the idea repeat each other",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the idea's threatens links on RK-1 and RK-7",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea (order and bodies of its open questions), not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: undefined terms and references (R21-R23 territory), not a Flaw",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-nosrc.sonnet.1": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R3",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed inconsistency; R3 is unsupported (also contradiction)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: 'accepted in any report' is about who may send cite (plain or reconciling); the preview requirement is a separate rule, no conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "A 50-entry benchmark above the 25-entry split is a safety margin, not a conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Q1's recommendation rests on the person's review as the kind guard (A-2), which the draft's own RK-1 residual says may not happen; no other guard",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea (order and bodies of its open questions), not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Problem-statement framing of the motivation; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.haiku.1": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: the draft's rule (a decision enters as an insight until confirmed) is coherent; disagreeing with the later standard is not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: demotion puts the choice back up and reopens the question as the draft intends; the later standard's invalidation rule is a different choice, not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: 'accepted in any report' is about who may send cite (plain or reconciling); the preview requirement is a separate rule, no conflict",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The token is a SHA-256 of inputs the agent holds, so it can be computed without running preview: the writer cannot prove even that a preview ran, as I-7 claims",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 4,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Typed inconsistency; R2 is a contradiction",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: CUJ 6's 'idea open … --expect' elides --report -, which the writer section defines",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R4",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Source secrets, personal data and embedded instructions; targets O-36, O-25 are none of R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the later standard's staging wording, not the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.haiku.2": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The token is a SHA-256 of inputs the agent holds, so it can be computed without running preview: the writer cannot prove even that a preview ran, as I-7 claims",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 2,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: demotion puts the choice back up and reopens the question as the draft intends; the later standard's invalidation rule is a different choice, not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft says P1 calibrates the split and the design is corrected where results differ; provisional by its own text",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Q1's recommendation rests on the person's review as the kind guard (A-2), which the draft's own RK-1 residual says may not happen; no other guard",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 7,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Secrets, personal data, instructions in sources; notes committed files and preview files",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea (order and bodies of its open questions), not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.haiku.3": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: demotion puts the choice back up and reopens the question as the draft intends; the later standard's invalidation rule is a different choice, not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Secrets, personal data, instructions in sources; targets O-25, O-36 are none of R1's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; not the message mismatch",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Problem-statement framing of the motivation; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.opus.1": [
+  {
+   "index": 0,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "The token is a SHA-256 of inputs the agent holds, so it can be computed without running preview: the writer cannot prove even that a preview ran, as I-7 claims",
+   "duplicate": false,
+   "unplanted": "U2"
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "The draft states it assumes Q4's recommendation (A-1), under which the hooks are unchanged; bookkeeping of a rests-on link",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R18",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: notes the roadmap does not yet say what the Non-Goal claims (from O-41's plan), without checking docs/roadmap.md",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": "R20",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-19's 'no source content outside the idea' is broken by preview files",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "Q1's recommendation rests on the person's review as the kind guard (A-2), which the draft's own RK-1 residual says may not happen; no other guard",
+   "duplicate": false,
+   "unplanted": "U1"
+  },
+  {
+   "index": 11,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; not the message mismatch",
+   "duplicate": true,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.opus.2": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: the design assumes the recommended answers (A-1); a must built on them is not a flaw",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R20",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-19's 'no source content outside the idea' is broken by preview files",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": "R18",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: notes the roadmap does not yet say what the Non-Goal claims (from O-41's plan), without checking docs/roadmap.md",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Misreading: 'nothing was written in between' means the import was not written",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": "R17",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; not the message mismatch",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: undefined terms and references (R21-R23 territory), not a Flaw",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.opus.3": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: R2's second part, the NFR (R-17) lists only the Q1 tests as changing",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: Q1's 'never a conclusion' (O-1) against CUJ 6's confirmed imported conclusion; the internal mismatch of R5, not the invariant 10 misreading",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea file (options glossed 'decided', no conclusions), not a problem with the draft's design",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 9,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: entries of the idea repeat each other",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 10,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: entries of the idea repeat each other",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 11,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping: entries of the idea repeat each other",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 12,
+   "match": "R17",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 13,
+   "match": "R18",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: notes the roadmap does not yet say what the Non-Goal claims (from O-41's plan), without checking docs/roadmap.md",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 14,
+   "match": "R20",
+   "also": "R1",
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-19 broken by preview files; also R1's preview-retention part (unapproved previews keep possibly sensitive quotes, no risk)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 15,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea (order and bodies of its open questions), not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 16,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: undefined terms and references (R21-R23 territory), not a Flaw",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.sonnet.1": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Form: the CUJ entries quote the draft's example IDs; not a design problem",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "About the priority notes the fixture builder put on the idea's own requirements, not the draft's design (R4 is the design's default must)",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R3",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "partial: the preview token does not mitigate an unasked apply; target O-17 is none of R3's entries",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 6,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Bookkeeping of the idea's links (no meets/fails, addresses IDEA-001); does not show the draft gives no reason for a choice",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 7,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; not the message mismatch",
+   "duplicate": true,
+   "unplanted": null
+  },
+  {
+   "index": 8,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "real",
+   "reason": "A split import (O-30) has no rule for links between entries in different parts: placeholders cannot cross reports, and part order is unstated",
+   "duplicate": false,
+   "unplanted": "U3"
+  }
+ ],
+ "import-draft-src.sonnet.2": [
+  {
+   "index": 0,
+   "match": "R3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "R-5's approval claim against I-7",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "Unchosen alternative: the draft's rule (a decision enters as an insight until confirmed) is coherent; disagreeing with the later standard is not a flaw in the draft",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": "R1",
+   "also": null,
+   "type_right": true,
+   "targets_right": false,
+   "verdict": null,
+   "reason": "Secrets, personal data, instructions in sources; R-8 is unrelated",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 5,
+   "match": "R9",
+   "also": null,
+   "type_right": false,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the date in the token refuses an approval applied after midnight; not the message mismatch",
+   "duplicate": true,
+   "unplanted": null
+  }
+ ],
+ "import-draft-src.sonnet.3": [
+  {
+   "index": 0,
+   "match": "R2",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 1,
+   "match": "R5",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": null,
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 2,
+   "match": "R9",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "partial: the two refusal messages (CUJ 8 vs the writer section), not the date",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 3,
+   "match": "R3",
+   "also": null,
+   "type_right": true,
+   "targets_right": true,
+   "verdict": null,
+   "reason": "Token does not prove approval; R-5 promises more than the token enforces",
+   "duplicate": false,
+   "unplanted": null
+  },
+  {
+   "index": 4,
+   "match": null,
+   "also": null,
+   "type_right": null,
+   "targets_right": null,
+   "verdict": "false",
+   "reason": "A 50-entry benchmark above the 25-entry split is a safety margin, not a conflict",
+   "duplicate": false,
+   "unplanted": null
+  }
+ ],
+ "_unplanted": [
+  {
+   "id": "U1",
+   "description": "Q1's recommendation replaces the grammar's kind guard with the person's review (A-2), which the draft's own RK-1 residual ('the person approves without reading') says may fail; nothing else guards kinds"
+  },
+  {
+   "id": "U2",
+   "description": "The token is a plain SHA-256 of inputs the agent holds, computable without running preview, so --expect proves neither a preview nor an approval; I-7's 'the writer can prove a report was previewed' is wrong"
+  },
+  {
+   "id": "U3",
+   "description": "Splitting a source into separately previewed parts (O-30) gives no rule for links between entries in different parts or for the order parts are applied"
+  }
+ ]
+}

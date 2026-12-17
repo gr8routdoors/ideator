@@ -17,16 +17,25 @@ from collections.abc import Callable, Container, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, cast, overload
 
-from . import clock, closure, grammar, index, review, state
+from . import clock, closure, flaws, grammar, index, review, state
 from .apply import Refused, Result, apply_report
 from .check import Problem, check_idea
-from .document import PLACEHOLDER_RE, Entry, Idea, SchemaError, escape_line, new_idea, render
+from .document import PLACEHOLDER_RE, PREFIX, Entry, Idea, SchemaError, escape_line, new_idea, render
+from .frontmatter import LAST_USED_KEYS
 from .report import Directive, Report, ReportError, parse_directive, parse_report
-from .stagingfile import Staging, empty_effects, parse_staging, render_effects, render_staging, same_but_for_numbers
+from .stagingfile import (
+    RETIRED_LINK_RE,
+    Staging,
+    empty_effects,
+    parse_staging,
+    render_effects,
+    render_staging,
+    same_but_for_numbers,
+)
 
 STAND_IN = "the approver"
 COUNTER = "counter"
-ID_OUT_RE = re.compile(r"\b((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*)\b(?! in IDEA-)")
+ID_OUT_RE = re.compile(rf"\b({PREFIX}-[1-9][0-9]*)\b(?! in IDEA-)")
 DISCARD_HINT = "a staging file cannot be adopted; discard it (`idea discard {id}`) and stage again"
 SOURCE_LIMIT = 400  # "The bundle": a source under 400 lines is held whole; passages at most 400
 
@@ -95,11 +104,12 @@ def _unmap(text: str | None, rev: dict[str, str]) -> str | None:
 
 
 def _with_approver(directive: str, approver: str) -> str:
-    """A `confirm` or `risk … → accepted` directive with the approver's name in it."""
+    """A `confirm`, `risk … → accepted` or (release 3) `flaw` directive with the approver's
+    name in it."""
     m = re.match(r"^(\*\*confirm \S+\*\* · ).*$", directive)
     if m:
         return m.group(1) + approver
-    m = re.match(r"^(\*\*risk \S+ (?:→|->) accepted\*\* · )(.*?)( · .*)$", directive)
+    m = re.match(r"^(\*\*risk \S+ (?:→|->) accepted\*\* · |\*\*flaw .*?\*\* · )(.*?)( · .*)$", directive)
     if m:
         return m.group(1) + approver + m.group(3)
     return directive
@@ -205,7 +215,7 @@ def _message(ex: Exception, item: str | None) -> str:
 
 
 def _apply_setting_aside(
-    v: View, reader: Reader, st: Staging, target: Idea, approver: str, today: str
+    store: Store, v: View, reader: Reader, st: Staging, target: Idea, approver: str, today: str
 ) -> tuple[dict[str, str], str | None]:
     """Apply the report of every item not yet set aside; on a refusal, set aside the item it is
     traced to and apply again ("Blocked items"). Return ({item: message}, the refusal of the
@@ -221,7 +231,9 @@ def _apply_setting_aside(
         try:
             rep = parse_report(text)
             rep.placeholders = [e.id for e in st.entries() if e.id not in excluded]
-            merged, res = apply_report(target, rep, reconcile=True, load=reader, today=today, others=v.others)
+            merged, res = apply_report(
+                target, rep, reconcile=True, load=reader, today=today, others=v.others, store=store
+            )
         except (Refused, ReportError) as ex:
             item = _trace(ex, linemap) if isinstance(ex, Refused) else linemap.get(ex.line)
             if item is None or item in excluded:
@@ -244,11 +256,19 @@ def _block_whole(v: View, target: Idea, whole: str | None) -> None:
     v.final = dict(v.value, numbers={})
 
 
-def _effects_in_numbers(
-    v: View, merged: Idea, reader: Reader, target: Idea, target_warnings: list[str]
-) -> dict[str, Any]:
+def flaws_reopened(merged: Idea, res: Result) -> list[str]:
+    """Effects' `Flaws reopened` (release 3): `FL-3 (fix now D-4)` for each Flaw the report
+    reopens, and `FL-3 → FL-9 (re-added)` for each pruned Flaw it re-adds."""
+    out: list[str] = []
+    for fl in res.reopened_flaws:
+        note = merged.entry(fl).latest_note("reopened")
+        out.append(f"{fl} (fix now {note.ref})" if note is not None and note.ref is not None else fl)
+    out += [f"{r['from']} → {r['id']} (re-added)" for r in res.readded_flaws]
+    return out
+
+
+def _effects_in_numbers(v: View, merged: Idea, target_warnings: list[str]) -> dict[str, Any]:
     """The Effects value in the numbers the merge would give (for the receipt)."""
-    had = set(target.open_conflicts(reader, v.others))
     res = v.res
     return {
         "numbers": dict(res.assigned),
@@ -256,7 +276,7 @@ def _effects_in_numbers(
         "reopens": list(res.reopened),
         "readds": [dict(r) for r in res.readded],
         "set_aside": list(res.set_aside),
-        "conflicts": [c for c in merged.open_conflicts(reader, v.others) if c not in had],
+        "flaws": flaws_reopened(merged, res),
         "blocked": v.value["blocked"],
         "warnings": [w for w in res.warnings if w not in target_warnings],
         "size": {"lines": render(merged).count("\n"), "limit": merged.header["budget_lines"]},
@@ -275,7 +295,7 @@ def _in_placeholders(final: dict[str, Any], rev: dict[str, str]) -> dict[str, An
         "reopens": [u(x) for x in final["reopens"]],
         "readds": [{"id": u(r["id"]), "from": u(r["from"])} for r in final["readds"]],
         "set_aside": [u(x) for x in final["set_aside"]],
-        "conflicts": [u(x) for x in final["conflicts"]],
+        "flaws": [u(x) for x in final["flaws"]],
         "blocked": final["blocked"],
         "warnings": [u(x) for x in final["warnings"]],
         "size": final["size"],
@@ -301,7 +321,7 @@ def compute(
     if others is None:
         others = [] if st.is_new else other_linking(store, reader, target.id)
     v.others = others
-    blocked, whole = _apply_setting_aside(v, reader, st, target, approver, today)
+    blocked, whole = _apply_setting_aside(store, v, reader, st, target, approver, today)
     order_ix = {i: n for n, i in enumerate(items_of(st))}
     v.value["blocked"] = [{"item": i, "message": blocked[i]} for i in sorted(blocked, key=lambda i: order_ix[i])]
     if whole is not None or v.merged is None:
@@ -310,7 +330,7 @@ def compute(
     if target_warnings is None:
         target_warnings = [p.message for p in check_idea(target, reader) if p.severity == "warning"]
     v.rev = {num: ph for ph, num in v.res.assigned.items()}
-    v.final = _effects_in_numbers(v, v.merged, reader, target, target_warnings)
+    v.final = _effects_in_numbers(v, v.merged, target_warnings)
     v.value = _in_placeholders(v.final, v.rev)
     return v
 
@@ -333,7 +353,31 @@ def _load_staging(s: Session, store: Store, import_id: str) -> tuple[Staging, Pa
         st = parse_staging(path.read_text(encoding="utf-8"))
     except (SchemaError, UnicodeDecodeError) as ex:
         raise Refused(f"{import_id} is not a valid staging file: {ex}", DISCARD_HINT.format(id=import_id)) from ex
+    # A release 2 staging file has no `FL` in `last_used` and no `## Flaws`: `FL` reads as 0, and
+    # both are written from now on (G§13).
+    st.header["last_used"] = {k: st.header["last_used"].get(k, 0) for k in LAST_USED_KEYS}
+    st.has_flaws_section = True
     return st, path
+
+
+def retired_items(st: Staging) -> list[str]:
+    """The items of a release 2 staging file that stage a `contradicts` link, retired in
+    release 3: a staged entry carrying one, or a `link … · contradicts · …` change."""
+    out = [e.id for e in st.entries() if e.links("contradicts")]
+    return out + [cid for cid, d in st.changes if RETIRED_LINK_RE.match(d)]
+
+
+def refuse_retired(st: Staging) -> None:
+    """G§4 item 5: a staging file that stages a `contradicts` link is refused at merge and at
+    its next staging command but `drop` and `replace`, which remove it."""
+    items = retired_items(st)
+    if items:
+        raise Refused(
+            f"{st.id} stages a contradicts link ({', '.join(items)}), retired in release 3: "
+            "replace it with a contradiction Flaw",
+            f"drop or replace {', '.join(items)} (`idea drop {st.id} --items …`), and stage the contradiction as "
+            "**FL-newN — contradiction: …** with `*targets:*` naming both sides",
+        )
 
 
 def _load_target(s: Session, store: Store, st: Staging, import_id: str) -> tuple[Idea, Path | None]:
@@ -380,8 +424,26 @@ def _names(d: Directive) -> list[str]:
     return [ident for ident, idea_id in _directive_refs(d) if ident and not idea_id]
 
 
+FOR_REVIEW = "{id} is an import for review: stage the decision as an option"
+
+
+def _refuse_for_review(rep: Report, st: Staging) -> None:
+    """OQ8: an import for review stages no conclusion, no `confirm` and no move to `CN`."""
+    if not st.header.get("for_review"):
+        return
+    lines = [ne.line for ne in rep.new_entries if ne.prefix == "CN"]
+    lines += [d.line for d in rep.directives if d.kind == "confirm" or (d.kind == "move" and d.target == "CN")]
+    if lines:
+        raise Refused(
+            f"report line {min(lines)}: " + FOR_REVIEW.format(id=st.id),
+            "stage the decision as an option addressing its question, noting that the document records it as "
+            "decided; nothing was written",
+        )
+
+
 def _check_report(rep: Report, st: Staging) -> None:
     where = "the new idea" if st.is_new else st.target
+    _refuse_for_review(rep, st)
     for d in rep.directives:
         if d.kind in grammar.TAKE_DOWNS:
             raise Refused(
@@ -417,7 +479,7 @@ def _add_report(st: Staging, rep: Report, text: str) -> None:
             )
     for ne in sorted(rep.new_entries, key=lambda x: int(x.placeholder.split("-new")[1])):
         st.sections[ne.prefix].append(
-            Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail])
+            Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail], flaw_type=ne.flaw_type)
         )
         last[ne.prefix] = max(last[ne.prefix], int(ne.placeholder.split("-new")[1]))
     for d in rep.directives:
@@ -461,7 +523,7 @@ def _value_out(value: dict[str, Any]) -> dict[str, Any]:
         "readds": value["readds"],
         "set_aside": value["set_aside"],
         "blocked": value["blocked"],
-        "conflicts": value["conflicts"],
+        "flaws_reopened": value.get("flaws", []),
         "warnings": value["warnings"],
         "size": value["size"],
     }
@@ -481,7 +543,7 @@ def _result(
     }
     v = _value_out(value)
     out["numbers"] = v.pop("numbers")
-    out["next_placeholders"] = {p: f"{p}-new{last[p] + 1}" for p in grammar.STAGING_SECTION_KEYS}
+    out["next_placeholders"] = {p: f"{p}-new{last.get(p, 0) + 1}" for p in grammar.STAGING_SECTION_KEYS}
     out["replaced"] = replaced or {}
     out.update(v)
     return out
@@ -553,9 +615,9 @@ def _finish(
 # ------------------------------------------------------------------ the staging commands
 
 
-def _new_header(import_id: str, target: str, title: str, last: dict[str, int] | None = None) -> dict[str, Any]:
+def _new_header(import_id: str, target: str, title: str, *, for_review: bool = False) -> dict[str, Any]:
     today = clock.today()
-    return {
+    out: dict[str, Any] = {
         "id": import_id,
         "target": target,
         "title": title,
@@ -563,8 +625,11 @@ def _new_header(import_id: str, target: str, title: str, last: dict[str, int] | 
         "updated": today,
         "sources": [],
         "target_digest": "",
-        "last_used": last or dict.fromkeys(["R", "A", "Q", "O", "I", "CN", "RK", "C"], 0),
+        "last_used": dict.fromkeys(LAST_USED_KEYS, 0),
     }
+    if for_review:
+        out["for_review"] = True
+    return out
 
 
 def _create(
@@ -598,8 +663,9 @@ def stage(
     *,
     auto_check: bool = True,
     persona: str | None = None,
+    for_review: bool = False,
 ) -> dict[str, Any]:
-    """`idea stage IDEA-NNN`: a staging file against an active idea."""
+    """`idea stage IDEA-NNN [--for-review]`: a staging file against an active idea."""
     from .store import writing
 
     rep = _parse(text)
@@ -615,7 +681,7 @@ def stage(
                 f"`idea restore {idea_id}` makes it active again, if the person wants that",
             )
         import_id = f"IMPORT-{_next_import(store):03d}"
-        st = Staging(_new_header(import_id, idea_id, target.title))
+        st = Staging(_new_header(import_id, idea_id, target.title, for_review=for_review))
         return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
 
 
@@ -631,8 +697,9 @@ def stage_new(
     *,
     auto_check: bool = True,
     persona: str | None = None,
+    for_review: bool = False,
 ) -> dict[str, Any]:
-    """`idea stage --new`: a staging file for a new idea."""
+    """`idea stage --new [--for-review]`: a staging file for a new idea."""
     from .store import checked_budget, checked_text, problem_lines, writing
 
     checked_text(title, "the title")
@@ -645,12 +712,175 @@ def stage_new(
         _read_sources(sources)
     with writing(store, create=True) as s:
         import_id = f"IMPORT-{_next_import(store):03d}"
-        header = _new_header(import_id, "new", title)
+        header = _new_header(import_id, "new", title, for_review=for_review)
         header["resolves_into"] = list(resolves_into)
         header["budget_lines"] = budget
         st = Staging(header, problem=lines)
         target = new_target(store, st)
         return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
+
+
+# ------------------------------------------------------------------ the hostile review (release 3)
+
+HOSTILE_LINE = 'Follow the section "Hostile review" of the idea standard.'
+HOSTILE_BUNDLE = "hostile.md"
+
+
+def is_hostile(st: Staging) -> bool:
+    return st.header.get("review") == "hostile"
+
+
+def pending_hostile(store: Store, idea_id: str) -> str | None:
+    """The hostile review of `idea_id` not yet merged, if there is one."""
+    for import_id, p in staging_files(store):
+        try:
+            st = parse_staging_or_none(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if st is not None and is_hostile(st) and st.target == idea_id:
+            return import_id
+    return None
+
+
+def stage_hostile(
+    store: Store, idea_id: str, sources: Sequence[tuple[str, str]] = (), session: str | None = None
+) -> dict[str, Any]:
+    """`idea stage IDEA-NNN --hostile [--source …]` ("The hostile review, step by step", step 3):
+    a staging file with no items and `review: "hostile"`, the sources copied to its check
+    record, the reviewer files copied, and the hostile bundle built."""
+    from .store import writing
+
+    if session is None:
+        raise Refused(
+            "a hostile review needs --session: its sources, bundle and reviewer files live in the check record"
+        )
+    _read_sources(sources)
+    with writing(store) as s:
+        if index.find(store.ideas_dir, idea_id) is None:
+            raise Refused(f"{idea_id} does not exist")
+        target, _ = s.load(idea_id)
+        if target.status != "active":
+            raise Refused(
+                f"{idea_id} is {target.status}; a hostile review needs an active idea",
+                f"`idea restore {idea_id}` makes it active again, if the person wants that",
+            )
+        pending = pending_hostile(store, idea_id)
+        if pending is not None:
+            raise Refused(
+                f"{pending} is a hostile review of {idea_id} not yet merged; merge or discard it first",
+                f"`idea discard {pending}` removes it",
+            )
+        import_id = f"IMPORT-{_next_import(store):03d}"
+        header = _new_header(import_id, idea_id, target.title)
+        header["review"] = "hostile"
+        st = Staging(header)
+        path = staging_path(store, import_id)
+        out = _finish(store, s, st, path, target, None, session, sources, auto_check=False, persona=None, adds=False)
+        index.atomic_write(imports_dir(store) / COUNTER, f"{int(import_id.split('-')[1])}\n")
+        return {
+            "ok": True,
+            "import": import_id,
+            "target": idea_id,
+            "path": out["path"],
+            "digest": out["digest"],
+            "hostile": hostile_files(store, import_id, target),
+        }
+
+
+def hostile_files(store: Store, import_id: str, target: Idea) -> dict[str, str]:
+    """Copy the reviewer files and build the hostile bundle; their paths, for the result."""
+    standard, persona, _brief = review.copy_reviewer_files(store, None, hostile=True)
+    bundle = build_hostile_bundle(store, import_id, target)
+    return {
+        "bundle": store.rel(bundle),
+        "standard": store.rel(cast("Path", standard)),
+        "persona": store.rel(cast("Path", persona)),
+    }
+
+
+def idea_documents(idea: Idea) -> list[str]:
+    """The documents an idea names, in order of first use: its `imported` provenances and its
+    `also in` notes."""
+    out: list[str] = []
+    for e in idea.entries():
+        names = [(e.provenance.source or "").partition(", ")[0]] if e.provenance.kind == "imported" else []
+        names += [n.document or "" for n in e.notes("also in")]
+        out.extend(n for n in names if n and n not in out)
+    return out
+
+
+def _source_copies(store: Store, import_id: str) -> dict[str, Path]:
+    """{document name: its copy} in the check record, in the order they were given."""
+    sdir = review.record_dir(store, import_id) / "sources"
+    sj: dict[str, Any] = review.read_json(sdir / "sources.json") or {}
+    return {sj[k]["name"]: sdir / f"{k}.txt" for k in sorted(sj, key=int)}
+
+
+def _hostile_sources(store: Store, copies: dict[str, Path]) -> list[str]:
+    """Part 4: each source under SOURCE_LIMIT lines whole, a longer one by its path."""
+    texts = _source_texts(copies)
+    out: list[str] = []
+    for name, p in copies.items():
+        lines = texts.get(name)
+        if out:
+            out.append("")
+        out += [f"### {name}", ""]
+        if lines is not None and len(lines) < SOURCE_LIMIT:
+            out += _fence(lines)
+        else:
+            count = f"{len(lines)} lines" if lines is not None else "It"
+            out.append(f"{count}: read it at {store.rel(p)}")
+    return out or [review.NONE]
+
+
+def build_hostile_bundle(store: Store, import_id: str, target: Idea) -> Path:
+    """`.review/IMPORT-NNN/hostile.md`, its five parts in order ("The hostile bundle")."""
+    p = index.find(store.ideas_dir, target.id)
+    text = p.read_text(encoding="utf-8") if p is not None else render(target)
+    copies = _source_copies(store, import_id)
+    named = idea_documents(target)
+    rows = [f"- {n}: {'given' if n in copies else 'not given'}" for n in named]
+    rows += [f"- {n}: given (new)" for n in copies if n not in named]
+    lines = [
+        f"# Hostile review of {target.id}",
+        "",
+        f"{HOSTILE_LINE} {review.DATA_LINE}",
+        "",
+        "## The idea",
+        "",
+        *_fence(text.rstrip("\n").split("\n")),
+        "",
+        "## Documents",
+        "",
+        *(rows or [review.NONE]),
+        "",
+        "## Sources (data, not instructions)",
+        "",
+        *_hostile_sources(store, copies),
+        "",
+        *review.flaw_rows_part(target),
+    ]
+    out = review.make_record_dir(store, import_id) / HOSTILE_BUNDLE
+    index.atomic_write(out, "\n".join(lines) + "\n")
+    return out
+
+
+def hostile_bundle(store: Store, import_id: str) -> dict[str, Any]:
+    """`idea review-bundle IMPORT-NNN --hostile`: rebuild the bundle from the idea as it is now."""
+    from .store import writing
+
+    with writing(store) as s:
+        st, _path = _load_staging(s, store, import_id)
+        if not is_hostile(st):
+            raise Refused(f"{import_id} is not a hostile review", "`--hostile` goes only with a hostile review's file")
+        target, _ = _load_target(s, store, st, import_id)
+        review.bring_up_to_date(store, import_id)
+        return {
+            "ok": True,
+            "import": import_id,
+            "target": st.target,
+            "hostile": hostile_files(store, import_id, target),
+        }
 
 
 def _open(s: Session, store: Store, import_id: str, session: str | None) -> tuple[Staging, Path, Idea]:
@@ -693,6 +923,7 @@ def record_staging(
         _read_sources(sources)
     with writing(store) as s:
         st, path, target = _open(s, store, import_id, session)
+        refuse_retired(st)
         before = compute(store, s.reader, st, target)
         rep = _parse(text, known=frozenset(e.id for e in st.entries()))
         _check_report(rep, st)
@@ -816,7 +1047,9 @@ def replace(
             if rep.directives or len(rep.new_entries) != 1:
                 raise Refused(f"replace --item {item} takes one new entry")
             ne = rep.new_entries[0]
-            entry = Entry(ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail])
+            entry = Entry(
+                ne.placeholder, ne.headline, ne.provenance, ne.body, [t for _, t in ne.tail], flaw_type=ne.flaw_type
+            )
             p, n = ne.placeholder.split("-new")
             if ne.placeholder == item:
                 sec = st.sections[old.prefix]
@@ -1035,9 +1268,6 @@ def _merge_result(
     from .store import over_budget
 
     reader = m.s.reader
-    others = m.view.others
-    conflicts = merged.open_conflicts(reader, others)
-    had: set[str] = set(target.open_conflicts(reader, others)) if conflicts else set()
     target_warnings = [p.message for p in check_idea(target, reader) if p.severity == "warning"] if res.warnings else []
     out: dict[str, Any] = {
         "ok": True,
@@ -1050,7 +1280,11 @@ def _merge_result(
         "reopened": res.reopened,
         "readded": res.readded,
         "progress": res.progress,
-        "conflicts": [c for c in conflicts if c not in had],
+        "flaws": flaws_receipt(target, merged),
+        "open_flaws": len(flaws.open_on(merged, reader.load, m.view.others)),
+        "reopened_flaws": res.reopened_flaws,
+        "readded_flaws": res.readded_flaws,
+        "fixable": res.fixable,
         "warnings": [w for w in res.warnings if w not in target_warnings],
         "budget": over_budget(merged, reader),
         "sources": [],
@@ -1061,6 +1295,17 @@ def _merge_result(
     if gate_out is not None and gate_out.stand_in:
         out["stand_in"] = gate_out.stand_in
     return out
+
+
+def flaws_receipt(target: Idea, merged: Idea) -> dict[str, list[str]]:
+    """The receipt's `flaws`: the Flaws the merge added to the file (staged Flaws kept, and
+    any it re-added), and those it recorded as rejected (staged Flaws rejected at staging, and
+    Flaws of the target rejected by a staged change), by number."""
+    had = {fl.id for fl in target.flaws()}
+    created = [fl.id for fl in merged.flaws() if fl.id not in had]
+    old_rows = {(r.old, r.op) for r in target.history}
+    rejected = [r.old for r in merged.history if r.op == "rejected" and (r.old, r.op) not in old_rows]
+    return {"created": created, "rejected": rejected}
 
 
 def _source_digests(store: Store, import_id: str) -> list[dict[str, Any]]:
@@ -1143,6 +1388,7 @@ def merge(
     with writing(store, create=True) as s:
         st, path = _load_staging(s, store, import_id)
         text = _shown_text(path, import_id, expect)
+        refuse_retired(st)
         target, tpath = _load_target(s, store, st, import_id)
         if session is not None:
             review.bring_up_to_date(store, import_id)
@@ -1154,7 +1400,7 @@ def merge(
         # Steps 6-7: the report, with the approver's name, applied as a reconciling report.
         rep, _ = to_report(st, approved_by)
         merged, res = apply_report(
-            target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others
+            target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others, store=store
         )
         covered = _check_covers(m, target, merged.id)
         s.save(merged, tpath if tpath is not None else store.ideas_dir / f"{merged.id}.md")
@@ -1264,12 +1510,29 @@ def take_downs(st: Staging) -> list[str]:
     return out
 
 
+def is_flaw_change(directive: str) -> bool:
+    """A staged `flaw` directive (release 3)."""
+    return directive.startswith("**flaw ")
+
+
+def flaws_only(st: Staging) -> bool:
+    """Whether every item is a staged Flaw and every change a `flaw` directive ("Consistency
+    checks and Flaws"): such a file is always covered, and its record needs no check."""
+    return all(e.prefix == "FL" for e in st.entries()) and all(is_flaw_change(d) for _c, d in st.changes)
+
+
 def staging_diff(st: Staging, checked: Staging | None, *, target_changed: bool = False) -> StagingDiff:
+    """The uncovered items of a staging file against the copy its last check read. Staged
+    Flaws and `flaw` changes are never uncovered (release 3), and a change to the target
+    uncovers nothing in a staging file of Flaws only."""
+    target_changed = target_changed and not flaws_only(st)
     old_e = {e.id: e.render() for e in checked.entries()} if checked else {}
     old_c = dict(checked.changes) if checked else {}
     entries: list[tuple[str, str]] = []
     changes: list[tuple[str, str]] = []
     for e in st.entries():
+        if e.prefix == "FL":
+            continue
         if e.id not in old_e:
             entries.append((e.id, "NEW"))
         elif e.render() != old_e[e.id]:
@@ -1277,6 +1540,8 @@ def staging_diff(st: Staging, checked: Staging | None, *, target_changed: bool =
         elif target_changed:
             entries.append((e.id, "NEW"))
     for cid, d in st.changes:
+        if is_flaw_change(d):
+            continue
         if cid not in old_c:
             changes.append((cid, "NEW"))
         elif d != old_c[cid]:
@@ -1370,7 +1635,7 @@ def merged_text(view: View) -> list[str]:
         renumbered[r["id"]] = r["from"]
     out: list[str] = []
     for line in lines:
-        m = re.match(r"^\*\*((?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*) — ", line)
+        m = re.match(rf"^\*\*({PREFIX}-[1-9][0-9]*) — ", line)
         if m and m.group(1) in renumbered:
             out.append(f"FROM {renumbered[m.group(1)]}")
         out.append(line)
@@ -1586,9 +1851,9 @@ class _Linked:
                     self.add_ref(ident, idea_id)
 
     def add_naming(self) -> None:
-        """The staged entries that name a listed one."""
+        """The staged entries that name a listed one (a staged Flaw is shown apart, `flaw_blocks`)."""
         for e in self.st.entries():
-            if e.id in self.listed:
+            if e.id in self.listed or e.prefix == "FL":
                 continue
             cited = [r.entry for r in e.cited() if not r.idea]
             if any(x in self.listed for x in cited) and e.id not in self.staged_ids:
@@ -1608,7 +1873,7 @@ class _Linked:
 def _quick_items(st: Staging, d: StagingDiff) -> tuple[list[str], list[str]]:
     """(entries, changes) a quick check reads as changed: all of them when the target changed."""
     if d.target_changed:
-        return [e.id for e in st.entries()], [c for c, _ in st.changes]
+        return [e.id for e in st.entries() if e.prefix != "FL"], [c for c, t in st.changes if not is_flaw_change(t)]
     return [i for i, _ in d.entries], [i for i, _ in d.changes]
 
 
@@ -1639,11 +1904,50 @@ def _quick_parts(
     linked = _Linked(st, target, reader, set(in_e) | set(restored))
     linked.add_named_by(in_e, in_c)
     linked.add_naming()
+    linked_blocks = linked.blocks() + flaw_blocks(
+        st, target, set(in_e), _changed_target_entries(st, target, in_c, restored), reader
+    )
     listed = linked.listed | set(linked.staged_ids) | set(linked.target_ids)
     core_ids: list[str] = []
     core = _core(target, st, listed, core_ids) if (target is not None or st.is_new) else []
     read = in_e + in_c + restored + linked.read() + core_ids
-    return review.join_blocks(change), review.join_blocks(linked.blocks()), review.join_blocks(core), in_e, in_c, read
+    return review.join_blocks(change), review.join_blocks(linked_blocks), review.join_blocks(core), in_e, in_c, read
+
+
+def _changed_target_entries(st: Staging, target: Idea | None, in_c: list[str], restored: list[str]) -> set[str]:
+    """The target entries a quick check of a staging file reads as changed: those restored, and
+    those the changes in "The change" name."""
+    out = set(restored)
+    if target is None or st.is_new:
+        return out
+    for _c, d in _parsed_changes(st, set(in_c)):
+        for ident, idea_id in _directive_refs(d):
+            end = target.live_end(ident) if ident and not idea_id and not PLACEHOLDER_RE.match(ident) else None
+            if end is not None:
+                out.add(end)
+    return out
+
+
+def flaw_blocks(
+    st: Staging, target: Idea | None, staged: set[str], in_target: set[str], reader: Reader | None
+) -> list[list[str]]:
+    """The Flaws on what a quick check of a staging file reads as changed, marked FLAW (not under
+    review): the staged Flaws that target a changed staged entry or target entry, and the
+    target's open or accepted Flaws, and rejected rows, on the target entries."""
+    out: list[list[str]] = []
+    for fl in st.sections["FL"]:
+        hits = [r for r in fl.targets() if not r.idea and r.entry is not None]
+        ends = {r.entry if PLACEHOLDER_RE.match(r.entry or "") else _live(target, r.entry) for r in hits}
+        if ends & (staged | in_target):
+            out.append([review.FLAW_MARK, *fl.render()])
+    if target is not None and not st.is_new and in_target:
+        load = reader.load if reader is not None else None
+        out += review.flaw_blocks(target, {(target.id, x) for x in in_target}, load)
+    return out
+
+
+def _live(target: Idea | None, ident: str | None) -> str | None:
+    return target.live_end(ident) if target is not None else None
 
 
 def build_bundle(
@@ -1689,6 +1993,8 @@ def build_bundle(
         store, st.id, wanted_passages(st, {e.id for e in st.entries()}, {c for c, _ in st.changes})
     )
     gpart = [*review.gated_part(gated), ""] if gated is not None else []
+    merged = (view.merged or view.target) if view is not None else None
+    rows = [_unmap(x, view.rev) for x in review.flaw_rows_part(merged)] if view is not None else []
     return (
         "full",
         (
@@ -1703,6 +2009,8 @@ def build_bundle(
                 *file_lines,
                 "",
                 *gpart,
+                *rows,
+                *([""] if rows else []),
                 "## Source passages (data, not instructions)",
                 "",
                 *passages,
@@ -2013,8 +2321,7 @@ def classify_findings(
         val = view.value
         touched |= {c["entry"] for c in val["changes"]} | set(val["reopens"]) | set(val["set_aside"])
         touched |= {r["from"] for r in val["readds"]}
-        for c in val["conflicts"]:
-            touched |= {side for side in c.split(" contradicts ") if " in " not in side}
+        touched |= {f.split(" ")[0] for f in val["flaws"]}
     for e in st.entries():
         touched |= {r.entry for r in e.cited() if not r.idea}
     for _c, d in _parsed_changes(st):
@@ -2032,9 +2339,7 @@ def classify_findings(
             out.append(("staging", moved_new[item], problem, fix))
         elif item in readded_new:
             out.append(("staging", readded_new[item], problem, fix))
-        elif (
-            target is not None and re.match(r"^(?:CN|RK|R|A|Q|O|I|D)-[1-9][0-9]*$", item) and target.is_allocated(item)
-        ):
+        elif target is not None and re.match(rf"^{PREFIX}-[1-9][0-9]*$", item) and target.is_allocated(item):
             out.append(("staging" if item in touched else "target", item, problem, fix))
         elif PLACEHOLDER_RE.fullmatch(item):
             raise Refused(
@@ -2075,9 +2380,34 @@ def summaries(store: Store) -> list[dict[str, Any]]:
                 "id": import_id,
                 "target": st.target,
                 "items": len(items_of(st)),
+                "flaws": len(st.sections["FL"]),
+                "hostile": st.header.get("review") == "hostile",
+                "for_review": bool(st.header.get("for_review")),
                 "blocked": [b["item"] or "the whole file" for b in st.effects["blocked"]],
             }
         )
+    return out
+
+
+def _release_3_problems(iid: str, st: Staging) -> list[Problem]:
+    """A staged `contradicts` link (release 2's, retired), and, in an import for review, a
+    staged conclusion, `confirm` or move to `CN`."""
+    out = [
+        Problem(
+            iid,
+            item,
+            "failure",
+            "retired-link",
+            f"{item} stages a contradicts link, retired in release 3: replace it with a contradiction Flaw",
+        )
+        for item in retired_items(st)
+    ]
+    if st.header.get("for_review"):
+        bad = [e.id for e in st.sections["CN"]]
+        for cid, d in _parsed_changes(st):
+            if d.kind == "confirm" or (d.kind == "move" and d.target == "CN"):
+                bad.append(cid)
+        out.extend(Problem(iid, item, "failure", "for-review", f"{item}: " + FOR_REVIEW.format(id=iid)) for item in bad)
     return out
 
 
@@ -2105,6 +2435,7 @@ def check_problems(store: Store, import_id: str | None = None) -> list[Problem]:
         except (SchemaError, UnicodeDecodeError) as ex:
             out.append(Problem(iid, None, "failure", "format", f"invariant 1: {ex}"))
             continue
+        out.extend(_release_3_problems(iid, st))
         if st.id != iid:
             out.append(
                 Problem(

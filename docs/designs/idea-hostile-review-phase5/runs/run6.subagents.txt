@@ -1,0 +1,2 @@
+started | kind | model | requests | input tokens | output tokens | seconds | cost $
+2026-12-17T15:55:44.783Z | hostile | claude-opus-5-5 | 3 | 115838 | 12456 | 115.3 | 0.529

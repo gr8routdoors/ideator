@@ -10,11 +10,10 @@ from collections.abc import Callable, Generator, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from . import clock, closure, digests, gitutil, index, review, state
-from .apply import Refused, Result, apply_report, conflict_message, prunable
+from . import clock, closure, digests, flaws, gitutil, index, migrate, review, state
+from .apply import Refused, Result, apply_report, conflict_message, prunable, prune_entry
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (
-    HistoryRow,
     Idea,
     Link,
     Load,
@@ -41,6 +40,8 @@ class Store:
         self.ideas_dir = Path(ideas_dir)
         self.state_dir = Path(state_dir)
         self.root = gitutil.toplevel(self.ideas_dir)
+        # What migrating the folder did in this command's writing sessions (release 3).
+        self.migration = migrate.Migration()
 
     def rel(self, path: str | Path) -> str:
         path = Path(path).resolve()
@@ -138,6 +139,8 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = Session(store)
         try:
+            store.migration.add(migrate.migrate_folder(s))
+            s.written, s.removed = [], []
             yield s
         except BaseException:
             # A write cut short between two files (a take-down) leaves no outside change:
@@ -288,13 +291,13 @@ def resolve_scope(store: Store, idea: Idea, load: Load) -> review.Scope:
 
 
 def contradicts_targets(*ideas: Idea | None) -> list[str]:
-    """The other ideas that the `contradicts` links of these ideas point into."""
+    """The other ideas that the `contradicts` and `targets` links of these ideas point into."""
     out: list[str] = []
     for idea in ideas:
         if idea is None:
             continue
         for e in idea.entries():
-            for link in e.links("contradicts"):
+            for link in e.links("contradicts") + e.links("targets"):
                 for r in link.refs:
                     if r.idea and r.idea != idea.id and r.idea not in out:
                         out.append(r.idea)
@@ -363,12 +366,13 @@ def _status_of(text: str) -> str | None:
 
 
 def other_linking(store: Store, reader: Reader, idea_id: str) -> list[str]:
-    """The other active or resolved ideas that may hold a `contradicts` link into this one.
+    """The other active or resolved ideas that may hold a `contradicts` or `targets` link into
+    this one.
 
     index.yml holds only headers, so this scans the files, and parses (through `reader`) only
-    those with a `*contradicts:*` line naming ` in <idea_id>`.
+    those with a `*contradicts:*` or `*targets:*` line naming ` in <idea_id>`.
     """
-    pattern = re.compile(rf"^\*contradicts:\* .*\bin {re.escape(idea_id)}(?:,|$)", re.MULTILINE)
+    pattern = re.compile(rf"^\*(?:contradicts|targets):\* .*\bin {re.escape(idea_id)}(?:,|$)", re.MULTILINE)
     out: list[str] = []
     for oid, p in index.idea_files(store.ideas_dir):
         if oid == idea_id:
@@ -459,7 +463,7 @@ def _apply_gated(
     hook = on_gate if gated else None
     try:
         new, res = apply_report(
-            idea, rep, reconcile=reconcile, load=s.reader, today=clock.today(), others=others, gate=hook
+            idea, rep, reconcile=reconcile, load=s.reader, today=clock.today(), others=others, gate=hook, store=store
         )
     except Refused:
         if hook is not None and not gate_results:
@@ -545,6 +549,9 @@ def record(
         "moved": res.moved,
         "reopened": res.reopened,
         "readded": res.readded,
+        "fixable": res.fixable,
+        "reopened_flaws": res.reopened_flaws,
+        "readded_flaws": res.readded_flaws,
         "progress": res.progress,
         "warnings": res.warnings,
         "budget": over_budget(new, s.reader),
@@ -779,25 +786,9 @@ def prune(
         idea, path = s.load(idea_id)
         _active(idea, "prune")
         _before(store, s, session, idea_id)
-        for qid in entries:
-            q = idea.get(qid)
-            if q is None or q.prefix != "Q":
-                raise Refused(f"{qid} is not a question of {idea_id}")
-            if not q.resolved:
-                raise Refused(f"{qid} is not answered; only answered questions can be pruned")
-            ref = idea.latest_answer(q)
-            if ref is None:  # a resolved question has an answer (G§9)
-                raise Refused(f"{qid} is not answered; only answered questions can be pruned")
-            if ref.idea and ref.idea != idea.id:
-                raise Refused(f"{qid} is answered from {ref.idea}; a question answered from another idea is not pruned")
-            if not idea.answer_stands(q, s.reader):
-                raise Refused(f"{qid}'s answer {ref} no longer stands; it cannot be pruned")
-            end, _ = idea.follow(ref.entry)
-            if end is None:  # an answer that stands follows to a live entry
-                raise Refused(f"{qid}'s answer {ref} no longer stands; it cannot be pruned")
-            idea.remove_entry(q)
-            idea.history.append(HistoryRow(qid, end, "pruned", clock.today(), q.headline))
-            pruned.append(qid)
+        for ident in entries:
+            prune_entry(idea, ident, s.reader, clock.today())
+            pruned.append(ident)
         _touch(idea)
         s.save(idea, path)
         _after(store, s, session, {}, [idea_id])
@@ -856,12 +847,19 @@ def resolve(
                 stand_in=review.idea_stand_in(store, idea_id, idea, scope),
             )
             _refuse_gate(g, idea_id)
-        conflicts = idea.open_conflicts(s.reader, other_linking(store, s.reader, idea_id))
+        others = other_linking(store, s.reader, idea_id)
+        conflicts = idea.legacy_conflicts(s.reader, others)
         if conflicts:
             raise Refused(conflict_message(idea_id, conflicts, s.reader))
+        blockers = flaws.resolve_blockers(closure.Graph(store, s.reader, overrides=[idea]), idea, s.reader, others)
+        if blockers:
+            raise Refused(flaws.resolve_refusal(idea, blockers))
         today = clock.today()
         left, risks, fails = open_items(store, idea, s.reader)
         idea.resolution.append(f"{today} · resolved · {summary}")
+        accepted = [fl.id for fl in idea.sections["FL"] if idea.flaw_state(fl) == "accepted"]
+        if accepted:
+            idea.resolution.append(f"{today} · flaws accepted · " + ", ".join(accepted))
         if left:
             idea.resolution.append(
                 f"{today} · left open · " + ", ".join(q + (f" (forked to {f})" if f else "") for q, f in left)
@@ -973,6 +971,8 @@ def adopt(
         # The adopted change stays uncovered: the next check covers it.
         _before(store, s, session, idea_id)
         s.written.append(p)
+        digests.record(store.state_dir, [p])
+        store.migration.add(migrate.migrate_folder(s, trusted=(idea_id,)))
         out = {"ok": True, "id": idea_id, "adopted": True}
         _after(
             store,
@@ -1023,7 +1023,7 @@ def _confirming_gate(store: Store, file_id: str, text: str, reader: Reader) -> d
     if idea is None:
         raise Refused(f"{file_id} is not a valid idea file", f"run `idea check {file_id}`")
     try:
-        new, res = apply_report(idea, rep, reconcile=True, load=reader, today=clock.today(), conflicts=False)
+        new, res = apply_report(idea, rep, reconcile=True, load=reader, today=clock.today(), flaw_condition=False)
     except Refused as ex:
         raise Refused(
             f"the confirming report cannot be applied: {ex.message}", "fix the report; nothing was prepared"
@@ -1099,6 +1099,13 @@ def findings(
         if resolve is not None:
             return review.resolve_finding(store, file_id, resolve, how or "", entry)  # it refuses an empty --how
         return review.list_findings(store, file_id)
+
+
+def migrate_ideas(store: Store) -> dict[str, Any]:
+    """`idea migrate`: migrate the folder and nothing else (OQ5)."""
+    with writing(store):
+        pass
+    return {"ok": True, "migrated": [], **store.migration.fields()}
 
 
 def reindex(store: Store) -> dict[str, Any]:
@@ -1199,10 +1206,22 @@ def _problems_between(idea: Idea, others: Iterable[Idea], reader: Reader) -> lis
         if other.id == idea.id:
             continue
         if other.status in ("active", "resolved"):
-            for a in idea.open_conflicts(reader, [other.id]):
+            for a in idea.legacy_conflicts(reader, [other.id]):
                 side, _, here = a.partition(" contradicts ")
                 if side.endswith(f" in {other.id}"):
                     problems.append(Problem(idea.id, here, "info", "contradiction", a))
+        if other.status == "active" and idea.status in ("active", "resolved"):
+            problems.extend(
+                Problem(
+                    idea.id,
+                    b.node[1],
+                    "info",
+                    "flaw-elsewhere",
+                    f"{b.flaw.id} in {other.id} ({b.flaw.flaw_type}) targets {b.node[1]}: {b.flaw.headline}",
+                )
+                for b in flaws.open_on(idea, reader.load, [other.id])
+                if b.idea.id == other.id
+            )
         problems.extend(
             Problem(idea.id, ref.entry, "info", "risk-elsewhere", f"{rk} in {other.id} ({st}) threatens {ref.entry}")
             for rk, st, ref in idea.threatened_here(other)

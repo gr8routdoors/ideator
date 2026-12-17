@@ -9,23 +9,34 @@ from __future__ import annotations
 import datetime
 import re
 from collections.abc import Container, Iterable, Iterator
-from typing import Any, Callable, NoReturn, Optional, Union
+from typing import Any, Callable, NamedTuple, NoReturn, Optional, Union
 
 from . import grammar
 from .frontmatter import SchemaError, read_header, write_header
 
 DATE = r"\d{4}-\d\d-\d\d"
 NUM = r"[1-9][0-9]*"
-PREFIX = r"(?:CN|RK|R|A|Q|O|I|D)"
+
+
+def prefix_pattern(prefixes: list[str]) -> str:
+    """A regex alternation of the prefixes, the two-letter ones first (`CN` before `C`…)."""
+    return "|".join(sorted(prefixes, key=len, reverse=True))
+
+
+PREFIX_ALT = prefix_pattern(grammar.PREFIXES)
+NEW_PREFIX_ALT = prefix_pattern(grammar.NEW_PREFIXES)
+PREFIX = rf"(?:{PREFIX_ALT})"
 ENTRY_ID = rf"{PREFIX}-{NUM}"
 IDEA_ID = r"IDEA-\d{3,}"
 ENTRY_REF = rf"{ENTRY_ID}(?: in {IDEA_ID})?"
 SEP = " · "
 
 HEADING_RE = re.compile(rf"^\*\*({PREFIX})-({NUM}) — (.*[^*])\*\*$")
-PLACEHOLDER_RE = re.compile(r"\b(CN|RK|R|A|Q|O|I|D)-new([1-9][0-9]*)\b")
+PLACEHOLDER_RE = re.compile(rf"\b({PREFIX_ALT})-new([1-9][0-9]*)\b")
 # A staged entry's heading (G§13): a placeholder of a kind a new entry can have.
-PLACEHOLDER_HEADING_RE = re.compile(r"^\*\*(CN|RK|R|A|Q|O|I)-new([1-9][0-9]*) — (.*[^*])\*\*$")
+PLACEHOLDER_HEADING_RE = re.compile(rf"^\*\*({NEW_PREFIX_ALT})-new([1-9][0-9]*) — (.*[^*])\*\*$")
+# A Flaw's headline starts with its type (G§9, release 3).
+FLAW_HEADLINE_RE = re.compile(rf"^({'|'.join(grammar.FLAW_TYPES)}): (.+)$")
 FAKE_BASE = 900000000
 ENTRY_ID_RE = re.compile(rf"^({PREFIX})-({NUM})$")
 IDEA_ID_RE = re.compile(rf"^{IDEA_ID}$")
@@ -45,6 +56,7 @@ RESOLUTION_RES = [
         rf"^- ({DATE}) · risks not closed · {ENTRY_REF} \((?:open|mitigated|accepted)\)(, {ENTRY_REF} \((?:open|mitigated|accepted)\))*$"
     ),
     re.compile(rf"^- ({DATE}) · fails a must · {ENTRY_ID} fails {ENTRY_REF}(, {ENTRY_ID} fails {ENTRY_REF})*$"),
+    re.compile(rf"^- ({DATE}) · flaws accepted · FL-{NUM}(, FL-{NUM})*$"),
     re.compile(rf"^- ({DATE}) · abandoned · (.+)$"),
     re.compile(rf"^- ({DATE}) · superseded by ({IDEA_ID}) · (.+)$"),
     re.compile(rf"^- ({DATE}) · restored$"),
@@ -185,9 +197,9 @@ class Note:
         self.kind = kind
         self.date = date
         self.person = person
-        self.value = value  # priority or state
+        self.value = value  # priority or state; for `reopened`, "answer" or "fix" (what is now)
         self.reason = reason
-        self.ref = ref  # reopened: answer now; invalidated by: the entry, with its idea
+        self.ref = ref  # reopened: answer or fix now; invalidated by: the entry, with its idea; fixed by: the fix
         self.by_op = by_op  # set aside: "killed" | "superseded"
         self.by = by  # set aside: entry id
         self.document = document  # also in
@@ -201,7 +213,9 @@ class Note:
         if k == "priority":
             return f"*priority:* {self.value} · {self.date} · {self.reason}"
         if k == "reopened":
-            return f"*reopened:* {self.date} · answer now {self.ref}"
+            return f"*reopened:* {self.date} · {self.value or 'answer'} now {self.ref}"
+        if k == "fixed by":
+            return f"*fixed by:* {self.date} · {self.ref} · {self.person} · {self.reason}"
         if k == "set aside":
             return f"*set aside:* {self.date} · {self.by_op} by {self.by}" + (
                 f" in {self.by_idea}" if self.by_idea else ""
@@ -211,8 +225,8 @@ class Note:
         if k == "invalidated by":
             return f"*invalidated by:* {self.date} · {self.ref}"
         if k == "state":
-            if self.value == "accepted":
-                return f"*state:* accepted · {self.date} · {self.person} · {self.reason}"
+            if self.person is not None:  # an accepted risk, or any state of a Flaw
+                return f"*state:* {self.value} · {self.date} · {self.person} · {self.reason}"
             return f"*state:* {self.value} · {self.date} · {self.reason}"
         raise ValueError(k)
 
@@ -333,6 +347,40 @@ def _parse_accepted_state(parts: list[str]) -> Note:
     return Note("state", parts[1], value="accepted", person=parts[2], reason=parts[3])
 
 
+def _parse_fixed_by(rest: str) -> Note:
+    parts = rest.split(SEP)
+    m = REF_RE.match(parts[1]) if len(parts) == 4 else None
+    if (
+        not m
+        or not valid_date(parts[0])
+        or free_text_error(parts[2], "a person", comma=False)
+        or free_text_error(parts[3], "a reason")
+    ):
+        raise SchemaError("'fixed by' must be '<date> · <entry> · <person> · <reason>'")
+    return Note("fixed by", parts[0], person=parts[2], reason=parts[3], ref=Ref(m.group(1), m.group(2)))
+
+
+def _parse_flaw_state(rest: str) -> Note:
+    parts = rest.split(SEP)
+    if (
+        len(parts) != 4
+        or parts[0] not in grammar.FLAW_STATES
+        or not valid_date(parts[1])
+        or free_text_error(parts[2], "a person", comma=False)
+        or free_text_error(parts[3], "a reason")
+    ):
+        raise SchemaError("a Flaw's 'state' must be '<open|accepted> · <date> · <person> · <reason>'")
+    return Note("state", parts[1], value=parts[0], person=parts[2], reason=parts[3])
+
+
+def _parse_fix_reopened(rest: str) -> Note:
+    parts = rest.split(SEP)
+    m = REF_RE.match(parts[1][len("fix now ") :]) if len(parts) == 2 and parts[1].startswith("fix now ") else None
+    if not m or not valid_date(parts[0]):
+        raise SchemaError("a Flaw's 'reopened' must be '<date> · fix now <entry>'")
+    return Note("reopened", parts[0], value="fix", ref=Ref(m.group(1), m.group(2)))
+
+
 # The links and notes with a grammar of their own; every other link is a list of references.
 _TAIL_PARSERS: dict[str, Callable[[str], TailItem]] = {
     "answered by": _parse_answered_by,
@@ -345,11 +393,18 @@ _TAIL_PARSERS: dict[str, Callable[[str], TailItem]] = {
     "reopened": _parse_reopened,
     "set aside": _parse_set_aside,
     "state": _parse_state,
+    "fixed by": _parse_fixed_by,
+}
+# On a Flaw, `state` and `reopened` have forms of their own (G§9, release 3).
+_FLAW_TAIL_PARSERS: dict[str, Callable[[str], TailItem]] = {
+    "state": _parse_flaw_state,
+    "reopened": _parse_fix_reopened,
 }
 
 
-def parse_tail(line: str, allow_names: Container[str] | None = None) -> TailItem:
-    """Parse one tail line (a link or a note). Raise SchemaError with the rule."""
+def parse_tail(line: str, allow_names: Container[str] | None = None, *, kind: str | None = None) -> TailItem:
+    """Parse one tail line (a link or a note) of an entry of `kind` (None: read as release 2
+    does). Raise SchemaError with the rule."""
     m = TAIL_RE.match(line)
     if not m:
         raise SchemaError(f"'{line}' is not a link or note line")
@@ -358,10 +413,19 @@ def parse_tail(line: str, allow_names: Container[str] | None = None) -> TailItem
         raise SchemaError(f"'{name}' is not allowed here")
     if name in grammar.LINK_NAMES or name == "addresses":
         return _parse_link(name, rest)
-    parser = _TAIL_PARSERS.get(name)
+    parser = (_FLAW_TAIL_PARSERS.get(name) if kind == "FL" else None) or _TAIL_PARSERS.get(name)
     if parser is None:
         raise SchemaError(f"unknown link or note '{name}'")
     return parser(rest)
+
+
+def _source_error(kind: str, source: str) -> str | None:
+    """A `stated` person, a `reviewed` reviewer (also without '; '), or a `discovered` location."""
+    if kind == "reviewed":
+        if "; " in source:
+            return "a reviewer must not contain '; '"
+        return free_text_error(source, "a reviewer", comma=False)
+    return free_text_error(source, "a person" if kind == "stated" else "a location", comma=(kind != "stated"))
 
 
 class Provenance:
@@ -375,7 +439,7 @@ class Provenance:
 
     @classmethod
     def parse(cls, line: str) -> Provenance:
-        m = re.match(r"^`(stated|discovered|derived|assumed|imported)` · (.*)$", line)
+        m = re.match(r"^`(stated|discovered|derived|assumed|imported|reviewed)` · (.*)$", line)
         if not m:
             raise SchemaError(f"'{line}' is not a provenance line")
         kind, rest = m.group(1), m.group(2)
@@ -399,7 +463,7 @@ class Provenance:
             if not sep or free_text_error(doc, "a document") or free_text_error(passage, "a passage"):
                 raise SchemaError("an imported provenance must be '`imported` · <document>, <passage> · <date>'")
             return cls(kind, mid, None, date)
-        err = free_text_error(mid, "a person" if kind == "stated" else "a location", comma=(kind != "stated"))
+        err = _source_error(kind, mid)
         if err:
             raise SchemaError(err)
         return cls(kind, mid, None, date)
@@ -422,13 +486,17 @@ class Entry:
         provenance: Provenance,
         body: Iterable[str] | None = None,
         tail: Iterable[TailItem] | None = None,
+        *,
+        flaw_type: str | None = None,
     ) -> None:
         self.id = ident
         self.headline = headline
         self.provenance = provenance
         self.body = list(body or [])
         self.tail = list(tail or [])
+        self.flaw_type = flaw_type  # Flaws only: written in the heading before the headline
         self.resolved = False  # questions only: in Resolved
+        self.fixed = False  # Flaws only: in Fixed
 
     @property
     def prefix(self) -> str:
@@ -448,12 +516,20 @@ class Entry:
         ns = self.notes(kind)
         return ns[-1] if ns else None
 
+    def targets(self) -> list[Ref]:
+        """A Flaw's targets, as cited, from every `targets` link in order."""
+        return [r for link in self.links("targets") for r in link.refs]
+
+    def heading_text(self) -> str:
+        """What the heading says after the identifier: the headline, after a Flaw's type."""
+        return f"{self.flaw_type}: {self.headline}" if self.flaw_type else self.headline
+
     def cited(self) -> list[Ref]:
         """What the entry cites: its provenance's `from` refs, then its links' refs."""
         return list(self.provenance.from_refs) + [r for link in self.links() for r in link.refs]
 
     def render(self) -> list[str]:
-        out = [f"**{self.id} — {self.headline}**", self.provenance.render()]
+        out = [f"**{self.id} — {self.heading_text()}**", self.provenance.render()]
         out += [escape_line(b) for b in self.body]
         out += [t.render() for t in self.tail]
         return out
@@ -473,11 +549,17 @@ class HistoryRow:
 
 class Idea:
     def __init__(
-        self, header: dict[str, Any], forked_from: Ref | None = None, problem: Iterable[str] | None = None
+        self,
+        header: dict[str, Any],
+        forked_from: Ref | None = None,
+        problem: Iterable[str] | None = None,
+        *,
+        migrated: bool = False,
     ) -> None:
         self.header = header
         self.forked_from = forked_from  # Ref(entry, idea) or None
         self.problem = list(problem or [])
+        self.migrated = migrated  # the file has `## Flaws` (release 3)
         self.sections: dict[str, list[Entry]] = {k: [] for k in grammar.SECTION_KEYS}
         self.resolution: list[str] = []  # lines without the leading "- "
         self.history: list[HistoryRow] = []
@@ -515,6 +597,8 @@ class Idea:
     def section_key(self, entry: Entry) -> str:
         if entry.prefix == "Q":
             return "Qr" if entry.resolved else "Q"
+        if entry.prefix == "FL":
+            return "FLf" if entry.fixed else "FL"
         return entry.prefix
 
     def add_entry(self, entry: Entry) -> None:
@@ -532,6 +616,11 @@ class Idea:
         self.remove_entry(q)
         q.resolved = resolved
         self.add_entry(q)
+
+    def set_fixed(self, fl: Entry, *, fixed: bool) -> None:
+        self.remove_entry(fl)
+        fl.fixed = fixed
+        self.add_entry(fl)
 
     # ---- identity (G§6)
     def live(self) -> set[str]:
@@ -704,6 +793,95 @@ class Idea:
             return Ref(end, idea.id)
         return Ref(end, None)
 
+    # ---- Flaws (release 3: G§3, G§4, G§5)
+    def flaws(self) -> list[Entry]:
+        """Every Flaw in the file: open and accepted ones, then fixed ones."""
+        return self.sections["FL"] + self.sections["FLf"]
+
+    def flaw_state(self, fl: Entry) -> str:
+        """`open` or `accepted`: the latest `state` note, or `open` without one."""
+        n = fl.latest_note("state")
+        return n.value if n and n.value is not None else "open"
+
+    def open_flaws(self) -> list[Entry]:
+        """The Flaws under `## Flaws` whose state is not `accepted`."""
+        return [fl for fl in self.sections["FL"] if self.flaw_state(fl) == "open"]
+
+    def latest_fix(self, fl: Entry) -> Ref | None:
+        """The entry the latest `fixed by` note names, or None."""
+        n = fl.latest_note("fixed by")
+        return n.ref if n else None
+
+    def traced(self, ref: Ref, load: Load | None) -> Traced | None:
+        """Where a citation ends when followed forward as a target is: through History, stopping
+        at a `pruned` row (a pruned target is gone). None when it ends nowhere."""
+        idea = self if not ref.idea or ref.idea == self.id else (load(ref.idea) if load else None)
+        if idea is None:
+            return None
+        seen: set[str] = set()
+        cur = ref.entry
+        while cur is not None and cur not in seen:
+            if idea.get(cur) is not None:
+                return Traced(idea, cur, live=True)
+            seen.add(cur)
+            row = idea.row_for(cur)
+            if row is None:
+                return None
+            if row.new == "-" or row.op == "pruned":
+                return Traced(idea, cur, live=False)
+            cur = row.new
+        return None
+
+    def target_ends(self, refs: Iterable[Ref], load: Load | None) -> set[tuple[str, str]]:
+        """The (idea, entry) each target ends at, followed forward."""
+        return {t.node for t in (self.traced(r, load) for r in refs) if t is not None}
+
+    def fix_kind(self, fl: Entry, load: Load | None) -> str | None:
+        """`b` when the fix, followed forward, ends where a target ends and that entry no longer
+        stands (a target taken down); `a` for any other fix; None for a Flaw never fixed."""
+        fix = self.latest_fix(fl)
+        if fix is None:
+            return None
+        return fix_kind_of(self, fix, fl.targets(), load)
+
+    def fix_stands(self, fl: Entry, load: Load | None) -> bool:
+        """Whether the latest fix still settles the Flaw ("Fixing a Flaw", "A fix stands")."""
+        fix = self.latest_fix(fl)
+        return fix is not None and fix_stands_for(self, fix, fl.targets(), load)
+
+    def fix_taken_down(self, fl: Entry, load: Load | None) -> bool:
+        """The fix does not stand because an entry on its chain was taken down from another idea."""
+        fix = self.latest_fix(fl)
+        return fix is not None and self.answer_taken_down(fix, load)
+
+    def reviewer(self, fl: Entry) -> str:
+        """Who raised a Flaw: its `reviewed` source, or, for a re-added Flaw, the reviewer in
+        its predecessor's `pruned` note (G§5)."""
+        if fl.provenance.kind == "reviewed":
+            return fl.provenance.source or ""
+        for r in fl.provenance.from_refs:
+            row = self.row_for(r.entry)
+            pruned = PrunedFlaw.read(row.note) if row is not None and row.op == "pruned" else None
+            if pruned is not None:
+                return pruned.reviewer
+        return ""
+
+    def entity_stands(self, ref: Ref, load: Load | None, depth: int = 0) -> bool:
+        """`ref`, followed forward, stands, or is set aside by `supersedes` and its superseder,
+        followed forward, stands."""
+        if depth > 50:
+            return False
+        idea, end = self.resolve_ref(ref, load)
+        if idea is None or end in (None, "-"):
+            return False
+        if idea.is_standing(end):
+            return True
+        e = idea.entry(end)
+        aside = e.latest_note("set aside")
+        if e.prefix == "D" or e.notes("invalidated by") or aside is None or aside.by_op != "superseded":
+            return False
+        return not aside.by_idea and idea.entity_stands(Ref(aside.by, None), load, depth + 1)
+
     # ---- citations (G§4)
     def citations(self) -> Iterator[tuple[Entry | None, Ref, str]]:
         """Yield (entry or None, Ref, place) for every citation of entries."""
@@ -721,8 +899,8 @@ class Idea:
                     yield e, t.ref, "reopened"
                 elif t.kind == "set aside":
                     yield e, Ref(t.by, t.by_idea), "set aside"
-                elif t.kind == "invalidated by" and t.ref is not None:
-                    yield e, t.ref, "invalidated by"
+                elif t.kind in ("invalidated by", "fixed by") and t.ref is not None:
+                    yield e, t.ref, t.kind
         for row in self.history:
             yield None, Ref(row.old, None), "History Old"
             if row.new != "-":
@@ -813,60 +991,64 @@ class Idea:
         return out
 
     def _contradictions_of(self, aidea: Idea, aend: str, load: Load | None) -> list[str]:
-        """The standing entries contradicting `aend` of `aidea`, named as seen from here, once each."""
+        """The entries contradicting `aend` of `aidea`, named as seen from here, once each: the
+        other target of each open contradiction Flaw, here or in the answer's idea, that targets
+        it (release 3); and, for an idea not yet migrated, the standing entries a `contradicts`
+        link joins to it (release 2)."""
 
         def name(idea: Idea, ident: str) -> str:
             return ident if idea is self else f"{ident} in {idea.id}"
 
-        found = [
-            name(idea, ident)
-            for idea in ([self] if aidea is self else [self, aidea])
-            for ident in _standing_entries_contradicting(idea, aidea.id, aend, load)
-        ]
-        found += [name(tidea, tend) for tidea, tend in _standing_entries_contradicted_by(aidea, aend, load)]
+        holders = [self] if aidea is self else [self, aidea]
+        found = [self.name(node) for holder in holders for node in holder.contradicting(aidea.id, aend, load)]
+        if not self.migrated:
+            found += [
+                name(idea, ident)
+                for idea in holders
+                for ident in _standing_entries_contradicting(idea, aidea.id, aend, load)
+            ]
+            found += [name(tidea, tend) for tidea, tend in _standing_entries_contradicted_by(aidea, aend, load)]
         return list(dict.fromkeys(found))
 
-    def open_conflicts(self, load: Load | None = None, others: Iterable[str] = ()) -> list[str]:
-        """This idea's open conflicts (G§4), as "<a> contradicts <b>", where a carries the link
-        and a side in another idea has " in IDEA-NNN". `others` names the active and resolved
-        ideas whose links into this idea count; each is read through `load`."""
-        out: list[str] = []
-        seen: set[frozenset[tuple[str | None, str]]] = set()
-
-        def add(a: str | None, a_idea: str, b: str | None, b_idea: str) -> None:
-            key = frozenset([(a, a_idea), (b, b_idea)])
-            if key in seen:
-                return
-            seen.add(key)
-            out.append(
-                f"{a if a_idea == self.id else f'{a} in {a_idea}'} contradicts "
-                f"{b if b_idea == self.id else f'{b} in {b_idea}'}"
-            )
-
-        for a, other in self.contradicting_pairs(load):
-            if other.idea and other.idea != self.id:
-                oidea = load(other.idea) if load else None
-                if oidea is None or oidea.status not in ("active", "resolved"):
-                    continue
-            add(a, self.id, other.entry, other.idea or self.id)
-        for oid in others:
-            if oid == self.id:
+    def contradicting(self, idea_id: str, ident: str, load: Load | None) -> list[Node]:
+        """The other target of each open contradiction Flaw of this idea one of whose targets,
+        followed forward, is `ident` of `idea_id`."""
+        out: list[Node] = []
+        for fl in self.open_flaws():
+            if fl.flaw_type != "contradiction":
                 continue
-            oidea = load(oid) if load else None
-            if oidea is None or oidea.status not in ("active", "resolved"):
-                continue
-            for e in oidea.entries():
-                if not oidea.is_standing(e.id):
-                    continue
-                for link in e.links("contradicts"):
-                    for r in link.refs:
-                        if r.idea != self.id:
-                            continue
-                        end, _ = self.follow(r.entry)
-                        if end in (None, "-") or not self.is_standing(end):
-                            continue
-                        add(e.id, oid, end, self.id)
+            ends = [t.node for t in (self.traced(r, load) for r in fl.targets()) if t is not None]
+            if (idea_id, ident) in ends:
+                out += [n for n in ends if n != (idea_id, ident)]
         return out
+
+    def legacy_pairs(self, load: Load | None = None, others: Iterable[str] = ()) -> list[tuple[Node, Node]]:
+        """Release 2's open conflicts of an idea not yet migrated (G§4): pairs of standing entries
+        joined by a `contradicts` link, followed forward, each (idea, entry) with the side carrying
+        the link first, once each; none once the idea is migrated. `others` names the active and
+        resolved ideas whose links into this idea count; each is read through `load`."""
+        if self.migrated:
+            return []
+        pairs = [
+            ((self.id, a), (other.idea or self.id, str(other.entry)))
+            for a, other in self.contradicting_pairs(load)
+            if not other.idea or _followed(load, other.idea)
+        ]
+        for oid in others:
+            oidea = _followed(load, oid) if oid != self.id else None
+            if oidea is not None:
+                pairs += [((oid, a), (self.id, b)) for a, b in _standing_contradicts_into(oidea, self)]
+        unique = {frozenset(p): p for p in reversed(pairs)}
+        return [p for p in pairs if unique[frozenset(p)] is p]
+
+    def legacy_conflicts(self, load: Load | None = None, others: Iterable[str] = ()) -> list[str]:
+        """`legacy_pairs` as "<a> contradicts <b>", a side in another idea with " in IDEA-NNN"."""
+        return [f"{self.name(a)} contradicts {self.name(b)}" for a, b in self.legacy_pairs(load, others)]
+
+    def name(self, node: Node) -> str:
+        """An entry as this idea cites it: `CN-2`, or `R-3 in IDEA-004` in another idea."""
+        idea_id, ident = node
+        return ident if idea_id == self.id else f"{ident} in {idea_id}"
 
     def set_aside_by_non_standing(self, load: Load | None = None) -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []
@@ -903,6 +1085,102 @@ class Idea:
 
 # Reads another idea by ID (None when it is missing).
 Load = Callable[[str], Optional[Idea]]
+# (idea ID, entry ID): an entry of some idea.
+Node = tuple[str, str]
+
+
+def _followed(load: Load | None, idea_id: str) -> Idea | None:
+    """The idea, when it is active or resolved (its links count); None otherwise."""
+    idea = load(idea_id) if load else None
+    return idea if idea is not None and idea.status in ("active", "resolved") else None
+
+
+def _standing_contradicts_into(holder: Idea, idea: Idea) -> Iterator[tuple[str, str]]:
+    """(entry of `holder`, standing entry of `idea`) for each `contradicts` link from a standing
+    entry of `holder` that names an entry of `idea` which, followed forward, stands."""
+    for e in holder.entries():
+        if not holder.is_standing(e.id):
+            continue
+        for r in (r for link in e.links("contradicts") for r in link.refs if r.idea == idea.id):
+            end = idea.live_end(r.entry)
+            if end is not None and idea.is_standing(end):
+                yield e.id, end
+
+
+class Traced(NamedTuple):
+    """Where a citation ends when followed forward: the idea, the last identifier on the
+    chain, and whether it is live (not a closed, rejected or pruned row)."""
+
+    idea: Idea
+    ident: str
+    live: bool
+
+    @property
+    def node(self) -> tuple[str, str]:
+        return (self.idea.id, self.ident)
+
+    @property
+    def stands(self) -> bool:
+        return self.live and self.idea.is_standing(self.ident)
+
+
+class PrunedFlaw(NamedTuple):
+    """What the History note of a pruned Flaw keeps: `<reviewer>; <type> of <targets>: <headline>`,
+    or `<reviewer>; <type>: <headline>` with no target (G§5)."""
+
+    reviewer: str
+    flaw_type: str
+    targets: list[Ref]
+    headline: str
+
+    @classmethod
+    def of(cls, reviewer: str, fl: Entry) -> PrunedFlaw:
+        return cls(reviewer, fl.flaw_type or "", fl.targets(), fl.headline)
+
+    @classmethod
+    def read(cls, note: str) -> PrunedFlaw | None:
+        """The note as the writer wrote it: the reviewer up to the first `; `, the type up to
+        ` of ` or `: `, the targets up to the next `: `, the headline after it."""
+        reviewer, sep, rest = note.partition("; ")
+        m = re.match(r"^([a-z]+)(?: of (.+?))?: (.+)$", rest)
+        if not sep or m is None:
+            return None
+        try:
+            targets = [Ref.parse(t) for t in m.group(2).split(", ")] if m.group(2) else []
+        except SchemaError:
+            return None
+        return cls(reviewer, m.group(1), targets, m.group(3))
+
+    @property
+    def summary(self) -> str:
+        """`<type> of <targets>: <headline>`, the targets as cited; `<type>: <headline>` without."""
+        about = f" of {', '.join(str(r) for r in self.targets)}" if self.targets else ""
+        return f"{self.flaw_type}{about}: {self.headline}"
+
+    def note(self) -> str:
+        return f"{self.reviewer}; {self.summary}"
+
+
+def fix_kind_of(idea: Idea, fix: Ref, targets: list[Ref], load: Load | None) -> str:
+    """`b` when `fix`, followed forward, ends where one of `targets` ends and that entry no
+    longer stands; `a` otherwise ("Fixing a Flaw")."""
+    end = idea.traced(fix, load)
+    if end is not None and not end.stands and end.node in idea.target_ends(targets, load):
+        return "b"
+    return "a"
+
+
+def fix_stands_for(idea: Idea, fix: Ref, targets: list[Ref], load: Load | None) -> bool:
+    """A fix of kind (b) always stands. One of kind (a) stands while it, followed forward,
+    stands (or its superseder does), and, when it is where a move of a target led, it is not a
+    conclusion ("A fix stands")."""
+    if fix_kind_of(idea, fix, targets, load) == "b":
+        return True
+    if not idea.entity_stands(fix, load):
+        return False
+    end = idea.traced(fix, load)
+    moved_target = end is not None and end.node in idea.target_ends(targets, load)
+    return not (moved_target and end is not None and prefix_of(end.ident) == "CN")
 
 
 def _standing_entries_contradicting(idea: Idea, target_idea: str, target: str, load: Load | None) -> Iterator[str]:
@@ -954,7 +1232,7 @@ class Fakes:
     def show_text(self, text: str | None) -> str | None:
         if not text or not self.from_fake:
             return text
-        return re.sub(r"\b(?:CN|RK|R|A|Q|O|I|D)-\d+\b", lambda m: self.from_fake.get(m.group(0), m.group(0)), text)
+        return re.sub(rf"\b{PREFIX}-\d+\b", lambda m: self.from_fake.get(m.group(0), m.group(0)), text)
 
     def show(self, item: TailItem) -> TailItem:
         if isinstance(item, Link):
@@ -1036,15 +1314,32 @@ def _parse_entry(key: str, ln: int, chunk: list[str], fakes: Fakes | None) -> En
         raise SchemaError(f"line {ln}: expected an entry heading")
     prefix, num, headline = m.group(1), m.group(2), m.group(3)
     ident = f"{prefix}-{num}" if fakes is None else f"{prefix}-new{num}"
-    if prefix != ("Q" if key == "Qr" else key):
+    if prefix != _SUBSECTION_KIND.get(key, key):
         raise SchemaError(f"line {ln}: {ident} is filed under '{grammar.SECTION_TITLES[key]}'")
     if len(chunk) < 2:
         raise SchemaError(f"line {ln}: {ident} has no provenance line")
+    flaw_type, headline = split_flaw_headline(prefix, headline, f"line {ln}: {ident}")
     prov = _parse_entry_provenance(ln + 1, chunk[1], fakes)
     body, tail = _parse_body_and_tail(ident, ln + 2, chunk[2:], fakes)
-    e = Entry(ident, headline, prov, body, tail)
+    e = Entry(ident, headline, prov, body, tail, flaw_type=flaw_type)
     e.resolved = key == "Qr"
+    e.fixed = key == "FLf"
     return e
+
+
+# The subsections, and the kind of entry filed under each.
+_SUBSECTION_KIND = {"Qr": "Q", "FLf": "FL"}
+
+
+def split_flaw_headline(prefix: str, text: str, where: str) -> tuple[str | None, str]:
+    """(type, headline) of a heading's text: a Flaw's starts with its type (G§9); any other
+    entry's is all headline. Raise SchemaError, after `where`, for a Flaw with no valid type."""
+    if prefix != "FL":
+        return None, text
+    m = FLAW_HEADLINE_RE.match(text)
+    if m is None:
+        raise SchemaError(f"{where}'s heading must start with its type: one of {', '.join(grammar.FLAW_TYPES)}")
+    return m.group(1), m.group(2)
 
 
 def _parse_entry_provenance(ln: int, line: str, fakes: Fakes | None) -> Provenance:
@@ -1071,19 +1366,21 @@ def _parse_body_and_tail(
         if not line.startswith("*"):
             raise SchemaError(f"line {ln + j}: body text after the links and notes of {ident}")
         try:
-            tail.append(fakes.show(parse_tail(fakes.hide(line))) if fakes else parse_tail(line))
+            kind = prefix_of(ident)
+            tail.append(fakes.show(parse_tail(fakes.hide(line), kind=kind)) if fakes else parse_tail(line, kind=kind))
         except SchemaError as ex:
             raise SchemaError(f"line {ln + j}: {ex}") from ex
     return body, tail
 
 
 _HEADER_LINES = 13  # the header is 13 lines
-_SECTION_ORDER = [
-    "## Problem",
-    *(grammar.SECTION_TITLES[k] for k in grammar.SECTION_KEYS),
-    "## Resolution",
-    "## History",
-]
+_FLAW_TITLES = [grammar.SECTION_TITLES[k] for k in grammar.FLAW_SECTION_KEYS]
+
+
+def _section_order(*, migrated: bool) -> list[str]:
+    """The sections of an idea file in order; `## Flaws` and `### Fixed` only once migrated."""
+    keys = [k for k in grammar.SECTION_KEYS if migrated or k not in grammar.FLAW_SECTION_KEYS]
+    return ["## Problem", *(grammar.SECTION_TITLES[k] for k in keys), "## Resolution", "## History"]
 
 
 class _BodyLines:
@@ -1116,8 +1413,10 @@ def parse(text: str) -> Idea:
     cursor = _BodyLines(lines)
     forked_from = _parse_preamble(cursor, header)
     segs = split_sections(lines, cursor.i)
-    _check_section_order([s[0] for s in segs])
-    idea = Idea(header, forked_from)
+    headings = [s[0] for s in segs]
+    migrated = _FLAW_TITLES[0] in headings
+    _check_section_order(headings, migrated=migrated)
+    idea = Idea(header, forked_from, migrated=migrated)
     for heading, seg_content, seg_ln in segs:
         _parse_section(idea, heading, trim_blank_lines(seg_content), seg_ln + _HEADER_LINES)
     return idea
@@ -1159,8 +1458,9 @@ def _parse_forked_from(cursor: _BodyLines) -> Ref | None:
     return Ref(m.group(1), m.group(2))
 
 
-def _check_section_order(got: list[str]) -> None:
-    for want, have in zip(_SECTION_ORDER, got + [None] * len(_SECTION_ORDER)):
+def _check_section_order(got: list[str], *, migrated: bool) -> None:
+    order = _section_order(migrated=migrated)
+    for want, have in zip(order, got + [None] * len(order)):
         if want != have:
             raise SchemaError(
                 f"expected section '{want}', found {('`' + have + '`') if have else 'the end of the file'}"
@@ -1229,6 +1529,8 @@ def render(idea: Idea) -> str:
     out += [escape_line(p) for p in idea.problem]
     out.append("")
     for key in grammar.SECTION_KEYS:
+        if key in grammar.FLAW_SECTION_KEYS and not idea.migrated:
+            continue
         out.append(grammar.SECTION_TITLES[key])
         out.append("")
         entries = idea.sections[key]
@@ -1258,11 +1560,11 @@ def render(idea: Idea) -> str:
 def new_idea(
     header: dict[str, Any], problem: list[str], forked_from: Ref | None = None, template: str | None = None
 ) -> Idea:
-    """A new idea from the body template (templates/idea.md)."""
+    """A new idea from the body template (templates/idea.md); a new idea is migrated (release 3)."""
     import string
 
     if template is None:
-        return Idea(header, forked_from, problem)
+        return Idea(header, forked_from, problem, migrated=True)
     ff = f"*forked from:* {forked_from}\n\n" if forked_from else ""
     body = string.Template(template).substitute(
         id=header["id"], title=header["title"], forked_from=ff, problem="\n".join(escape_line(p) for p in problem)

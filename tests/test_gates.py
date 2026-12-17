@@ -488,13 +488,19 @@ class EachGateTest(unittest.TestCase):
             ok(r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x", session=S1))
             ok(r.run("restore", "IDEA-001", session=S1))
 
-    def test_conflicts_still_strict(self):
-        """Any open conflict blocks confirming, whether or not a side is in the set (OQ7)."""
+    def test_open_flaws_still_gate(self):
+        """An open Flaw targeting the conclusion blocks confirming it once the record gates pass
+        (release 3: the Flaw condition replaces OQ7's open-conflict rule)."""
+        flaw = "FL-1 — unsupported: Nothing backs CN-2\n`reviewed` · Devon · 2026-12-14\n*targets:* CN-2"
         with temp_repo() as r:
-            setup(r, A=["A-1 — One.\n*contradicts:* A-2", "A-2 — Two."])
+            setup(r, FL=[flaw])
             full_check(r, confirming=CONFIRM)
             rf = refused(rec(r, CONFIRM, reconcile=True))
-            self.assertIn("IDEA-001 has an open conflict: A-1 contradicts A-2", rf["error"])
+            self.assertEqual(
+                rf["error"],
+                "IDEA-001 cannot confirm CN-2 as a conclusion: it is targeted by an open Flaw: FL-1 (unsupported); "
+                "fix, accept or reject it first",
+            )
 
     def test_confirming_needs_full(self):
         with temp_repo() as r:
@@ -778,7 +784,7 @@ class SkillAndStandardTest(unittest.TestCase):
         from idea import review
 
         skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
-        gates = skill.split("### The full check at the gates")[1].split("### Open conflicts")[0]
+        gates = skill.split("### The full check at the gates")[1].split("### Headless sessions")[0]
         self.assertIn("idea review-bundle <ID> --full --confirming", gates)
         self.assertIn("IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)", gates)
         self.assertIn("settle it there", gates)

@@ -216,3 +216,57 @@ class Release2ParseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FlawReportTest(unittest.TestCase):
+    """Release 3: new Flaws and the `flaw` directive."""
+
+    def test_new_flaw(self):
+        rep = parse_report(
+            "**FL-new1 — contradiction: R-3 caps retries at three; I-9 describes five**\n"
+            "`reviewed` · hostile reviewer · 2026-12-16\nThe two disagree.\n*targets:* R-3, I-9\n"
+        )
+        ne = rep.new_entries[0]
+        self.assertEqual((ne.placeholder, ne.flaw_type), ("FL-new1", "contradiction"))
+        self.assertEqual(ne.headline, "R-3 caps retries at three; I-9 describes five")
+        link = ne.tail[0][1]
+        assert isinstance(link, Link)
+        self.assertEqual((link.name, [str(r) for r in link.refs]), ("targets", ["R-3", "I-9"]))
+        renumbered = rep.renumber({"FL-new1": "FL-1"})
+        self.assertEqual(renumbered.new_entries[0].flaw_type, "contradiction")
+
+    def test_flaw_directives(self):
+        rep = parse_report(
+            "**I-new1 — Fixed.**\n`stated` · Priya · 2026-12-16\n"
+            "**flaw FL-4 → fixed by I-new1** · Priya · I-new1 covers it\n"
+            "**flaw FL-3 → accepted** · Priya · tidy later\n"
+            "**flaw FL-3 -> open** · Priya · not after all\n"
+            "**flaw FL-2 → rejected** · Priya · same as FL-1\n"
+            "**flaw FL-5 → fixed by CN-1 in IDEA-004** · Priya · taken down there\n"
+        )
+        got = [(d.entry, d.state, str(d.by) if d.by else None, d.person, d.reason) for d in rep.flaw_directives()]
+        self.assertEqual(
+            got,
+            [
+                ("FL-4", "fixed", "I-new1", "Priya", "I-new1 covers it"),
+                ("FL-3", "accepted", None, "Priya", "tidy later"),
+                ("FL-3", "open", None, "Priya", "not after all"),
+                ("FL-2", "rejected", None, "Priya", "same as FL-1"),
+                ("FL-5", "fixed", "CN-1 in IDEA-004", "Priya", "taken down there"),
+            ],
+        )
+        self.assertEqual([what for _, what in rep.reconciling()], ["'flaw'"] * 5)
+
+    def test_refusals(self):
+        cases = [
+            ("**flaw FL-1 → closed** · Priya · x\n", "a flaw directive must be"),
+            ("**flaw FL-1 → accepted** · Priya\n", "a flaw directive must be"),
+            ("**flaw I-1 → accepted** · Priya · x\n", "I-1 is not a Flaw"),
+            ("**flaw FL-1 → fixed by** · Priya · x\n", "a flaw directive must be"),
+            ("**flaw FL-1 → accepted** · Pri, ya · x\n", "must not contain ', '"),
+            ("**FL-new1 — style: nits**\n`reviewed` · hostile reviewer · 2026-12-16\n", "must start with its type"),
+            ("**FL-new1 — gap: none**\n`reviewed` · a; b · 2026-12-16\n", "must not contain '; '"),
+        ]
+        for text, want in cases:
+            with self.subTest(text=text):
+                self.assertIn(want, err(text)[1])

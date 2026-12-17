@@ -141,18 +141,23 @@ class ArchiveRestoreTest(unittest.TestCase):
 
 
 class OpenConflictLifecycleTest(unittest.TestCase):
+    """Release 2 files with `contradicts` links, migrated by the first write into contradiction
+    Flaws, which then gate as Flaws do (release 3, step 8)."""
+
     def test_resolve_refused_in_idea_and_archive_accepted(self):
         for link_on in ("I", "CN"):
             with self.subTest(link_on=link_on), temp_repo() as r:
                 if link_on == "I":
-                    text = make_idea(I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"])
+                    text = make_idea(I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"], migrated=False)
                 else:
-                    text = make_idea(I=["I-1 — no"], CN=["CN-1 — c\n*contradicts:* I-1"])
+                    text = make_idea(I=["I-1 — no"], CN=["CN-1 — c\n*contradicts:* I-1"], migrated=False)
                 r.write_raw("IDEA-001", text)
                 r.adopt_all()
                 code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
                 self.assertEqual(code, 1)
-                self.assertIn("IDEA-001 has an open conflict:", out["error"])
+                self.assertEqual(
+                    out["error"], "IDEA-001 has an open Flaw: FL-1 (contradiction); fix or reject it first"
+                )
                 code, out, _ = r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x")
                 self.assertEqual(code, 0, out)
 
@@ -160,39 +165,50 @@ class OpenConflictLifecycleTest(unittest.TestCase):
         for direction in ("incoming", "outgoing"):
             with self.subTest(direction=direction), temp_repo() as r:
                 if direction == "incoming":
-                    one = make_idea(CN=["CN-1 — c", "CN-2 — d"])
-                    two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"])
-                    pair = "I-2 in IDEA-002 contradicts CN-1"
+                    one = make_idea(CN=["CN-1 — c", "CN-2 — d"], migrated=False)
+                    two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], migrated=False)
+                    pair = (
+                        "info",
+                        "flaw-elsewhere",
+                        "FL-1 in IDEA-002 (contradiction) targets CN-1: I-2 and CN-1 in IDEA-001 cannot both hold",
+                    )
+                    flaw = "FL-1 in IDEA-002 (contradiction); settle it there"
+                    resolving = f"IDEA-001 is targeted by an open Flaw: {flaw}"
                 else:
-                    one = make_idea(CN=["CN-1 — c\n*contradicts:* I-2 in IDEA-002", "CN-2 — d"])
-                    two = make_idea(id="IDEA-002", I=["I-2 — no"])
-                    pair = "CN-1 contradicts I-2 in IDEA-002"
+                    one = make_idea(CN=["CN-1 — c\n*contradicts:* I-2 in IDEA-002", "CN-2 — d"], migrated=False)
+                    two = make_idea(id="IDEA-002", I=["I-2 — no"], migrated=False)
+                    pair = ("info", "flaw", "FL-1 (contradiction) is open")
+                    flaw = "FL-1 (contradiction); fix or reject it first"
+                    resolving = f"IDEA-001 has an open Flaw: {flaw}"
                 r.write_raw("IDEA-001", one)
                 r.write_raw("IDEA-002", two)
                 r.adopt_all()
                 code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
-                self.assertIn(pair, out["error"])
-                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
-                self.assertIn(pair, out["error"])
-                code, out, _ = r.run("check", "IDEA-001")
-                self.assertIn(
-                    ("info", "contradiction", pair), [(p["severity"], p["code"], p["message"]) for p in out["problems"]]
+                self.assertEqual(out["error"], resolving)
+                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-1** · Devon")
+                self.assertEqual(
+                    out["error"],
+                    f"IDEA-001 cannot confirm CN-1 as a conclusion: it is targeted by an open Flaw: {flaw}",
                 )
+                code, out, _ = r.run("check", "IDEA-001")
+                self.assertIn(pair, [(p["severity"], p["code"], p["message"]) for p in out["problems"]])
                 r.run("archive", "IDEA-002", "--status", "abandoned", "--reason", "x")
-                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")
+                code, out, _ = r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-1** · Devon")
                 self.assertEqual(code, 0, out)
                 code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
                 self.assertEqual(code, 0, out)
 
     def test_cross_idea_conflict_settled_by_invalidating(self):
         with temp_repo() as r:
-            r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"]))
-            r.write_raw("IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"]))
-            r.adopt_all()
-            self.assertEqual(
-                r.run("record", "IDEA-002", "--reconcile", stdin="**move I-2 → D** · invalidated · wrong")[0], 0
+            r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"], migrated=False))
+            r.write_raw(
+                "IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], migrated=False)
             )
-            self.assertEqual(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon")[0], 0)
+            r.adopt_all()
+            settle = "**move I-2 → D** · invalidated · wrong\n**flaw FL-1 → fixed by I-2** · Devon · I-2 was wrong"
+            code, out, _ = r.run("record", "IDEA-002", "--reconcile", stdin=settle)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-1** · Devon")[0], 0)
             self.assertEqual(r.run("resolve", "IDEA-001", "--summary", "done")[0], 0)
 
 
@@ -215,7 +231,9 @@ def cuj12(r: Repo) -> None:
         "record",
         "IDEA-012",
         stdin="**I-new1 — The vendor resends unacknowledged callbacks.**\n"
-        "`stated` · Devon · 2026-12-20\n*contradicts:* A-2 in IDEA-003",
+        "`stated` · Devon · 2026-12-20\n"
+        "**FL-new1 — contradiction: I-new1 and A-2 in IDEA-003 cannot both hold**\n"
+        "`reviewed` · Devon · 2026-12-20\n*targets:* I-new1, A-2 in IDEA-003",
     )
     assert code == 0, out
 
@@ -227,15 +245,20 @@ class TakeDownLifecycleTest(unittest.TestCase):
     def test_cuj12(self):
         with temp_repo("2026-12-20") as r:
             cuj12(r)
-            code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin="**confirm CN-3** · Devon")
-            self.assertIn("A-2 in IDEA-003 is in a resolved idea: take it down from here with invalidate", out["error"])
-            self.assertIn("IDEA-012 has an open conflict", r.run("resolve", "IDEA-012", "--summary", "x")[1]["error"])
+            self.assertEqual(
+                r.run("resolve", "IDEA-012", "--summary", "x")[1]["error"],
+                "IDEA-012 has an open Flaw: FL-1 (contradiction); fix or reject it first",
+            )
             three = r.read("IDEA-003")
             code, out, _ = r.run("record", "IDEA-012", stdin=TAKE_DOWN)
             self.assertIn("reconciling report", out["error"])
             self.assertEqual(r.read("IDEA-003"), three)
-            code, out, _ = r.run("record", "IDEA-012", "--reconcile", stdin=TAKE_DOWN + "\n**confirm CN-3** · Devon")
+            fix = "\n**flaw FL-1 → fixed by A-2 in IDEA-003** · Devon · taken down"
+            code, out, _ = r.run(
+                "record", "IDEA-012", "--reconcile", stdin=TAKE_DOWN + fix + "\n**confirm CN-3** · Devon"
+            )
             self.assertEqual(code, 0, out)
+            self.assertIn("*fixed by:* 2026-12-20 · A-2 in IDEA-003 · Devon · taken down", r.read("IDEA-012"))
             self.assertEqual(
                 out["taken_down"],
                 [
