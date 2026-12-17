@@ -35,7 +35,7 @@ Claude asks you before recording any of these, and records the name you give. A 
 
 1.  **Name the options.** Each alternative is an option that `addresses` the question it answers, or the whole problem.
 2.  **Weigh them.** Claude records which requirements each option `meets` and `fails`, and the risks that `threaten` it.
-3.  **Choose.** When you pick one, Claude asks you to confirm it and runs a full consistency check of the idea. It then promotes the option to a conclusion with your `confirmed by` note, answers the question with it, and kills the other options with a reason ([Known limits](reference.md#known-limits)). The [example](ideas.md#an-example) shows both reports.
+3.  **Choose.** When you pick one, Claude asks you to confirm it and runs a full consistency check of the idea. A decision takes two reports: first, on its own, Claude promotes the option to a conclusion with your `confirmed by` note and answers the question with it; then, in the next report, it kills the other options with a reason. The [example](ideas.md#an-example) shows both.
 
 Confirming waits only for the check's findings on what the conclusion depends on ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). A chosen conclusion that fails a `must` requirement is a warning, not a refusal: the decision is yours.
 

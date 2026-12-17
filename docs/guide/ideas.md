@@ -115,7 +115,7 @@ Reading it from the top:
 *   **Every section is always there.** *(none yet)* means it is empty now.
 *   **The header** is kept by the writer; never edit it.
 
-Claude changes an idea by sending the writer a **report**. On day 2 it sent two. First the decision, on its own, after a full consistency check ([Known limits](reference.md#known-limits)):
+Claude changes an idea by sending the writer a **report**. On day 2 it sent two. First the decision, on its own, after a full consistency check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)):
 
 ```markdown
 **move O-2 → CN** · promoted · Devon chose it: the client's retries are enough.

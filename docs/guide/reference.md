@@ -91,7 +91,6 @@ The others open, record, fork, close and restore ideas, and stage, change, merge
 *   **One selected idea per checkout,** shared by every session in it.
 *   **Findings, dismissals and waiting imports are per checkout,** because `.imports/` and `.review/` are not committed. A teammate's checkout runs its own checks, and may raise a finding you dismissed.
 *   **Headless runs cannot approve:** in `claude -p`, checks run to the end, but Claude stops before confirming a conclusion or merging an import, and says what waits.
-*   **A decision takes two reports:** a confirmation is sent in a report of its own, after the full check it waits for; the rest (such as killing the other options) follows in the next report.
 *   **Numbers can collide across branches** ([Branches and merges](#branches-and-merges)).
 *   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)).
 
