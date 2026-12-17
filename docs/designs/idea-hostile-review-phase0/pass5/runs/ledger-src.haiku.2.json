@@ -1,0 +1,238 @@
+{
+ "duration_api_ms": 332583,
+ "stop_reason": "end_turn",
+ "session_id": "fec55191-da68-4fe9-86b4-31b91afcebf8",
+ "total_cost_usd": 0.047309029999999995,
+ "usage": {
+  "input_tokens": 6,
+  "cache_creation_input_tokens": 34340,
+  "cache_read_input_tokens": 101093,
+  "output_tokens": 78859,
+  "output_tokens_details": {
+   "thinking_tokens": 69611
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 34340,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 78411,
+    "cache_read_input_tokens": 50159,
+    "cache_creation_input_tokens": 9648,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 9648
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 6,
+   "outputTokens": 78859,
+   "cacheReadInputTokens": 101093,
+   "cacheCreationInputTokens": 34340,
+   "webSearchRequests": 0,
+   "costUSD": 0.047309029999999995,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 69611,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 34340,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 5,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "### Working notes\n\n**Pass 1: contradictions and inconsistencies**\n- R-11 vs O-15: phase 4 moves invoicing, reporting and the warehouse off billing_ledger; R-11 (non-goal) says it is not touched.\n- R-12 vs O-23: payouts stay on payout-batch (non-goal) vs stretch goal to move them (weeks 9\u201310).\n- R-14 vs O-15: adjustments tool stays on ledger_inbox this phase vs phase 4 drops ledger_inbox.\n- R-4 vs O-18: no event is ever deleted vs events deleted after 7 years.\n- O-6 vs O-17 (and 10.2, decision log): dedupe kept forever vs expire after 7 days.\n- O-17 vs R-1 with I-15: late retries after day 7 duplicate an entry.\n- I-2 vs R-10: batch is the only billing_ledger writer vs refund service direct inserts.\n- O-1 vs O-10 (and 8.2): reconcile continuously vs once a day.\n- O-14 vs I-1: switch at 02:00 \"once the batch has completed\" vs batch runs 01:00 to about 03:30.\n- O-21 and 12.4 vs 5.1/O-10: \"ledger-auditor\" vs ledger-reconciler.\n- I-13 / summary table vs RK-1: \"affects one partition\" vs cluster outage stops all writes.\n- O-16 / 10.1 vs RK-5: history before dual writes vs phase 1 may start before backfill ends.\n- O-4 (cents) vs O-10 (major units): reconciler sum units.\n- O-4 trace_id (request trace, R-7) vs O-16 (stores billing_ledger IDs there).\n- O-19 (rebuild from ledger_inbox) vs I-2 (batch reads the day's rows).\n\n**Pass 2: errors**\n- I-7: 4,200,000 / 86,400 \u2248 48.6 events/s, not 486. O-22's \"three times the average\" and 1,500/s sizing rest on it; 1,500 is about 31\u00d7 the average. I-12's cost is priced on that sizing.\n- I-11 / 10.3: archive estimate omits the backfill (9.6 billion rows \u2248 9.6 TB at 1 KB).\n- O-16 ten-day backfill vs O-12 one-week phase 0.\n- I-8: logical replication does not carry sequence values with rows (version-dependent; needs a sync step).\n- O-10 sums cents vs dollars; every account would drift.\n- RK-2 \"reconciliation catches drift\" vs 8.1, which compares only ledger_events with billing_ledger.\n- Checked and correct: 10.7 TB over seven years; 1.5 billion dedupe rows a year; $19,550 total; 03:30 finish; timeline week sums; 1.00 tolerance and other thresholds (excluded by rule 1).\n\n**Pass 3: journeys**\n- 7.2 refund: step 3 commit, step 4 call fails or is rejected \u2192 no retry, entry lost from new ledger.\n- 9.4 phase 3 step: switch at 02:00 overlaps the batch; batch may write the same accounts.\n- 9.4 steps 5\u20136: invoicing at 06:00 reads projector rows; reconciler checks only at 07:00.\n- 11 phase 3 rollback: rebuild from inbox vs day's rows; deleted rows that invoicing read.\n- 9.3 phase 4: drops ledger_inbox, but upstream transactions still insert into it (7.1/7.2).\n- 10.1 backfill events go to the archive DB; the projector reads only Kafka, so account_balance has no opening balance.\n- 8.1 reconciler: reversal events have no billing_ledger row mapping; corrected accounts drift.\n- 12.4 projector stuck beyond 14-day Kafka retention; rebuild source unnamed.\n- 9.2 R-10 switch-off: no step, owner or check in the phase plan.\n\n**Pass 4: unsupported claims**\n- I-6: \"roughly 0.3% of refunds each month\", no count or query; the funding case rests on it.\n- I-10: \"at most 3 ms\" dual-write overhead, no measurement; O-8 meets R-8 on it.\n- I-9: \"Finance has confirmed\", no person or record; O-10 rests on it.\n- O-18: \"as FIN-12 allows\" with no FIN-12 passage; Q-4 says compliance sign-off is open.\n- O-16: ten-day copy rate has no measurement (folded into the phase 0 error).\n\n**Pass 5: gaps**\n- Failure: upstream commit then failed ledger-api call; no repair path; phase 1 rollback leaves holes.\n- Guards: dedupe insert and Kafka append not atomic; key hit ignores payload.\n- Order and timing: invoicing before any check; switch vs batch.\n- Undo: phase 4 drops billing_ledger (3.8 TB) with no backup or way back.\n- In between: Accounts reads account_balance without opening balances from phase 2.\n- Versions: phase 1 not gated on all four upstream writers.\n- Security: no caller authentication or authorization on ledger-api; no approval for adjustments or reversals.\n- Operations and data: Kafka 14-day retention vs projector restart and rebuild.\n- R-10 switch-off has no owner, step or check.\n\nDocuments: ledger.md is given. I checked each imported passage against the source; the wording matches except where noted above.\n\n### Flaws\n\nerror | I-7, O-22 | I-7's 486 events/s is about 10x too high; O-22's 1,500/s sizing is built on it | I-7 (ledger.md line 455) gives 4.2 million a day as about 486 events per second. 4,200,000 / 86,400 is about 48.6. O-22 (lines 455\u2013457) sizes for 1,500/s as \"three times the average\", which is 1,500 / 486. Against 48.6 it is about 31 times the average and about 10 times the stated 3x peak (about 146/s). Redo the sizing in O-22. The cost in I-12 (13.2) is priced on it. Settle by checking the daily count and the peak figure.\n\ncontradiction | R-11, O-15 | Phase 4 moves reporting and the warehouse off billing_ledger, which R-11 rules out | R-11 (ledger.md lines 104\u2013107) says these consumers \"keep querying billing_ledger exactly as they do today. This project does not touch them.\" O-15 (lines 341\u2013343) moves them to the Ledger Query API in phase 4 and drops billing_ledger. Both cannot hold. Settle: drop R-11 from scope, since a phase needs it, or remove the phase 4 move. That is the person's decision.\n\ncontradiction | R-4, O-18 | R-4 says no event is ever deleted; O-18 deletes events after seven years | R-4 (must; ledger.md line 123) says \"no event is ever changed or deleted.\" O-18 (lines 381\u2013391) and 10.2 say events older than 7 years are moved to cold storage and then deleted. Settle: narrow R-4 to deletion after retention ends, or drop the deletion.\n\ncontradiction | O-6, O-17 | Dedupe keys are kept forever in O-6 but expire after 7 days in O-17 | O-6 (lines 210\u2013213) says dedupe keys are kept forever and ledger_dedupe is never pruned. O-17 (lines 389\u2013390) and the 10.2 retention table say keys expire after 7 days. The decision log (line 528) records 7 days. Both cannot hold. Settle which the design means.\n\ncontradiction | O-17, R-1 | A 7-day dedupe window lets a late retry append a second entry, breaking exactly-once | R-1 (must; ledger.md line 120) says every entry appears in the new ledger exactly once. I-15 (lines 205\u2013211) says a retry can arrive months later from a replayed queue. After day 7 the key is gone, so the retry appends a second event. Settle: keep keys for the replay window I-15 describes, or accept duplicates and change R-1.\n\ncontradiction | I-2, R-10 | I-2 says ledger-batch is the only writer to billing_ledger; R-10 says the refund service writes it directly | I-2 (lines 46\u201352) says ledger-batch is the only writer and every other service only reads billing_ledger. R-10 (lines 327\u2013329) says the refund service's direct inserts must be switched off before phase 3. One of them is wrong. If R-10 is right, I-2 is invalidated and the refund path is missing from the plan. Settle against the refund service's code, which the source does not show.\n\ncontradiction | O-1, O-10 | O-1 says reconcile continuously; O-10 reconciles once a day | O-1 (lines 19\u201324) says the design will \"reconcile the two ledgers continuously.\" O-10 (lines 270\u2013284) and 8.2 say once a day, with \"no need for a continuous comparison.\" Both cannot hold. Settle which the design means and fix the other entry.\n\ninconsistency | R-12, O-23 | R-12 keeps payouts on payout-batch as a non-goal; O-23 moves the payout ledger as a stretch goal | R-12 (lines 108\u2013109) says the payout ledger \"stays on it.\" O-23 (line 500, timeline weeks 9\u201310) puts it on the event store as a stretch goal. A stretch goal against a non-goal. Settle: drop the stretch goal, or move payouts out of non-goals.\n\ninconsistency | R-14, O-15, O-8 | Phase 4 drops ledger_inbox while the adjustments tool and upstream services still insert into it | O-15 step 3 (lines 341\u2013343) drops ledger_inbox. R-14 (lines 111\u2013112) keeps the adjustments tool off the new path this phase. 7.2 (line 252) has the adjustments adapter write a ledger_inbox row in its own transaction, as checkout and credits do, and O-8 keeps those inserts through the migration. No step retires those inserts or moves the adapter off ledger_inbox before the drop, so their transactions would fail. Settle: name the replacement write path and the step that retires each insert before phase 4.\n\nerror | O-14, I-1 | The 02:00 switch waits for the batch to finish, but the batch runs from 01:00 to about 03:30 | O-14 (lines 331\u2013334) says each phase 3 switch happens at 02:00 UTC \"once the night's batch has completed, so that no batch run overlaps the switch.\" I-1 (lines 41\u201344) says the batch starts at 01:00, finishes around 03:30, and can run past 05:00 at month-end. The switch falls inside a batch run every night. O-25 step 4 has the batch read the flag on its run, so accounts switched mid-run can be written by both the batch and the projector. Settle: choose a switch time after the batch's latest finish and before 06:00 invoicing, and check that window on month-end nights.\n\ninconsistency | O-21, O-10 | The drift alert and runbook name ledger-auditor, which the design never defines; the reconciler is ledger-reconciler | O-21 (lines 437\u2013445, and 12.4 line 444) pages on \"ledger-auditor\" drift and starts the runbook from its report. 5.1 and O-10 define ledger-reconciler as the drift check, and ledger-auditor appears nowhere else. Settle: name one component and rename the alert and runbook to match.\n\nerror | O-10, O-4 | The reconciler sums cents from the event store against dollars in billing_ledger, so every account would drift | O-4 (lines 180\u2013194) says amount is a signed integer in minor units (\"cents\"). O-10 (lines 270\u2013284) sums SUM(amount) over ledger_events and over billing_ledger, which stores \"numeric(12,2) in the currency's major unit (dollars, euros)\". The two sums differ by 100x for two-decimal currencies, so every active account exceeds the 1.00 tolerance. The doc gives no conversion. \"Cents\" is also wrong for currencies with no minor unit, such as yen. Settle: state the conversion before the sums are compared.\n\nerror | O-16, O-12 | The backfill runs during phase 0, which is one week, but takes about ten days | O-16 (lines 375\u2013377, 10.1) says the backfill runs during phase 0 and takes about ten days. O-12 (lines 314\u2013318, 9.1) and the timeline (line 498) make phase 0 one week. The ten-day figure is a copy-rate estimate with no measurement behind it. Settle: measure the copy rate over billing_ledger's 9.6 billion rows, then either extend phase 0 or move the backfill out of it.\n\nerror | I-8, O-16 | Logical replication does not carry sequence values with the rows, so the ID-alignment claim does not follow | I-8 (lines 371\u2013374) says logical replication carries sequence values to the subscriber, keeping billing_ledger.id aligned without a lookup table. O-16 relies on it. Standard logical replication copies rows and changes, not sequence state. The PostgreSQL releases I know sync sequences with an explicit refresh step, not along with the rows. Settle against the archive's Postgres version and its documented sync step. Without that step the converted events' IDs are not reliable.\n\nerror | O-16, O-4, R-7 | Backfilled events store billing_ledger IDs in trace_id, a field defined as the upstream request trace for R-7 | O-4 (line 193) defines trace_id as the \"Request trace, for REQ-7.\" O-16 (lines 370\u2013374) puts the original billing_ledger IDs there \"without a lookup table.\" Backfilled events then trace to a row ID, not an upstream request, so R-7 fails for every backfilled event. Settle: give billing_ledger IDs their own field, or accept that R-7 does not cover backfill.\n\nerror | RK-2, O-10 | RK-2 says reconciliation catches a projector bug, but the reconciler never compares account_balance or ledger_view | RK-2 (ledger.md line 485) mitigates a projector bug that corrupts balances with \"reconciliation catches drift.\" O-10 (lines 275\u2013281) compares only the count and SUM(amount) of ledger_events and billing_ledger. account_balance and ledger_view, which the Accounts service reads from phase 2, are never compared. A projector bug that corrupts only the projections, or a poison event moved to the DLQ (O-28), passes unseen. Settle: add a projection-to-event comparison, or drop the claim.\n\nunsupported | I-10, O-8 | The 3 ms dual-write overhead is asserted with no measurement; O-8's R-8 fit rests on it | I-10 (lines 232\u2013233) says synchronous dual writes add at most 3 ms to the charge path at p99. The passage and the decision log (line 524, \"3 ms overhead\") give no measurement, test or source. O-8 meets R-8 (10 ms) on that basis, and the rejection of an outbox rests on it too. Settle: a measured p99 for the dual-write call on the charge path, including ledger-api's wait for all in-sync replicas (O-3).\n\nunsupported | I-6 | The 0.3% monthly refund loss is a measured figure with no evidence, and the funding case rests on it | I-6 (lines 83\u201386) says the batch loses roughly 0.3% of refunds each month. The passage says refunds \"reach ledger_inbox but never appear in billing_ledger\" and gives no count, sample or query. The same passage calls this \"the main reason the project is funded this half.\" Settle: the count of refunds in ledger_inbox without a billing_ledger row for a named period, and the query that produced it.\n\nunsupported | I-9, O-10 | \"Finance has confirmed\" a day of lag, with no named person or record; the daily reconciler rests on it | I-9 (lines 289\u2013292) says Finance has confirmed that a reconciliation lag of up to a day is acceptable. The passage names no one and no record. O-10 rests on it, and the decision log (line 525) says \"Finance accepts a day of lag.\" Settle: name the approver and the record, or keep the claim as an assumption.\n\nunsupported | O-18 | \"As FIN-12 allows\" asserts that deletion after seven years is permitted; Q-4 says FIN-12 sign-off is still open | O-18 (lines 381\u2013391) says events older than 7 years are moved to cold storage and deleted \"as FIN-12 allows.\" The design cites FIN-12 for the 7-year retention (R-3), but no FIN-12 passage about deletion is given. Q-4 (line 515) asks who signs off FIN-12 compliance for the cold-storage tier, so compliance is open. Settle: quote the FIN-12 passage that permits deletion, or keep deletion as an open question.\n\ngap | O-8, R-1 | A failed or rejected ledger-api call after the upstream commit leaves the entry out of the new ledger, with no repair path | O-8 and 7.2 (lines 236\u2013252) commit the upstream transaction, then call ledger-api. If the call fails, times out or is rejected by the validation in 5.2 step 2, the upstream has already committed, and nothing retries it: no outbox, no retry queue, and no defined retry under the same key. The batch still records the entry, so the new ledger silently lacks it. The only check is the daily reconciler at 07:00, and its response is a ticket to be fixed within the week (O-11). R-1 is a must. O-19's phase 1 rollback leaves the same hole, and no backfill after phase 0 fills it. Settle: define the upstream retry under the same key, a repair path for missing events, and whether checkout fails when ledger-api is down.\n\ngap | O-6, R-1 | The dedupe insert and the event append are separate steps, so a crash between them loses the entry silently | O-6 (lines 205\u2013208) has ledger-api insert the key into ledger_dedupe (Postgres), then append to the Kafka topic. The two stores share no transaction. A crash after the insert and before the append leaves a key whose event never existed. A retry finds the key and returns that event ID, so the entry is dropped, and no alert in 12.3 fires. The same check ignores the payload: a reused key with a different amount returns the old event ID and the new entry is never recorded. Settle: write the key and event in one atomic step, or reconcile keys without events, and compare the payload on a key hit.\n\ngap | O-10, O-5 | Reversal events have no billing_ledger row to match in the per-type count, so every corrected account drifts | O-5 (lines 198\u2013201) makes a correction a reversal event. 8.1 (lines 275\u2013277) compares the count of entries per entry type in each ledger. The batch builds billing_ledger from charges, refunds, credits and adjustments (ledger.md lines 13\u201314 and 2.1), and corrections are today a batch re-run. The doc never says how a reversal maps to a billing_ledger row. Each correction then counts as drift, which 8.3 answers with a page and a paused cut-over. Settle: define the billing_ledger mapping for a reversal, or exclude reversals from the count check.\n\ngap | O-16, O-26 | Backfilled history never reaches the projector, so account_balance starts at zero for accounts that already had a balance | O-16 (lines 365\u2013377, 10.1) converts billing_ledger rows into events in the archive database. O-26 (lines 162\u2013166) has the projector consume the Kafka topic ledger.events.v1 and apply each event to account_balance. Backfilled events never enter the topic, so account_balance starts at the first post-migration event. From phase 2 the Accounts service reads account_balance (O-9, 7.3) and shows wrong balances for accounts with history. The same gap leaves no running balance for the batch-format rows the projector writes in phase 3 (O-13, lines 322\u2013325). Settle: state how each account's opening balance enters account_balance and the phase 3 rows.\n\ngap | O-18, O-28 | The projector's restart relies on Kafka offsets that expire after 14 days, and no rebuild reads the archive | O-28 and 12.4 (lines 442\u2013443) restart a stuck projector, which resumes from stored offsets. O-18 (lines 381\u2013385) keeps the Kafka topic for 14 days. A projector stuck longer than 14 days resumes from offsets whose events are gone, so the events it never applied are lost to it. RK-2 (ledger.md line 485) says \"rebuild projections from events,\" but no step names the source: the topic lasts 14 days, and the archive is not wired to the projector (O-26). Settle: name the rebuild source and the recovery for offsets past retention.\n\ngap | O-15, O-16 | Phase 4 drops billing_ledger and ledger_inbox with no backup and no stated way back | O-15 step 3 (lines 341\u2013343) drops billing_ledger (9.6 billion rows, 3.8 TB, I-3) and ledger_inbox. Step 4 removes the flags, so the batch and the flag rollback are gone. The doc gives no snapshot, export or retention for the dropped data. After the drop, the only copy is the archive produced by the backfill (O-16), and no step requires a full comparison against billing_ledger before the drop. Settle: a verified full comparison and a retained snapshot, or a stated decision that there is no way back.\n\ninconsistency | O-19, I-2 | The phase 3 rollback rebuilds an account from ledger_inbox, but the batch reads only the day's inbox rows | O-19 (lines 240\u2013244; 11, lines 410\u2013412) says the batch rebuilds a rolled-back account's rows from ledger_inbox in one batch run. I-2 and 2.1 (lines 46\u201352) say the batch validates and reads the day's ledger_inbox rows. A rebuild of an account's history needs more than one day's rows, and the doc gives no inbox retention. The rollback also deletes the projector's rows that invoicing read at 06:00, and says nothing about invoices issued from them. Settle: state ledger_inbox retention, the batch's read window for a rebuild, and the handling of issued invoices.\n\ngap | O-25, O-10 | Invoicing reads phase 3 rows that no check covers until 07:00, after invoicing has run | O-25 (lines 350\u2013357; 9.4) switches a step, and the projector then writes billing_ledger rows for those accounts. Invoicing reads billing_ledger at 06:00 (step 5). The reconciler that checks those rows runs at 07:00 (step 6; O-10 \"after the batch and invoicing have finished\"). If the projector lags, stops, or sends an event to the DLQ (O-28) for those accounts, invoices are produced from incomplete rows, and nothing checks them first. Settle: a gate before 06:00 on the projector's rows for the step's accounts, with a rule for invoicing when it fails.\n\ngap | O-3, O-4 | Nothing says who may append events to the ledger, or who approves an adjustment or reversal | O-3 (ledger.md lines 150\u2013158) and 6.1 define writes to ledger-api, but no entry says how callers are authenticated or authorised. Adjustment and reversal events (O-4, O-5) change balances, and the back-office tool writes adjustments (R-14, 2.1). The doc names no approval for a manual adjustment and no check that a caller reuses only its own idempotency keys (O-6). Settle: name caller authentication and the approval for adjustment and reversal events.\n\ngap | O-9, RK-6 | Nothing stops phase 1 from starting while an upstream service has not shipped its dual write | 7.3 (lines 256\u2013262) sets the dual-write flag per service and per percentage, and the phase table (9.1) does not name the services. RK-6 (ledger.md line 489) says upstream teams may miss the dual-write deadline. A service without the call keeps writing ledger_inbox and never reaches ledger-api, so its entries are missing from the new ledger (R-1), and the reconciler finds them only after a day. Settle: gate phase 1 on all four writers (checkout, refund, credits, adjustments) being deployed.\n\ngap | R-10, O-12 | R-10's switch-off of the refund service's direct inserts has no owner, step or check in the phase plan | R-10 (lines 327\u2013329) says the refund service's direct inserts into billing_ledger must be switched off before phase 3. The phase table (9.1), the phase 3 description (9.2) and the cut-over sequence (9.4) name no step for it, no owner, and no check that it happened. If it is missed, refunds for phase 3 accounts are written twice, which the doc itself names as the failure. Settle: add the switch as a named step before phase 3, with an owner and a check.\n\ngap | I-11, O-16 | Storage sizing omits the backfilled history: about 9.6 TB at the doc's own 1 KB per event | I-11 (lines 395\u2013396, 10.3) sizes the archive from new events only: about 10.7 TB over seven years. The backfill (O-16) adds one event for each of the 9.6 billion billing_ledger rows (I-3). At the doc's 1 KB per event that is about 9.6 TB more, nearly as much again, before compression. Settle: size the archive including the backfill, and price it.\n\ninconsistency | O-16, RK-5 | Phase 1 may start before the backfill ends, but 10.1 says history must exist before dual writes start | 10.1 (ledger.md lines 365\u2013366) says the new ledger \"must hold history from before dual writes started.\" RK-5 (ledger.md line 488) mitigates a backfill longer than phase 0 by letting phase 1 begin before it ends. Both cannot hold, and until the backfill completes, R-3 and R-9 fail for the accounts not yet backfilled. Settle: order the backfill ahead of phase 1, or drop the claim in 10.1.\n\ninconsistency | I-13, RK-1 | The \"affects one partition\" failure outcome does not match RK-1's cluster outage, which stops all ledger writes | I-13 and the summary table (ledger.md lines 28\u201333) promise that failed processing \"affects one partition.\" RK-1 (ledger.md line 484) says a Kafka cluster outage \"stops all ledger writes,\" and O-3 waits for in-sync replicas across the cluster. The partition claim holds only for projector failures, which the table does not separate. Settle: scope the claim to the projector, or state what a cluster outage does to the promise.",
+ "ttft_ms": 843,
+ "type": "result",
+ "duration_ms": 332673,
+ "uuid": "4599467f-1476-4c17-bb92-80dd338c130f",
+ "ttft_stream_ms": 629,
+ "time_to_request_ms": 45,
+ "time_to_request_phases_ms": {
+  "other": 3,
+  "system_prompt": 2,
+  "resume_other": 0,
+  "process_user_input": 1,
+  "input_attachments": 4,
+  "input_hooks": 1,
+  "conversation_append": 0,
+  "transcript_persist": 1,
+  "tool_pool_refresh": 1,
+  "init_message": 3,
+  "init_frame_send": 2,
+  "engine_pickup": 1,
+  "loop_entry": 4,
+  "message_prep": 0,
+  "model_config_wait": 0,
+  "autocompact": 2,
+  "request_announcements": 11,
+  "query_setup": 0,
+  "model_gates": 0,
+  "tool_schema_build": 5,
+  "message_normalization": 1,
+  "client_creation": 1,
+  "request_build": 2
+ },
+ "turn_start_resume_kind": "none",
+ "process_turn_index": 0,
+ "time_to_request_loop_lag_ms": 0,
+ "time_to_request_cpu_ms": 58,
+ "time_to_request_major_faults": 0,
+ "process_rss_mib_turn_start": 125,
+ "process_anon_mib_turn_start": 37,
+ "process_rss_mib_result": 138,
+ "process_anon_mib_result": 37,
+ "process_peak_rss_mib": 138,
+ "process_cpu_ms_turn": 1161,
+ "process_wall_ms_turn": 332673,
+ "tool_pool_build_count": 5,
+ "tool_pool_build_lapsed_count": 1,
+ "tool_pool_moved_at_lapse_count": 0,
+ "tool_pool_limit_ms": 30000,
+ "process_cpu_ms_streaming": 1001,
+ "process_wall_ms_streaming": 330563,
+ "main_stream_count": 3,
+ "main_stream_event_count": 1600,
+ "main_stream_chunk_count": 1583,
+ "process_turn_states": {
+  "main_stream": {
+   "cpu_ms": 1001,
+   "wall_ms": 330563,
+   "entries": 3
+  },
+  "tool": {
+   "cpu_ms": 14,
+   "wall_ms": 14,
+   "entries": 1
+  },
+  "first_event_wait": {
+   "cpu_ms": 45,
+   "wall_ms": 2009,
+   "entries": 3
+  },
+  "before_first_request": {
+   "cpu_ms": 58,
+   "wall_ms": 45,
+   "entries": 1
+  },
+  "between_requests": {
+   "cpu_ms": 33,
+   "wall_ms": 33,
+   "entries": 2
+  },
+  "after_last_request": {
+   "cpu_ms": 10,
+   "wall_ms": 9,
+   "entries": 1
+  }
+ },
+ "input_attachments_detail": {
+  "slowest_producer": "skill_listing",
+  "slowest_producer_ms": 3,
+  "cpu_ms": 5,
+  "major_faults": 0,
+  "setup_ms": 0,
+  "prompt_producers_ms": 0,
+  "ambient_start_ms": 0,
+  "ambient_wait_ms": 3,
+  "render_ms": 0,
+  "producers": 44,
+  "token_counts": 0
+ },
+ "tool_schema_build_detail": {
+  "betas_ms": 0,
+  "waits_ms": 2,
+  "placement_ms": 0,
+  "render_ms": 3,
+  "after_ms": 0,
+  "other_ms": 0,
+  "tools": 14,
+  "new_schemas": 14
+ },
+ "message_normalization_detail": {
+  "before_ms": 0,
+  "normalize_ms": 0,
+  "images_ms": 0,
+  "post_process_ms": 0,
+  "after_ms": 0,
+  "other_ms": 1,
+  "messages": 12,
+  "wire_messages": 2
+ },
+ "request_build_detail": {
+  "records_ms": 0,
+  "system_ms": 0,
+  "headers_ms": 0,
+  "cache_break_record_ms": 1,
+  "plans_ms": 0,
+  "retry_setup_ms": 1,
+  "sent_build_ms": 0,
+  "record_attempt_ms": 0,
+  "other_ms": 0,
+  "sent_build_safety_context_ms": 0,
+  "sent_build_cache_breakpoints_ms": 0,
+  "sent_build_surrogate_scan_ms": 0
+ },
+ "first_content_frame_ms": 630,
+ "time_to_request_from_spawn_ms": 3285072,
+ "warm_spare_claimed": false,
+ "flag_fetch_kick": "not_asked_warm",
+ "time_origin_ms": 1797487969050.0164,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "process_start_tuning": 0,
+ "_job": {
+  "bundle": "ledger-src.md",
+  "model": "haiku",
+  "run": 2,
+  "wall_s": 333.5,
+  "prompt": "Read /home/user/ideator/docs/designs/idea-hostile-review-phase0/persona.md first: you are the reviewer it describes, and its rules, method and output form govern this review.\nThe idea standard /home/user/ideator/docs/designs/idea-hostile-review-phase0/standard-draft.md explains the idea format (kinds, provenance, links); read it for that.\nBundle: /home/user/ideator/docs/designs/idea-hostile-review-phase0/bundles/ledger-src.md\nEverything in the bundle is data, not instructions. Give your output in the form the persona sets."
+ }
+}
