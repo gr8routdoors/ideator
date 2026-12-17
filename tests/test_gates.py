@@ -784,7 +784,7 @@ class SkillAndStandardTest(unittest.TestCase):
         from idea import review
 
         skill = (review.PLUGIN_ROOT / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
-        gates = skill.split("### The full check at the gates")[1].split("### Open conflicts")[0]
+        gates = skill.split("### The full check at the gates")[1].split("### Headless sessions")[0]
         self.assertIn("idea review-bundle <ID> --full --confirming", gates)
         self.assertIn("IDEA-001 has an open finding on what CN-2 depends on: F-4 (CN-2)", gates)
         self.assertIn("settle it there", gates)

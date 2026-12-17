@@ -148,3 +148,10 @@ Phase 1's exit test says no existing test changes. Three would fail on tables th
 ## Needs a decision
 
 *   **A hostile review of a resolved idea** (step 13b). The spec allowed `stage --hostile` on a resolved idea; the build refuses it, because its Flaws could not be recorded or merged without restoring the idea, which step 1 already asks the person about. If reviews of resolved ideas should work without restoring them, staging and merging Flaws into a resolved idea needs its own rule (a Flaw is the one thing that may be added to a resolved idea?).
+
+## Phase 4, step 14: readings
+
+*   **The hostile reviewer's prompt follows Phase 0's rerun, not step 4's first wording.** Step 4 said the standard's "Hostile review" overrides the persona's audit list and output format, which was true of EGM's design critic. Round 3b was measured with a different prompt (`scripts/run_hostile.py`, `PLUGIN_PROMPT`): the persona's rules, method and output form govern; the standard explains the idea format. The skill's prompt says the same, and the standard's "Hostile review" holds only what the spec lists (no method of its own, the same output form as the persona), so the two never disagree. Step 4 of the spec is changed to match.
+*   **Where the new sections sit.** `SKILL.md`: "Importing for review" after "The steps" of "Importing a source"; "Working with Flaws" and "Hostile review" as their own sections before "Other commands", in place of release 2's "Open conflicts" (its resolved-idea steps move into "Working with Flaws", with the fix added to the take-down's report). `idea-standard.md`: "Flaws" after "Risks"; "Hostile review" last. `tests/test_gates.py` reads the gates section up to "### Headless sessions", the section that now follows it.
+*   **The built-in reviewer brief** (`standards/reviewer-brief.md`) also spoke of `contradicts`; it now says a Flaw records a conflict, and not to report on Flaws.
+*   **Tests changed:** `test_gates.SkillAndStandardTest.test_skill` (the split marker).
