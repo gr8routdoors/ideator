@@ -403,7 +403,7 @@ def cuj7_until_step5(test: unittest.TestCase, r: Repo) -> Any:
     # Step 2: Q-1 would reopen and CN-1 is confirmed; no open conflict, since with C-3 CN-1
     # no longer stands. The quick check finds nothing: the contradiction is recorded (OQ7).
     test.assertEqual(out["reopens"], ["Q-1"])
-    test.assertEqual(out["conflicts"], [])
+    test.assertEqual(out["flaws_reopened"], [])
     test.assertIn({"entry": "CN-1", "how": "invalidated to D-1", "item": "C-3"}, out["changes"])
     test.assertEqual(out["review"]["kind"], "quick")
     test.assertIn("Vendor behaviour", bundle(r, out["review"]).split("## Source passages")[1])
@@ -417,7 +417,8 @@ def cuj7_until_step5(test: unittest.TestCase, r: Repo) -> Any:
     out = ok(r.run("record", "IMPORT-001", stdin=Q_NEW1, session=S1))
     test.assertEqual(out["review"]["running"], running)
     test.assertEqual(out["reopens"], [])
-    test.assertEqual(out["conflicts"], ["I-new2 contradicts CN-1"])
+    test.assertEqual(out["flaws_reopened"], [])
+    test.assertIn("CN-1 stands with an open Flaw: FL-new1", out["warnings"])
     return out
 
 
@@ -444,7 +445,7 @@ class Cuj7WikiPageIntoIdeaTest(unittest.TestCase):
             self.assertEqual(
                 rc["changed"], [{"entry": "R-1", "how": "also in"}, {"entry": "Q-2", "how": "answered by I-2"}]
             )
-            self.assertEqual(rc["conflicts"], ["I-3 contradicts CN-1"])
+            self.assertEqual((rc["flaws"], rc["open_flaws"]), ({"created": ["FL-1"], "rejected": []}, 1))
             self.assertIs(rc["checked"], True)
             text = r.read("IDEA-001")
             self.assertIn("*also in:* wiki/Retry-solutioning, Constraints · 2026-12-15", text)
@@ -460,8 +461,8 @@ class Cuj7WikiPageIntoIdeaTest(unittest.TestCase):
                 ("warning", "contradicted-answer", "Q-1"),
                 [(p["severity"], p["code"], p["entry"]) for p in chk["problems"]],
             )
-            self.assertEqual(status_of(r, "IDEA-001")["open_conflicts"], 1)
-            self.assertEqual(counts(r, "IDEA-001")["open_conflicts"], 1)
+            self.assertEqual(status_of(r, "IDEA-001")["open_flaws"], 1)
+            self.assertEqual(counts(r, "IDEA-001")["open_flaws"], 1)
 
             # Step 8: confirming CN-2, which is derived from CN-1, and resolving are refused for
             # the contradiction Flaw, even after a full check (release 3: the Flaw condition).
@@ -490,7 +491,7 @@ class Cuj7WikiPageIntoIdeaTest(unittest.TestCase):
             )
             self.assertEqual(out["reopened"], ["Q-1"])
             settle(r, "IDEA-001", out["review"])
-            self.assertEqual(status_of(r, "IDEA-001")["open_conflicts"], 0)
+            self.assertEqual(status_of(r, "IDEA-001")["open_flaws"], 0)
             # Confirming and resolving still need a full check; with it, both pass.
             rf = refused(r.run("record", "IDEA-001", "--reconcile", stdin="**confirm CN-2** · Devon", session=S1))
             self.assertEqual(rf["error"], "IDEA-001 needs a full check before a conclusion is confirmed")
@@ -797,16 +798,17 @@ class Cuj12ResolvedIdeaOverturnedTest(unittest.TestCase):
             )
             settle(r, "IDEA-012", out["review"])
             st = ok(r.run("status"))
-            self.assertEqual([(i["id"], i["open_conflicts"]) for i in st["ideas"]], [("IDEA-012", 1)])
-            self.assertEqual(counts(r, "IDEA-012")["open_conflicts"], 1)
+            self.assertEqual([(i["id"], i["open_flaws"]) for i in st["ideas"]], [("IDEA-012", 1)])
+            self.assertEqual(counts(r, "IDEA-012")["open_flaws"], 1)
             self.assertEqual(r.read("IDEA-003"), resolved_before)
             prompt = run_cli(
                 ["hook", "prompt"], stdin=json.dumps({"cwd": str(r.root)}), env={"CLAUDE_PLUGIN_DATA": str(r.state)}
             )[1]
             self.assertEqual(
-                prompt["systemMessage"], "Active idea: IDEA-012 — Retry policy for the vendor · 1 open conflict"
+                prompt["systemMessage"],
+                "Selected idea: IDEA-012 — Retry policy for the vendor · 1 open Flaw (FL-1 contradiction)",
             )
-            self.assertEqual(counts(r, "IDEA-003")["open_conflicts"], 0)  # a resolved idea holds none
+            self.assertEqual(counts(r, "IDEA-003")["open_flaws"], 0)  # a resolved idea holds none
 
             # Step 2: resolving IDEA-012 is refused for the open contradiction (release 3: CN-3
             # does not depend on either side, so confirming it is not, OQ1).
@@ -857,7 +859,7 @@ class Cuj12ResolvedIdeaOverturnedTest(unittest.TestCase):
             self.assertIn(f"- 2026-12-20 · invalidated · A-2 by I-4 in IDEA-012 · {reason}", old)
             self.assertIn('updated: "2026-12-20"', old)
             self.assertIn('status: "resolved"', old)
-            self.assertEqual(status_of(r, "IDEA-012")["open_conflicts"], 0)
+            self.assertEqual(status_of(r, "IDEA-012")["open_flaws"], 0)
             self.assertEqual(r.run("check", "IDEA-012")[0], 0)
             self.assertEqual(r.run("check", "IDEA-003")[0], 0)
 

@@ -394,7 +394,9 @@ class FindingsTest(unittest.TestCase):
                 {
                     "digest": hashlib.sha256(r.read("IDEA-001").encode()).hexdigest(),
                     "open_findings": 2,
-                    "open_conflicts": 0,
+                    "open_flaws": 0,
+                    "flaws": [],
+                    "migrated": True,
                     "uncovered": False,
                     "running": None,
                 },
@@ -620,7 +622,8 @@ class GateTest(unittest.TestCase):
             self.assertEqual(rec(r, f"**I-new1 — x**\n{ST}\n")[0], 0)
             self.assertEqual(r.run("archive", "IDEA-001", "--status", "abandoned", "--reason", "x", session=S1)[0], 0)
             self.assertEqual(r.run("restore", "IDEA-001", session=S1)[0], 0)
-            self.assertEqual(jread(r, "counts.json")["open_conflicts"], 1)
+            counts = jread(r, "counts.json")
+            self.assertEqual((counts["open_flaws"], counts["flaws"]), (1, [{"id": "FL-1", "type": "contradiction"}]))
 
 
 class AutoCheckOffTest(unittest.TestCase):
@@ -841,7 +844,7 @@ class CountsTest(unittest.TestCase):
             r.write_raw("IDEA-002", make_idea(id="IDEA-002"))
             r.adopt_all()
             rec(r, f"**I-new1 — x**\n{ST}\n")
-            self.assertEqual(jread(r, "counts.json")["open_conflicts"], 0)
+            self.assertEqual(jread(r, "counts.json")["open_flaws"], 0)
             flaw = "**FL-new1 — contradiction: I-new1 and I-1 in IDEA-001 cannot both hold**\n`reviewed` · Devon · 2026-12-15"
             code, out, _ = rec(
                 r,
@@ -850,7 +853,8 @@ class CountsTest(unittest.TestCase):
             )
             self.assertEqual(code, 0, out)
             counts = jread(r, "counts.json")
-            self.assertEqual(counts["open_conflicts"], 1)
+            self.assertEqual(counts["open_flaws"], 1)
+            self.assertEqual(counts["flaws"], [{"id": "FL-1 in IDEA-002", "type": "contradiction"}])
             self.assertEqual(counts["digest"], hashlib.sha256(r.read("IDEA-001").encode()).hexdigest())
 
 

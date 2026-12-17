@@ -74,6 +74,14 @@ The retry happens inside the client library, before our code sees the error.
 `derived` · from I-1 · 2026-12-15
 *threatens:* Q-2
 
+## Flaws
+
+*(none yet)*
+
+### Fixed
+
+*(none yet)*
+
 ## Discarded
 
 **D-1 — The vendor client does not retry failed calls.**

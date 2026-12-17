@@ -1,0 +1,222 @@
+"""Release 3, Phase 3 (idea-hostile-review.md, steps 10-12): importing for review, retired
+`contradicts` links in staging files, Flaws in consistency check bundles, and open Flaws and
+ideas not yet migrated in status, counts and the hooks. Through `bin/idea` and the hooks."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import unittest
+from typing import Any
+
+from idea import digests, staging
+from idea.apply import Refused
+from idea.stagingfile import parse_staging
+
+from tests.helpers import FIXTURES, fixture, make_idea, temp_repo
+from tests.test_hooks import hook
+from tests.test_migrate import committed, release2
+
+S1 = "S1"
+FLP = "`reviewed` · Devon · 2026-12-14"
+REJECTED_ROW = (
+    "FL-2",
+    "-",
+    "rejected",
+    'Devon: the log is kept elsewhere (was: "gap of O-1: The option does not log its retries")',
+)
+
+
+def ok(result: tuple[int, Any, str]) -> Any:
+    code, out, err = result
+    assert code == 0, (out, err)
+    return out
+
+
+def refused(result: tuple[int, Any, str]) -> Any:
+    code, out, err = result
+    assert code == 1, (code, out, err)
+    return out
+
+
+def flawed_idea() -> str:
+    return make_idea(
+        title="Retry policy",
+        Q=["Q-1 — Where do retries happen?"],
+        O=["O-1 — Retry in the job.\n*addresses:* Q-1", "O-2 — Retry in the client.\n*addresses:* Q-1"],
+        I=["I-1 — The client retries 429s."],
+        FL=[f"FL-1 — unsupported: O-1 assumes the job sees every 429\n{FLP}\n*targets:* O-1"],
+        history=[REJECTED_ROW],
+    )
+
+
+class ImportForReviewTest(unittest.TestCase):
+    """OQ8: a document's decisions arrive as options; the staging file says so in its header."""
+
+    def test_header_and_summary(self):
+        with temp_repo() as r:
+            report = "**O-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
+            out = ok(r.run("stage", "--new", "--for-review", "--title", "T", "--problem", "P.", stdin=report))
+            text = (r.root / out["path"]).read_text(encoding="utf-8")
+            self.assertIn("for_review: true", text)
+            listed = ok(r.run("status"))["imports"][0]
+            self.assertTrue(listed["for_review"])
+
+    def test_conclusion_refused(self):
+        with temp_repo() as r:
+            report = "**CN-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
+            out = refused(r.run("stage", "--new", "--for-review", "--title", "T", "--problem", "P.", stdin=report))
+            self.assertEqual(
+                out["error"], "report line 1: IMPORT-001 is an import for review: stage the decision as an option"
+            )
+            self.assertFalse((r.ideas / ".imports" / "IMPORT-001.md").exists())
+
+    def test_confirm_and_move_to_conclusion_refused(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", flawed_idea())
+            r.adopt_all()
+            out = ok(
+                r.run("stage", "IDEA-001", "--for-review", stdin="**I-new1 — x**\n`imported` · d.md, s · 2026-12-15\n")
+            )
+            n = out["id"]
+            for report in ("**move O-2 → CN** · promoted · decided\n", "**confirm O-2** · Devon\n"):
+                with self.subTest(report=report):
+                    out = refused(r.run("record", n, stdin=report))
+                    self.assertIn(f"{n} is an import for review", out["error"])
+
+    def test_without_the_flag_a_conclusion_stages(self):
+        with temp_repo() as r:
+            report = "**CN-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
+            ok(r.run("stage", "--new", "--title", "T", "--problem", "P.", stdin=report))
+
+
+class RetiredLinkTest(unittest.TestCase):
+    """G§4 item 5: a release 2 staging file that stages `contradicts` is refused until restaged."""
+
+    def test_items_named(self):
+        st = parse_staging(fixture("staging-release2.md"))
+        self.assertEqual(staging.retired_items(st), ["I-new2"])
+        with self.assertRaises(Refused) as cm:
+            staging.refuse_retired(st)
+        self.assertEqual(
+            cm.exception.args[0],
+            "IMPORT-002 stages a contradicts link (I-new2), retired in release 3: replace it with a contradiction Flaw",
+        )
+
+    def test_refused_at_merge_and_record_until_dropped(self):
+        with temp_repo() as r:
+            r.write_raw(
+                "IDEA-001",
+                make_idea(
+                    title="Retry policy for batch jobs",
+                    R=["R-1 — r"],
+                    A=["A-1 — a"],
+                    Q=["Q-1 — q1", "Q-2 — q2"],
+                    O=["O-1 — o\n*addresses:* Q-1", "O-2 — o2\n*addresses:* Q-1"],
+                    I=["I-1 — i"],
+                    CN=["CN-1 — c"],
+                ),
+            )
+            r.adopt_all()
+            imports = r.ideas / ".imports"
+            imports.mkdir(parents=True)
+            shutil.copy(str(FIXTURES / "staging-release2.md"), str(imports / "IMPORT-002.md"))
+            digests.record(r.state, [imports / "IMPORT-002.md"])
+            out = refused(r.run("record", "IMPORT-002", stdin="**I-new3 — x**\n`stated` · Devon · 2026-12-15\n"))
+            self.assertIn("IMPORT-002 stages a contradicts link (I-new2), retired in release 3", out["error"])
+            expect = hashlib.sha256((imports / "IMPORT-002.md").read_bytes()).hexdigest()
+            out = refused(r.run("merge", "IMPORT-002", "--approved-by", "Devon", "--expect", expect))
+            self.assertIn("retired in release 3", out["error"])
+            check = r.run("check", "IMPORT-002")[1]
+            self.assertTrue(any("retired in release 3" in p["message"] for p in check["problems"]), check)
+            ok(r.run("drop", "IMPORT-002", "--items", "Q-new1,I-new2"))
+            self.assertEqual(staging.retired_items(parse_staging((imports / "IMPORT-002.md").read_text())), [])
+
+
+class FlawsInBundlesTest(unittest.TestCase):
+    def test_quick_bundle_shows_flaws_not_under_review(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", flawed_idea())
+            r.adopt_all()
+            out = ok(r.run("record", "IDEA-001", session=S1, stdin="**link O-1** · rests on · I-1\n"))
+            text = (r.root / out["review"]["bundle"]).read_text(encoding="utf-8")
+            self.assertIn("FLAW (not under review)", text)
+            self.assertIn("FL-1 — unsupported: O-1 assumes the job sees every 429", text)
+            self.assertIn("REJECTED FLAW", text)
+            self.assertIn("- FL-2 (rejected): Devon: the log is kept elsewhere", text)
+
+    def test_a_flaw_is_not_a_change_under_review(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", flawed_idea())
+            r.adopt_all()
+            flaw = f"**FL-new1 — gap: No retry budget**\n{FLP}\n"
+            out = ok(r.run("record", "IDEA-001", session=S1, stdin=flaw))
+            self.assertNotIn("review", out)
+
+    def test_full_bundle_lists_rejected_and_pruned(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", flawed_idea())
+            r.adopt_all()
+            out = ok(r.run("review-bundle", "IDEA-001", "--full", session=S1))
+            text = (r.root / out["review"]["bundle"]).read_text(encoding="utf-8")
+            part = text.split("## Rejected and pruned Flaws\n\n", 1)[1]
+            self.assertTrue(part.startswith("- FL-2 (rejected): Devon: the log is kept elsewhere"), part[:200])
+
+
+class OpenFlawsAndMigrationTest(unittest.TestCase):
+    def test_status_and_counts(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", flawed_idea())
+            r.adopt_all()
+            ok(r.run("select", "IDEA-001", session=S1))
+            ok(r.run("review-bundle", "IDEA-001", "--full", session=S1))
+            st = ok(r.run("status"))
+            row = st["ideas"][0]
+            self.assertEqual(
+                (row["open_flaws"], row["flaws"], row["migrated"]), (1, [{"id": "FL-1", "type": "unsupported"}], True)
+            )
+            self.assertEqual(st["unmigrated"], {"ideas": [], "contradictions": 0, "in": []})
+            counts = json.loads((r.ideas / ".review" / "IDEA-001" / "counts.json").read_text())
+            self.assertEqual((counts["open_flaws"], counts["migrated"]), (1, True))
+            self.assertNotIn("open_conflicts", counts)
+
+    def test_not_yet_migrated(self):
+        with temp_repo() as r:
+            committed(
+                r,
+                ("IDEA-001", release2(title="Old", I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"])),
+                ("IDEA-002", release2(id="IDEA-002", title="Older")),
+            )
+            st = ok(r.run("status"))
+            self.assertEqual(
+                st["unmigrated"], {"ideas": ["IDEA-001", "IDEA-002"], "contradictions": 1, "in": ["IDEA-001"]}
+            )
+            row = next(i for i in st["ideas"] if i["id"] == "IDEA-001")
+            self.assertEqual(row["flaws"], [{"id": "I-1 contradicts CN-1", "type": "contradiction", "legacy": True}])
+            self.assertFalse(row["migrated"])
+            ctx = hook("session-start", {"cwd": str(r.root)}, {"CLAUDE_PLUGIN_DATA": str(r.state)})
+            text = ctx["hookSpecificOutput"]["additionalContext"]
+            self.assertIn(
+                "2 ideas not yet migrated (1 contradiction from release 2, in IDEA-001); the next change migrates "
+                "the folder, or run idea migrate",
+                text,
+            )
+            self.assertIn("I-1 contradicts CN-1 (release 2)", text)
+
+    def test_migration_writes_counts(self):
+        with temp_repo() as r:
+            committed(r, ("IDEA-001", release2(title="Old", I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"])))
+            ok(r.run("review-bundle", "IDEA-001", "--full", session=S1))
+            before = json.loads((r.ideas / ".review" / "IDEA-001" / "counts.json").read_text())
+            self.assertFalse(before["migrated"])
+            ok(r.run("migrate"))
+            after = json.loads((r.ideas / ".review" / "IDEA-001" / "counts.json").read_text())
+            self.assertEqual(
+                (after["migrated"], after["open_flaws"], after["flaws"]),
+                (True, 1, [{"id": "FL-1", "type": "contradiction"}]),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

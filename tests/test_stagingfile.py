@@ -8,7 +8,7 @@ from typing import Any
 from idea.frontmatter import SchemaError
 from idea.stagingfile import parse_staging, render_effects, render_staging, same_but_for_numbers
 
-from tests.helpers import GRAMMAR
+from tests.helpers import GRAMMAR, fixture
 
 
 def g13_example() -> str:
@@ -101,7 +101,7 @@ EFFECTS: dict[str, Any] = {
     "reopens": ["Q-1"],
     "readds": [{"id": "Q-4", "from": "Q-2"}],
     "set_aside": ["O-1"],
-    "conflicts": ["I-new1 contradicts CN-2"],
+    "flaws": ["FL-2 (fix now D-1)", "FL-1 → FL-5 (re-added)"],
     "blocked": [{"item": "C-3", "message": "x"}],
     "warnings": ["Q-1 is resolved by O-3, which I-new1 contradicts"],
     "size": {"lines": 200, "limit": 1000},
@@ -113,11 +113,20 @@ class RoundTripTest(unittest.TestCase):
         text = g13_example()
         st = parse_staging(text)
         self.assertEqual(render_staging(st), text)
-        self.assertEqual([e.id for e in st.entries()], ["Q-new1", "O-new1", "O-new2", "I-new1", "I-new2"])
+        self.assertEqual([e.id for e in st.entries()], ["Q-new1", "O-new1", "O-new2", "I-new1", "I-new2", "FL-new1"])
         self.assertEqual(st.changes[0], ("C-1", "**cite R-1** · wiki/Retry-solutioning, Constraints"))
         self.assertEqual(st.effects["numbers"]["I-new1"], "I-2")
+        self.assertEqual(st.effects["flaws"], [])
+        self.assertNotIn("conflicts", st.effects)
+        self.assertEqual(st.effects["size"], {"lines": 224, "limit": 1000})
+
+    def test_release_2_example_still_read(self):
+        """The example as release 2 wrote it: a staged `contradicts` link and its Effects line."""
+        text = fixture("staging-release2.md")
+        st = parse_staging(text)
+        self.assertEqual(render_staging(st), text)
         self.assertEqual(st.effects["conflicts"], ["I-new2 contradicts CN-1"])
-        self.assertEqual(st.effects["size"], {"lines": 214, "limit": 1000})
+        self.assertNotIn("flaws", st.effects)
 
     def test_later_placeholder_cited(self):
         st = parse_staging(g13_example())
@@ -184,7 +193,7 @@ class RefusalTest(unittest.TestCase):
     def test_malformed_effects_line(self):
         self.assertIn("Reopens", self.bad("- Reopens: none\n", ""))
         self.assertIn("is not", self.bad("- Reopens: none", "- Reopens: Q-1 and Q-2"))
-        self.assertIn("Size after merge", self.bad("- Size after merge: 214 of 1000 lines", "- Size: 214"))
+        self.assertIn("Size after merge", self.bad("- Size after merge: 224 of 1000 lines", "- Size: 224"))
 
     def test_other_deviations(self):
         self.bad("# IMPORT-002 — Import into IDEA-001: Retry", "# IMPORT-002 — Import into IDEA-009: Retry")
@@ -216,11 +225,21 @@ class SameButForNumbersTest(unittest.TestCase):
 
     def test_more_than_numbers(self):
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(changes=EFFECTS["changes"][:1])))
-        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(conflicts=[])))
+        self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(flaws=[])))
+        self.assertTrue(
+            same_but_for_numbers(EFFECTS, self.changed(flaws=["FL-2 (fix now D-1)", "FL-1 → FL-6 (re-added)"]))
+        )
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(warnings=[])))
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(blocked=[{"item": "C-2", "message": "x"}])))
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(readds=[{"id": "Q-4", "from": "Q-3"}])))
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(reopens=[])))
+
+    def test_release_2_effects_differ_from_release_3(self):
+        """A release 2 file's Effects, read, differ from the same computed by release 3, even with
+        no conflict: its merge is refused once, with `effects_changed` (G§13)."""
+        old = {k: v for k, v in copy.deepcopy(EFFECTS).items() if k != "flaws"}
+        old["conflicts"] = []
+        self.assertFalse(same_but_for_numbers(old, self.changed(flaws=[])))
 
 
 if __name__ == "__main__":
@@ -232,25 +251,25 @@ class FlawsInStagingTest(unittest.TestCase):
 
     def flawed(self) -> str:
         text = g13_example()
-        flaws = (
-            "## Flaws\n\n**FL-new1 — gap: No rollback is described**\n"
+        gap = (
+            "**FL-new2 — gap: No rollback is described**\n"
             "`reviewed` · hostile reviewer · 2026-12-16\n*targets:* O-new1\n\n"
         )
-        text = text.replace("\n## Changes to ", f"\n{flaws}## Changes to ", 1)
-        old = re.search(r"- Open conflicts added: .*\n", text)
-        assert old is not None
-        return text.replace(old.group(0), "- Flaws reopened: FL-3 (fix now D-4), FL-2 → FL-9 (re-added)\n")
+        text = text.replace("\n## Changes to ", f"\n{gap}## Changes to ", 1).replace('"FL": 1', '"FL": 2')
+        return text.replace(
+            "- Flaws reopened: none\n", "- Flaws reopened: FL-3 (fix now D-4), FL-2 → FL-9 (re-added)\n"
+        )
 
     def test_round_trip(self):
         text = self.flawed()
         st = parse_staging(text)
         self.assertEqual(render_staging(st), text)
-        self.assertEqual([e.id for e in st.entries()][-1], "FL-new1")
-        self.assertEqual(st.sections["FL"][0].flaw_type, "gap")
+        self.assertEqual([e.id for e in st.entries()][-2:], ["FL-new1", "FL-new2"])
+        self.assertEqual(st.sections["FL"][1].flaw_type, "gap")
         self.assertEqual(st.effects["flaws"], ["FL-3 (fix now D-4)", "FL-2 → FL-9 (re-added)"])
 
     def test_release_2_file_has_no_flaws_section(self):
-        st = parse_staging(g13_example())
+        st = parse_staging(fixture("staging-release2.md"))
         self.assertFalse(st.has_flaws_section)
         self.assertNotIn("## Flaws", render_staging(st))
         self.assertNotIn("flaws", st.effects)

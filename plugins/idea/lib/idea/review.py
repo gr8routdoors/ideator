@@ -22,7 +22,18 @@ from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union
 
 from . import clock, digests, gitutil, grammar, index
 from .apply import Refused
-from .document import ENTRY_ID_RE, Entry, Idea, Ref, SchemaError, escape_line, parse
+from .document import (
+    ENTRY_ID_RE,
+    Entry,
+    HistoryRow,
+    Idea,
+    Load,
+    PrunedFlaw,
+    Ref,
+    SchemaError,
+    escape_line,
+    parse,
+)
 
 if TYPE_CHECKING:
     from .closure import Graph
@@ -248,10 +259,11 @@ class Diff:
 
 def diff(idea: Idea, checked: Idea | None) -> Diff:
     """Entries are matched by ID, following History rows added since `checked` for moves
-    and merges; removed entries, the header, title, Resolution and History are not compared."""
+    and merges; removed entries, the header, title, Resolution and History are not compared,
+    nor are Flaws (release 3: a Flaw is never a change a quick check reviews)."""
     if checked is None:
-        return Diff([(e.id, "NEW") for e in idea.entries()], problem=True)
-    old = {e.id: e.render() for e in checked.entries()}
+        return Diff([(e.id, "NEW") for e in idea.entries() if e.prefix != "FL"], problem=True)
+    old = {e.id: e.render() for e in checked.entries() if e.prefix != "FL"}
     seen_rows = {(r.old, r.new, r.op) for r in checked.history}
     leads_to: dict[str, list[str]] = {}  # new ID -> [old ID] for History rows added since
     for r in idea.history:
@@ -265,6 +277,8 @@ def diff(idea: Idea, checked: Idea | None) -> Diff:
 
     out: list[tuple[str, str]] = []
     for e in idea.entries():
+        if e.prefix == "FL":
+            continue
         if e.id in old:
             if e.render() != old[e.id] or e.id in leads_to:
                 out.append((e.id, "CHANGED"))
@@ -413,12 +427,16 @@ class _Around:
 
     def add_citing_here(self) -> None:
         for e in self.idea.entries():
-            if any(not (r.idea and r.idea != self.idea.id) and self.reaches_change(r) for r in e.cited()):
+            if e.prefix != "FL" and any(
+                not (r.idea and r.idea != self.idea.id) and self.reaches_change(r) for r in e.cited()
+            ):
                 self.add(self.idea, e.id)
 
     def add_citing_elsewhere(self, others: Iterable[Idea]) -> None:
         for other in others:
             for e in other.entries():
+                if e.prefix == "FL":
+                    continue  # shown apart, as a Flaw ("Consistency checks and Flaws")
                 refs = (r for link in e.links() for r in link.refs)
                 if any(r.idea == self.idea.id and self.reaches_change(r) for r in refs):
                     self.add(other, e.id)
@@ -436,6 +454,53 @@ def _around(store: Store, idea: Idea, changed: list[str], reader: Reader) -> _Ar
         around.add_citing_here()
         around.add_citing_elsewhere(_other_ideas_linking(store, reader, idea.id))
     return around
+
+
+FLAW_MARK = "FLAW (not under review)"
+REJECTED_MARK = "REJECTED FLAW"
+FLAW_ROWS_PART = "## Rejected and pruned Flaws"
+
+
+def flaw_blocks(idea: Idea, changed: set[Node], load: Load | None, others: Iterable[Idea] = ()) -> list[list[str]]:
+    """Release 3's addition to "Around the change": every open or accepted Flaw, of this idea or
+    another, with a target that leads to a changed entry, marked FLAW (not under review), and
+    every rejected Flaw's History row naming one, marked REJECTED FLAW."""
+    out: list[list[str]] = []
+    for holder in [idea, *(o for o in others if o.id != idea.id)]:
+        label = FLAW_MARK if holder is idea else f"{FLAW_MARK}, in {holder.id}:"
+        out.extend(
+            _entry_block(fl, label) for fl in holder.sections["FL"] if holder.target_ends(fl.targets(), load) & changed
+        )
+        for row in holder.history:
+            was = rejected_flaw(row.note) if row.op == "rejected" else None
+            if was is not None and holder.target_ends(was.targets, load) & changed:
+                where = "" if holder is idea else f", in {holder.id}"
+                out.append([f"{REJECTED_MARK}{where}", flaw_row_line(row)])
+    return out
+
+
+def rejected_flaw(note: str) -> PrunedFlaw | None:
+    """What a `rejected` row's note says the Flaw was: `<person>: <reason> (was: "<type> of
+    <targets>: <headline>")` (G§5)."""
+    m = re.search(r' \(was: "(.*)"\)$', note)
+    return PrunedFlaw.read("; " + m.group(1)) if m else None
+
+
+def flaw_row_line(row: HistoryRow) -> str:
+    """`- FL-6 (rejected): <note>` or `- FL-1 (pruned, fixed by D-1): <note>`."""
+    how = "rejected" if row.op == "rejected" else f"pruned, fixed by {row.new}"
+    return f"- {row.old} ({how}): {row.note}"
+
+
+def flaw_rows_part(idea: Idea | None) -> list[str]:
+    """The part "Rejected and pruned Flaws" of a full or hostile bundle: each `rejected` row and
+    each pruned Flaw's row of the idea, so that the reviewer does not raise them again."""
+    rows = [
+        flaw_row_line(r)
+        for r in (idea.history if idea is not None else [])
+        if r.op == "rejected" or (r.op == "pruned" and r.old.startswith("FL-"))
+    ]
+    return [FLAW_ROWS_PART, "", *(rows or [NONE])]
 
 
 def core_entries(idea: Idea, listed: Container[str]) -> list[Entry]:
@@ -456,6 +521,8 @@ def _quick_parts(
     linked_here = [e for e in idea.entries() if e.id in around.here]
     linked = [_entry_block(e) for e in linked_here]
     linked += [_entry_block(oidea.entry(ident), f"In {oidea.id}:") for oidea, ident in around.other]
+    others = _other_ideas_linking(store, reader, idea.id) if changed else []
+    linked += flaw_blocks(idea, {(idea.id, c) for c in changed}, reader.load, others)
     core_here = core_entries(idea, around.in_change | around.here)
     problem = [] if d.problem else [["Problem:"] + [escape_line(p) for p in idea.problem]]
     core = problem + [_entry_block(e) for e in core_here]
@@ -517,6 +584,8 @@ def build_bundle(
                 *body,
                 "",
                 *gpart,
+                *flaw_rows_part(idea),
+                "",
                 *tail,
             ]
         ),
@@ -697,42 +766,52 @@ def start_check(
 def write_counts(
     store: Store, file_id: str, reader: Reader | None = None, idea: Idea | None = None
 ) -> dict[str, Any] | None:
-    """counts.json: open findings, open conflicts, whether there is an uncovered change,
-    and the running check, with the digest of the file they were counted from."""
+    """counts.json: open findings, open Flaws (with their identifiers and types, for the prompt
+    notice), whether the idea is migrated, whether there is an uncovered change, and the
+    running check, with the digest of the file they were counted from ("Hooks and status")."""
     path = file_path(store, file_id)
     if path is None:
         return None
     text = path.read_text(encoding="utf-8")
+    if reader is None:
+        reader = store.reader()
     counted: Idea | Staging | None
+    flaws: list[dict[str, Any]] = []
+    migrated = True
     if is_staging(file_id):
         from . import staging
 
         counted = staging.parse_staging_or_none(text)
-        conflicts = len(counted.effects["conflicts"]) if counted is not None else 0
     else:
-        if idea is None:
-            idea = _parse_or_none(text)
-        counted = idea
-        conflicts = 0
-    if reader is None:
-        reader = store.reader()
-    if idea is not None and not is_staging(file_id) and idea.status == "active":
-        # An open conflict belongs only to a side's idea that is active (G§4).
-        from .store import other_linking
-
-        conflicts = len(idea.open_conflicts(reader, other_linking(store, reader, file_id)))
+        counted = idea if idea is not None else _parse_or_none(text)
+        if counted is not None:
+            migrated = counted.migrated
+            flaws = _open_flaws_of(store, counted, reader)
     cj = read_check(store, file_id) or {}
     unc = bool(uncovered(store, file_id, counted)) if counted is not None else False
     running = cj.get("running")
     counts = {
         "digest": _sha(text),
         "open_findings": sum(1 for f in read_findings(store, file_id)["findings"] if f["status"] == "open"),
-        "open_conflicts": conflicts,
+        "open_flaws": len(flaws),
+        "flaws": [dict(f) for f in flaws],
+        "migrated": migrated,
         "uncovered": unc,
         "running": {"check": running["check"], "started": running["started"]} if running else None,
     }
     _write_json(make_record_dir(store, file_id) / "counts.json", counts)
     return counts
+
+
+def _open_flaws_of(store: Store, idea: Idea, reader: Reader) -> list[dict[str, Any]]:
+    """The open Flaws on an active idea (status's `flaws`); none on a closed one, whose Flaws
+    gate nothing until it is restored."""
+    if idea.status != "active":
+        return []
+    from .status import open_flaw_items
+    from .store import other_linking
+
+    return open_flaw_items(idea, reader, other_linking(store, reader, idea.id))
 
 
 # ------------------------------------------------------------------ findings

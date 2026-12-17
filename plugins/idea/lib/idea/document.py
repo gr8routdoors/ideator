@@ -1050,25 +1050,6 @@ class Idea:
         idea_id, ident = node
         return ident if idea_id == self.id else f"{ident} in {idea_id}"
 
-    def open_conflicts(self, load: Load | None = None, others: Iterable[str] = ()) -> list[str]:
-        """Release 2's open conflicts, until its callers (status, the hooks, staging's Effects,
-        `idea check`) move to open Flaws in Phase 3: the legacy conflicts of an idea not yet
-        migrated, then the open contradiction Flaws of this idea, and of each active idea in
-        `others`, both of whose targets stand, one of them here, as "<first> contradicts <second>"."""
-        out = self.legacy_conflicts(load, others)
-        holders = [self] + [x for x in (_followed(load, o) for o in others if o != self.id) if x is not None]
-        for holder in holders:
-            if holder is not self and holder.status != "active":
-                continue
-            for fl in holder.open_flaws():
-                ends = [t for t in (holder.traced(r, load) for r in fl.targets()) if t is not None and t.stands]
-                if fl.flaw_type != "contradiction" or len(ends) != 2 or self.id not in {t.idea.id for t in ends}:
-                    continue
-                pair = f"{self.name(ends[0].node)} contradicts {self.name(ends[1].node)}"
-                if pair not in out:
-                    out.append(pair)
-        return out
-
     def set_aside_by_non_standing(self, load: Load | None = None) -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []
         for e in self.entries():

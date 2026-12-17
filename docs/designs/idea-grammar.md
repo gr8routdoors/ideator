@@ -615,7 +615,7 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
     *   `answer Q by X`: `answered by X`;
     *   `move`: `<operation> to <new ID>`, for example `demoted to O-3`;
     *   `merge X → Y`: on X, `merged into Y`;
-    *   `link`: `<link name> <targets>`, for example `contradicts CN-1`;
+    *   `link`: `<link name> <targets>`, for example `supports A-1`;
     *   `confirm`: `confirmed`;
     *   `prioritize`: `priority <priority>`;
     *   `risk`: the new state (`open`, `mitigated`, `accepted`, `closed`, or `happened as <entry>`);
@@ -629,7 +629,7 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
 
 **Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm`, `risk … accepted` and *(release 3)* `flaw` directive. Staged Flaws are numbered in staging-file order, kept and rejected-at-staging alike: a Flaw rejected at staging is created and removed in the same write. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
 
-This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change. It is in release 2's form (a `contradicts` link and its Effects line), which release 3 still reads; release 3 stages a contradiction Flaw instead:
+This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change. The page conflicts with CN-1, so the agent staged a contradiction Flaw beside the new insight. *(changed in release 3: release 2 staged a `contradicts` link on I-new2 and wrote `- Open conflicts added: I-new2 contradicts CN-1` in place of `- Flaws reopened`; release 3 still reads such a file.)*
 
 ```text
 ---
@@ -640,7 +640,7 @@ created: "2026-12-15"
 updated: "2026-12-15"
 sources: ["wiki/Retry-solutioning"]
 target_digest: "9c1e4b7a0d2f6e8c3b5a7d9f1e0c2b4a6d8f0e1c3b5a7d9f2e4c6b8a0d1f3e5c"
-last_used: {"R": 0, "A": 0, "Q": 1, "O": 2, "I": 2, "CN": 0, "RK": 0, "C": 3}
+last_used: {"R": 0, "A": 0, "Q": 1, "O": 2, "I": 2, "CN": 0, "RK": 0, "FL": 1, "C": 3}
 ---
 
 # IMPORT-002 — Import into IDEA-001: Retry policy for batch jobs
@@ -678,7 +678,6 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 
 **I-new2 — The vendor now sends Retry-After on every 429.**
 `imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
-*contradicts:* CN-1
 
 ## Conclusions
 
@@ -688,6 +687,13 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 
 *(none yet)*
 
+## Flaws
+
+**FL-new1 — contradiction: I-new2 and CN-1 cannot both hold**
+`reviewed` · import · 2026-12-15
+The page says the vendor now sends Retry-After on every 429; CN-1 retries with a fixed wait.
+*targets:* I-new2, CN-1
+
 ## Changes to IDEA-001
 
 - C-1 · **cite R-1** · wiki/Retry-solutioning, Constraints
@@ -695,15 +701,16 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 
 ## Effects
 
-- New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3
+- New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3, FL-new1 → FL-1
 - Changes: R-1: also in (C-1); Q-2: answered by I-new1 (C-2)
 - Reopens: none
 - Re-adds: none
 - Set aside: none
-- Open conflicts added: I-new2 contradicts CN-1
+- Flaws reopened: none
 - Blocked: none
 - Warning: Q-1 is resolved by CN-1, which I-new2 contradicts
-- Size after merge: 214 of 1000 lines
+- Warning: CN-1 stands with an open Flaw: FL-new1
+- Size after merge: 224 of 1000 lines
 ```
 
 ## Choices made in this grammar
@@ -807,6 +814,14 @@ The retry happens inside the client library, before our code sees the error.
 **RK-1 — Retrying in the job on top of the client's retries could trip the vendor's rate limit.**
 `derived` · from I-1 · 2026-12-15
 *threatens:* Q-2
+
+## Flaws
+
+*(none yet)*
+
+### Fixed
+
+*(none yet)*
 
 ## Discarded
 

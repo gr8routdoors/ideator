@@ -11,7 +11,7 @@ superseded idea neither gates nor counts.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from . import closure
 from .document import Entry, Idea, Load, Node, Ref
@@ -46,7 +46,7 @@ def gate_node(idea: Idea, ref: Ref, load: Load | None, set_aside_now: dict[Node,
     return None
 
 
-def _counts(idea: Idea, fl: Entry, load: Load | None) -> bool:
+def counts(idea: Idea, fl: Entry, load: Load | None) -> bool:
     """A Flaw counts unless one of its targets is in an archived idea."""
     for r in fl.targets():
         other = load(r.idea) if r.idea and r.idea != idea.id and load else None
@@ -61,7 +61,7 @@ def blockers_in(
     """The open Flaws of `holder` with a target that leads into `nodes`, each once."""
     out: list[Blocker] = []
     for fl in holder.open_flaws():
-        if not _counts(holder, fl, load):
+        if not counts(holder, fl, load):
             continue
         hit = next(
             (n for n in (gate_node(holder, r, load, set_aside_now or {}) for r in fl.targets()) if n in nodes),
@@ -105,13 +105,42 @@ def confirm_blockers(
 def resolve_blockers(graph: closure.Graph, idea: Idea, load: Load | None, others: Iterable[str] = ()) -> list[Blocker]:
     """The open Flaws that hold back resolving `idea`: every open Flaw of its own, and those of
     other active ideas that target an entry of it or of its dependency set (OQ6, OQ9)."""
-    own = [Blocker(idea, fl, (idea.id, fl.id)) for fl in idea.open_flaws() if _counts(idea, fl, load)]
+    own = [Blocker(idea, fl, (idea.id, fl.id)) for fl in idea.open_flaws() if counts(idea, fl, load)]
     standing = [(idea.id, e.id) for e in idea.sections["CN"] if idea.is_standing(e.id)]
     nodes = {(idea.id, e.id) for e in idea.entries()} | set(graph.closure(standing))
     out = own
     for other in holders(graph, idea, nodes, others):
         out += blockers_in(other, nodes, load)
     return out
+
+
+def open_on(idea: Idea, load: Load | None, others: Iterable[str] = ()) -> list[Blocker]:
+    """The open Flaws on an idea, for status and counts ("Hooks and status"): its own, and the
+    open Flaws of each active idea `others` names one of whose targets, followed forward, is an
+    entry of it (only a contradiction can name another idea's entry)."""
+    out = [Blocker(idea, fl, (idea.id, fl.id)) for fl in idea.open_flaws() if counts(idea, fl, load)]
+    for oid in dict.fromkeys(others):
+        other = load(oid) if load is not None and oid != idea.id else None
+        if other is None or other.status != "active":
+            continue
+        for fl in other.open_flaws():
+            nodes = [gate_node(other, r, load, {}) for r in fl.targets()]
+            hit = next((n for n in nodes if n is not None and n[0] == idea.id), None)
+            if hit is not None and counts(other, fl, load):
+                out.append(Blocker(other, fl, hit))
+    return out
+
+
+def listed(blockers: Iterable[Blocker], home: Idea) -> list[dict[str, str]]:
+    """`[{"id": "FL-1", "type": "contradiction"}, {"id": "FL-3 in IDEA-002", …}]`."""
+    return [{"id": home.name((b.idea.id, b.flaw.id)), "type": b.flaw.flaw_type or ""} for b in blockers]
+
+
+def legacy_listed(idea: Idea, load: Load | None, others: Iterable[str] = ()) -> list[dict[str, Any]]:
+    """Release 2's open conflicts of an idea not yet migrated, counted as open contradictions
+    until the next write migrates them: `{"id": "I-3 contradicts CN-1", "type":
+    "contradiction", "legacy": true}`."""
+    return [{"id": c, "type": "contradiction", "legacy": True} for c in idea.legacy_conflicts(load, others)]
 
 
 # ---- refusals

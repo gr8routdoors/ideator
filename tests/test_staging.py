@@ -194,7 +194,7 @@ class StagingLeavesTargetTest(unittest.TestCase):
                     {"entry": "Q-2", "how": "answered by I-new1", "item": "C-2"},
                 ],
             )
-            self.assertEqual(out["conflicts"], ["I-new2 contradicts CN-1"])
+            self.assertEqual(out["flaws_reopened"], [])
             self.assertEqual(
                 out["warnings"],
                 ["Q-1 is resolved by CN-1, which I-new2 contradicts", "CN-1 stands with an open Flaw: FL-new1"],
@@ -203,7 +203,8 @@ class StagingLeavesTargetTest(unittest.TestCase):
             self.assertEqual(out["digest"], digest(r))
             self.assertNotIn("review", out)
             text = sfile(r).read_text()
-            self.assertIn("- Open conflicts added: I-new2 contradicts CN-1\n", text)
+            self.assertIn("- Flaws reopened: none\n", text)
+            self.assertIn("## Flaws\n\n**FL-new1 — contradiction: I-new2 and CN-1 cannot both hold**\n", text)
             self.assertIn('sources: ["wiki/Retry"]', text)
             self.assertEqual((r.ideas / ".gitignore").read_text().count(".imports/"), 1)
             stage(r, "IDEA-001", I1)
@@ -381,7 +382,9 @@ class EffectsMatchMergeTest(unittest.TestCase):
             self.assertEqual(out["reopens"], unmap(rc["reopened"], created))
             self.assertEqual(out["readds"], unmap(rc["readded"], created))
             self.assertEqual(out["set_aside"], unmap(rc["set_aside"], created))
-            self.assertEqual(out["conflicts"], unmap(rc["conflicts"], created))
+            self.assertEqual(out["flaws_reopened"], [])
+            self.assertEqual((rc["reopened_flaws"], rc["readded_flaws"]), ([], []))
+            self.assertEqual(rc["flaws"], {"created": [created["FL-new1"]], "rejected": []})
             self.assertEqual(out["warnings"], unmap(rc["warnings"], created))
             self.assertNotIn("Q-1 is resolved by CN-1, which I-1 contradicts", out["warnings"])
             self.assertNotIn("Q-1 is resolved by CN-1, which I-1 contradicts", rc["warnings"])

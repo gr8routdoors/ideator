@@ -1206,10 +1206,22 @@ def _problems_between(idea: Idea, others: Iterable[Idea], reader: Reader) -> lis
         if other.id == idea.id:
             continue
         if other.status in ("active", "resolved"):
-            for a in idea.open_conflicts(reader, [other.id]):
+            for a in idea.legacy_conflicts(reader, [other.id]):
                 side, _, here = a.partition(" contradicts ")
                 if side.endswith(f" in {other.id}"):
                     problems.append(Problem(idea.id, here, "info", "contradiction", a))
+        if other.status == "active" and idea.status in ("active", "resolved"):
+            problems.extend(
+                Problem(
+                    idea.id,
+                    b.node[1],
+                    "info",
+                    "flaw-elsewhere",
+                    f"{b.flaw.id} in {other.id} ({b.flaw.flaw_type}) targets {b.node[1]}: {b.flaw.headline}",
+                )
+                for b in flaws.open_on(idea, reader.load, [other.id])
+                if b.idea.id == other.id
+            )
         problems.extend(
             Problem(idea.id, ref.entry, "info", "risk-elsewhere", f"{rk} in {other.id} ({st}) threatens {ref.entry}")
             for rk, st, ref in idea.threatened_here(other)

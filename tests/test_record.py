@@ -624,7 +624,7 @@ class OpenConflictTest(unittest.TestCase):
     def test_restatement_settles_and_confirms(self):
         new, _ = rec(CONFLICT, "**CN-new1 — c, restated**\n`stated` · Devon · 2026-12-15\n*supersedes:* CN-1")
         self.assertFalse(new.is_standing("CN-1"))
-        self.assertEqual(new.open_conflicts(None), [])
+        self.assertEqual(new.legacy_conflicts(None), [])
 
     def test_cross_idea_conflict_via_others(self):
         here = release2(CN=["CN-1 — c"])
@@ -704,7 +704,7 @@ class TakeDownTest(unittest.TestCase):
             res.taken_down,
             [{"entry": "A-2 in IDEA-003", "how": "invalidated", "rested_on_by": ["CN-1"], "answers": []}],
         )
-        self.assertEqual(new.open_conflicts(lambda i: old if i == "IDEA-003" else None), [])
+        self.assertEqual(new.legacy_conflicts(lambda i: old if i == "IDEA-003" else None), [])
 
     def test_kill_option_and_question(self):
         for target, _kind in (("O-2", "option"), ("Q-5", "question")):

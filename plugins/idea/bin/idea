@@ -78,6 +78,7 @@ def _add_report_commands(add_parser: AddParser) -> None:
     sg.add_argument("--budget", type=int)
     sg.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
     sg.add_argument("--report", metavar="PATH")
+    sg.add_argument("--for-review", action="store_true", help="stage decisions as options, to review them (OQ8)")
 
     dr = add_parser("drop", help="remove items from a staging file")
     dr.add_argument("staging")
@@ -305,14 +306,22 @@ def stage_command(run: Run) -> Any:
         sources = run.sources()
         budget = run.budget(a.budget)
         return staging.stage_new(
-            run.store, a.title, a.problem, a.resolves_into, budget, run.report_text(), sources, **run.writer_options
+            run.store,
+            a.title,
+            a.problem,
+            a.resolves_into,
+            budget,
+            run.report_text(),
+            sources,
+            for_review=a.for_review,
+            **run.writer_options,
         )
     if not a.idea:
         usage_exit("stage needs IDEA-NNN or --new")
     if a.title or a.problem or a.resolves_into or a.budget is not None:
         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
     sources = run.sources()
-    return staging.stage(run.store, a.idea, run.report_text(), sources, **run.writer_options)
+    return staging.stage(run.store, a.idea, run.report_text(), sources, for_review=a.for_review, **run.writer_options)
 
 
 def drop_command(run: Run) -> Any:

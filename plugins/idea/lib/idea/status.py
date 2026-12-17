@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import clock, digests, gitutil, index, review, state
+from . import clock, digests, flaws, gitutil, index, review, state
 from .check import check_idea
 from .document import Idea
 
@@ -18,7 +18,7 @@ def _summary(
     store: Store, idea: Idea, path: Path, reader: Reader, others: Iterable[str] = (), now: str | None = None
 ) -> dict[str, Any]:
     problems = check_idea(idea, reader)
-    conflicts = idea.open_conflicts(reader, others)
+    open_flaws = open_flaw_items(idea, reader, others)
     text: str | None
     try:
         text = path.read_text(encoding="utf-8")
@@ -42,15 +42,52 @@ def _summary(
         "movements": idea.header["movements"],
         "thrash": idea.thrash(),
         "open_findings": len(rec["open_findings"]),
-        "open_conflicts": len(conflicts),
+        "open_flaws": len(open_flaws),
+        "migrated": idea.migrated,
         "uncovered": rec["uncovered"],
         "check": rec["check"],
         "persona_missing": rec["persona_missing"],
-        # for session start: finding numbers, conflicts as pairs, a lost check
+        # for session start: finding numbers, open Flaws with their types, a lost check
         "finding_ids": rec["open_findings"],
-        "conflicts": conflicts,
+        "flaws": open_flaws,
         "lost_check": rec["lost"],
     }
+
+
+def open_flaw_items(idea: Idea, reader: Reader, others: Iterable[str] = ()) -> list[dict[str, Any]]:
+    """The open Flaws on an idea ("Hooks and status"): for an idea not yet migrated, its legacy
+    conflicts; then its own open Flaws and the open contradictions of other active ideas that
+    target it. `others` names the ideas whose links into it count."""
+    others = list(others)
+    load = reader.load
+    return flaws.legacy_listed(idea, load, others) + flaws.listed(flaws.open_on(idea, load, others), idea)
+
+
+def unmigrated(loaded: Iterable[tuple[str, Path, Idea | None]], reader: Reader) -> dict[str, Any]:
+    """The ideas of every status not yet migrated, and release 2's open conflicts among them
+    (a pair counted once), with the ideas that hold one, for session start."""
+    ideas: list[str] = []
+    pairs: set[frozenset[tuple[str, str]]] = set()
+    holding: list[str] = []
+    for idea_id, _p, idea in loaded:
+        if idea is None or idea.migrated:
+            continue
+        ideas.append(idea_id)
+        if idea.status not in ("active", "resolved"):
+            continue
+        found = [frozenset(p) for p in idea.legacy_pairs(reader.load) if _one_active(p, reader)]
+        if found and idea_id not in holding:
+            holding.append(idea_id)
+        pairs.update(found)
+    return {"ideas": ideas, "contradictions": len(pairs), "in": holding}
+
+
+def _one_active(pair: tuple[tuple[str, str], tuple[str, str]], reader: Reader) -> bool:
+    for idea_id, _e in pair:
+        idea = reader.load(idea_id)
+        if idea is not None and idea.status == "active":
+            return True
+    return False
 
 
 def signals(store: Store, idea: Idea, mentioned: set[str] | None, today: str | None = None) -> list[str]:
@@ -96,12 +133,12 @@ def status(store: Store) -> dict[str, Any]:
         if checker.changed(path):
             outside.append(idea_id)
         loaded.append((idea_id, path, reader.load(idea_id)))
-    # Open conflicts: links in active and resolved ideas count, read from the ideas loaded here.
+    # Open Flaws and legacy conflicts: links in active and resolved ideas count, read from the ideas loaded here.
     into: dict[str, list[str]] = {}
     for i, _p, idea in loaded:
         if idea is not None and idea.status in ("active", "resolved"):
             for e in idea.entries():
-                for link in e.links("contradicts"):
+                for link in e.links("contradicts") + e.links("targets"):
                     for r in link.refs:
                         if r.idea and r.idea != i:
                             into.setdefault(r.idea, []).append(i)
@@ -128,4 +165,5 @@ def status(store: Store) -> dict[str, Any]:
         "selected": sel[0] if sel else None,
         "index_differs": bool(files) and index.differs(store.ideas_dir),
         "imports": summaries(store),
+        "unmigrated": unmigrated(loaded, reader),
     }

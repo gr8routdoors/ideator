@@ -152,7 +152,7 @@ class HooksTest(unittest.TestCase):
             r.run("open", "--title", "Retry policy", "--problem", "P")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root), "prompt": "hi"}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
             r.run("resolve", "IDEA-001", "--summary", "done")
             self.assertIsNone(hook("prompt", {"cwd": str(r.root)}, self.env(r)))
@@ -349,7 +349,7 @@ class CheckHooksTest(unittest.TestCase):
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
             self.assertEqual(
-                out["systemMessage"], "idea: 3 active, 0 stalled, 0 changed outside the writer, 2 open conflicts"
+                out["systemMessage"], "idea: 3 active, 0 stalled, 0 changed outside the writer, 2 open Flaws"
             )
             os.environ["IDEA_NOW"] = "2026-12-15T10:00:00Z"
             try:
@@ -365,14 +365,15 @@ class CheckHooksTest(unittest.TestCase):
                 self.assertEqual(
                     out["systemMessage"],
                     "idea: 3 active, 1 stalled, 0 changed outside the writer, "
-                    "1 open finding, 2 open conflicts · automatic checks off",
+                    "1 open finding, 2 open Flaws · automatic checks off",
                 )
                 ctx = out["hookSpecificOutput"]["additionalContext"]
                 self.assertIn(
-                    "  checks: 1 open finding (F-1), 1 open conflict (I-1 contradicts CN-1), changes not yet checked",
+                    "  checks: 1 open finding (F-1), 1 open Flaw (FL-1 contradiction), changes not yet checked",
                     ctx,
                 )
-                self.assertIn("  checks: 1 open conflict (I-1 in IDEA-003 contradicts CN-1)", ctx)
+                # IDEA-003's contradiction, written by the migration, targets CN-1 of IDEA-002 too.
+                self.assertIn("  checks: 1 open Flaw (FL-1 in IDEA-003 contradiction)", ctx)
                 os.environ["IDEA_NOW"] = "2026-12-15T10:30:00Z"
                 ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"][
                     "additionalContext"
@@ -382,7 +383,7 @@ class CheckHooksTest(unittest.TestCase):
                 ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"][
                     "additionalContext"
                 ]
-                self.assertIn("1 open conflict (I-1 contradicts CN-1), a check was lost", ctx)
+                self.assertIn("1 open Flaw (FL-1 contradiction), a check was lost", ctx)
             finally:
                 os.environ.pop("IDEA_NOW", None)
 
@@ -403,7 +404,7 @@ class CheckHooksTest(unittest.TestCase):
                 )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
-            self.assertIn("30 open conflicts", out["systemMessage"])
+            self.assertIn("30 open Flaws", out["systemMessage"])
             ctx = out["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(ctx), 2000)
             listed = [line for line in ctx.split("Stalled")[0].splitlines() if line.startswith("- IDEA")]
@@ -427,7 +428,7 @@ class CheckHooksTest(unittest.TestCase):
             r.run("select", "IDEA-001")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
             _code, res, _ = r.run(
                 "record",
@@ -438,12 +439,15 @@ class CheckHooksTest(unittest.TestCase):
             r.run("findings", "IDEA-001", "--record", str(res["review"]["check"]), stdin="O-1 | x | y", session="S")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy · 1 open finding · 1 open conflict"},
+                {
+                    "systemMessage": "Selected idea: IDEA-001 — Retry policy · 1 open finding · "
+                    "1 open Flaw (FL-1 contradiction)"
+                },
             )
             r.run("record", "IDEA-001", stdin="**O-new1 — p**\n`stated` · Devon · 2026-12-15\n*addresses:* Q-2")
             self.assertEqual(
                 hook("prompt", {"cwd": str(r.root)}, self.env(r)),
-                {"systemMessage": "Active idea: IDEA-001 — Retry policy"},
+                {"systemMessage": "Selected idea: IDEA-001 — Retry policy"},
             )
 
 

@@ -35,6 +35,10 @@ _EID = rf"(?:{PREFIX_ALT})-[1-9][0-9]*"
 _ID = rf"(?:{_PH}|{_EID})"
 _REF = rf"{_ID}(?: in IDEA-\d{{3,}})?"
 _ITEM = rf"(?:{_PH}|C-[1-9][0-9]*)"
+# Release 2 could stage a `contradicts` link by a change; release 3 reads such a file and refuses
+# to stage on or merge it until the item is dropped or replaced (G§4, item 5).
+RETIRED_LINK_RE = re.compile(r"^\*\*link \S+\*\* · contradicts · ")
+_READDED_RE = re.compile(r" → (FL-[1-9][0-9]*) \(re-added\)$")
 _MOVE_HOW_RE = re.compile(rf"^(?:promoted|demoted|invalidated|killed|reframed) to ({_EID})$")
 EFFECT_LABELS = [
     "New entries",
@@ -46,7 +50,7 @@ EFFECT_LABELS = [
     "Open conflicts added",
     "Blocked",
 ]
-_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now {_EID}(?: in IDEA-\d{{3,}})?\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
+_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now {_ID}(?: in IDEA-\d{{3,}})?\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
 
 
 class Staging:
@@ -63,7 +67,8 @@ class Staging:
         self.sections: dict[str, list[Entry]] = sections or {k: [] for k in grammar.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
-        self.has_flaws_section = False  # read with `## Flaws` (absent in a release 2 staging file)
+        # written with `## Flaws` (release 3); False when read from a release 2 staging file
+        self.has_flaws_section = True
 
     @property
     def id(self) -> str:
@@ -90,7 +95,7 @@ def empty_effects() -> dict[str, Any]:
         "reopens": [],
         "readds": [],
         "set_aside": [],
-        "conflicts": [],
+        "flaws": [],
         "blocked": [],
         "warnings": [],
         "size": {"lines": 0, "limit": 0},
@@ -216,6 +221,7 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
             "Open conflicts added", "; ", rf"{_REF} contradicts {_REF}", "'<entry> contradicts <entry>'"
         )
         value["conflicts"] = [m.group(0) for m in conflicts]
+        del value["flaws"]
     value["blocked"] = _blocked(at)
     value["warnings"] = _warnings(at)
     value["size"] = _size(at)
@@ -263,6 +269,11 @@ def _normalized(value: dict[str, Any]) -> dict[str, Any]:
         if m:
             allocated.add(m.group(1))
     allocated |= {r["id"] for r in value["readds"]}
+    reopened: list[str] = value.get("flaws") or []
+    for f in reopened:
+        m = _READDED_RE.search(f)
+        if m:
+            allocated.add(m.group(1))
 
     def hide(text: str) -> str:
         if not allocated:
@@ -274,7 +285,9 @@ def _normalized(value: dict[str, Any]) -> dict[str, Any]:
         "reopens": [hide(x) for x in value["reopens"]],
         "readds": [(hide(r["id"]), hide(r["from"])) for r in value["readds"]],
         "set_aside": [hide(x) for x in value["set_aside"]],
-        "conflicts": [hide(x) for x in value["conflicts"]],
+        # release 3's line, or release 2's: a file read in one form and computed in the other differs
+        "flaws": [hide(x) for x in value["flaws"]] if "flaws" in value else None,
+        "conflicts": [hide(x) for x in value["conflicts"]] if "conflicts" in value else None,
         "blocked": [b["item"] for b in value["blocked"]],
         "warnings": [hide(x) for x in value["warnings"]],
     }
@@ -307,6 +320,8 @@ def _header_error(text: str, ex: SchemaError) -> SchemaError:
 def _parse_change(text: str, lineno: int) -> None:
     if not DIRECTIVE_START_RE.match(text):
         raise SchemaError(f"line {lineno}: '{text}' is not a report directive")
+    if RETIRED_LINK_RE.match(text):
+        return  # release 2's staged `contradicts` link: read, refused when staged on or merged
     try:
         d = parse_directive(text, lineno)
     except ReportError as ex:

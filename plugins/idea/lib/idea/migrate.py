@@ -106,7 +106,30 @@ def migrate_folder(s: Session, trusted: tuple[str, ...] = ()) -> Migration:
     index.write(store.ideas_dir)
     digests.record(store.state_dir, s.written, s.removed)
     s.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
+    _write_counts(s, [*pending, *(i for x in result.migrated for i in _sides_elsewhere(x, every))])
     return result
+
+
+def _sides_elsewhere(migrated: dict[str, Any], every: dict[str, Idea]) -> list[str]:
+    """The other ideas a migrated idea's new Flaws target, whose counts change with it."""
+    out: list[str] = []
+    for f in migrated["flaws"]:
+        for side in str(f["pair"]).split(" contradicts "):
+            _entry, _, other = side.partition(" in ")
+            if other and other in every and other not in out:
+                out.append(other)
+    return out
+
+
+def _write_counts(s: Session, ids: list[str]) -> None:
+    """`counts.json`, in release 3's shape, for each idea migrated, and each other idea a new
+    Flaw targets, that already has a check record: the prompt notice reads it, and the
+    migration leaves no uncovered change ("Migrating release 2's contradictions", "When")."""
+    from . import review
+
+    for idea_id in dict.fromkeys(ids):
+        if review.record_dir(s.store, idea_id).is_dir():
+            review.write_counts(s.store, idea_id, s.reader)
 
 
 def _read_folder(

@@ -153,8 +153,8 @@ def _check_line(i: Mapping[str, Any]) -> str | None:
     parts: list[str] = []
     if i.get("finding_ids"):
         parts.append(f"{_plural(len(i['finding_ids']), 'open finding')} ({', '.join(i['finding_ids'])})")
-    if i.get("conflicts"):
-        parts.append(f"{_plural(len(i['conflicts']), 'open conflict')} ({'; '.join(i['conflicts'])})")
+    if i.get("flaws"):
+        parts.append(f"{_plural(len(i['flaws']), 'open Flaw')} ({named_flaws(i['flaws'])})")
     if i.get("lost_check"):
         parts.append("a check was lost")
     elif i.get("uncovered"):
@@ -165,10 +165,21 @@ def _check_line(i: Mapping[str, Any]) -> str | None:
 
 
 def _import_line(m: Mapping[str, Any]) -> str:
-    """`- IMPORT-002 → IDEA-001, 7 items, 1 blocked` (idea-import.md, "The hooks")."""
+    """`- IMPORT-002 → IDEA-001, 7 items (1 Flaw), 1 blocked` (idea-import.md, "The hooks"), or
+    `- IMPORT-016 → IDEA-014, hostile review, 7 Flaws`."""
     if m.get("invalid"):
         return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
-    line = f"- {m['id']} → {m['target']}, {_plural(m['items'], 'item')}"
+    if m.get("hostile"):
+        # "1 staged import: IMPORT-016, hostile review of IDEA-014, 7 Flaws" (release 3)
+        if not m["items"]:
+            return f"- {m['id']} → {m['target']}, hostile review not finished"
+        line = f"- {m['id']} → {m['target']}, hostile review, {_plural(m.get('flaws', 0), 'Flaw')}"
+    else:
+        line = f"- {m['id']} → {m['target']}, {_plural(m['items'], 'item')}"
+        if m.get("flaws"):
+            line += f" ({_plural(m['flaws'], 'Flaw')})"
+        if m.get("for_review"):
+            line += ", for review"
     if m["blocked"]:
         line += ", " + (
             "the whole file blocked" if "the whole file" in m["blocked"] else f"{len(m['blocked'])} blocked"
@@ -176,18 +187,47 @@ def _import_line(m: Mapping[str, Any]) -> str:
     return line
 
 
-def _distinct_conflicts(ideas: Iterable[Mapping[str, Any]]) -> int:
-    """Open conflicts across the active ideas, a pair between two of them counted once."""
-    seen: set[frozenset[tuple[str, str]]] = set()
+NAMED_FLAWS = 5  # "Hooks and status": at most five Flaws named, then "and N more"
+
+
+def named_flaws(items: Iterable[Mapping[str, Any]]) -> str:
+    """`FL-1 contradiction, FL-4 gap, and 2 more`: at most five named. A release 2 conflict
+    not yet migrated reads `I-3 contradicts CN-1 (release 2)`."""
+    names = [f"{f['id']} (release 2)" if f.get("legacy") else f"{f['id']} {f['type']}" for f in items]
+    more = len(names) - NAMED_FLAWS
+    return ", ".join(names[:NAMED_FLAWS]) + (f", and {more} more" if more > 0 else "")
+
+
+def _distinct_flaws(ideas: Iterable[Mapping[str, Any]]) -> int:
+    """Open Flaws across the active ideas, a contradiction between two of them counted once:
+    a Flaw by the idea that holds it, a release 2 conflict by its pair."""
+    seen: set[Any] = set()
     for i in ideas:
-        c: str
-        for c in i.get("conflicts", []):
-            sides: list[tuple[str, str]] = []
-            for side in c.split(" contradicts "):
-                entry, _, other = side.partition(" in ")
-                sides.append((entry, other or i["id"]))
-            seen.add(frozenset(sides))
+        f: Mapping[str, Any]
+        for f in i.get("flaws", []):
+            if f.get("legacy"):
+                sides: list[tuple[str, str]] = []
+                for side in str(f["id"]).split(" contradicts "):
+                    entry, _, other = side.partition(" in ")
+                    sides.append((entry, other or i["id"]))
+                seen.add(frozenset(sides))
+            else:
+                flaw, _, holder = str(f["id"]).partition(" in ")
+                seen.add((holder or i["id"], flaw))
     return len(seen)
+
+
+def _unmigrated_line(st: Mapping[str, Any]) -> list[str]:
+    """ "3 ideas not yet migrated (1 contradiction from release 2, in IDEA-001); the next change
+    migrates the folder, or run idea migrate" ("Hooks and status")."""
+    um: Mapping[str, Any] = st.get("unmigrated") or {}
+    ideas: list[str] = list(um.get("ideas") or [])
+    if not ideas:
+        return []
+    line = f"{_plural(len(ideas), 'idea')} not yet migrated"
+    if um.get("contradictions"):
+        line += f" ({_plural(um['contradictions'], 'contradiction')} from release 2, in {', '.join(um['in'])})"
+    return [line + "; the next change migrates the folder, or run idea migrate"]
 
 
 def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any]:
@@ -219,7 +259,7 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
 
     st = status(Store(ideas, data))
     selection = _selection_lines(root, st)
-    ctx = _fitted_context([*head, *selection], st, _status_tail(st))
+    ctx = _fitted_context([*head, *selection], st, _unmigrated_line(st) + _status_tail(st))
     msg = _session_message(st, auto_check=cfg["auto_check"], persona_missing=persona_missing)
     return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 
@@ -320,11 +360,15 @@ def _session_message(st: dict[str, Any], *, auto_check: bool, persona_missing: b
     if n_imports:
         msg += f", {n_imports} import" + (" waiting" if n_imports == 1 else "s waiting")
     n_findings = sum(i["open_findings"] for i in st["ideas"])
-    n_conflicts = _distinct_conflicts(st["ideas"])
+    n_flaws = _distinct_flaws(st["ideas"])
     if n_findings:
         msg += ", " + _plural(n_findings, "open finding")
-    if n_conflicts:
-        msg += ", " + _plural(n_conflicts, "open conflict")
+    if n_flaws:
+        msg += ", " + _plural(n_flaws, "open Flaw")
+    um: Mapping[str, Any] = st.get("unmigrated") or {}
+    n_unmigrated = len(um.get("ideas") or [])
+    if n_unmigrated:
+        msg += ", " + _plural(n_unmigrated, "idea") + " not yet migrated"
     if not auto_check:
         msg += " · automatic checks off"
     if persona_missing:
@@ -337,18 +381,29 @@ def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) 
     sel = state.get_active(data, ideas)
     if not sel:
         return None
-    msg = f"Active idea: {sel[0]} — {sel[1]}"
+    msg = f"Selected idea: {sel[0]} — {sel[1]}"
     # Counts from counts.json, shown only when they were made from the file as it is.
     try:
         counts: Any = json.loads((ideas / ".review" / sel[0] / "counts.json").read_text(encoding="utf-8"))
         if counts.get("digest") == hashlib.sha256(Path(sel[2]).read_bytes()).hexdigest():
-            if counts.get("open_findings"):
-                msg += " · " + _plural(counts["open_findings"], "open finding")
-            if counts.get("open_conflicts"):
-                msg += " · " + _plural(counts["open_conflicts"], "open conflict")
-    except (OSError, ValueError, AttributeError, TypeError):
+            msg += _counts_text(counts)
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
         pass
     return {"systemMessage": msg}
+
+
+def _counts_text(counts: Mapping[str, Any]) -> str:
+    """` · 1 open finding · 3 open Flaws (FL-1 contradiction, FL-4 gap, FL-6 error)`. A
+    `counts.json` from release 2 counts `open_conflicts`, read as open Flaws until the next write."""
+    out = ""
+    if counts.get("open_findings"):
+        out += " · " + _plural(counts["open_findings"], "open finding")
+    n = counts["open_flaws"] if "open_flaws" in counts else counts.get("open_conflicts", 0)
+    if n:
+        out += " · " + _plural(n, "open Flaw")
+        if counts.get("flaws"):
+            out += f" ({named_flaws(counts['flaws'])})"
+    return out
 
 
 def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:

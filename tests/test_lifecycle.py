@@ -167,7 +167,11 @@ class OpenConflictLifecycleTest(unittest.TestCase):
                 if direction == "incoming":
                     one = make_idea(CN=["CN-1 — c", "CN-2 — d"], migrated=False)
                     two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], migrated=False)
-                    pair = ("info", "contradiction", "I-2 in IDEA-002 contradicts CN-1")
+                    pair = (
+                        "info",
+                        "flaw-elsewhere",
+                        "FL-1 in IDEA-002 (contradiction) targets CN-1: I-2 and CN-1 in IDEA-001 cannot both hold",
+                    )
                     flaw = "FL-1 in IDEA-002 (contradiction); settle it there"
                     resolving = f"IDEA-001 is targeted by an open Flaw: {flaw}"
                 else:

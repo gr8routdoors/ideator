@@ -126,13 +126,15 @@ class CheckFieldsTest(unittest.TestCase):
             )
             idea = r.run("status")[1]["ideas"][0]
             self.assertEqual(
-                (idea["open_findings"], idea["open_conflicts"], idea["uncovered"], idea["check"]),
+                (idea["open_findings"], idea["open_flaws"], idea["uncovered"], idea["check"]),
                 (0, 1, True, {"check": 1, "started": "2026-12-15T10:00:00Z", "session": "S1"}),
             )
+            # The write migrated the file: the legacy conflict is FL-1 now.
+            self.assertEqual((idea["flaws"], idea["migrated"]), ([{"id": "FL-1", "type": "contradiction"}], True))
             r.run("findings", "IDEA-001", "--record", "1", stdin="O-1 | x | y", session="S1")
             idea = r.run("status")[1]["ideas"][0]
             self.assertEqual(
-                (idea["open_findings"], idea["open_conflicts"], idea["uncovered"], idea["check"]), (1, 1, False, None)
+                (idea["open_findings"], idea["open_flaws"], idea["uncovered"], idea["check"]), (1, 1, False, None)
             )
 
 
@@ -142,7 +144,20 @@ class StagingStatusTest(unittest.TestCase):
             setup(r)
             stage(r, "IDEA-001", CUJ7)
             out = r.run("status")[1]
-            self.assertEqual(out["imports"], [{"id": "IMPORT-001", "target": "IDEA-001", "items": 7, "blocked": []}])
+            self.assertEqual(
+                out["imports"],
+                [
+                    {
+                        "id": "IMPORT-001",
+                        "target": "IDEA-001",
+                        "items": 7,
+                        "flaws": 1,
+                        "hostile": False,
+                        "for_review": False,
+                        "blocked": [],
+                    }
+                ],
+            )
 
 
 if __name__ == "__main__":

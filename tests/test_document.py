@@ -442,7 +442,6 @@ class FlawFormTest(unittest.TestCase):
         self.assertEqual(document.render(idea), text)
         self.assertNotIn("## Flaws", text)
         self.assertEqual(idea.legacy_conflicts(), ["I-1 contradicts I-2"])
-        self.assertEqual(idea.open_conflicts(), ["I-1 contradicts I-2"])
 
     def test_a_migrated_file_has_no_legacy_conflicts(self):
         text = make_idea(migrated=True, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
