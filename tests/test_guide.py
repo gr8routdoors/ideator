@@ -11,6 +11,7 @@ import unittest
 
 from tests.helpers import PLUGIN, ROOT
 
+from idea import grammar
 from idea.check import check_idea
 from idea.document import parse, render
 from idea.report import parse_report
@@ -85,6 +86,43 @@ class ExampleIdea(unittest.TestCase):
         parse_report(self.report, known=frozenset())
 
 
+class Vocabulary(unittest.TestCase):
+    """The tables and lists in "What's in an idea" name what the grammar has."""
+
+    def setUp(self):
+        self.text = FENCE.sub("", (GUIDE / "ideas.md").read_text(encoding="utf-8"))
+
+    def section(self, heading):
+        return self.text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+    def test_kinds(self):
+        rows = re.findall(r"^\| `(\w+)` \| (\w+) \|", self.section("Entries"), re.M)
+        self.assertEqual([p for p, _ in rows], grammar.PREFIXES)
+
+    def test_priorities_and_risk_states(self):
+        entries = self.section("Entries")
+        for word in grammar.PRIORITIES + grammar.RISK_STATES:
+            self.assertIn(f"`{word}`", entries)
+
+    def test_provenance(self):
+        rows = re.findall(r"^\| `(\w+)` \|", self.section("Where each entry came from"), re.M)
+        source = (PLUGIN / "lib" / "idea" / "document.py").read_text(encoding="utf-8")
+        kinds = re.search(r"\^`\(([a-z|]+)\)`", source).group(1).split("|")
+        self.assertEqual(sorted(rows), sorted(kinds))
+
+    def test_moves(self):
+        moves = re.findall(r"^\*   \*\*(\w+)\*\*,", self.section("How an idea changes"), re.M)
+        self.assertEqual(sorted(moves), sorted(grammar.MOVE_OPERATIONS))
+
+
+class Install(unittest.TestCase):
+    def test_readme_and_getting_started_install_alike(self):
+        def commands(path):
+            block = blocks(path.read_text(encoding="utf-8"), "bash")[0]
+            return [line.split("#")[0].strip() for line in block.splitlines() if line.strip()]
+        self.assertEqual(commands(ROOT / "README.md"), commands(GUIDE / "getting-started.md"))
+
+
 class Settings(unittest.TestCase):
     def test_the_settings_table_matches_the_manifest(self):
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
@@ -124,8 +162,12 @@ class Troubleshooting(unittest.TestCase):
         headings = re.findall(r"^### (.*)", text, re.M)
         messages = [q for h in headings for q in re.findall(r"`([^`]+)`", h) if h.startswith("`")]
         self.assertGreater(len(messages), 15)
+        # The example notices in Getting started, too. The code builds the summary
+        # line from short parts and plurals, so only its longer parts are checked.
+        for block in blocks((GUIDE / "getting-started.md").read_text(encoding="utf-8"), "text"):
+            messages += [part for part in block.split(",") if len(part.strip()) >= 20]
         for quoted in messages:
-            for chunk in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+", quoted):
+            for chunk in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+|\n|—.*", quoted):
                 chunk = chunk.strip(" :;,.()")
                 if len(chunk) >= 12 and chunk not in sources:
                     missing.append(chunk)

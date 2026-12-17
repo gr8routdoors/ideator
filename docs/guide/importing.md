@@ -80,7 +80,7 @@ Copies of a source are kept only in `.ideas/.scratch/` (Claude's copy of pasted 
 
 ## What an import does not do
 
-*   **Merge without your approval.** In `claude -p` runs, Claude stages the import and stops before the merge.
+*   **Merge without your approval,** even in `claude -p` runs ([What waits for a check](consistency-checks.md#what-waits-for-a-check)).
 *   **Watch a source.** Importing a changed source again is an ordinary import; passages already imported are recognized.
 *   **Remember what you left out.** A later import of the same source may propose those items again.
 *   **Split one source across ideas.** Import it once per idea.

@@ -40,15 +40,7 @@ Numbers are allocated within one checkout, and an idea is meant to be worked by 
 
 ## Running the writer yourself
 
-Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, ask Claude to show you the command prefix it was given at session start ("show me the idea writer's command prefix"). It has this form, with absolute paths:
-
-```text
-python3 <plugin root>/bin/idea --dir <ideas folder> --state <the plugin's data folder> --default-budget <budget_lines> …
-```
-
-`--state` must be the plugin's data folder, or every idea changed since the last commit looks changed outside the writer. Without `--session`, which Claude's prefix includes, the writer keeps no check records, and a change you make counts as unchecked at the next command that has one.
-
-Every command prints one JSON object. Exit code 0 with `"ok": true` means it worked. Exit code 1 with `"ok": false`, an `error` and a `hint` means it was refused, and nothing was written (except when a take-down was cut short; see [Troubleshooting](troubleshooting.md)). `check` also exits 1, with `"ok": true`, when it finds a failure. Exit code 2 is a usage error.
+Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, ask Claude to show you the command prefix it was given at session start ("show me the idea writer's command prefix"), and use it exactly: with another data folder, ideas look changed outside the writer. Every command prints one JSON object; the plugin design specifies each command's arguments, results, refusals and exit codes ([The writer](../designs/idea-plugin.md#the-writer-binidea), and for imports and checks [The commands](../designs/idea-import.md#the-commands)).
 
 The commands you are most likely to want:
 
@@ -61,7 +53,7 @@ The commands you are most likely to want:
 | `reindex` | Rebuilds `index.yml` |
 | `select IDEA-NNN` / `select --none` | Sets or clears the selected idea |
 
-The others open, record, fork, close and restore ideas, and stage, change, merge and discard imports. Each is specified, with its arguments, results and refusals, in the plugin design ([The writer](../designs/idea-plugin.md#the-writer-binidea)) and the import design ([The commands](../designs/idea-import.md#the-commands)).
+The others open, record, fork, close and restore ideas, and stage, change, merge and discard imports.
 
 ## Known limits
 

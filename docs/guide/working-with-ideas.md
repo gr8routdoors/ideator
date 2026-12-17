@@ -6,7 +6,7 @@ You work with ideas by talking to Claude. Claude decides what goes in an idea, a
 
 Ask in your own words: "open an idea for the retry policy", "track this as an idea". Claude opens it with a title and the problem in your words, and selects it.
 
-If the thinking is for something, such as a design doc, say so: Claude records it in the idea's `resolves_into` list. When something has come of the idea, a path in that list exists, or a committed file outside the ideas folder mentions the idea's ID (a design doc, a code comment). If neither happens, the idea is eventually reported as [stalled](#when-an-idea-is-stalled). A ticket number in `resolves_into` does not count, so mention the ID in a committed file instead.
+If the thinking is for something, such as a design doc, say so: Claude records it in the idea's `resolves_into` list. When something comes of the idea, name it there as a path, or mention the idea's ID in a committed file (a design doc, a code comment); a ticket number alone does not count. Otherwise the idea is eventually reported as [stalled](#when-an-idea-is-stalled).
 
 Whether Claude also offers to open ideas on its own depends on the `creation` setting ([Settings](reference.md#settings)). To start an idea from a document you already have, see [Importing sources](importing.md).
 

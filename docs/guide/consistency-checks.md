@@ -68,6 +68,6 @@ A resolved idea does not change. When a new fact in an active idea contradicts a
 
 ## What checks cost
 
-A check costs tokens twice: the reviewer subagent's, and the turn in your session that records its findings, which is usually the larger. The release notes give current measurements ([Known limits](../releases/v0.2.0.md#known-limits)). If the cost matters more to you than catching contradictions as you go, set `auto_check` to `false`: ordinary changes then go unchecked until you confirm a conclusion, merge an import or resolve an idea, and Claude runs a full check before each ([Settings](reference.md#settings)).
+A check costs tokens twice: the reviewer subagent's, and the turn in your session that records its findings, which is usually the larger. The release notes give current measurements ([release notes](../releases/)). If the cost matters more to you than catching contradictions as you go, set `auto_check` to `false`: ordinary changes then go unchecked until you confirm a conclusion, merge an import or resolve an idea, and Claude runs a full check before each ([Settings](reference.md#settings)).
 
 **Next:** [Importing sources](importing.md).
