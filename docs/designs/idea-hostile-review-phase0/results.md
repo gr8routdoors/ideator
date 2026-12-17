@@ -129,3 +129,5 @@ Per-run tables are in each folder's `stats.md`; the scorers' judgment calls are 
 *   **A persona must not ask for the reviewer's reasoning** (round 3): it is refused by the model's safeguards.
 
 **Decision rule.** Strictly, no reviewer passes, because no reviewer reaches 14 on the held-out draft. Round 3b on Opus passes every other part, and beats the critic on every measure but held-out catches, where it is about one lower and within the runs' spread.
+
+**Decided (Devon, 2026-12-17, the design's OQ12).** Round 3b ships as the plugin's persona; the held-out draft is judged against the critic's baseline on the same draft (at least its catches minus one, with fewer false Flaws), which round 3b meets; one reviewer per review, with two merged reviewers a later roadmap item. A fourth round (two reviewers splitting the passes) was started and stopped unscored when this was decided.
