@@ -823,8 +823,18 @@
    "caught_pct": 96.7,
    "false_per_run": 1.5,
    "targets_right_pct": 97.7,
-   "real_caught_avg": 9.3,
-   "real_needed": 10.0,
+   "real": {
+    "import-draft": {
+     "caught_avg": 9.3,
+     "needed": 10,
+     "runs": [
+      10,
+      11,
+      7
+     ],
+     "false_per_run": 17.7
+    }
+   },
    "pass": false
   },
   "sonnet": {
@@ -832,8 +842,18 @@
    "caught_pct": 96.7,
    "false_per_run": 2.17,
    "targets_right_pct": 94.3,
-   "real_caught_avg": 7.0,
-   "real_needed": 10.0,
+   "real": {
+    "import-draft": {
+     "caught_avg": 7.0,
+     "needed": 10,
+     "runs": [
+      5,
+      9,
+      7
+     ],
+     "false_per_run": 8.7
+    }
+   },
    "pass": false
   },
   "haiku": {
@@ -841,8 +861,18 @@
    "caught_pct": 92.2,
    "false_per_run": 3.5,
    "targets_right_pct": 98.8,
-   "real_caught_avg": 6.0,
-   "real_needed": 10.0,
+   "real": {
+    "import-draft": {
+     "caught_avg": 6.0,
+     "needed": 10,
+     "runs": [
+      8,
+      4,
+      6
+     ],
+     "false_per_run": 10.0
+    }
+   },
    "pass": false
   }
  }

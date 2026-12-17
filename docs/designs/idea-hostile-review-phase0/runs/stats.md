@@ -28,8 +28,8 @@
 | import-draft-src.sonnet.2 | 22 | 9 | 10 | 1 | 89% | 138,419+18,705 | 140.4 |
 | import-draft-src.sonnet.3 | 19 | 7 | 8 | 4 | 83% | 138,419+17,965 | 137.5 |
 
-| Model | Runs (synthetic, with sources) | Planted caught | False per run | Targets right | Real draft: caught (needed) | Pass |
+| Model | Runs (synthetic, with sources) | Planted caught | False per run | Targets right | Real drafts: caught avg (needed), false per run | Pass |
 |---|---|---|---|---|---|---|
-| opus | 6 | 96.7% | 1.5 | 97.7% | 9.3 (10.0) | no |
-| sonnet | 6 | 96.7% | 2.17 | 94.3% | 7.0 (10.0) | no |
-| haiku | 6 | 92.2% | 3.5 | 98.8% | 6.0 (10.0) | no |
+| opus | 6 | 96.7% | 1.5 | 97.7% | import-draft: 9.3 (10), 17.7 false | no |
+| sonnet | 6 | 96.7% | 2.17 | 94.3% | import-draft: 7.0 (10), 8.7 false | no |
+| haiku | 6 | 92.2% | 3.5 | 98.8% | import-draft: 6.0 (10), 10.0 false | no |
