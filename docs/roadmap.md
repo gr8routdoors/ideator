@@ -17,7 +17,7 @@ No change in behaviour: the writer's code, held to stricter checks. Release note
 
 ## Release 3
 
-Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (brief: [`designs/idea-hostile-review-brief.md`](designs/idea-hostile-review-brief.md)). Release 2 is merged and tagged `v0.2.0`; Devon decided the design's open questions OQ1–OQ8 on 2026-12-17. Building starts after its Phase 0 prototypes report.
+Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (brief: [`designs/idea-hostile-review-brief.md`](designs/idea-hostile-review-brief.md)). Release 2 is merged and tagged `v0.2.0`; Devon decided the design's open questions OQ1–OQ11 on 2026-12-17. Phase 0 found no model passing with EGM's design critic, so release 3 ships a hostile reviewer persona of the plugin's own; Phases 1–3 (grammar, gates, migration, staging) are being built, and the hostile review itself waits for Phase 0's rerun with that persona.
 
 *   **Hostile reviews of ideas**, for reviewing rushed, synthetic design documents. The person imports one or more documents as an idea, then runs a hostile review as its own import: a reviewer agent proposes Flaws in the staging file, and the person keeps, drops, accepts or rejects each one before the merge. How the review is resolved is tracked in the idea grammar, in place of document comments.
 *   **A new kind, Flaw**, with a type (`contradiction`, `inconsistency`, `error`, `gap`, `unsupported`), the reviewer's name, and links to zero or more target entries. An open Flaw blocks promoting a targeted entry to a conclusion, through the confirm gate, and any open Flaw blocks resolving the idea; questions stay non-blocking. A Flaw closes as fixed (prunable like an answered question; it comes back open if the fix is undone), accepted (kept, with a reason, like an accepted risk) or rejected (a History row with the reason, like a closed risk).
@@ -27,12 +27,13 @@ Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (
 *   **Importing documents for review**, with their decisions staged as options, so that a hostile review's Flaws hold them back until the person chooses them.
 *   **The per-message notice reads "Selected idea"** instead of "Active idea", since "active" is also a status; the user guide already says "selected".
 *   **A setting for the hostile reviewer's model** (`hostile_model`), defaulting to the session's model.
+*   **A hostile reviewer persona of the plugin's own** (`standards/hostile-reviewer.md`): a stated choice is not a Flaw, options are not judged for being unchosen, and only the bundle is evidence. A review reads only the sources the person names.
 
 ## Release 4
 
 *   **Revise or undo a merged import as one unit** (moved from release 3). Release 2's receipt lists the entries an import created or changed, for revising them one at a time.
 *   **An EGM reviewer or standard made for idea files**, run through EGM's review loop (moved from release 3, which covers hostile reviews; it was moved there from release 2).
-*   **A reviewer of the plugin's own**, only if EGM no longer fits (moved from release 3).
+*   **A check reviewer of the plugin's own**, only if EGM no longer fits (moved from release 3; the hostile review has its own persona from release 3).
 *   **The plugin's own lightweight reviewer agents, to cut the quick check's fixed cost.** Agents the plugin defines for the consistency checks, with only `Read`, pointed at the copies of the standard and EGM's persona that the writer keeps inside the project (`.ideas/.review/reviewer/`), in place of the general-purpose subagent release 2 runs. They still follow EGM's persona; a reviewer persona of the plugin's own is the item above. The same agents could run release 3's hostile reviewer. The reason is Phase 5's numbers: a quick check as shipped costs about 34,500 tokens on a 1,000-line idea, against release 2's target of 25,000, and 27,330 on an empty bundle. About 27,000 is fixed, and about 17,000 of that is the general-purpose agent's own system prompt and tool definitions, before it reads anything; Phase 0 measured about 4,300 for EGM's own reviewer agent. Release 2 accepts the cost as a known limit ([`designs/idea-import.md`](designs/idea-import.md), OQ22 and "Phase 5 results").
 
 *   **Sources with their own identifiers** (pinned source IDs; moved from the backlog for release 4). A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:

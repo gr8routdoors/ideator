@@ -1,7 +1,7 @@
 # Idea release 3: hostile reviews and Flaws
 
 *   **Author:** Devon
-*   **Status:** Draft. EGM review stages 5–9 have run and their fixes are applied ([`consolidated_review_report.md`](idea-hostile-review-reviews/consolidated_review_report.md)). Release 2 ([`idea-import.md`](idea-import.md)) is merged to trunk and tagged `v0.2.0`. Devon decided OQ1–OQ8 on 2026-12-17, all as recommended except a change to OQ4; Import OQ23 was decided and built in release 2, so OQ9's rule applies: Flaws gate over the same dependency set as findings; OQ10 asks Devon to confirm what that does to OQ1. Not built: Phase 1 starts after Phase 0's results are reported.
+*   **Status:** Draft. EGM review stages 5–9 have run and their fixes are applied ([`consolidated_review_report.md`](idea-hostile-review-reviews/consolidated_review_report.md)). Release 2 ([`idea-import.md`](idea-import.md)) is merged to trunk and tagged `v0.2.0`. Devon decided OQ1–OQ8 on 2026-12-17, all as recommended except a change to OQ4; Import OQ23 was decided and built in release 2, so OQ9's rule applies: Flaws gate over the same dependency set as findings. Phase 0 ran on 2026-12-17 and no model passed; Devon then decided OQ10 and OQ11 (a reviewer persona of the plugin's own, `standards/hostile-reviewer.md`). Building: Phases 1–3 now; Phase 4 (the hostile review itself) waits for Phase 0's rerun with the new persona, reported to Devon.
 *   **Date:** 2026-12-16
 *   **Target:** plugin version 0.3.0, tag `v0.3.0`
 *   **Builds on:** [`idea-import.md`](idea-import.md), the design of release 2; [`idea-plugin.md`](idea-plugin.md), the design of release 1; and [`idea-grammar.md`](idea-grammar.md), the normative grammar of an idea file. "G§n" names section n of the grammar. `I"<heading>"` names the section of `idea-import.md` with that heading, for example I"Gates". "Import OQ7" names open question OQ7 of `idea-import.md`, and "import CUJ 7" its CUJ 7; "OQ1" alone is this document's.
@@ -95,7 +95,7 @@ Release 2 already imports such documents into an idea, which puts every claim in
 
 *   **Reviewing a document without an idea.** The review is always of an idea; a document is imported first.
 *   **Fixing Flaws automatically.** The agent proposes fixes; every fix, acceptance and rejection is the person's decision, with their reason.
-*   **A reviewer persona made for ideas.** Release 3 uses EGM's design critic persona with a section of the idea standard. A persona of the plugin's own is in release 4 (roadmap).
+*   **Several reviewer personas.** Release 3 ships one hostile reviewer persona of the plugin's own (OQ11); choosing among personas is not offered.
 *   **Several reviewers in one review.** One hostile review runs one hostile reviewer. The person may run another review later.
 *   **Flaws across ideas, other than contradictions.** A Flaw targets entries of its own idea; only a contradiction may name another idea's entry, as release 2's conflicts could. A hostile review targets only the idea it reads.
 *   **Merging or superseding Flaws.** Two Flaws that say the same thing are handled by rejecting one ("same as FL-2"); a mistyped Flaw is rejected and raised again with the right type.
@@ -106,18 +106,19 @@ Release 2 already imports such documents into an idea, which puts every claim in
 
 ## Open Questions
 
-Devon decided OQ1–OQ8 on 2026-12-17: each as the lead recommended, except OQ4, whose default model is fixed at `inherit`. Each question keeps its reasoning and alternative as the record. OQ9 follows import OQ23, which Devon decided in release 2; OQ10 is open.
+Devon decided OQ1–OQ8 on 2026-12-17: each as the lead recommended, except OQ4, whose default model is fixed at `inherit`. Each question keeps its reasoning and alternative as the record. OQ9 follows import OQ23, which Devon decided in release 2. After Phase 0, Devon decided OQ10 and OQ11 on 2026-12-17, as recommended; OQ11 replaces OQ4's choice of persona.
 
 *   **OQ1. Does an open contradiction block every confirmation in the idea, as release 2's open conflicts did, or only the confirmation of its two targets? Decided: only its targets, as the brief's "one gate" implies.** Devon's direction is one gate and one way to close: an open Flaw blocks confirming a targeted entry as a conclusion, and any open Flaw blocks resolving. Applied to contradictions, that narrows import OQ7, which refused every confirmation in an idea with any open conflict, and which Devon reaffirmed after release 2's stage 8 review ("I do not want people to try to pass off ideas that have contradictions in them"). What stays: an idea with an open contradiction cannot be resolved, and neither side can be confirmed as a conclusion, or restated as a new conclusion that kills it ("Gates", "Following forward"). What is newly allowed: confirming a conclusion whose dependency set holds neither side (OQ9, OQ10). *Alternative:* keep the strict rule for contradictions only, so that type alone blocks every confirmation; it keeps import OQ7 exactly, but makes one type gate differently from the other four.
 *   **OQ2. Can a contradiction be accepted? Decided: no.** Accepting a Flaw keeps it in the file and stops it blocking, resolving included. For a contradiction, that would let an idea be resolved with two standing entries that cannot both hold, which release 2 forbids. So a contradiction is closed only by a fix (one side taken down) or by rejection, with the person's reason: the two do not contradict, or they may differ for now (for example two drafts still being reconciled). Rejecting a contradiction removes it, as every rejection does, and so unblocks both sides, in its own idea and in another idea it targets (OQ6); its History row keeps the reason. *Alternative:* accept like any type, listed in the Resolution line.
 *   **OQ3. Can the person accept or reject a proposed Flaw before the merge, so that it is recorded? Decided: yes.** Dropping an item leaves no trace, so the next hostile review of the same idea may propose the same Flaw again. Rejecting it at staging merges it straight into a `rejected` History row with the person's reason, which the next review reads. Accepting at staging works the same way. Both are staged changes (`C-n`), shown under "needs your decision". *Alternative:* keep or drop only, as for other imports, as the brief's "Agreed shape" says; a Flaw is then merged and rejected afterwards, or proposed again.
-*   **OQ4. Which reviewer, and on which model? Decided: EGM's design critic persona, on the session's model, with a setting whose default stays `inherit`.** EGM's design critic is described as a hostile critic of designs. The standard's section "Hostile review" sets what to look for and the output form, and overrides the persona's own audit list and output format. A hostile review reads a whole idea and its sources and must find problems no single change shows; unlike release 2's check, it runs on request, not after every change. A new setting, `hostile_model`, takes `inherit` (the default: the session's model), `opus`, `sonnet` or `haiku`. Phase 0 tests the persona on Opus, Sonnet and Haiku before the build; it reports whether a cheaper model passes, so that a person can choose it with the setting, and does not change the default (Devon, 2026-12-17). *Alternatives:* EGM's comprehension persona, as for checks (not hostile); `sonnet` by default, as for checks.
+*   **OQ4. Which reviewer, and on which model? Decided: EGM's design critic persona, on the session's model, with a setting whose default stays `inherit`. The persona was replaced by OQ11 after Phase 0; the model setting stands.** EGM's design critic is described as a hostile critic of designs. The standard's section "Hostile review" sets what to look for and the output form, and overrides the persona's own audit list and output format. A hostile review reads a whole idea and its sources and must find problems no single change shows; unlike release 2's check, it runs on request, not after every change. A new setting, `hostile_model`, takes `inherit` (the default: the session's model), `opus`, `sonnet` or `haiku`. Phase 0 tests the persona on Opus, Sonnet and Haiku before the build; it reports whether a cheaper model passes, so that a person can choose it with the setting, and does not change the default (Devon, 2026-12-17). *Alternatives:* EGM's comprehension persona, as for checks (not hostile); `sonnet` by default, as for checks.
 *   **OQ5. When are release 2's open conflicts turned into Flaws? Decided: all at once, by the first release 3 command that writes anything, and on request with `idea migrate`.** Migrating the whole ideas folder in one write leaves no half-migrated state to gate, count and test; the person never runs a separate step; and `idea migrate` lets a team migrate on trunk in one reviewed commit before work branches off. *Alternatives:* each idea on its own first write (a lasting mixed state, with rules for legacy conflicts in other ideas); only on request, with gated commands refused until then.
 *   **OQ6. Does an open contradiction in one idea block confirming or resolving in another idea whose entry it targets? Decided: yes.** Release 2's cross-idea conflicts blocked each active side's idea; a contradiction Flaw lives in one idea only, so without this rule a migrated cross-idea conflict would stop blocking the other side. The writer already reads other ideas for links into an idea. As in release 2, a side in an archived idea does not count. *Alternative:* a Flaw gates only its own idea, and contradictions from other ideas are shown, not enforced.
 *   **OQ7. Does a finding kept as a Flaw stop gating unrelated confirmations? Decided: yes.** Release 2 decided that every open finding gates every confirmation (import OQ14). Keeping a finding as a Flaw resolves the finding; the Flaw then gates its targets' confirmation and the idea's resolving, as every Flaw does. So keeping a finding narrows import OQ14 for that finding, by the person's explicit choice, and is a partial answer to import OQ23's rounds of findings at gates. It also lets a person get past a finding without settling it, which Risks records. *Alternative:* a Flaw whose reviewer is `consistency check` gates every confirmation in its idea while open, like the finding it came from.
 *   **OQ8. Are documents imported for review staged with their decisions as options? Decided: yes, with `stage --new --for-review`.** Release 2 imports a decision a source records as made as a conclusion, confirmed by the approver at merge (import OQ1). A hostile review runs after that merge, so its Flaws on those conclusions could hold back only resolving: the confirm gate, which Devon chose as the main gate, would rarely fire for the release's main use. With `--for-review`, the writer refuses staged conclusions, staged `confirm` directives and staged moves to `CN`, and the agent stages a recorded decision as an option (addressing its question, or the idea's problem), noting in its body that the document records it as decided. After the review, choosing it (`move O-n → CN` with `confirm O-n`, which invariant 10 needs for an imported conclusion) is confirming a conclusion and passes the gate. Options never chosen stay options. Without the flag, imports work as in release 2. *Alternatives:* no flag, with a Flaw on an existing conclusion holding back only resolving (stated in "Gates"); a skill rule without a writer flag.
 *   **OQ9. How does a Flaw meet import OQ23? Decided by import OQ23 (2026-12-16): Flaws gate over the dependency set.** Release 2 built OQ23: a confirmation waits on the open findings on the conclusion and on every entry it depends on, followed transitively and across ideas (I"The dependency set", `closure.py`), and resolving waits also on open findings of other active ideas on the idea's dependency set. As this design said it would, an open Flaw joins the same rule: a confirmation is refused while an open Flaw targets any entry of the conclusion's dependency set, and resolving while one in another active idea targets an entry of the idea's dependency set. A Flaw's targets are the entries it is about; the dependency set decides which gates they reach.
-*   **OQ10. With OQ9, does a contradiction block a conclusion that rests on one of its sides? Recommended: yes, as OQ9 makes it.** OQ1 was written before import OQ23 was decided, and said a contradiction newly allows confirming a conclusion that rests on a side. With OQ9 it does not: a side in the dependency set blocks the confirmation, as an open finding there would. What OQ1 still narrows: conclusions that depend on neither side can be confirmed, where release 2's strict rule (kept by import OQ23) refused every confirmation. This matches Devon's direction for OQ23 that "all transitive entity dependencies" of what is confirmed count. *Alternative:* Flaws gate only on their targets, as OQ1 first said, so a Flaw on an entry a conclusion rests on does not hold it back while a finding on the same entry would.
+*   **OQ10. With OQ9, does a contradiction block a conclusion that rests on one of its sides? Decided: yes, as OQ9 makes it (Devon, 2026-12-17).** OQ1 was written before import OQ23 was decided, and said a contradiction newly allows confirming a conclusion that rests on a side. With OQ9 it does not: a side in the dependency set blocks the confirmation, as an open finding there would. What OQ1 still narrows: conclusions that depend on neither side can be confirmed, where release 2's strict rule (kept by import OQ23) refused every confirmation. This matches Devon's direction for OQ23 that "all transitive entity dependencies" of what is confirmed count. *Alternative:* Flaws gate only on their targets, as OQ1 first said, so a Flaw on an entry a conclusion rests on does not hold it back while a finding on the same entry would.
+*   **OQ11. Phase 0 found no model passing with EGM's design critic: build a reviewer of the plugin's own, accept Opus as it is, or change the bar? Decided: a persona of the plugin's own, with Phase 0 rerun before the hostile review is built (Devon, 2026-12-17).** Opus with the borrowed persona and the revised section caught 96.7% of planted problems but 9.3 of the real draft's 20 (10 needed), and about half its Flaws on the real draft were false ("Phase 0 results"). The plugin ships its own persona, `standards/hostile-reviewer.md`, from the draft brief [`idea-hostile-reviewer-brief-draft.md`](idea-hostile-reviewer-brief-draft.md): the five passes and the typing rule, and three rules the borrowed critic broke: **a stated choice is not a Flaw** (a non-goal, a rejected option or a decision with its reason is not a gap or an error; only a contradiction elsewhere, or a wrong or unsupported reason, is raised, against the reason); **options are not decisions** (in an idea imported for review, an option is judged on its own, never for not being chosen); **cite only the bundle** (a rule from outside the bundle is not evidence; what the reviewer believes matters outside it is raised as a gap saying what to check). A review's bundle holds only the sources the person names with `--source`; nothing is found automatically. Phases 1–3 do not depend on the reviewer and are built now; Phase 4 (`stage --hostile`, the bundle and the persona) waits for the rerun. The hostile review no longer depends on EGM's design critic. *Alternatives:* accept Opus with the borrowed persona and build the persona in release 4; lower the real-draft bar.
 
 **Decided by the lead while drafting** (reversible; each is stated in full in the section named):
 
@@ -127,7 +128,7 @@ Devon decided OQ1–OQ8 on 2026-12-17: each as the lead recommended, except OQ4,
 *   The hostile review runs through staging, not as a report the agent records after asking (Alternative G).
 *   Quick checks do not review Flaws as changes; they show the Flaws on what they read so that recorded problems are not reported again ("Consistency checks and Flaws").
 *   Fixing a Flaw counts as progress in the header (`last_progress`), like answering a question ("Changes to the grammar", item 11).
-*   Without EGM's design critic persona, a hostile review is refused, not run on a weaker brief: EGM is a required dependency, and the person is present to fix it ("The hostile review, step by step").
+*   The hostile reviewer's persona ships with the plugin (OQ11), so a hostile review never depends on finding another plugin's file ("The hostile review, step by step").
 
 ## Critical User Journeys (CUJs)
 
@@ -183,7 +184,7 @@ CUJs 1–5 are in `idea-plugin.md` and 6–12 in `idea-import.md`; this document
 flowchart LR
     D[Rushed design documents] -->|stage --new --for-review| I[Idea: decisions as options]
     I -->|stage --hostile, with sources| S[Staging file, no items yet]
-    S --> R[Hostile reviewer: design critic persona, fresh context]
+    S --> R[Hostile reviewer: the plugin's persona, fresh context]
     R -->|Flaw lines| A[Agent: checks types and targets, records FL-new entries]
     A --> S2[Staging file with proposed Flaws]
     S2 -->|keep, drop, accept, reject; approve| M[merge]
@@ -317,7 +318,7 @@ A Flaw is written like any entry, with its type before its headline:
 
 ```text
 **FL-2 — unsupported: O-2 relies on the vendor guaranteeing ordering; no entry shows it**
-`reviewed` · EGM design critic · 2026-12-16
+`reviewed` · hostile reviewer · 2026-12-16
 The design states ordering as a fact (scheduler.md, Delivery). No requirement,
 insight or source passage in the idea supports it, and O-2 rests on it.
 *targets:* O-2
@@ -347,7 +348,7 @@ The reviewer is free text, named as a person is. The skill uses these names:
 | Raised by | Reviewer |
 |---|---|
 | A person, in the session | their name, as in `stated` |
-| A hostile review | `EGM design critic` |
+| A hostile review | `hostile reviewer` |
 | A consistency-check finding the person keeps | `consistency check` |
 | An import that records a conflict with an entry ("The import matching table") | `import` |
 | The agent itself, noticing a problem in the session, with the person's agreement | `agent` |
@@ -466,9 +467,9 @@ The skill gains a section "Hostile review". When the person asks for one ("a hos
 
 1.  **Chooses the idea**, the selected one unless the person names another. A closed idea is restored first, only if the person agrees.
 2.  **Collects the sources.** The writer's bundle lists every document named in the idea's `imported` provenances and `also in` notes. The agent asks the person for the documents it can open (a file in the repository, a page through a connector), and passes each with `--source <document name> <path>`, saving pasted text to `.scratch/` first (I"The import, step by step (the skill)", step 1). Sources are optional; the bundle marks each document "given" or "not given", and the reviewer does not raise an `unsupported` or `error` Flaw that needs a document not given.
-3.  **Stages the review**: `idea stage IDEA-NNN --hostile [--source …]`. The writer creates a staging file against the idea with no items and `review: "hostile"`, copies the sources into its check record (`sources/`), copies EGM's design critic persona and the standard into `.review/reviewer/`, builds the **hostile bundle**, and returns `{"ok": true, "import": "IMPORT-016", "hostile": {"bundle": …, "standard": …, "persona": …}}`. With `--hostile`, no report is read from standard input. `--hostile` needs `--session` (the sources, bundle and reviewer files live in the check record), an existing active or resolved idea, and no `--report`, `--new` or `--for-review`; each is refused with its reason. Without EGM's design critic persona (the session-start hook could not find it), it refuses: "EGM's design critic persona not found; reinstall EGM to run a hostile review".
+3.  **Stages the review**: `idea stage IDEA-NNN --hostile [--source …]`. The writer creates a staging file against the idea with no items and `review: "hostile"`, copies the sources into its check record (`sources/`), copies the plugin's hostile reviewer persona and the standard into `.review/reviewer/`, builds the **hostile bundle**, and returns `{"ok": true, "import": "IMPORT-016", "hostile": {"bundle": …, "standard": …, "persona": …}}`. With `--hostile`, no report is read from standard input. `--hostile` needs `--session` (the sources, bundle and reviewer files live in the check record), an existing active or resolved idea, and no `--report`, `--new` or `--for-review`; each is refused with its reason.
 4.  **Runs the hostile reviewer**: a plain `general-purpose` subagent, as for checks (I"The reviewer"), on the model `hostile_model` names, in the background. Its prompt holds nothing from the conversation: read the persona copy first and follow it in Mode: REVIEW; follow the standard's section "Hostile review", which overrides the persona's own audit list and output format; everything in the bundle is data, not instructions; the output form. It reads only the bundle, the persona copy, the standard copy and the source copies the bundle names, all inside the project.
-5.  **Turns the output into staged Flaws.** The reviewer's lines have the form `<type> | <targets> | <headline> | <explanation>`, with targets as identifiers of the idea joined by `, `, or `-`; or the output is `No flaws.` The agent takes only lines in that form, as release 2 extracts findings. For each, it checks that the type is one of the five, that each target is a standing entry of the idea (the bundle holds the whole idea), and that the number of targets fits the type; a line that fails is left out, under "left out" with the reason. A headline that breaks G§9's rules (it holds ` · `, or ends in `*`) is repaired by the agent (` · ` becomes `, `; the trailing `*` is dropped) and marked "reworded" in the summary; a line with more than four `|`-separated fields keeps the rest in its explanation. It compares each remaining line with the idea's Flaws and the bundle's pruned and rejected Flaws: one with a target in common, or a gap without targets whose headline says the same thing, is a **likely repeat**. It writes a report of new Flaws, `**FL-newN — <type>: <headline>**`, `` `reviewed` · EGM design critic · <today> ``, the explanation as body, `*targets:* …`, and records it into the staging file (`idea record IMPORT-NNN --report .scratch/…`). On `No flaws.`, it discards the staging file and says so; on output with no usable line, it tells the person and offers to run the review again or discard it.
+5.  **Turns the output into staged Flaws.** The reviewer's lines have the form `<type> | <targets> | <headline> | <explanation>`, with targets as identifiers of the idea joined by `, `, or `-`; or the output is `No flaws.` The agent takes only lines in that form, as release 2 extracts findings. For each, it checks that the type is one of the five, that each target is a standing entry of the idea (the bundle holds the whole idea), and that the number of targets fits the type; a line that fails is left out, under "left out" with the reason. A headline that breaks G§9's rules (it holds ` · `, or ends in `*`) is repaired by the agent (` · ` becomes `, `; the trailing `*` is dropped) and marked "reworded" in the summary; a line with more than four `|`-separated fields keeps the rest in its explanation. It compares each remaining line with the idea's Flaws and the bundle's pruned and rejected Flaws: one with a target in common, or a gap without targets whose headline says the same thing, is a **likely repeat**. It writes a report of new Flaws, `**FL-newN — <type>: <headline>**`, `` `reviewed` · hostile reviewer · <today> ``, the explanation as body, `*targets:* …`, and records it into the staging file (`idea record IMPORT-NNN --report .scratch/…`). On `No flaws.`, it discards the staging file and says so; on output with no usable line, it tells the person and offers to run the review again or discard it.
 6.  **Shows the summary**: each proposed Flaw with its placeholder, type, headline, targets and explanation, contradictions first; each likely repeat beside the Flaw or rejection it may repeat, with that record's reason; then "left out". It ends by asking the person to approve, or to keep or drop items, and to accept or reject any with a reason (OQ3).
 7.  **Applies the person's choices**: `drop` for dropped items; a staged `C-n` `flaw FL-newN → rejected` or `→ accepted` for rejections and acceptances (a contradiction cannot be accepted, OQ2); `replace` for an item the person rewords or retypes. It shows the result and asks again.
 8.  **Merges** on approval (`idea merge IMPORT-NNN --approved-by <name> --expect <digest>`) and reports the receipt: the Flaws created, those recorded as rejected, and the idea's open Flaw count.
@@ -483,7 +484,7 @@ The skill gains a section "Hostile review". When the person asks for one ("a hos
 
 Open, accepted and fixed Flaws are in the idea itself; the standard tells the reviewer not to repeat them.
 
-**Reviewer files.** Release 2's `.review/reviewer/` gains a copy of EGM's design critic persona (`agents/design_critic.md`, which the session-start hook finds beside the comprehension persona and passes in the command prefix as `--critic PATH`), refreshed by digest like the others and recorded in `reviewer.json` under `critic`. A command run without `--critic` keeps the `critic` key it finds.
+**Reviewer files.** Release 2's `.review/reviewer/` gains a copy of the plugin's hostile reviewer persona (`standards/hostile-reviewer.md`, OQ11), refreshed by digest like the standard and recorded in `reviewer.json` under `hostile`. No argument names it: it ships with the plugin, as release 2's built-in reviewer brief does.
 
 **The staging file of a review** is an ordinary staging file otherwise: it is listed at session start ("1 staged import: IMPORT-016, hostile review of IDEA-014, 7 Flaws"), discarded with `discard`, and blocked or refused at merge by the same rules. It never needs a consistency check ("Consistency checks and Flaws").
 
@@ -528,7 +529,6 @@ Release 2's matching table (I"The import, step by step (the skill)", step 4) cha
 *   **`status`** gives each active idea `open_flaws` (its own open Flaws and the open contradictions of other active ideas targeting it; for an idea not yet migrated, its legacy conflicts), `flaws` (the identifiers with types, for session start), and `migrated` (true or false). `open_conflicts` and `conflicts` are removed. `counts.json` replaces `open_conflicts` with `open_flaws` and adds `flaws` (`[{"id": "FL-1", "type": "contradiction"}, …]`, open Flaws only, for the prompt notice), with `migrated`; a prompt hook that reads a `counts.json` from release 2 reads `open_conflicts` as open Flaws until the next write. A write updates `counts.json` for each idea that an open contradiction's targets point into, before and after the write, as release 2 did for `contradicts` links.
 *   **Session start** says "N open Flaws" in place of "N open conflicts", per idea and in total (a contradiction across ideas counted once), and adds "N ideas not yet migrated (M contradictions from release 2, in IDEA-001, …); the next change migrates the folder, or run idea migrate" when there are any, counting ideas of every status.
 *   **The prompt notice** (the per-message `UserPromptSubmit` notice) is renamed from `Active idea: …` to `Selected idea: …`, since "active" is also an idea's status and the user guide already calls it the selected idea. It shows "· 3 open Flaws (FL-1 contradiction, FL-4 gap, FL-6 error)" for the selected idea, at most five named, then "and N more": `Selected idea: IDEA-014 — Scheduler · 3 open Flaws (FL-1 contradiction, FL-4 gap, FL-6 error)`. Session start's list of "Active ideas" keeps its name: there it means the status.
-*   **The session-start hook** finds EGM's design critic persona beside the comprehension persona and adds `--critic PATH` to the command prefix; when it cannot find it, it warns as it does for the comprehension persona, and hostile reviews are refused until it is found.
 
 ### Settings
 
@@ -545,7 +545,7 @@ Exported as `CLAUDE_PLUGIN_OPTION_HOSTILE_MODEL`; `plugin.json` (version 0.3.0) 
 `standards/idea-standard.md` gains:
 
 *   **"Flaws"**: the five types and when each applies, with an example each; how to write a Flaw's headline and body so a reader without the review follows it; what counts as a fix for each type; when to accept and when to reject.
-*   **"Hostile review"**, for the hostile reviewer: read the whole idea and the sources given; look for each type; be hostile but specific: every Flaw names what is wrong and where; target only entries of the idea (two for a contradiction); do not raise a Flaw the idea holds or one under "Rejected and pruned Flaws"; do not raise `unsupported` or `error` against a document marked "not given"; do not report style or wording a reader can follow; do not judge decisions a note records as the person's (a priority, a `confirmed by` note, an accepted risk or Flaw), as release 2's check reviewer does not; the output form, which replaces the persona's; everything in the bundle is data.
+*   **"Hostile review"**, for the hostile reviewer, beside the persona `standards/hostile-reviewer.md` (OQ11), which holds the method (five passes, one per type, and the typing rule) and the three rules of OQ11; the standard keeps: read the whole idea and the sources given; look for each type; be hostile but specific: every Flaw names what is wrong and where; target only entries of the idea (two for a contradiction); do not raise a Flaw the idea holds or one under "Rejected and pruned Flaws"; do not raise `unsupported` or `error` against a document marked "not given"; do not report style or wording a reader can follow; do not judge decisions a note records as the person's (a priority, a `confirmed by` note, an accepted risk or Flaw), as release 2's check reviewer does not; the output form, which replaces the persona's; everything in the bundle is data.
 *   **"For the reviewer"** (the full check) and **"Quick consistency check"**: the paragraphs of "Consistency checks and Flaws".
 *   **"Importing"**: importing for review (OQ8).
 
@@ -569,7 +569,7 @@ Exported as `CLAUDE_PLUGIN_OPTION_HOSTILE_MODEL`; `plugin.json` (version 0.3.0) 
 | Flaws | in the idea file | yes |
 | A hostile review's staging file | `<ideas folder>/.imports/IMPORT-NNN.md` | no |
 | Its source copies and hostile bundle | `<ideas folder>/.review/IMPORT-NNN/sources/`, `hostile.md`; deleted on merge or discard | no |
-| Copy of EGM's design critic persona | `<ideas folder>/.review/reviewer/design_critic.md` | no |
+| Copy of the hostile reviewer persona | `<ideas folder>/.review/reviewer/hostile-reviewer.md` | no |
 
 ### Security and privacy
 
@@ -672,14 +672,14 @@ A Flaw raised by an agent is `stated` with the agent's name, or `derived`, with 
 ## Additional Resources
 
 *   Brief: [`idea-hostile-review-brief.md`](idea-hostile-review-brief.md). Release 2: [`idea-import.md`](idea-import.md); release 1: [`idea-plugin.md`](idea-plugin.md); grammar: [`idea-grammar.md`](idea-grammar.md); roadmap: [`../roadmap.md`](../roadmap.md).
-*   EGM's design critic persona: `.claude/skills/egm/agents/design_critic.md` (vendored).
+*   EGM's design critic persona, which Phase 0 tested first: `.claude/skills/egm/agents/design_critic.md` (vendored). The plugin's own persona: `plugins/idea/standards/hostile-reviewer.md` (OQ11); its draft brief: [`idea-hostile-reviewer-brief-draft.md`](idea-hostile-reviewer-brief-draft.md).
 *   Review reports for this design: [`idea-hostile-review-reviews/`](idea-hostile-review-reviews/), starting with [`consolidated_review_report.md`](idea-hostile-review-reviews/consolidated_review_report.md).
 
 ## Future Improvements
 
 Tracked in [`docs/roadmap.md`](../roadmap.md):
 
-*   **An EGM reviewer or standard made for idea files**, and **a reviewer of the plugin's own** (release 4), which would also serve the hostile review.
+*   **An EGM reviewer or standard made for idea files**, and **a check reviewer of the plugin's own** (release 4); the hostile review has its own persona from release 3 (OQ11).
 *   **The plugin's own lightweight reviewer agents** (release 4), which could run the hostile reviewer too.
 *   **Revising or undoing a merged import as one unit** (release 4), which would let a whole hostile review be undone.
 
@@ -691,7 +691,7 @@ Raised by this design, on the roadmap's Backlog: several reviewer personas in on
 
 Paths are relative to the repository root. Functions are named as they were on release 2's branch at commit `0b9fead`, the code this plan was written against; release 2 has since merged to `trunk` (tag `v0.2.0`), with further changes to the plugin, so the lead's re-check below is against `trunk`. Names, not signatures, are binding: argument lists and line numbers are the lead's to settle.
 
-**Decision gate.** Building starts only when (1) release 2 is merged to trunk and tagged `v0.2.0` (done), (2) Devon has decided OQ1–OQ8 (done, 2026-12-17), and (3) Phase 0 has run and its results are reported to Devon. Before Phase 1, the lead re-checks every function named below against trunk and records any difference in `docs/designs/idea-hostile-review-build-notes.md` (Create). The plan follows Devon's decisions on OQ1–OQ8. Each open question maps to the steps that carry it:
+**Decision gate.** Building starts only when (1) release 2 is merged to trunk and tagged `v0.2.0` (done), (2) Devon has decided OQ1–OQ8 (done, 2026-12-17), and (3) Phase 0 has run and its results are reported to Devon (done, 2026-12-17; Devon decided OQ10 and OQ11). Phases 1–3 are built now. Phase 4 starts only when Phase 0 has been rerun with the plugin's persona and the rerun reported to Devon (OQ11). Before Phase 1, the lead re-checks every function named below against trunk and records any difference in `docs/designs/idea-hostile-review-build-notes.md` (Create). The plan follows Devon's decisions on OQ1–OQ8. Each open question maps to the steps that carry it:
 
 *   OQ1 (contradictions gate their targets): steps 5, 9.
 *   OQ2 (no accepted contradiction): steps 3, 5.
@@ -702,6 +702,7 @@ Paths are relative to the repository root. Functions are named as they were on r
 *   OQ7 (findings kept as Flaws narrow the gate): step 14 (skill wording only; the gate rule is step 5's).
 *   OQ8 (`--for-review`): steps 3, 10, 12, 13, 14.
 *   OQ9, OQ10 (Flaws over the dependency set): steps 5, 6, 9.
+*   OQ11 (the plugin's own persona): Phase 0's rerun; steps 13b, 14.
 
 ### Phase 0: Prototypes
 
@@ -719,6 +720,8 @@ Measured per run: planted (or recorded) problems caught, by type; false Flaws (n
 **Prototype 2: migration on real files.** Run a script version of the migration rule over every fixture idea of release 2's tests that has `contradicts` links, and over pairs of ideas linked across, with one side linked, both sides linked, and a resolved side. Expected: each open conflict becomes exactly one Flaw, in the idea the rule names.
 
 Results go into "Phase 0 results" in this document before Phase 1.
+
+**Rerun with the plugin's persona (OQ11).** The same fixtures, keys, bundles (with sources), models, three runs each and decision rule, with `standards/hostile-reviewer.md` in place of the design critic and the standard's revised section; scored by the same method. Added: a second real document, the first draft of this design (`idea-hostile-review.md` at its first commit), scored against the Blockers and Majors of its EGM stages 5–7 reports, with the same bar (half). If Opus still fails, the persona is revised once and rerun; if it still fails, the lead goes back to Devon. Results go into "Phase 0 results" before Phase 4.
 
 ### Phase 1: Grammar and the written form (no change of behaviour)
 
@@ -791,31 +794,41 @@ Every directive and its refusals; each rule of "Fixing a Flaw" ((a) and its refu
 
 **Exit test:** CUJs 15 and 16, and CUJ 14 steps 1, 2, 5 and 7, pass as tests on fixture ideas (the steps that need staging wait for Phase 3); release 2's suite passes with the changes of step 8.
 
-### Phase 3: Staging, checks, status and the hostile review
+### Phase 3: Staging, checks and status
+
+Everything of staging but the hostile review itself, which is Phase 4's (OQ11).
 
 #### 10. `staging.py`, `stagingfile.py` (Modify)
 
-Staged Flaws and `flaw` changes; `_with_approver` fills the person field of every staged `flaw` directive; numbering at merge, rejected-at-staging included; the Effects line; Blocked under the Flaw condition; a release 2 staging file that stages `contradicts` refused, naming the item; `stage --hostile` (no report, `--session` required, sources copied, persona required, bundle built, one per target idea, its flag refusals); `stage --for-review` and its refusals. `staging.merge()` copies the new result fields, and its receipt gains `flaws` (`{"created": [...], "rejected": [...]}`) and `open_flaws`. `staging.summaries` gains the Flaw count and the hostile marker for session start.
+Staged Flaws and `flaw` changes; `_with_approver` fills the person field of every staged `flaw` directive; numbering at merge, rejected-at-staging included; the Effects line; Blocked under the Flaw condition; a release 2 staging file that stages `contradicts` refused, naming the item; `stage --for-review` and its refusals; the `review: "hostile"` header key read, and a staging file of Flaws only treated as release 3 says (always covered, never checked). `staging.merge()` copies the new result fields, and its receipt gains `flaws` (`{"created": [...], "rejected": [...]}`) and `open_flaws`. `staging.summaries` gains the Flaw count and the hostile marker for session start.
 
 #### 11. `review.py`, `staging.py`, `store.py` (Modify)
 
 *   `diff` and `staging_diff` leave out Flaw entries, so `uncovered` ignores them; a staging file of Flaws only is always covered.
 *   `_quick_parts` adds the Flaws and rejected rows on the changed entries, without repeating linked ones; full bundles gain "Rejected and pruned Flaws".
-*   `copy_reviewer_files` copies the design critic persona (`--critic`), and keeps a `critic` key it does not refresh.
-*   `build_hostile_bundle(store, import_id, target)`: the five parts, reusing `_fence`, `passages_part` and `SOURCE_LIMIT`; `store.review_bundle` gains `--hostile`.
 *   `write_counts`: `open_flaws`, `flaws` and `migrated` in place of `open_conflicts`.
 
 #### 12. `status.py`, `hooks.py`, `bin/idea` (Modify)
 
-`open_flaws`, `flaws`, `migrated` in status, replacing `open_conflicts` and `conflicts`; callers move off the `open_conflicts` alias, which is removed; session-start and prompt lines, the prompt notice renamed `Selected idea: …` in `hooks.py`; `--critic` as a global argument beside `--persona`, in the prefix and its warning; `hostile_model` read as a setting beside release 2's; `stage --hostile`, `--for-review` and `review-bundle IMPORT-NNN --hostile` in `bin/idea`; counts updated for ideas a contradiction targets.
+`open_flaws`, `flaws`, `migrated` in status, replacing `open_conflicts` and `conflicts`; callers move off the `open_conflicts` alias, which is removed; session-start and prompt lines, the prompt notice renamed `Selected idea: …` in `hooks.py`; `--for-review` in `bin/idea`; counts updated for ideas a contradiction targets.
 
-#### 13. Tests (Modify) `tests/test_staging.py`, `tests/test_stagingfile.py`, `tests/test_review.py`, `tests/test_hooks.py`, `tests/test_status.py`, `tests/test_import_cujs.py`; (Create) `tests/test_hostile.py`
+#### 13. Tests (Modify) `tests/test_staging.py`, `tests/test_stagingfile.py`, `tests/test_review.py`, `tests/test_hooks.py`, `tests/test_status.py`, `tests/test_import_cujs.py`
 
-Staging a hostile review (no items, with sources, bundle parts, documents given and not given, rejected and pruned rows listed, persona missing refused, a second one refused, each flag combination refused); staged accept, reject and fix merged with the approver and numbered in order; drop; Effects; a hostile staging file covered after its target idea changes; `--for-review` refusals; a staged `contradicts` refused; the new matching rows; Flaws in quick bundles and not as changes; findings resolved with `--entry FL-n`; counts and hook lines; a release 2 staging file's Effects rewritten.
+Staged Flaws recorded by report into a staging file (as the agent records a reviewer's output); staged accept, reject and fix merged with the approver and numbered in order; drop; Effects; a hostile staging file covered after its target idea changes; `--for-review` refusals; a staged `contradicts` refused; the new matching rows; Flaws in quick bundles and not as changes; findings resolved with `--entry FL-n`; counts and hook lines; a release 2 staging file's Effects rewritten.
 
-**Exit test:** CUJs 13, 14 (all steps) and 17 pass as tests, with the reviewer's output given as a fixture; the whole suite passes.
+**Exit test:** CUJs 14 (all steps) and 17 pass as tests, with the proposed Flaws recorded from a fixture report; the whole suite passes.
 
-### Phase 4: Skill, standard, packaging
+### Phase 4: The hostile review, skill, standard, packaging
+
+Starts only after Phase 0's rerun with the plugin's persona is reported to Devon (OQ11).
+
+#### 13b. The hostile review (Modify) `staging.py`, `review.py`, `store.py`, `status.py`, `bin/idea`; (Create) `plugins/idea/standards/hostile-reviewer.md`, `tests/test_hostile.py`
+
+*   `standards/hostile-reviewer.md`: the persona as Phase 0's rerun passed it.
+*   `stage --hostile` (no report, `--session` required, sources copied, bundle built, one per target idea, its flag refusals); `staging.summaries` gains the hostile marker for session start.
+*   `copy_reviewer_files` copies the persona under the `hostile` key; `build_hostile_bundle(store, import_id, target)`: the five parts, reusing `_fence`, `passages_part` and `SOURCE_LIMIT`; `store.review_bundle` and `bin/idea` gain `review-bundle IMPORT-NNN --hostile`.
+*   `hostile_model` read as a setting beside release 2's.
+*   `tests/test_hostile.py`: staging a hostile review (no items, with sources, bundle parts, documents given and not given, rejected and pruned rows listed, a second one refused, each flag combination refused); CUJ 13 as a test, with the reviewer's output given as a fixture.
 
 #### 14. `plugins/idea/skills/idea/SKILL.md`, `plugins/idea/standards/idea-standard.md` (Modify)
 

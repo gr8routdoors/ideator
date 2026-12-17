@@ -2,7 +2,7 @@
 
 *   **Author:** Devon
 *   **Date:** 2026-12-16
-*   **Status:** Draft from Devon's direction of 2026-12-16. The design is [`idea-hostile-review.md`](idea-hostile-review.md). Release 2 ([`idea-import.md`](idea-import.md)) is merged to trunk (`v0.2.0`). Devon decided the design's open questions on 2026-12-17; building starts after Phase 0 reports.
+*   **Status:** Draft from Devon's direction of 2026-12-16. The design is [`idea-hostile-review.md`](idea-hostile-review.md). Release 2 ([`idea-import.md`](idea-import.md)) is merged to trunk (`v0.2.0`). Devon decided the design's open questions on 2026-12-17. Phases 1–3 are being built; the hostile review waits for Phase 0's rerun with the plugin's own reviewer persona.
 
 ## What release 3 is for
 
@@ -25,6 +25,7 @@ Release 3 turns a review into part of the idea. The person imports one or more d
 ## Decisions already made
 
 *   **2026-12-17:** the design's OQ1–OQ8 decided as recommended, except that the hostile reviewer's model setting keeps the default `inherit` (the session's model), which Phase 0 does not change. Rejecting a contradiction with a reason removes it and unblocks both sides. The per-message notice is renamed "Selected idea".
+*   **2026-12-17, after Phase 0:** no model passed with EGM's design critic, so the plugin ships a hostile reviewer persona of its own ([`idea-hostile-reviewer-brief-draft.md`](idea-hostile-reviewer-brief-draft.md)), and Phase 0 is rerun with it before the hostile review is built; grammar, gates, migration and staging are built meanwhile. A contradiction blocks a conclusion that rests on one of its sides (OQ10). A review reads only the sources the person names. A choice the document states on purpose is not a Flaw.
 
 *   **EGM stays a required dependency** (carried from releases 1 and 2).
 *   **The release 3 spec goes through an EGM review,** as releases 1 and 2 did, and its specs and reviews are kept in `docs/spec-history/` when the release is tagged.

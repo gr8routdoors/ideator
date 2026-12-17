@@ -1,6 +1,6 @@
 # Brief (draft): a hostile reviewer of the idea plugin's own
 
-Status: draft for Devon, 2026-12-17. Written because release 3's Phase 0 decision rule says so: EGM's design critic, with the standard's revised "Hostile review" section, did not pass on the session's model (Opus). Nothing here is decided. See [`idea-hostile-review-phase0/results.md`](idea-hostile-review-phase0/results.md).
+Status: decided, 2026-12-17. Written because release 3's Phase 0 decision rule says so: EGM's design critic, with the standard's revised "Hostile review" section, did not pass on the session's model (Opus). Devon took all three picks below and decided that a contradiction blocks a conclusion resting on one of its sides (the design's OQ10, OQ11). The persona is `plugins/idea/standards/hostile-reviewer.md`, tested by Phase 0's rerun before the hostile review is built. See [`idea-hostile-review-phase0/results.md`](idea-hostile-review-phase0/results.md).
 
 ## Why
 
@@ -21,7 +21,7 @@ And the misses were the problems that need knowledge outside the document (five 
 *   **Context for real ideas.** The bundle may name, in a "Background" section, the files of the system the idea changes (as the import's sources already can). This is the lever for the misses that need release 1's files. Scope and size limits are an open question.
 *   **Measured, not assumed.** The persona ships only after Phase 0 is rerun with it on the same fixtures and the same decision rule, plus a second real draft (proposed: the first draft of `idea-hostile-review.md`, with this release's EGM Blockers and Majors as its key).
 
-## Decisions for Devon
+## Decisions (Devon took each pick, 2026-12-17)
 
 1.  **Accept, build the persona, or change the bar?** Opus with the borrowed persona missed the real-draft bar by 0.7 on average; two runs of three passed. Options: (a) build this persona and rerun Phase 0 before Phase 1 (about a day); (b) accept Opus as passing in substance, ship the borrowed critic with the revised section, and build this persona in release 4; (c) change the bar. **Pick: (a), but start Phase 1 alongside it**, since Phases 1–3 (grammar, gates, migration) do not depend on the reviewer; Phase 4 (`stage --hostile`) waits for the rerun.
 2.  **Background files in the bundle?** **Pick: yes, the sources the person names at `stage --hostile --source`, as today; no automatic discovery.** It keeps the bundle the person's choice.
