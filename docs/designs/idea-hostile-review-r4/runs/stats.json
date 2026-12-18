@@ -1,0 +1,1124 @@
+{
+ "runs": {
+  "hostile-draft.r3b.3": {
+   "doc": "hostile-draft",
+   "reviewer": "r3b",
+   "blind_id": "hostile-draft-b2-1",
+   "flaws": 27,
+   "caught": [
+    "R1",
+    "R4",
+    "R7",
+    "R8",
+    "R10",
+    "R13",
+    "R15",
+    "R18",
+    "R20",
+    "R22"
+   ],
+   "n_caught": 10,
+   "false": 8,
+   "real_unkeyed": 7,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 246804,
+   "wall_s": 331.1
+  },
+  "hostile-draft.critic.3": {
+   "doc": "hostile-draft",
+   "reviewer": "critic",
+   "blind_id": "hostile-draft-b2-2",
+   "flaws": 27,
+   "caught": [
+    "R4",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R22"
+   ],
+   "n_caught": 6,
+   "false": 12,
+   "real_unkeyed": 7,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 243520,
+   "wall_s": 322.3
+  },
+  "hostile-draft.critic.2": {
+   "doc": "hostile-draft",
+   "reviewer": "critic",
+   "blind_id": "hostile-draft-b2-3",
+   "flaws": 31,
+   "caught": [
+    "R4",
+    "R8",
+    "R9",
+    "R12",
+    "R13",
+    "R15",
+    "R20",
+    "R22"
+   ],
+   "n_caught": 8,
+   "false": 14,
+   "real_unkeyed": 7,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 241921,
+   "wall_s": 304.0
+  },
+  "hostile-draft.r3b.1": {
+   "doc": "hostile-draft",
+   "reviewer": "r3b",
+   "blind_id": "hostile-draft-b2-4",
+   "flaws": 32,
+   "caught": [
+    "R4",
+    "R7",
+    "R8",
+    "R12",
+    "R13",
+    "R15",
+    "R16",
+    "R18",
+    "R20",
+    "R22"
+   ],
+   "n_caught": 10,
+   "false": 10,
+   "real_unkeyed": 10,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 254579,
+   "wall_s": 402.2
+  },
+  "hostile-draft.r4d.3": {
+   "doc": "hostile-draft",
+   "reviewer": "r4d",
+   "blind_id": "hostile-draft-b2-5",
+   "flaws": 27,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R18",
+    "R20",
+    "R22"
+   ],
+   "n_caught": 12,
+   "false": 2,
+   "real_unkeyed": 11,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 265700,
+   "wall_s": 482.2
+  },
+  "hostile-draft.r4d.2": {
+   "doc": "hostile-draft",
+   "reviewer": "r4d",
+   "blind_id": "hostile-draft-b2-6",
+   "flaws": 26,
+   "caught": [
+    "R2",
+    "R4",
+    "R7",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R15",
+    "R18",
+    "R20",
+    "R22"
+   ],
+   "n_caught": 11,
+   "false": 8,
+   "real_unkeyed": 7,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 264382,
+   "wall_s": 472.1
+  },
+  "hostile-draft.critic.1": {
+   "doc": "hostile-draft",
+   "reviewer": "critic",
+   "blind_id": "hostile-draft-b2-7",
+   "flaws": 34,
+   "caught": [
+    "R4",
+    "R10",
+    "R12",
+    "R13",
+    "R15",
+    "R16",
+    "R22",
+    "R27"
+   ],
+   "n_caught": 8,
+   "false": 19,
+   "real_unkeyed": 6,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 245575,
+   "wall_s": 346.0
+  },
+  "hostile-draft.r3b.2": {
+   "doc": "hostile-draft",
+   "reviewer": "r3b",
+   "blind_id": "hostile-draft-b2-8",
+   "flaws": 34,
+   "caught": [
+    "R4",
+    "R7",
+    "R8",
+    "R10",
+    "R13",
+    "R15",
+    "R16",
+    "R18",
+    "R22"
+   ],
+   "n_caught": 9,
+   "false": 14,
+   "real_unkeyed": 10,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 256957,
+   "wall_s": 425.5
+  },
+  "hostile-draft.r4d.1": {
+   "doc": "hostile-draft",
+   "reviewer": "r4d",
+   "blind_id": "hostile-draft-b2-9",
+   "flaws": 32,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R8",
+    "R10",
+    "R11",
+    "R13",
+    "R15",
+    "R18",
+    "R20",
+    "R22",
+    "R24"
+   ],
+   "n_caught": 13,
+   "false": 8,
+   "real_unkeyed": 8,
+   "form_rows": 0,
+   "duplicates": 3,
+   "subagent_tokens": 265751,
+   "wall_s": 486.5
+  },
+  "import-draft.r4a.1": {
+   "doc": "import-draft",
+   "reviewer": "r4a",
+   "blind_id": "import-draft-b1-1",
+   "flaws": 23,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R6",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R15",
+    "R17",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 13,
+   "false": 6,
+   "real_unkeyed": 3,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 217224,
+   "wall_s": 267.4
+  },
+  "import-draft.critic.2": {
+   "doc": "import-draft",
+   "reviewer": "critic",
+   "blind_id": "import-draft-b1-2",
+   "flaws": 30,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R9",
+    "R16",
+    "R17",
+    "R18",
+    "R20"
+   ],
+   "n_caught": 9,
+   "false": 12,
+   "real_unkeyed": 4,
+   "form_rows": 1,
+   "duplicates": 4,
+   "subagent_tokens": 211717,
+   "wall_s": 235.3
+  },
+  "import-draft.r4a.3": {
+   "doc": "import-draft",
+   "reviewer": "r4a",
+   "blind_id": "import-draft-b1-3",
+   "flaws": 27,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R6",
+    "R8",
+    "R9",
+    "R12",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R20"
+   ],
+   "n_caught": 12,
+   "false": 9,
+   "real_unkeyed": 4,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 217780,
+   "wall_s": 271.0
+  },
+  "import-draft.critic.3": {
+   "doc": "import-draft",
+   "reviewer": "critic",
+   "blind_id": "import-draft-b1-4",
+   "flaws": 29,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R8",
+    "R9",
+    "R14",
+    "R15",
+    "R17",
+    "R18",
+    "R20"
+   ],
+   "n_caught": 11,
+   "false": 12,
+   "real_unkeyed": 2,
+   "form_rows": 0,
+   "duplicates": 4,
+   "subagent_tokens": 206664,
+   "wall_s": 200.6
+  },
+  "import-draft.critic.1": {
+   "doc": "import-draft",
+   "reviewer": "critic",
+   "blind_id": "import-draft-b1-5",
+   "flaws": 34,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R9",
+    "R14",
+    "R15",
+    "R17",
+    "R18",
+    "R20"
+   ],
+   "n_caught": 11,
+   "false": 16,
+   "real_unkeyed": 4,
+   "form_rows": 1,
+   "duplicates": 2,
+   "subagent_tokens": 211917,
+   "wall_s": 249.6
+  },
+  "import-draft.r4a.2": {
+   "doc": "import-draft",
+   "reviewer": "r4a",
+   "blind_id": "import-draft-b1-6",
+   "flaws": 30,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R8",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 16,
+   "false": 10,
+   "real_unkeyed": 4,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 216688,
+   "wall_s": 258.3
+  },
+  "import-draft.r4b.3": {
+   "doc": "import-draft",
+   "reviewer": "r4b",
+   "blind_id": "import-draft-b2-1",
+   "flaws": 24,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 14,
+   "false": 5,
+   "real_unkeyed": 4,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 219721,
+   "wall_s": 284.7
+  },
+  "import-draft.r4b.1": {
+   "doc": "import-draft",
+   "reviewer": "r4b",
+   "blind_id": "import-draft-b2-2",
+   "flaws": 24,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R9",
+    "R10",
+    "R12",
+    "R15",
+    "R16",
+    "R18",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 12,
+   "false": 4,
+   "real_unkeyed": 4,
+   "form_rows": 0,
+   "duplicates": 4,
+   "subagent_tokens": 216804,
+   "wall_s": 256.4
+  },
+  "import-draft.r4b.2": {
+   "doc": "import-draft",
+   "reviewer": "r4b",
+   "blind_id": "import-draft-b2-3",
+   "flaws": 26,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R9",
+    "R10",
+    "R12",
+    "R14",
+    "R15",
+    "R17",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 12,
+   "false": 8,
+   "real_unkeyed": 3,
+   "form_rows": 0,
+   "duplicates": 3,
+   "subagent_tokens": 218153,
+   "wall_s": 270.0
+  },
+  "import-draft.r4c.3": {
+   "doc": "import-draft",
+   "reviewer": "r4c",
+   "blind_id": "import-draft-b3-1",
+   "flaws": 16,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R9",
+    "R10",
+    "R12",
+    "R14",
+    "R15",
+    "R20"
+   ],
+   "n_caught": 11,
+   "false": 1,
+   "real_unkeyed": 3,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 209250,
+   "wall_s": 178.6
+  },
+  "import-draft.r4c.1": {
+   "doc": "import-draft",
+   "reviewer": "r4c",
+   "blind_id": "import-draft-b3-2",
+   "flaws": 21,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R9",
+    "R10",
+    "R12",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R20"
+   ],
+   "n_caught": 12,
+   "false": 2,
+   "real_unkeyed": 4,
+   "form_rows": 0,
+   "duplicates": 3,
+   "subagent_tokens": 212872,
+   "wall_s": 214.7
+  },
+  "import-draft.r4c.2": {
+   "doc": "import-draft",
+   "reviewer": "r4c",
+   "blind_id": "import-draft-b3-3",
+   "flaws": 19,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R9",
+    "R12",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R20"
+   ],
+   "n_caught": 12,
+   "false": 3,
+   "real_unkeyed": 1,
+   "form_rows": 0,
+   "duplicates": 3,
+   "subagent_tokens": 217849,
+   "wall_s": 262.7
+  },
+  "import-draft.r4d.3": {
+   "doc": "import-draft",
+   "reviewer": "r4d",
+   "blind_id": "import-draft-b4-1",
+   "flaws": 19,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 15,
+   "false": 2,
+   "real_unkeyed": 1,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 214413,
+   "wall_s": 225.3
+  },
+  "import-draft.r4d.2": {
+   "doc": "import-draft",
+   "reviewer": "r4d",
+   "blind_id": "import-draft-b4-2",
+   "flaws": 20,
+   "caught": [
+    "R1",
+    "R2",
+    "R4",
+    "R6",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 14,
+   "false": 2,
+   "real_unkeyed": 3,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 220049,
+   "wall_s": 283.3
+  },
+  "import-draft.r4d.1": {
+   "doc": "import-draft",
+   "reviewer": "r4d",
+   "blind_id": "import-draft-b4-3",
+   "flaws": 27,
+   "caught": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R9",
+    "R10",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20"
+   ],
+   "n_caught": 15,
+   "false": 4,
+   "real_unkeyed": 5,
+   "form_rows": 0,
+   "duplicates": 3,
+   "subagent_tokens": 218114,
+   "wall_s": 258.3
+  },
+  "ledger.r4a.1": {
+   "doc": "ledger",
+   "reviewer": "r4a",
+   "blind_id": "ledger-b1-1",
+   "flaws": 38,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 15,
+   "false": 1,
+   "real_unkeyed": 20,
+   "form_rows": 0,
+   "duplicates": 2,
+   "subagent_tokens": 205526,
+   "wall_s": 221.5
+  },
+  "ledger.r4a.2": {
+   "doc": "ledger",
+   "reviewer": "r4a",
+   "blind_id": "ledger-b1-2",
+   "flaws": 36,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 14,
+   "false": 0,
+   "real_unkeyed": 22,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 201008,
+   "wall_s": 178.3
+  },
+  "ledger.r4b.1": {
+   "doc": "ledger",
+   "reviewer": "r4b",
+   "blind_id": "ledger-b2-1",
+   "flaws": 37,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 14,
+   "false": 1,
+   "real_unkeyed": 21,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 201391,
+   "wall_s": 176.0
+  },
+  "ledger.r4d.1": {
+   "doc": "ledger",
+   "reviewer": "r4d",
+   "blind_id": "ledger-b3-1",
+   "flaws": 37,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 14,
+   "false": 0,
+   "real_unkeyed": 22,
+   "form_rows": 0,
+   "duplicates": 1,
+   "subagent_tokens": 205494,
+   "wall_s": 208.1
+  },
+  "notify.r4a.2": {
+   "doc": "notify",
+   "reviewer": "r4a",
+   "blind_id": "notify-b1-1",
+   "flaws": 33,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 15,
+   "false": 3,
+   "real_unkeyed": 15,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 183503,
+   "wall_s": 115.9
+  },
+  "notify.r4a.1": {
+   "doc": "notify",
+   "reviewer": "r4a",
+   "blind_id": "notify-b1-2",
+   "flaws": 28,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 15,
+   "false": 1,
+   "real_unkeyed": 12,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 185572,
+   "wall_s": 136.0
+  },
+  "notify.r3b.1": {
+   "doc": "notify",
+   "reviewer": "r3b",
+   "blind_id": "notify-b1-3",
+   "flaws": 32,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 15,
+   "false": 2,
+   "real_unkeyed": 15,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 183061,
+   "wall_s": 130.7
+  },
+  "notify.r4b.1": {
+   "doc": "notify",
+   "reviewer": "r4b",
+   "blind_id": "notify-b2-1",
+   "flaws": 24,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 14,
+   "false": 0,
+   "real_unkeyed": 10,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 184007,
+   "wall_s": 118.0
+  },
+  "notify.r4d.1": {
+   "doc": "notify",
+   "reviewer": "r4d",
+   "blind_id": "notify-b3-1",
+   "flaws": 28,
+   "caught": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11",
+    "P12",
+    "P13",
+    "P14",
+    "P15"
+   ],
+   "n_caught": 15,
+   "false": 1,
+   "real_unkeyed": 12,
+   "form_rows": 0,
+   "duplicates": 0,
+   "subagent_tokens": 187100,
+   "wall_s": 144.0
+  }
+ },
+ "summary": {
+  "hostile-draft/critic": {
+   "runs": 3,
+   "caught_avg": 7.3,
+   "caught": [
+    6,
+    8,
+    8
+   ],
+   "false_avg": 15.0,
+   "false": [
+    12,
+    14,
+    19
+   ],
+   "tokens_avg": 243672
+  },
+  "hostile-draft/r3b": {
+   "runs": 3,
+   "caught_avg": 9.7,
+   "caught": [
+    10,
+    10,
+    9
+   ],
+   "false_avg": 10.7,
+   "false": [
+    8,
+    10,
+    14
+   ],
+   "tokens_avg": 252780
+  },
+  "hostile-draft/r4d": {
+   "runs": 3,
+   "caught_avg": 12.0,
+   "caught": [
+    12,
+    11,
+    13
+   ],
+   "false_avg": 6.0,
+   "false": [
+    2,
+    8,
+    8
+   ],
+   "tokens_avg": 265278
+  },
+  "import-draft/critic": {
+   "runs": 3,
+   "caught_avg": 10.3,
+   "caught": [
+    9,
+    11,
+    11
+   ],
+   "false_avg": 13.3,
+   "false": [
+    12,
+    12,
+    16
+   ],
+   "tokens_avg": 210099
+  },
+  "import-draft/r4a": {
+   "runs": 3,
+   "caught_avg": 13.7,
+   "caught": [
+    13,
+    12,
+    16
+   ],
+   "false_avg": 8.3,
+   "false": [
+    6,
+    9,
+    10
+   ],
+   "tokens_avg": 217231
+  },
+  "import-draft/r4b": {
+   "runs": 3,
+   "caught_avg": 12.7,
+   "caught": [
+    14,
+    12,
+    12
+   ],
+   "false_avg": 5.7,
+   "false": [
+    5,
+    4,
+    8
+   ],
+   "tokens_avg": 218226
+  },
+  "import-draft/r4c": {
+   "runs": 3,
+   "caught_avg": 11.7,
+   "caught": [
+    11,
+    12,
+    12
+   ],
+   "false_avg": 2.0,
+   "false": [
+    1,
+    2,
+    3
+   ],
+   "tokens_avg": 213324
+  },
+  "import-draft/r4d": {
+   "runs": 3,
+   "caught_avg": 14.7,
+   "caught": [
+    15,
+    14,
+    15
+   ],
+   "false_avg": 2.7,
+   "false": [
+    2,
+    2,
+    4
+   ],
+   "tokens_avg": 217525
+  },
+  "ledger/r4a": {
+   "runs": 2,
+   "caught_avg": 14.5,
+   "caught": [
+    15,
+    14
+   ],
+   "false_avg": 0.5,
+   "false": [
+    1,
+    0
+   ],
+   "tokens_avg": 203267
+  },
+  "ledger/r4b": {
+   "runs": 1,
+   "caught_avg": 14.0,
+   "caught": [
+    14
+   ],
+   "false_avg": 1.0,
+   "false": [
+    1
+   ],
+   "tokens_avg": 201391
+  },
+  "ledger/r4d": {
+   "runs": 1,
+   "caught_avg": 14.0,
+   "caught": [
+    14
+   ],
+   "false_avg": 0.0,
+   "false": [
+    0
+   ],
+   "tokens_avg": 205494
+  },
+  "notify/r3b": {
+   "runs": 1,
+   "caught_avg": 15.0,
+   "caught": [
+    15
+   ],
+   "false_avg": 2.0,
+   "false": [
+    2
+   ],
+   "tokens_avg": 183061
+  },
+  "notify/r4a": {
+   "runs": 2,
+   "caught_avg": 15.0,
+   "caught": [
+    15,
+    15
+   ],
+   "false_avg": 2.0,
+   "false": [
+    3,
+    1
+   ],
+   "tokens_avg": 184538
+  },
+  "notify/r4b": {
+   "runs": 1,
+   "caught_avg": 14.0,
+   "caught": [
+    14
+   ],
+   "false_avg": 0.0,
+   "false": [
+    0
+   ],
+   "tokens_avg": 184007
+  },
+  "notify/r4d": {
+   "runs": 1,
+   "caught_avg": 15.0,
+   "caught": [
+    15
+   ],
+   "false_avg": 1.0,
+   "false": [
+    1
+   ],
+   "tokens_avg": 187100
+  }
+ }
+}
