@@ -46,7 +46,7 @@ Nothing else waits on Flaws: recording, importing, archiving and the checks go o
 
 ## A hostile review
 
-Ask for one when an idea holds a draft you want torn apart: "give IDEA-014 a hostile review, with the two docs". It runs on request only, never after each change.
+Ask for one when an idea holds a draft you want torn apart: "give IDEA-014 a hostile review, with the two docs". It runs on request only, never after each change. The idea must be active: a review of a resolved or archived idea waits until you agree to restore it ([Closing an idea](working-with-ideas.md#closing-an-idea)), and Claude asks first. Once restored, the idea's new Flaws must be settled before you resolve it again.
 
 1.  **Claude stages the review** as an import of its own, against the idea, and passes the reviewer the documents the idea came from that it can open. A document it cannot open is marked "not given", and the reviewer does not judge what it would need to read there.
 2.  **A fresh reviewer reads the whole idea and the documents,** in the background, and proposes Flaws. It follows the plugin's own hostile reviewer persona ([`hostile-reviewer.md`](../../plugins/idea/standards/hostile-reviewer.md)) and the idea standard's "Hostile review" section ([the idea standard](../../plugins/idea/standards/idea-standard.md)): a choice the design states is not a Flaw, an option is not faulted for being unchosen, and only the idea and the documents count as evidence. The `hostile_model` setting picks its model ([Settings](reference.md#settings)).
