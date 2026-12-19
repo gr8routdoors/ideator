@@ -1,6 +1,6 @@
 # A sharper hostile reviewer, from EGM's definitions (release 4 prep)
 
-Status: measured, 2026-12-18. Not shipped: `plugins/idea/standards/hostile-reviewer.md` is still round 3b. Whether round 4d replaces it is Devon's call.
+Status: measured, 2026-12-18. Shipped: Devon chose round 4d to replace round 3b on 2026-12-19, and `plugins/idea/standards/hostile-reviewer.md` is now round 4d (branch `claude/sharper-critic-r4`, not yet on trunk).
 
 ## The ask
 
@@ -69,4 +69,4 @@ Measured as subagent tokens (which include the subagent's own overhead), round 4
 
 ## Next
 
-To ship round 4d: copy `rounds/r4d.md` over `plugins/idea/standards/hostile-reviewer.md` (the plugin refreshes reviewer copies by digest) and update the specs that say round 3b ships (`idea-hostile-review.md` OQ12, the build notes, the roadmap). Rows no reviewer caught on the held-out draft are mostly from EGM's inventive catalyst and style lenses; a further round would start there, on tuning drafts only.
+Round 4d ships: `rounds/r4d.md` is copied over `plugins/idea/standards/hostile-reviewer.md` (the plugin refreshes reviewer copies by digest, so existing projects pick it up at the next review), and `idea-hostile-review.md` (OQ12, step 13b) and the roadmap say so. Rows no reviewer caught on the held-out draft are mostly from EGM's inventive catalyst and style lenses; a further round would start there, on tuning drafts only.
