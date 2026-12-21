@@ -33,7 +33,7 @@ ARROW = r" (?:→|->) "
 NEW_HEADING_RE = re.compile(rf"^\*\*({PREFIX_ALT})-new([1-9][0-9]*) — (.*)\*\*$")
 REAL_HEADING_RE = re.compile(rf"^\*\*{PREFIX}-{NUM} — ")
 DIRECTIVE_START_RE = re.compile(
-    r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close|flaw) "
+    r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close|flaw|withdraw) "
 )
 
 
@@ -409,6 +409,23 @@ def _parse_flaw(line: str, n: int) -> Directive:
     )
 
 
+def _parse_withdraw(line: str, n: int) -> Directive:
+    """`**withdraw E** · person · reason` (release 4): only from a staging file, at its merge."""
+    m = re.match(rf"^\*\*withdraw ({RID})\*\* · (.*)$", line)
+    parts = m.group(2).split(" · ") if m else []
+    if m is None or len(parts) != 2:
+        raise ReportError(n, "a withdraw must be '**withdraw <entry>** · <person> · <reason>'")
+    if PLACEHOLDER_RE.match(m.group(1)):
+        raise ReportError(n, "a staged entry is never withdrawn; drop it from the staging file instead")
+    return Directive(
+        n,
+        "withdraw",
+        entry=m.group(1),
+        person=_free(parts[0], "a person", n, comma=False),
+        reason=_free(parts[1], "a reason", n),
+    )
+
+
 _DIRECTIVE_PARSERS: dict[str, Callable[[str, int], Directive]] = {
     "move": _parse_move,
     "merge": _parse_merge,
@@ -419,6 +436,7 @@ _DIRECTIVE_PARSERS: dict[str, Callable[[str, int], Directive]] = {
     "cite": _parse_cite,
     "risk": _parse_risk,
     "flaw": _parse_flaw,
+    "withdraw": _parse_withdraw,
     **{kind: _take_down_parser(kind) for kind in grammar.TAKE_DOWNS},
 }
 

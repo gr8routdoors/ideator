@@ -213,7 +213,8 @@ class Note:
         if k == "priority":
             return f"*priority:* {self.value} · {self.date} · {self.reason}"
         if k == "reopened":
-            return f"*reopened:* {self.date} · {self.value or 'answer'} now {self.ref}"
+            # `-`: the answer or fix was withdrawn (release 4)
+            return f"*reopened:* {self.date} · {self.value or 'answer'} now {self.ref or '-'}"
         if k == "fixed by":
             return f"*fixed by:* {self.date} · {self.ref} · {self.person} · {self.reason}"
         if k == "set aside":
@@ -308,6 +309,8 @@ def _parse_reopened(rest: str) -> Note:
     parts = rest.split(SEP)
     if len(parts) != 2 or not valid_date(parts[0]) or not parts[1].startswith("answer now "):
         raise SchemaError("'reopened' must be '<date> · answer now <entry>'")
+    if parts[1] == "answer now -":  # the answer was withdrawn (release 4)
+        return Note("reopened", parts[0])
     r = Ref.parse(parts[1][len("answer now ") :])
     if r.entry is None:
         raise SchemaError("'reopened' must name an entry")
@@ -375,6 +378,8 @@ def _parse_flaw_state(rest: str) -> Note:
 
 def _parse_fix_reopened(rest: str) -> Note:
     parts = rest.split(SEP)
+    if len(parts) == 2 and parts[1] == "fix now -" and valid_date(parts[0]):  # the fix was withdrawn (release 4)
+        return Note("reopened", parts[0], value="fix")
     m = REF_RE.match(parts[1][len("fix now ") :]) if len(parts) == 2 and parts[1].startswith("fix now ") else None
     if not m or not valid_date(parts[0]):
         raise SchemaError("a Flaw's 'reopened' must be '<date> · fix now <entry>'")
@@ -546,6 +551,21 @@ class Entry:
             elif t.kind in ("invalidated by", "fixed by") and t.ref is not None:
                 yield t.ref, t.kind
 
+    def dependency_refs(self, *, answers: bool = True) -> Iterator[Ref]:
+        """What the entry rests on, as the entries left resting on a withdrawn one are found
+        (release 4): its `derived` from-list and its links, and, with `answers`, a resolved
+        question's latest answer (an earlier one no longer counts). A fixed Flaw rests on
+        nothing: it is settled."""
+        if self.fixed:
+            return
+        yield from (r for r in self.provenance.from_refs if r.entry is not None)
+        for link in self.links():
+            if link.name not in ("answered by", "forked to"):
+                yield from (r for r in link.refs if r.entry is not None)
+        latest = self.links("answered by")[-1:]
+        if answers and self.resolved and latest:
+            yield latest[0].refs[0]
+
     def render(self) -> list[str]:
         out = [f"**{self.id} — {self.heading_text()}**", self.provenance.render()]
         out += [escape_line(b) for b in self.body]
@@ -679,6 +699,30 @@ class Idea:
                 return "-", path
             cur = row.new
 
+    def withdrawn_as(self, ident: str | None) -> str | None:
+        """The identifier `ident`, followed forward, was withdrawn as (the Old of the
+        `withdrawn` row its chain ends at), or None (release 4)."""
+        cur = ident
+        seen: set[str] = set()
+        while cur is not None and cur not in seen and self.get(cur) is None:
+            seen.add(cur)
+            row = self.row_for(cur)
+            if row is None:
+                return None
+            if row.new == "-":
+                return cur if row.op == "withdrawn" else None
+            cur = row.new
+        return None
+
+    def withdrawn(self, ident: str | None) -> bool:
+        """Followed forward, `ident` ends at a `withdrawn` row (release 4)."""
+        return self.withdrawn_as(ident) is not None
+
+    def ref_withdrawn(self, ref: Ref, load: Load | None) -> bool:
+        """`ref`, followed forward (into another idea too), ends at a `withdrawn` row."""
+        idea = self if not ref.idea or ref.idea == self.id else (load(ref.idea) if load else None)
+        return idea is not None and idea.withdrawn(ref.entry)
+
     def live_end(self, ident: str | None) -> str | None:
         """Where `ident` ends up when followed, or None when it ends nowhere live."""
         end, _ = self.follow(ident)
@@ -802,9 +846,12 @@ class Idea:
         ref = self.latest_answer(self.entry(q) if isinstance(q, str) else q)
         return ref is not None and self.answer_entity_stands(ref, load)
 
-    def answer_now(self, ref: Ref, load: Load | None) -> Ref:
-        """The 'answer now' identifier for a reopened note."""
+    def answer_now(self, ref: Ref, load: Load | None) -> Ref | None:
+        """The 'answer now' (or 'fix now') identifier for a reopened note: None when the chain
+        ends at a `withdrawn` row, written `-` (release 4)."""
         idea, end = self.resolve_ref(ref, load)
+        if idea is not None and end == "-" and idea.withdrawn(ref.entry):
+            return None
         if idea is None or end in (None, "-"):
             return ref
         if idea is not self:
@@ -1116,7 +1163,7 @@ def _standing_contradicts_into(holder: Idea, idea: Idea) -> Iterator[tuple[str, 
 
 class Traced(NamedTuple):
     """Where a citation ends when followed forward: the idea, the last identifier on the
-    chain, and whether it is live (not a closed, rejected or pruned row)."""
+    chain, and whether it is live (not a closed, rejected, withdrawn or pruned row)."""
 
     idea: Idea
     ident: str

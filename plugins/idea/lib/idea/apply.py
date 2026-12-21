@@ -131,6 +131,8 @@ def _changed_how(d: Directive, local: Callable[[str], str], idea: Idea) -> str |
         return f"happened as {local(d.caused)}" if d.state == "happened" else d.state
     if k == "flaw":
         return f"fixed by {d.by}" if d.state == "fixed" else d.state
+    if k == "withdraw":
+        return "withdrawn"  # `_name_dependents` adds the entries left citing it
     return None
 
 
@@ -145,11 +147,14 @@ def apply_report(
     gate: Gate | None = None,
     flaw_condition: bool = True,
     store: Store | None = None,
+    staged: bool = False,
 ) -> tuple[Idea, Result]:
     """Apply `report` to a copy of `idea` (see `_apply_report`). On refusal, the exception's
     `result` holds the Result as far as it got (`assigned`, `changed`, `moved`), so a staging
     file can trace the refusal to an item (idea-import.md, Phase 3, step 12). `store`, when
-    given, lets the Flaw condition find the other ideas whose Flaws target the dependency set."""
+    given, lets the Flaw condition find the other ideas whose Flaws target the dependency set,
+    and Effects name the entries of other ideas left citing a withdrawn entry. `staged` says
+    the report is made from a staging file, the only place a `withdraw` comes from (release 4)."""
     res = Result()
     try:
         return _apply_report(
@@ -163,6 +168,7 @@ def apply_report(
             gate=gate,
             flaw_condition=flaw_condition,
             store=store,
+            staged=staged,
         )
     except Refused as ex:
         if getattr(ex, "result", None) is None:
@@ -182,6 +188,7 @@ def _apply_report(
     gate: Gate | None,
     flaw_condition: bool,
     store: Store | None,
+    staged: bool,
 ) -> tuple[Idea, Result]:
     """Apply `report` (a parsed Report) to a copy of `idea`. Return (new idea, Result).
 
@@ -195,7 +202,7 @@ def _apply_report(
     `flaw_condition` false, the Flaw condition is not applied (a full check prepared for a
     confirmation).
     """
-    _refuse_unless_changeable(idea, report, reconcile=reconcile)
+    _refuse_unless_changeable(idea, report, reconcile=reconcile, staged=staged)
     changed = copy.deepcopy(idea)
     mapping = _number_placeholders(changed, report.placeholders)
     res.assigned = dict(mapping)
@@ -212,6 +219,7 @@ def _apply_report(
     _reopen_flaws(run)
     _readd_pruned_flaws(run)
     _list_fixable(run)
+    _name_dependents(run, store)
     _update_header(run)
     _check_invariants(run)
     if gate is not None:
@@ -226,7 +234,19 @@ def _apply_report(
 class _Run:
     """One application of a report: the copy it changes, and what it has done so far."""
 
-    __slots__ = ("aside_by", "before", "copies", "fixes", "idea", "orig_load", "pending", "res", "today", "written")
+    __slots__ = (
+        "aside_by",
+        "before",
+        "copies",
+        "fixes",
+        "idea",
+        "orig_load",
+        "pending",
+        "res",
+        "today",
+        "withdrawn",
+        "written",
+    )
 
     def __init__(self, idea: Idea, before: Idea, orig_load: Load | None, today: str, res: Result) -> None:
         self.idea = idea
@@ -243,6 +263,8 @@ class _Run:
         self.fixes: list[tuple[Directive, Entry, Note]] = []
         # each entry this report's `kills` and `supersedes` links set aside -> the entry whose link did
         self.aside_by: dict[Node, Node] = {}
+        # report line -> the entry this report's `withdraw` on that line withdrew (release 4)
+        self.withdrawn: dict[int, str] = {}
 
     @property
     def new_ids(self) -> set[str]:
@@ -267,10 +289,21 @@ class _Run:
     def where_now(self, ident: str) -> str:
         end, _ = self.idea.follow(ident)
         if end == "-":
-            return f"{ident} is no longer live: it was a risk that was closed"
+            return f"{ident} is no longer live: {_ended(self.idea, ident)}"
         if end is None:
             return f"{ident} is not an entry of {self.idea.id}"
         return f"{ident} is no longer live; its content is now {end}"
+
+    def shown(self, ident: str) -> str:
+        """An entry as the report names it: a new entry by its placeholder."""
+        return next((ph for ph, real in self.res.assigned.items() if real == ident), ident)
+
+    def withdrawn_here(self, r: Ref) -> str | None:
+        """The entry of this idea this report withdrew that `r`, followed forward, ends at."""
+        if r.entry is None or (r.idea and r.idea != self.idea.id):
+            return None
+        ident = self.idea.withdrawn_as(r.entry)
+        return ident if ident in self.withdrawn.values() else None
 
     def live_subject(self, d: Directive, ident: str) -> Entry:
         cur = self.local(ident)
@@ -280,11 +313,26 @@ class _Run:
         return e
 
 
-def _refuse_unless_changeable(idea: Idea, report: Report, *, reconcile: bool) -> None:
+def _ended(idea: Idea, ident: str) -> str:
+    """Why an identifier that follows to `-` is no longer live."""
+    if idea.withdrawn(ident):
+        return "it was withdrawn"
+    _end, path = idea.follow(ident)
+    return "it was a Flaw that was rejected" if path[-1:] == ["rejected"] else "it was a risk that was closed"
+
+
+def _refuse_unless_changeable(idea: Idea, report: Report, *, reconcile: bool, staged: bool) -> None:
     if idea.status != "active":
         raise Refused(
             f"{idea.id} is {idea.status}; only an active idea can change",
             f"run `idea restore {idea.id}` first if the person wants to reopen it",
+        )
+    withdraws = [d for d in report.directives if d.kind in grammar.STAGED_ONLY_DIRECTIVES]
+    if withdraws and not staged:
+        raise Refused(
+            f"report line {withdraws[0].line}: 'withdraw' is accepted only from a staging file, at its merge",
+            f"stage it: `idea stage {idea.id}` with the withdraw among the changes, "
+            f"or `idea stage {idea.id} --withdraw-from IMPORT-NNN`",
         )
     if not reconcile:
         rec = report.reconciling()
@@ -447,13 +495,20 @@ def _carried_by_merge(t: Link | Note, idea_id: str) -> bool:
 def _answer(run: _Run, d: Directive) -> None:
     idea = run.idea
     q = run.live_subject(d, d.entry)
-    if q.prefix != "Q" or q.resolved or not idea.is_standing(q.id):
+    if q.prefix != "Q" or not idea.is_standing(q.id) or (q.resolved and not _answer_withdrawn_here(run, q)):
         raise Refused(f"report line {d.line}: answer needs an open question; {q.id} is not one")
     link = Link("answered by", [_answering_ref(run, d, q)])
     q.tail.append(link)
     run.written.append((d.line, q, link))
     idea.set_resolved(q, resolved=True)
     run.res.progress = True
+
+
+def _answer_withdrawn_here(run: _Run, q: Entry) -> bool:
+    """Release 4: a resolved question whose answer stopped standing earlier in this report,
+    which *answer* answers again (with no `reopened` note)."""
+    stood = run.before.get(q.id) is not None and run.before.answer_stands(q.id, run.orig_load)
+    return stood and not run.idea.answer_stands(q, run.load)
 
 
 def _answering_ref(run: _Run, d: Directive, q: Entry) -> Ref:
@@ -603,6 +658,64 @@ _FLAW_CHANGES: dict[str, RuntimeCallable[[_Run, Directive, Entry], None]] = {
 }
 
 
+def _withdraw(run: _Run, d: Directive) -> None:
+    """Release 4: remove an entry that should never have been there, with its links and notes,
+    into a `withdrawn` History row; what rested on it is handled as for any entry that stops
+    standing (G§10 step 6)."""
+    idea = run.idea
+    e = run.live_subject(d, d.entry)
+    _refuse_bad_withdraw(run, d, e)
+    idea.remove_entry(e)
+    idea.history.append(HistoryRow(e.id, "-", "withdrawn", run.today, f'{d.person}: {d.reason} (was: "{e.headline}")'))
+    run.withdrawn[d.line] = e.id
+
+
+def _refuse_bad_withdraw(run: _Run, d: Directive, e: Entry) -> None:
+    """The preconditions of a withdraw ("Correcting imports")."""
+    why = withdraw_refusal(run.idea, e)
+    if why is not None:
+        raise Refused(f"report line {d.line}: {why}")
+
+
+def withdraw_refusal(idea: Idea, e: Entry) -> str | None:
+    """Why a live entry cannot be withdrawn, or None: a Flaw (rejected instead), a question
+    forked to another idea (invariant 9 there), an entry of a take-down in either direction
+    (invariant 12 here or in the other idea)."""
+    if e.prefix == "FL":
+        return f"{e.id} is a Flaw; a Flaw is rejected instead: **flaw {e.id} → rejected**"
+    forked = [str(r) for r in _refs_of(e, "forked to")]
+    if forked:
+        return (
+            f"{e.id} was forked to {', '.join(forked)}; withdrawing it would leave that idea's "
+            "'forked from' without a match"
+        )
+    took_down = [
+        str(r)
+        for link in e.links()
+        if link.name in ("invalidates", "kills")
+        for r in link.refs
+        if r.idea and r.idea != idea.id
+    ]
+    if took_down:
+        return (
+            f"{e.id} took down {', '.join(took_down)} while that idea was resolved; "
+            "withdrawing it would leave the take-down without the entry that made it"
+        )
+    by = [n.ref.idea for n in e.notes("invalidated by") if n.ref is not None] + [
+        n.by_idea for n in e.notes("set aside") if n.by_idea and n.by_idea != idea.id
+    ]
+    if by:
+        return (
+            f"{e.id} was taken down from {by[0]} while that idea was resolved; "
+            "withdrawing it would break that idea's record of the take-down"
+        )
+    return None
+
+
+def _refs_of(e: Entry, name: str) -> list[Ref]:
+    return [r for link in e.links(name) for r in link.refs]
+
+
 _DIRECTIVES: dict[str, RuntimeCallable[[_Run, Directive], None]] = {
     "cite": _cite,
     "move": _move,
@@ -613,6 +726,7 @@ _DIRECTIVES: dict[str, RuntimeCallable[[_Run, Directive], None]] = {
     "prioritize": _prioritize,
     "risk": _risk,
     "flaw": _flaw,
+    "withdraw": _withdraw,
 }
 
 
@@ -630,6 +744,7 @@ def _check_written_links(run: _Run) -> list[tuple[int, str, str, str]]:
             if r.entry is None:
                 _check_idea_target(run.idea, ln, link, r)
                 continue
+            _refuse_link_to_withdrawn(run, ln, e, r)
             tidea, end = _link_target(run, ln, link, r, r.entry)
             _check_target_kind(ln, link, e, r, end)
             if rule.sets_aside:
@@ -670,10 +785,18 @@ def _link_target(run: _Run, ln: int, link: Link, r: Ref, entry: str) -> tuple[Id
             raise Refused(f"report line {ln}: {entry} is not an entry of {idea.id}")
         tidea, end = idea, idea.follow(entry)[0]
     if end == "-":
-        raise Refused(f"report line {ln}: {r} was a risk that was closed; a link cannot point to it")
+        raise Refused(f"report line {ln}: {r} is no longer live ({_ended(tidea, entry)}); a link cannot point to it")
     if end is None:
         raise Refused(f"report line {ln}: {r} cannot be followed to a live entry")
     return tidea, end
+
+
+def _refuse_link_to_withdrawn(run: _Run, ln: int, holder: Entry, r: Ref) -> None:
+    """Release 4: a link to an entry the same report withdraws is refused; a correction either
+    supersedes the entry or withdraws it, not both."""
+    withdrawn = run.withdrawn_here(Ref(run.local(r.entry), None) if r.entry and not r.idea else r)
+    if withdrawn is not None:
+        raise Refused(f"report line {ln}: {run.shown(holder.id)} links to {r.entry}, which this import withdraws")
 
 
 def _check_targets_link(run: _Run, ln: int, fl: Entry, link: Link) -> None:
@@ -684,6 +807,7 @@ def _check_targets_link(run: _Run, ln: int, fl: Entry, link: Link) -> None:
         if r.entry is None:
             _check_idea_target(run.idea, ln, link, r)
             continue
+        _refuse_link_to_withdrawn(run, ln, fl, r)
         before = not (r.idea and r.idea != run.idea.id) and run.before.is_allocated(r.entry)
         if before:
             tidea, end = run.before, run.before.live_end(r.entry)
@@ -924,6 +1048,24 @@ def _list_fixable(run: _Run) -> None:
                     "now": idea.name(now.node) if now.live else "-",
                 }
             )
+
+
+def _name_dependents(run: _Run, store: Store | None) -> None:
+    """Effects' `how` of a withdrawn entry (release 4): `withdrawn, linked from O-5, Q-1 in
+    IDEA-006`, the standing entries, here and in the other ideas the writer can read, left
+    citing it once the report is applied."""
+    if not run.withdrawn:
+        return
+    graph = closure.Graph(store, run.load, overrides=[run.idea])
+    citing = graph.citing(run.idea.id, list(run.withdrawn.values()))
+    # A question this report reopens or re-adds no longer cites its old answer (CUJ 19).
+    reopened = {(run.idea.id, q) for q in [*run.res.reopened, *(r["id"] for r in run.res.readded)]}
+    changed: list[tuple[str, str, int]] = []
+    for entry, how, line in run.res.changed:
+        linkers = [n for n in citing.get(run.withdrawn[line], []) if n not in reopened] if line in run.withdrawn else []
+        named = ", linked from " + ", ".join(closure.name(n, run.idea.id) for n in linkers) if linkers else ""
+        changed.append((entry, how + named, line))
+    run.res.changed = changed
 
 
 def _update_header(run: _Run) -> None:

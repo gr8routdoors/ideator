@@ -158,6 +158,44 @@ def write_findings(store: Store, file_id: str, fj: dict[str, Any]) -> None:
     _write_json(make_record_dir(store, file_id) / "findings.json", fj)
 
 
+# Release 4: a finding whose subject was withdrawn, shown to no reviewer and blocking no gate.
+WITHDRAWN = "withdrawn"
+# The statuses a quick check's finding has when it was raised and stays raised: every one but
+# a dismissal or a withdrawal (the stand-in's conditions).
+NOT_RAISED = ("dismissed", WITHDRAWN)
+
+
+def _withdraw_findings(idea: Idea, findings: Iterable[dict[str, Any]], how: str, idents: Container[str]) -> bool:
+    """Mark `withdrawn` each open or dismissed finding whose subject, followed forward in
+    `idea`, was withdrawn as one of `idents`. True when any was."""
+    changed = False
+    for f in findings:
+        withdrawn = idea.withdrawn_as(f["item"])
+        if f["status"] in ("open", "dismissed") and withdrawn is not None and withdrawn in idents:
+            f["status"] = WITHDRAWN
+            f["how"] = how
+            f["when"] = clock.now()
+            changed = True
+    return changed
+
+
+def mark_withdrawn(store: Store, idea: Idea, idents: Container[str], how: str) -> None:
+    """At a merge (the only way a withdraw arrives): the findings of `idea`'s record on the
+    entries it withdrew, as `withdrawn`, with `how` ("IMPORT-010 merged")."""
+    fj = read_findings(store, idea.id)
+    if _withdraw_findings(idea, fj["findings"], how, idents):
+        write_findings(store, idea.id, fj)
+
+
+def _withdrawn_on_arrival(idea: Idea | None, recorded: list[dict[str, Any]]) -> None:
+    """A check result that arrives after the merge for a withdrawn entry, recorded as
+    `withdrawn` too."""
+    if idea is None:
+        return
+    gone = {i for i in (idea.withdrawn_as(f["item"]) for f in recorded) if i is not None}
+    _withdraw_findings(idea, recorded, "withdrawn before the check reported", gone)
+
+
 def read_counts(store: Store, file_id: str) -> dict[str, Any] | None:
     return read_json(record_dir(store, file_id) / "counts.json")
 
@@ -973,6 +1011,8 @@ def _record_target_findings(
     bring_up_to_date(store, target)
     tj = read_findings(store, target)
     recorded = [_new_finding(tj, *line, check=None, found=found, origin=origin) for line in lines]
+    tpath = file_path(store, target)
+    _withdrawn_on_arrival(_parse_or_none(tpath.read_text(encoding="utf-8")) if tpath else None, recorded)
     write_findings(store, target, tj)
     write_counts(store, target)
     return recorded
@@ -1024,6 +1064,7 @@ def _record_check_findings(
     now = clock.now()
     fj = read_findings(store, file_id)
     recorded = [_new_finding(fj, *line, check=check, found=now, origin=None) for line in lines]
+    _withdrawn_on_arrival(idea, recorded)
     write_findings(store, file_id, fj)
     out: dict[str, Any] = {}
     if st is not None:
@@ -1445,7 +1486,7 @@ class _IdeaStandIn(NamedTuple):
     def _no_blocking_quick_finding(self, fs: list[dict[str, Any]], quick: list[int]) -> None:
         """Condition 2."""
         for f in fs:
-            if f.get("check") in quick and f["status"] != "dismissed" and self.scope.blocks(f):
+            if f.get("check") in quick and f["status"] not in NOT_RAISED and self.scope.blocks(f):
                 raise _NoStandIn(f"check {f['check']} raised {f['id']} on {self.scope.subject_text()}")
 
     def _fixes(self, g: Graph, fcopy: Idea, fixed: list[dict[str, Any]], full_check: int) -> list[str]:

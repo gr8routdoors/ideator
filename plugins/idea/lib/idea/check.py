@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import grammar
+from . import closure, grammar
 from .document import (
     Entry,
     HistoryRow,
@@ -131,8 +131,13 @@ def _citations_allocated(c: _Checking) -> None:
                 c.fail(e.id, "citation", f"invariant 4: 'addresses' may name only this idea's own ID, not {r.idea}")
 
 
-# Operations whose row has '-' as New, and the kinds whose rows they may be (G§11, invariant 5).
-_ENDING_OPERATIONS = {"closed": {"RK"}, "rejected": {"FL"}}
+# Operations whose row has '-' as New, and the kinds whose rows they may be (G§11, invariant 5):
+# a withdraw (release 4) takes any kind but a Flaw, which is rejected instead.
+_ENDING_OPERATIONS = {
+    "closed": {"RK"},
+    "rejected": {"FL"},
+    "withdrawn": set(grammar.PREFIXES) - {"FL"},
+}
 _ROW_KINDS = {"happened": {"RK"}, "pruned": {"Q", "FL"}, **_ENDING_OPERATIONS}
 
 
@@ -155,11 +160,14 @@ def _history_rows(c: _Checking) -> None:
 
 
 def _history_row_new(c: _Checking, row: HistoryRow) -> None:
-    """A row's New: '-' exactly for a closed risk or a rejected Flaw, else an allocated identifier."""
+    """A row's New: '-' exactly for a closed risk, a rejected Flaw or a withdrawn entry, else an
+    allocated identifier."""
     if row.new == "-":
         if row.op not in _ENDING_OPERATIONS:
             c.fail(
-                row.old, "history", f"invariant 5: only a 'closed' or 'rejected' row may have '-' as New ({row.old})"
+                row.old,
+                "history",
+                f"invariant 5: only a 'closed', 'rejected' or 'withdrawn' row may have '-' as New ({row.old})",
             )
     elif not c.idea.is_allocated(row.new):
         c.fail(row.old, "history", f"invariant 5: History row {row.old} → {row.new} names an unallocated New")
@@ -278,12 +286,15 @@ def _imported_conclusions_confirmed(c: _Checking) -> None:
 
 
 def _set_aside_has_link(c: _Checking) -> None:
-    """11. Set-aside notes name an entry that links to this one with kills or supersedes."""
+    """11. Set-aside notes name an entry that links to this one with kills or supersedes, or
+    one that was withdrawn (release 4: nothing un-sets an entry)."""
     idea = c.idea
     for e in idea.entries():
         for n in e.notes("set aside"):
             if n.by_idea and n.by_idea != idea.id:
                 continue  # a take-down from another idea: invariant 12
+            if idea.withdrawn(n.by):
+                continue
             link_name = "kills" if n.by_op == "killed" else "supersedes"
             by = idea.live_entry(n.by)
             ok = by is not None and any(
@@ -572,6 +583,39 @@ def _pruned_flaw_fix_gone(c: _Checking) -> None:
         )
 
 
+def _load_none(_idea_id: str) -> Idea | None:
+    return None
+
+
+def _resting_on_withdrawn(c: _Checking) -> None:
+    """Release 4: a warning for a standing conclusion whose dependency set reaches a withdrawn
+    entry; information for any other standing entry that cites one."""
+    idea = c.idea
+    across = any(r.idea and r.idea != idea.id for e in idea.entries() for r in e.dependency_refs())
+    if not across and not any(row.op == "withdrawn" for row in idea.history):
+        return  # nothing here can reach a withdrawn entry
+    graph = closure.Graph(None, c.load or _load_none, overrides=[idea], keep_withdrawn=True)
+    warned: set[str] = set()
+    for cn in idea.sections["CN"]:
+        if not idea.is_standing(cn.id):
+            continue
+        for node in graph.closure([(idea.id, cn.id)]):
+            held = graph.idea(node[0])
+            if held is not None and held.get(node[1]) is None:
+                warned.add(cn.id)
+                c.warn(
+                    cn.id,
+                    "rests-on-withdrawn",
+                    f"{cn.id} rests on {idea.name(node)}, which was withdrawn; correct or demote {cn.id}",
+                )
+    for e in idea.entries():
+        if e.id in warned or not idea.is_standing(e.id):
+            continue
+        for r in e.dependency_refs(answers=False):
+            if idea.ref_withdrawn(r, c.load):
+                c.info(e.id, "cites-withdrawn", f"{e.id} cites {r}, which was withdrawn")
+
+
 def _risks_targeting_gone(c: _Checking) -> None:
     for rk in c.idea.gone_risks(c.load):
         c.info(rk, "risk-targets-gone", f"{rk} threatens only entries that are gone; does it still matter?")
@@ -591,6 +635,7 @@ _ITEMS: tuple[Callable[[_Checking], None], ...] = (
     _flaws_held,
     _conclusions_with_open_flaws,
     _pruned_flaw_fix_gone,
+    _resting_on_withdrawn,
 )
 
 

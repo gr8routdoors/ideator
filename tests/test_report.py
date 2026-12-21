@@ -214,6 +214,36 @@ class Release2ParseTest(unittest.TestCase):
         self.assertEqual(r.confirms(), [(1, "CN-1"), (2, "O-1"), (4, "CN-new1")])
 
 
+class WithdrawReportTest(unittest.TestCase):
+    """Release 4: `**withdraw E** · person · reason` (G§10)."""
+
+    def test_withdraw(self):
+        rep = parse_report(
+            "**withdraw I-7** · Priya · the meeting notes were a draft\n**withdraw CN-3** · Priya · same\n"
+        )
+        got = [(d.kind, d.entry, d.person, d.reason) for d in rep.directives]
+        self.assertEqual(
+            got,
+            [
+                ("withdraw", "I-7", "Priya", "the meeting notes were a draft"),
+                ("withdraw", "CN-3", "Priya", "same"),
+            ],
+        )
+        self.assertEqual(rep.reconciling(), [(1, "'withdraw'"), (2, "'withdraw'")])
+
+    def test_refusals(self):
+        cases = [
+            ("**withdraw I-new1** · Priya · x\n", "a staged entry is never withdrawn; drop it from the staging file"),
+            ("**withdraw I-1** · Priya\n", "a withdraw must be '**withdraw <entry>** · <person> · <reason>'"),
+            ("**withdraw I-1**\n", "a withdraw must be"),
+            ("**withdraw I-1** · Pri, ya · x\n", "must not contain ', '"),
+            ("**withdraw I-1** · Priya · x · y\n", "a withdraw must be"),
+        ]
+        for text, want in cases:
+            with self.subTest(text=text):
+                self.assertIn(want, err(text)[1])
+
+
 if __name__ == "__main__":
     unittest.main()
 

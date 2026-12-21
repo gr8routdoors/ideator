@@ -18,9 +18,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, cast, overload
 
 from . import clock, closure, flaws, grammar, index, review, state
-from .apply import Refused, Result, apply_report
+from .apply import Refused, Result, apply_report, withdraw_refusal
 from .check import Problem, check_idea
-from .document import PLACEHOLDER_RE, PREFIX, Entry, Idea, SchemaError, escape_line, new_idea, render
+from .document import (
+    PLACEHOLDER_RE,
+    PREFIX,
+    Entry,
+    Idea,
+    Load,
+    Ref,
+    SchemaError,
+    escape_line,
+    new_idea,
+    render,
+)
 from .frontmatter import LAST_USED_KEYS
 from .report import Directive, Report, ReportError, parse_directive, parse_report
 from .stagingfile import (
@@ -108,12 +119,14 @@ def _unmap(text: str | None, rev: dict[str, str]) -> str | None:
 
 
 def _with_approver(directive: str, approver: str) -> str:
-    """A `confirm`, `risk … → accepted` or (release 3) `flaw` directive with the approver's
-    name in it."""
+    """A `confirm`, `risk … → accepted`, (release 3) `flaw` or (release 4) `withdraw` directive
+    with the approver's name in it."""
     m = re.match(r"^(\*\*confirm \S+\*\* · ).*$", directive)
     if m:
         return m.group(1) + approver
-    m = re.match(r"^(\*\*risk \S+ (?:→|->) accepted\*\* · |\*\*flaw .*?\*\* · )(.*?)( · .*)$", directive)
+    m = re.match(
+        r"^(\*\*risk \S+ (?:→|->) accepted\*\* · |\*\*flaw .*?\*\* · |\*\*withdraw \S+\*\* · )(.*?)( · .*)$", directive
+    )
     if m:
         return m.group(1) + approver + m.group(3)
     return directive
@@ -236,7 +249,7 @@ def _apply_setting_aside(
             rep = parse_report(text)
             rep.placeholders = [e.id for e in st.entries() if e.id not in excluded]
             merged, res = apply_report(
-                target, rep, reconcile=True, load=reader, today=today, others=v.others, store=store
+                target, rep, reconcile=True, load=reader, today=today, others=v.others, store=store, staged=True
             )
         except (Refused, ReportError) as ex:
             item = _trace(ex, linemap) if isinstance(ex, Refused) else linemap.get(ex.line)
@@ -266,7 +279,7 @@ def flaws_reopened(merged: Idea, res: Result) -> list[str]:
     out: list[str] = []
     for fl in res.reopened_flaws:
         note = merged.entry(fl).latest_note("reopened")
-        out.append(f"{fl} (fix now {note.ref})" if note is not None and note.ref is not None else fl)
+        out.append(f"{fl} (fix now {note.ref or '-'})" if note is not None else fl)
     out += [f"{r['from']} → {r['id']} (re-added)" for r in res.readded_flaws]
     return out
 
@@ -453,6 +466,12 @@ def _check_report(rep: Report, st: Staging) -> None:
             raise Refused(
                 f"report line {d.line}: a take-down writes another idea; record it in {where} after the merge",
                 "leave the take-down out of the staging file",
+            )
+        if d.kind == "withdraw" and is_hostile(st):
+            raise Refused(
+                f"report line {d.line}: {st.id} is a hostile review, which holds only Flaws; "
+                "a withdraw goes in a correcting import of its own",
+                f"stage it with `idea stage {st.target}` after the review is merged",
             )
         if st.is_new:
             for ident in _names(d):
@@ -718,6 +737,252 @@ def stage_new(
         st = Staging(header, problem=lines)
         target = new_target(store, st)
         return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check)
+
+
+# ------------------------------------------------------------------ generated correcting imports (release 4)
+
+IMPORT_ID_RE = re.compile(r"^IMPORT-\d{3,}$")
+APPROVER = "<approver>"  # the name in a generated change: the merge writes the approver's
+
+
+class _Withdrawal:
+    """What `stage --withdraw-from` stages against `target`: a `withdraw` per entry, in order,
+    and what it lists instead (`skipped`)."""
+
+    def __init__(self, store: Store, target: Idea, load: Load) -> None:
+        self.store = store
+        self.target = target
+        self.load = load
+        self.entries: list[str] = []
+        self.skipped: list[dict[str, str]] = []
+
+    def skip(self, entry: str, why: str) -> None:
+        if not any(x["entry"] == entry and x["why"] == why for x in self.skipped):
+            self.skipped.append({"entry": entry, "why": why})
+
+    def consider(self, ident: str, older: Container[str]) -> None:
+        """Withdraw `ident`, followed forward, unless it is listed instead; `older` holds the
+        entries whose merge into it does not take older content."""
+        target = self.target
+        end, path = target.follow(ident)
+        if end is None or end == "-" or "pruned" in path:
+            self.skip(ident, _not_live(target, ident, path))
+            return
+        if "merged" in path:
+            self.skip(ident, f"merged into {end}; withdrawing {end} would take older content too")
+            return
+        absorbed = [r.old for r in target.history if r.op == "merged" and target.live_end(r.old) == end]
+        absorbed = [a for a in absorbed if a not in older]
+        if absorbed:
+            self.skip(end, f"absorbed {', '.join(absorbed)} by a merge; withdrawing it would take older content too")
+            return
+        why = withdraw_refusal(target, target.entry(end))
+        if why is not None:
+            self.skip(end, why)
+        elif end not in self.entries:
+            self.entries.append(end)
+
+    def list_resting(self) -> None:
+        """The open Flaws on what it withdraws, with the change that closes each, and the
+        entries left citing it (the dependents Effects will show)."""
+        target, gone = self.target, set(self.entries)
+        for fl in target.open_flaws():
+            for t in (target.traced(r, self.load) for r in fl.targets()):
+                if t is not None and t.idea is target and t.ident in gone:
+                    self.skip(
+                        fl.id,
+                        f"an open Flaw on {t.ident}; add **flaw {fl.id} → fixed by {t.ident}** · {APPROVER} · "
+                        "<reason> to close it by the withdraw",
+                    )
+        listed = {x["entry"] for x in self.skipped}
+        graph = closure.Graph(self.store, self.load, overrides=[target])
+        for ident, nodes in graph.citing(target.id, self.entries).items():
+            for node in nodes:
+                if (node[0] == target.id and node[1] in gone) or closure.name(node, target.id) in listed:
+                    continue
+                self.skip(closure.name(node, target.id), self._resting_why(graph.idea(node[0]), node[1], ident))
+
+    def _resting_why(self, holder: Idea | None, entry: str, ident: str) -> str:
+        """Why an entry that cites `ident` is listed: it cites it, or, answered by it, reopens."""
+        q = holder.get(entry) if holder is not None else None
+        answer = holder.latest_answer(q) if holder is not None and q is not None and q.resolved else None
+        if answer is None or _gone_with(self, answer) != ident:
+            return f"cites {ident}, which this import withdraws"
+        if holder is self.target:
+            return f"answered by {ident}, which this import withdraws: it reopens"
+        return f"answered by {ident}, which this import withdraws: it reopens at that idea's next report"
+
+    def report(self, reason: str) -> str:
+        return "\n".join(f"**withdraw {e}** · {APPROVER} · {reason}" for e in self.entries)
+
+
+def _not_live(target: Idea, ident: str, path: list[str]) -> str:
+    if "pruned" in path:
+        return "no longer live: pruned"
+    if target.withdrawn(ident):
+        return "no longer live: already withdrawn"
+    return "no longer live" + (f": {path[-1]}" if path else "")
+
+
+def _imported_from(e: Entry) -> str | None:
+    if e.provenance.kind != "imported":
+        return None
+    return (e.provenance.source or "").partition(", ")[0]
+
+
+def _plan_from_record(w: _Withdrawal, record: dict[str, Any]) -> list[dict[str, str]]:
+    """`--withdraw-from IMPORT-NNN`: what the import created, and its `changes` list."""
+    created: list[str] = list(record.get("created", []))
+    for ident in created:
+        w.consider(ident, set(created))
+    w.list_resting()
+    return [c for c in (_change_then(w, text, set(created)) for text in record.get("changes", [])) if c]
+
+
+def _plan_from_document(w: _Withdrawal, document: str) -> None:
+    """`--withdraw-from <document>`: every live entry but a Flaw imported from it, then what
+    is `derived` from them and the `also in` notes naming it, which it does not touch."""
+    target = w.target
+    for e in list(target.entries()):
+        if e.prefix != "FL" and _imported_from(e) == document:
+            w.consider(e.id, ())
+    w.list_resting()
+    for e in target.entries():
+        if e.id in w.entries:
+            continue
+        if any(n.document == document for n in e.notes("also in")):
+            w.skip(e.id, f"an 'also in' note names {document}; notes are never removed")
+
+
+def _directive_of(text: str) -> tuple[str, Directive | None]:
+    """A record change, `C-2 · answer Q-2 by I-8`, as (C-2, its directive)."""
+    cid, _sep, rest = text.partition(" · ")
+    head, sep, tail = rest.partition(" · ")
+    try:
+        return cid, parse_directive(f"**{head}**{sep}{tail}", 0)
+    except ReportError:
+        return cid, None
+
+
+def _change_then(w: _Withdrawal, text: str, created: set[str]) -> dict[str, str] | None:
+    """What becomes of one change the import made to an entry already there."""
+    _cid, d = _directive_of(text)
+    if d is None or d.kind == "withdraw" or getattr(d, "entry", None) in created:
+        return None
+    now = w.target.live_end(d.entry) or d.entry
+    by = d.fields.get("by") if d.kind == "answer" or d.fields.get("state") == "fixed" else None
+    if d.fields.get("state") == "happened":
+        by = Ref(now)
+    return {"change": text, "then": _then(d, now, _gone_with(w, by))}
+
+
+def _gone_with(w: _Withdrawal, ref: Ref | None) -> str | None:
+    """The entry it withdraws that `ref` (an answer or a fix) ends at, or None."""
+    if ref is None or (ref.idea and ref.idea != w.target.id):
+        return None
+    end = w.target.live_end(ref.entry)
+    return end if end in w.entries else None
+
+
+def _then(d: Directive, now: str, gone: str | None) -> str:
+    """What becomes of a change of kind `d.kind` on the entry now `now`; `gone` is the entry
+    this import withdraws that its answer or fix ends at, if any."""
+    if d.kind in ("answer", "flaw") and gone is not None:
+        return f"{now} reopens when {gone} is withdrawn"
+    if d.kind == "risk" and d.fields.get("state") == "happened":
+        if gone is not None:
+            return f"{d.entry} became {now}, which this import withdraws; stage a new risk to say {d.entry} again"
+        return f"{d.entry} stays happened as {now}; stage a new risk to say {d.entry} again if it was wrong"
+    if d.kind == "answer":
+        return f"{now} stays answered by {d.by}; demote or supersede the answer if it was wrong"
+    if d.kind == "move" and d.target == "D":
+        return f"{now} stays discarded; stage a new entry to say {d.entry} again"
+    if d.kind == "move":
+        return f"{d.entry} stays {d.op} to {now}; move it back if it was wrong"
+    if d.kind == "merge":
+        return f"{d.entry} stays merged into {now}; stage a new entry to say {d.entry} again"
+    return {
+        "flaw": f"{now} stays {d.fields.get('state')}; stage a new decision on it if it was wrong",
+        "cite": f"the 'also in' note on {now} stays; notes are never removed",
+        "link": f"the link on {now} stays; links are never removed: stage an entry that says what is true",
+        "confirm": f"{now} stays confirmed; demote it if it should not have been",
+        "prioritize": "stage a new priority if it was wrong",
+        "risk": f"{now} stays {d.fields.get('state')}; stage a new state if it was wrong",
+    }.get(d.kind, "a withdraw does not take it back")
+
+
+def _record_for(store: Store, idea_id: str, import_id: str) -> dict[str, Any]:
+    from .merged import read_record
+
+    record = read_record(store, import_id)
+    if record is None:
+        raise Refused(
+            f"{import_id} has no merge record in this checkout",
+            f"take back what came from its document instead: `idea stage {idea_id} --withdraw-from <document>`",
+        )
+    if record.get("target") != idea_id:
+        raise Refused(
+            f"{import_id} was merged into {record.get('target')}, not {idea_id}",
+            f"`idea stage {record.get('target')} --withdraw-from {import_id}`",
+        )
+    return record
+
+
+def _taken_back(names: Sequence[str]) -> str:
+    """The reason of a generated change: `taken back: <sources>`, sources not import numbers,
+    since the History row is committed and import numbers belong to one checkout."""
+    names = [n for n in names if n]
+    return "taken back: " + ", ".join(names) if names else "taken back"
+
+
+def stage_withdraw(
+    store: Store, idea_id: str, source: str, session: str | None = None, *, auto_check: bool = True
+) -> dict[str, Any]:
+    """`idea stage IDEA-NNN --withdraw-from IMPORT-NNN|<document>` ("Generated correcting
+    imports"): a correcting import with one `withdraw` per entry the import created (from its
+    merge record) or imported from the document (from provenance), still live, followed
+    forward; what it does not stage is listed in `skipped`, and the import's changes to
+    entries already there in `changes`."""
+    from .store import writing
+
+    with writing(store) as s:
+        if index.find(store.ideas_dir, idea_id) is None:
+            raise Refused(f"{idea_id} does not exist")
+        target, _ = s.load(idea_id)
+        if target.status != "active":
+            raise Refused(
+                f"{idea_id} is {target.status}; stage needs an active idea",
+                f"`idea restore {idea_id}` makes it active again, if the person wants that",
+            )
+        w = _Withdrawal(store, target, s.reader.load)
+        changes: list[dict[str, str]] | None = None
+        if IMPORT_ID_RE.match(source):
+            record = _record_for(store, idea_id, source)
+            changes = _plan_from_record(w, record)
+            reason = _taken_back([x.get("name", "") for x in record.get("sources", [])])
+        else:
+            _plan_from_document(w, source)
+            reason = _taken_back([source])
+        if not w.entries:
+            raise Refused(
+                f"nothing in {idea_id} to withdraw from {source}",
+                "see `skipped` for what is there and why it is not staged",
+                extra={"skipped": w.skipped},
+            )
+        text = w.report(reason)
+        rep = _parse(text)
+        import_id = f"IMPORT-{_next_import(store):03d}"
+        st = Staging(_new_header(import_id, idea_id, target.title))
+        _check_report(rep, st)
+        _add_report(st, rep, text)
+        out = _finish(
+            store, s, st, staging_path(store, import_id), target, None, session, (), auto_check=auto_check, adds=False
+        )
+        index.atomic_write(imports_dir(store) / COUNTER, f"{int(import_id.split('-')[1])}\n")
+    out["skipped"] = w.skipped
+    if changes is not None:
+        out["import_changes"] = changes
+    return out
 
 
 # ------------------------------------------------------------------ the hostile review (release 3)
@@ -1420,7 +1685,14 @@ def merge(
         # Steps 6-7: the report, with the approver's name, applied as a reconciling report.
         rep, _ = to_report(st, approved_by)
         merged, res = apply_report(
-            target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others, store=store
+            target,
+            rep,
+            reconcile=True,
+            load=s.reader,
+            today=clock.today(),
+            others=m.view.others,
+            store=store,
+            staged=True,
         )
         covered = _check_covers(m, target, merged.id)
         counted = _counted_after_merge(m, target, merged)
@@ -1429,12 +1701,19 @@ def merge(
         out = _merge_result(m, target, merged, res, gate_out)
         if session is not None:
             _carry_over(m, merged, res, gate_out, out, covered=covered, auto_check=auto_check)
+        review.mark_withdrawn(store, merged, _withdrawn_by(target, merged), f"{import_id} merged")
         for i in counted:
             review.write_counts(store, i, s.reader)
         s.remove(path)
         shutil.rmtree(review.record_dir(store, import_id), ignore_errors=True)
     state.set_active(store.state_dir, store.ideas_dir, merged.id)
     return out
+
+
+def _withdrawn_by(target: Idea, merged: Idea) -> set[str]:
+    """The entries a merge withdrew: its new `withdrawn` rows."""
+    had = {row.old for row in target.history}
+    return {row.old for row in merged.history if row.op == "withdrawn" and row.old not in had}
 
 
 def _copy_dismissed(store: Store, import_id: str, target_id: str, created: dict[str, str], st: Staging) -> None:
@@ -1872,6 +2151,24 @@ class _Linked:
                 for ident, idea_id in directive_refs(parsed[c]):
                     self.add_ref(ident, idea_id)
 
+    def add_withdrawn_linkers(self, store: Store, in_c: list[str]) -> None:
+        """Release 4: for each `withdraw` change, the standing entries, here and in other
+        ideas, that link to the entry it withdraws, so that the reviewer sees what would be left
+        resting on nothing."""
+        target = self.target
+        if target is None:
+            return
+        subjects = [d.entry for _c, d in parsed_changes(self.st, set(in_c)) if d.kind == "withdraw"]
+        ends = [end for end in (target.live_end(s) for s in subjects) if end is not None]
+        if not ends:
+            return
+        load = self.reader.load if self.reader is not None else _no_idea
+        graph = closure.Graph(store, load, overrides=[target])
+        for end, nodes in graph.citing(target.id, ends).items():
+            for idea_id, ident in nodes:
+                if ident != end:
+                    self.add_ref(ident, None if idea_id == target.id else idea_id)
+
     def add_naming(self) -> None:
         """The staged entries that name a listed one (a staged Flaw is shown apart, `flaw_blocks`)."""
         for e in self.st.entries():
@@ -1907,8 +2204,12 @@ def _restored_ends(st: Staging, target: Idea | None, d: StagingDiff) -> list[str
     return [end for end in ends if end is not None]
 
 
+def _no_idea(_idea_id: str) -> Idea | None:
+    return None
+
+
 def _quick_parts(
-    st: Staging, view: View | None, d: StagingDiff, reader: Reader | None
+    store: Store, st: Staging, view: View | None, d: StagingDiff, reader: Reader | None
 ) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str]]:
     target = view.target if view is not None else None
     in_e, in_c = _quick_items(st, d)
@@ -1925,6 +2226,7 @@ def _quick_parts(
         change += [["CHANGED", *target.entry(end).render()] for end in restored]
     linked = _Linked(st, target, reader, set(in_e) | set(restored))
     linked.add_named_by(in_e, in_c)
+    linked.add_withdrawn_linkers(store, in_c)
     linked.add_naming()
     linked_blocks = linked.blocks() + flaw_blocks(
         st, target, set(in_e), _changed_target_entries(st, target, in_c, restored), reader
@@ -1987,7 +2289,7 @@ def build_bundle(
     file_lines = merged_text(view) if view is not None else []
     tail_findings = review.findings_part(store, st.id, None if st.is_new else st.target)
     if not full:
-        change, linked, core, in_e, in_c, read = _quick_parts(st, view, d, reader)
+        change, linked, core, in_e, in_c, read = _quick_parts(store, st, view, d, reader)
         parts = ["## The change", "", *change, "", "## Linked entries", "", *linked, "", "## The core", "", *core]
         if len(parts) <= review.FULL_SHARE * len(file_lines):
             passages = passages_part(store, st.id, wanted_passages(st, set(in_e), set(in_c)))
@@ -2194,12 +2496,12 @@ def _raised_since(store: Store, st: Staging, scope: review.Scope | None, f: _Sin
     confirms) on the target."""
     quick = f.quick
     for x in f.findings:
-        if x.get("check") in quick and x["status"] != "dismissed":
+        if x.get("check") in quick and x["status"] not in review.NOT_RAISED:
             return f"check {x['check']} raised {x['id']} on {x['item']}"
     if scope is not None and not st.is_new:
         froms = {f"{st.id} check {q}" for q in quick}
         for x in review.read_findings(store, st.target)["findings"]:
-            if x.get("from") in froms and x["status"] != "dismissed" and scope.blocks(x):
+            if x.get("from") in froms and x["status"] not in review.NOT_RAISED and scope.blocks(x):
                 return f"check {x['from'].split()[-1]} raised {x['id']} of {st.target} on {x['item']}"
     return None
 

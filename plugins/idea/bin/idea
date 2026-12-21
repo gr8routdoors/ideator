@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import re
+import select
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -80,6 +81,11 @@ def _add_report_commands(add_parser: AddParser) -> None:
     sg.add_argument("--report", metavar="PATH")
     sg.add_argument("--for-review", action="store_true", help="stage decisions as options, to review them (OQ8)")
     sg.add_argument("--hostile", action="store_true", help="stage a hostile review of the idea (no report is read)")
+    sg.add_argument(
+        "--withdraw-from",
+        metavar="IMPORT-NNN|DOCUMENT",
+        help="stage a correcting import that withdraws what an import created, or what came from a document",
+    )
 
     dr = add_parser("drop", help="remove items from a staging file")
     dr.add_argument("staging")
@@ -309,6 +315,8 @@ def stage_command(run: Run) -> Any:
     a = run.args
     if a.hostile:
         return _stage_hostile(run)
+    if a.withdraw_from is not None:
+        return _stage_withdraw(run)
     if a.new:
         if a.idea:
             usage_exit("stage takes IDEA-NNN or --new, not both")
@@ -333,6 +341,39 @@ def stage_command(run: Run) -> Any:
         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
     sources = run.sources()
     return staging.stage(run.store, a.idea, run.report_text(), sources, for_review=a.for_review, **run.writer_options)
+
+
+def _stage_withdraw(run: Run) -> Any:
+    """`stage IDEA-NNN --withdraw-from IMPORT-NNN|DOCUMENT` (release 4): the writer writes the
+    report itself, so none is read."""
+    from idea import staging
+
+    a = run.args
+    if a.new or a.for_review or a.source:
+        usage_exit(
+            "--withdraw-from stages withdraws against an existing idea; it takes no --new, --for-review or --source"
+        )
+    if a.title or a.problem or a.resolves_into or a.budget is not None:
+        usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
+    if a.report or _report_on_stdin():
+        usage_exit("--withdraw-from writes the report itself; it reads none from standard input or --report")
+    if not a.idea:
+        usage_exit("stage --withdraw-from needs IDEA-NNN")
+    if not a.withdraw_from.strip():
+        usage_exit("--withdraw-from needs IMPORT-NNN or a document")
+    return staging.stage_withdraw(run.store, a.idea, a.withdraw_from, **run.writer_options)
+
+
+def _report_on_stdin() -> bool:
+    """Whether something is waiting on standard input (never waiting for a terminal)."""
+    stdin = sys.stdin
+    if stdin is None or stdin.closed or stdin.isatty():
+        return False
+    try:
+        ready, _, _ = select.select([stdin], [], [], 0)
+    except (OSError, ValueError):
+        return False
+    return bool(ready) and bool(stdin.read().strip())
 
 
 def _stage_hostile(run: Run) -> Any:

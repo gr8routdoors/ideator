@@ -12,7 +12,9 @@ History first (G§6):
 Nothing else counts, and none of these counts the other way round. An entry that does not
 stand (discarded, killed, invalidated, taken down from another idea) is in the set, but its
 own dependencies are not followed; one set aside by `supersedes` is in the set with its
-superseder only. An entry of an abandoned or superseded idea is in the set but not followed,
+superseder only. A chain that ends at `-` is dropped, except that a graph made with
+`keep_withdrawn` keeps an entry withdrawn by a correcting import (release 4) as a node of its
+own, whose dependencies are not followed, so that the check sees what rests on it. An entry of an abandoned or superseded idea is in the set but not followed,
 and links held in such an idea are not read. Only active ideas' records hold findings that
 count (`blocking`).
 """
@@ -20,7 +22,7 @@ count (`blocking`).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from typing import TYPE_CHECKING
 
 from . import index
@@ -70,14 +72,25 @@ def _names_idea(r: Ref, idea_id: str, *, own: bool) -> bool:
     return not (r.idea and r.idea != idea_id) if own else r.idea == idea_id
 
 
+def _cited_as(idea: Idea, r: Ref) -> str | None:
+    """The entry of `idea` a citation names, followed forward: live, or withdrawn."""
+    traced = idea.traced(Ref(r.entry, None), None)
+    if traced is not None and traced.live:
+        return traced.ident
+    return idea.withdrawn_as(r.entry)
+
+
 class Graph:
     """The dependency relation over the ideas a loader returns. `load(idea_id)` returns the
     idea as the gate reads it (the gated idea as the command would leave it). Without a store,
     no idea file is read: only the ideas `load` returns for the identifiers links name."""
 
-    def __init__(self, store: Store | None, load: Load, overrides: Iterable[Idea] = ()) -> None:
+    def __init__(
+        self, store: Store | None, load: Load, overrides: Iterable[Idea] = (), *, keep_withdrawn: bool = False
+    ) -> None:
         self.store = store
         self.load = load
+        self.keep_withdrawn = keep_withdrawn
         # Ideas read as given rather than from their files: the gated idea as the command
         # would leave it (a `new` import's merged idea is not on disk at all).
         self.overrides = {x.id: x for x in overrides}
@@ -138,18 +151,39 @@ class Graph:
         self._incoming[idea_id] = out
         return out
 
+    def citing(self, idea_id: str, idents: Collection[str]) -> dict[str, list[Node]]:
+        """{entry: [(idea ID, entry ID)]} for each of `idents` of `idea_id`: the standing
+        entries, there and in the other ideas that link into it, that cite it, followed forward
+        (`Entry.dependency_refs`), whether it is live or withdrawn (release 4)."""
+        out: dict[str, list[Node]] = {ident: [] for ident in idents}
+        idea = self.idea(idea_id)
+        if idea is None:
+            return out
+        for holder in [idea, *self.holders_linking_into(idea_id)]:
+            for e in holder.entries():
+                if not holder.is_standing(e.id):
+                    continue
+                for r in e.dependency_refs():
+                    cited = _cited_as(idea, r) if _names_idea(r, idea_id, own=holder is idea) else None
+                    if cited in out and cited != e.id and (holder.id, e.id) not in out[cited]:
+                        out[cited].append((holder.id, e.id))
+        return out
+
     # ---- one step
     def _ref_node(self, idea: Idea, ref: Ref) -> Node | None:
         if ref.entry is None:
             return None
+        target = idea
         if ref.idea and ref.idea != idea.id:
             other = self.idea(ref.idea)
             if other is None:
                 return None
-            end, _ = other.follow(ref.entry)
-            return None if end in (None, "-") else (other.id, end)
-        end, _ = idea.follow(ref.entry)
-        return None if end in (None, "-") else (idea.id, end)
+            target = other
+        end, _ = target.follow(ref.entry)
+        if end == "-" and self.keep_withdrawn:
+            withdrawn = target.withdrawn_as(ref.entry)
+            return None if withdrawn is None else (target.id, withdrawn)
+        return None if end in (None, "-") else (target.id, end)
 
     def dependencies(self, node: Node) -> list[Node]:
         """The entries `node` depends on, by the table above; [] for an entry whose own

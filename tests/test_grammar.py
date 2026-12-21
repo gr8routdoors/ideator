@@ -101,6 +101,23 @@ class GrammarTablesTest(unittest.TestCase):
     def test_move_operations(self):
         self.assertEqual(grammar.MOVE_OPERATIONS, {"promoted", "demoted", "invalidated", "killed", "reframed"})
 
+    def test_history_operations_match_grammar(self):
+        """G§9's `operation` production names every History operation, `withdrawn` (release 4) too."""
+        text = GRAMMAR.read_text(encoding="utf-8")
+        production = text.split("operation      =", 1)[1].split(";", 1)[0]
+        self.assertEqual(set(re.findall(r'"([a-z]+)"', production)), set(grammar.HISTORY_OPERATIONS))
+        self.assertIn("withdrawn", grammar.HISTORY_OPERATIONS)
+        self.assertNotIn("withdrawn", grammar.MOVE_OPERATIONS)
+
+    def test_withdraw_directive(self):
+        """G§10: `withdraw` is a directive of its own, reconciling, and staged only (release 4)."""
+        text = GRAMMAR.read_text(encoding="utf-8")
+        production = text.split("directive      =", 1)[1].split(";", 1)[0]
+        self.assertIn("withdraw", re.findall(r"[a-z-]+", production))
+        self.assertIn('withdraw       = "**withdraw " entry-id "** · " person " · " reason ;', text)
+        self.assertIn("withdraw", grammar.RECONCILING["directives"])
+        self.assertEqual(grammar.STAGED_ONLY_DIRECTIVES, {"withdraw"})
+
 
 if __name__ == "__main__":
     unittest.main()

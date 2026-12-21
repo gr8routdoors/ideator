@@ -980,5 +980,66 @@ class TimingTest(unittest.TestCase):
             self.assertLess(max(times), 1.0)
 
 
+WITHDRAWN_ROW = 'Priya: a draft (was: "Gone.")'
+
+
+class WithdrawnFindingTest(unittest.TestCase):
+    """Release 4: a finding whose subject was withdrawn is `withdrawn`: shown to no reviewer,
+    and not counted as open."""
+
+    def finding(self, n: int, item: str, status: str) -> dict[str, Any]:
+        return {
+            "id": f"F-{n}",
+            "item": item,
+            "problem": f"problem {n}",
+            "fix": "y",
+            "check": 1,
+            "found": "2026-12-15T00:00:00Z",
+            "status": status,
+            "how": "Devon: fine" if status == "dismissed" else None,
+            "entry": None,
+            "when": None,
+            "from": None,
+        }
+
+    def test_marked_hidden_and_not_counted(self):
+        from idea import review
+        from idea.document import parse
+        from idea.store import Store
+
+        with temp_repo() as r:
+            text = base_idea(
+                history=[("I-2", "-", "withdrawn", WITHDRAWN_ROW), ("I-3", "-", "withdrawn", WITHDRAWN_ROW)]
+            )
+            r.write_raw("IDEA-001", text)
+            r.adopt_all()
+            store = Store(r.ideas, r.state)
+            fs = [
+                self.finding(1, "I-1", "open"),
+                self.finding(2, "I-2", "open"),
+                self.finding(3, "I-3", "dismissed"),
+                self.finding(4, "I-2", "resolved"),
+            ]
+            review.write_findings(store, "IDEA-001", {"next": 5, "findings": fs})
+            review.mark_withdrawn(store, parse(text), {"I-2", "I-3"}, "IMPORT-002 merged")
+            got = review.read_findings(store, "IDEA-001")["findings"]
+            self.assertEqual(
+                [(f["id"], f["status"], f["how"]) for f in got],
+                [
+                    ("F-1", "open", None),
+                    ("F-2", "withdrawn", "IMPORT-002 merged"),
+                    ("F-3", "withdrawn", "IMPORT-002 merged"),
+                    ("F-4", "resolved", None),
+                ],
+            )
+            self.assertEqual(
+                review.findings_part(store, "IDEA-001"),
+                [review.FINDINGS_PART, "", "- F-1 · I-1 | problem 1 | open"],
+            )
+            counts = review.write_counts(store, "IDEA-001")
+            assert counts is not None
+            self.assertEqual(counts["open_findings"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
