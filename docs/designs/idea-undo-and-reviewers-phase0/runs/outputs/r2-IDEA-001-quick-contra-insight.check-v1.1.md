@@ -1,0 +1,1 @@
+O-16 | contradicts I-3: O-16 says the vendor client's built-in retries cannot be switched off, but I-3 (discovered, vendor/client.py, line 88) says they can be turned off by setting max_retries to 0, which confirmed conclusion CN-1 already does; no Flaw records this | invalidate I-3, or change O-16

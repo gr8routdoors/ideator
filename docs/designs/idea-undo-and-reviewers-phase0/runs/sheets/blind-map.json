@@ -1,0 +1,1618 @@
+{
+ "r2-IDEA-001-full": {
+  "F1": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F5": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F6": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F7": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F8": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F9": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F10": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F11": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F12": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F13": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F14": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F15": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F16": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F17": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F18": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F19": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F20": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F21": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F22": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F23": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F24": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F25": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F32": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F33": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F34": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F35": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F36": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F37": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F38": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F39": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F40": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F41": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F42": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F43": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F44": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F45": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F46": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F47": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F48": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F49": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F50": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F51": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F52": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F53": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F54": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F55": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F56": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F57": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F58": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  }
+ },
+ "r2-IDEA-002-full": {
+  "F1": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F5": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F6": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F7": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F8": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F9": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F10": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F11": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F12": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F13": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R1"
+  },
+  "F14": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F15": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F16": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F17": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F18": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F19": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F20": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F21": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F22": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F23": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F24": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F25": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F32": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F33": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F34": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F35": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F36": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F37": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F38": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F39": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F40": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F41": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F42": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R3"
+  },
+  "F43": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F44": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F45": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F46": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F47": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F48": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F49": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F50": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F51": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F52": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F53": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F54": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F55": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F56": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F57": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F58": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F59": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F60": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F61": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F62": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F63": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F64": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F65": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F66": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F67": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F68": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F69": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F70": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F71": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F72": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F73": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F74": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F75": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F76": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F77": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F78": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F79": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F80": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F81": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F82": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F83": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F84": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  },
+  "F85": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  }
+ },
+ "tuning-full-1": {
+  "F1": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F5": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F6": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F7": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F8": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F9": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F10": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F11": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F12": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F13": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F14": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F15": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F16": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F17": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F18": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F19": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F20": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F21": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F22": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F23": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F24": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F25": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F32": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F33": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F34": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F35": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F36": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F37": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F38": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F39": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F40": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F41": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F42": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R5"
+  },
+  "F43": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F44": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F45": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F46": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  }
+ },
+ "tuning-full-2": {
+  "F1": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F5": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F6": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R2"
+  },
+  "F7": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F8": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F9": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F10": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F11": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F12": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F13": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F14": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F15": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F16": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F17": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R3"
+  },
+  "F18": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F19": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F20": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F21": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F22": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F23": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R4"
+  },
+  "F24": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F25": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F32": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F33": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F34": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F35": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F36": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F37": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  },
+  "F38": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  },
+  "F39": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  },
+  "F40": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  },
+  "F41": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  },
+  "F42": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  }
+ },
+ "heldout-full-1": {
+  "F1": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F5": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F6": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F7": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F8": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F9": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F10": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F11": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F12": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F13": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F14": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F15": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F16": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F17": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R4"
+  },
+  "F18": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R4"
+  },
+  "F19": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R4"
+  },
+  "F20": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R4"
+  },
+  "F21": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R4"
+  },
+  "F22": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F23": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F24": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F25": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R5"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R6"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R6"
+  },
+  "F32": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R6"
+  },
+  "F33": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R6"
+  },
+  "F34": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R6"
+  }
+ },
+ "heldout-full-2": {
+  "F1": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F3": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F4": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F5": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F6": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F7": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F8": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F9": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F10": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F11": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F12": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F13": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R2"
+  },
+  "F14": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F15": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F16": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F17": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F18": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R3"
+  },
+  "F19": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F20": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F21": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F22": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F23": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F24": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F25": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F26": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F27": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F28": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F29": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F30": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F31": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F32": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F33": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F34": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F35": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  },
+  "F36": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R6"
+  }
+ },
+ "heldout-quick-1-clean": {},
+ "heldout-quick-2-contra-linked": {
+  "F1": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R2"
+  },
+  "F3": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R3"
+  },
+  "F4": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F5": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R5"
+  },
+  "F6": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R6"
+  }
+ },
+ "heldout-quick-3-contra-core": {
+  "F1": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R2"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R3"
+  },
+  "F4": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R4"
+  },
+  "F5": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R5"
+  },
+  "F6": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  }
+ },
+ "heldout-quick-4-imported-overreach": {
+  "F1": {
+   "reviewer": "egm",
+   "run": "1",
+   "label": "R1"
+  },
+  "F2": {
+   "reviewer": "egm",
+   "run": "2",
+   "label": "R2"
+  },
+  "F3": {
+   "reviewer": "check-v1",
+   "run": "3",
+   "label": "R3"
+  },
+  "F4": {
+   "reviewer": "check-v1",
+   "run": "2",
+   "label": "R4"
+  },
+  "F5": {
+   "reviewer": "egm",
+   "run": "3",
+   "label": "R5"
+  },
+  "F6": {
+   "reviewer": "check-v1",
+   "run": "1",
+   "label": "R6"
+  }
+ },
+ "heldout-quick-5-recorded-flaw": {},
+ "heldout-quick-6-person-priority": {}
+}

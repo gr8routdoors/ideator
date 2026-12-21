@@ -1,0 +1,210 @@
+[
+ {
+  "name": "r2-IDEA-001-full",
+  "set": "r2",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-001-full.md",
+  "lines": 318,
+  "bytes": 12159
+ },
+ {
+  "name": "r2-IDEA-001-quick-clean",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-001-quick-clean.md",
+  "lines": 118,
+  "bytes": 5404
+ },
+ {
+  "name": "r2-IDEA-001-quick-contra-insight",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-001-quick-contra-insight.md",
+  "lines": 116,
+  "bytes": 5276
+ },
+ {
+  "name": "r2-IDEA-001-quick-imported-overreach",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-001-quick-imported-overreach.md",
+  "lines": 450,
+  "bytes": 22577
+ },
+ {
+  "name": "r2-IDEA-001-quick-recorded-contra",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-001-quick-recorded-contra.md",
+  "lines": 119,
+  "bytes": 5612
+ },
+ {
+  "name": "r2-IDEA-002-full",
+  "set": "r2",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-002-full.md",
+  "lines": 1025,
+  "bytes": 38887
+ },
+ {
+  "name": "r2-IDEA-002-quick-clean",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-002-quick-clean.md",
+  "lines": 362,
+  "bytes": 16154
+ },
+ {
+  "name": "r2-IDEA-002-quick-contra-insight",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-002-quick-contra-insight.md",
+  "lines": 361,
+  "bytes": 16058
+ },
+ {
+  "name": "r2-IDEA-002-quick-imported-overreach",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-002-quick-imported-overreach.md",
+  "lines": 695,
+  "bytes": 33356
+ },
+ {
+  "name": "r2-IDEA-002-quick-recorded-contra",
+  "set": "r2",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/r2-IDEA-002-quick-recorded-contra.md",
+  "lines": 364,
+  "bytes": 16324
+ },
+ {
+  "name": "tuning-full-1",
+  "set": "tuning",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-full-1.md",
+  "lines": 563,
+  "bytes": 33201
+ },
+ {
+  "name": "tuning-full-2",
+  "set": "tuning",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-full-2.md",
+  "lines": 561,
+  "bytes": 33013
+ },
+ {
+  "name": "tuning-quick-1-clean",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-1-clean.md",
+  "lines": 182,
+  "bytes": 11987
+ },
+ {
+  "name": "tuning-quick-2-contra-linked",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-2-contra-linked.md",
+  "lines": 180,
+  "bytes": 12031
+ },
+ {
+  "name": "tuning-quick-3-contra-core",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-3-contra-core.md",
+  "lines": 184,
+  "bytes": 12097
+ },
+ {
+  "name": "tuning-quick-4-imported-overreach",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-4-imported-overreach.md",
+  "lines": 215,
+  "bytes": 13469
+ },
+ {
+  "name": "tuning-quick-5-recorded-flaw",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-5-recorded-flaw.md",
+  "lines": 200,
+  "bytes": 13397
+ },
+ {
+  "name": "tuning-quick-6-person-priority",
+  "set": "tuning",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/tuning-quick-6-person-priority.md",
+  "lines": 217,
+  "bytes": 13594
+ },
+ {
+  "name": "heldout-full-1",
+  "set": "heldout",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-full-1.md",
+  "lines": 299,
+  "bytes": 13077
+ },
+ {
+  "name": "heldout-full-2",
+  "set": "heldout",
+  "kind": "full",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-full-2.md",
+  "lines": 299,
+  "bytes": 12921
+ },
+ {
+  "name": "heldout-quick-1-clean",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-1-clean.md",
+  "lines": 134,
+  "bytes": 7235
+ },
+ {
+  "name": "heldout-quick-2-contra-linked",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-2-contra-linked.md",
+  "lines": 134,
+  "bytes": 7253
+ },
+ {
+  "name": "heldout-quick-3-contra-core",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-3-contra-core.md",
+  "lines": 133,
+  "bytes": 7233
+ },
+ {
+  "name": "heldout-quick-4-imported-overreach",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-4-imported-overreach.md",
+  "lines": 158,
+  "bytes": 8315
+ },
+ {
+  "name": "heldout-quick-5-recorded-flaw",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-5-recorded-flaw.md",
+  "lines": 141,
+  "bytes": 7626
+ },
+ {
+  "name": "heldout-quick-6-person-priority",
+  "set": "heldout",
+  "kind": "quick",
+  "path": "docs/designs/idea-undo-and-reviewers-phase0/bundles/heldout-quick-6-person-priority.md",
+  "lines": 160,
+  "bytes": 8604
+ }
+]

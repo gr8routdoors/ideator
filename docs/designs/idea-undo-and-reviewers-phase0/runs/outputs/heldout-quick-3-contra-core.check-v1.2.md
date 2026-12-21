@@ -1,0 +1,1 @@
+O-12 | contradicts I-3: I-3 says at weekends one on-call shift runs for 24 hours, from 09:00 to 09:00, so the shift changes hands once a day; O-12 says weekend shifts change hands twice a day and has the bot post at 09:00 and 21:00 (the Problem and Q-4 also say weekend shifts change hands once, at 09:00), and no Flaw records this | invalidate I-3, or change O-12

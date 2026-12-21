@@ -1,0 +1,1 @@
+O-71 | contradicts I-46: O-71 says the CRM cannot show that a record is not yet enriched today, while I-46 (discovered, crm-sync/fields.ts, enrichment_status) says the CRM can already show an "enrichment pending" placeholder for records not yet enriched; no Flaw records this | invalidate I-46, or change O-71

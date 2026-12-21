@@ -1,0 +1,1 @@
+O-47 | contradicts I-7: O-47 rests on the writer already recording which person ran each command, but I-7 says the writer can prove only that a report was previewed, not that the person approved it, because the agent runs both commands; no Flaw in the bundle records this | invalidate I-7, or change O-47
