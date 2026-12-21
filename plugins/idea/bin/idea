@@ -313,6 +313,8 @@ def stage_command(run: Run) -> Any:
     from idea import staging
 
     a = run.args
+    if a.hostile and a.withdraw_from is not None:
+        usage_exit("--withdraw-from stages a correcting import; it does not go with --hostile")
     if a.hostile:
         return _stage_hostile(run)
     if a.withdraw_from is not None:

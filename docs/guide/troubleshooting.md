@@ -6,7 +6,7 @@ Messages you may see, and what to do about each. A heading in code is a message,
 
 ### Claude Code lists `idea` as failed to load
 
-EGM's marketplace was not added before installing. Run `claude plugin marketplace add google/elephant-goldfish-model`, then start a new session ([Install](getting-started.md#install)).
+Release 0.3 and earlier needed EGM's marketplace; 0.4 needs no other plugin. Update the plugin (`claude plugin update idea@ideator`) and start a new session ([Upgrading from 0.3 to 0.4](upgrading.md#upgrading-from-03-to-04)).
 
 ### `idea plugin inactive: python3 3.9 or later not found`
 
@@ -72,6 +72,10 @@ A staging file from release 2 records a contradiction the old way. Claude drops 
 
 Session start found idea files from release 2. Nothing is wrong: the next change upgrades the whole folder ([Upgrading from 0.2 to 0.3](upgrading.md#upgrading-from-02-to-03)).
 
+### Claude says checks cost more until the plugin is reinstalled
+
+Claude Code could not start the plugin's own reviewer agent (`idea:check-reviewer` or `idea:hostile-reviewer`), for example because the plugin's agents did not load, so Claude ran a general-purpose subagent with the same instructions. The check or review is the same, but costs more. Reinstall or update the plugin, and start a new session.
+
 ### Claude says checks are unavailable in this session
 
 Session start received no session ID, so nothing is checked. Start a new session.
@@ -105,6 +109,44 @@ The plugin fetches nothing. Paste the text, save it to a file, or connect the to
 ### A `claude -p` run stops before a merge or a confirmation
 
 Both need a person ([Known limits](reference.md#known-limits)).
+
+## Taking an import back
+
+### `… can no longer be quickly undone here: …`
+
+The merge cannot be quickly undone in this checkout: either the idea was written after it, or this checkout has no record of it (it was merged in another checkout, before release 0.4, or forgotten). Take it back with a correcting import; the message's hint gives the command Claude runs ([Later: a correcting import](importing.md#later-a-correcting-import)).
+
+### `… was changed outside the writer since the merge`
+
+The idea no longer reads as the merge wrote it. Claude runs `idea check` and shows you the change; a correcting import still works.
+
+### A quick undo is refused because something `cites` the import
+
+Another idea or another import cites an entry the merge created, for example `IDEA-006 cites I-8 in IDEA-004 (Q-1 is answered by it)`. An undo would hand that number to another entry later. Take the import back with a correcting import, which leaves a `withdrawn` row for the citation to follow.
+
+### `… is staged against …; merge or discard it first`
+
+Another import is waiting against the idea, staged against the merged file. Approve or discard it, then ask for the undo again.
+
+### `… as merged is committed; if it was pushed, teammates may have its new numbers, and a correcting import is safer`
+
+A warning, not a refusal: the writer cannot tell whether the commit was pushed. If it was, prefer a correcting import.
+
+### `… links to …, which this import withdraws`
+
+A correction either keeps the old entry in view, with a new entry that `supersedes` it, or withdraws it; not both. Tell Claude which.
+
+### `… is a Flaw; a Flaw is rejected instead`
+
+Flaws are not withdrawn. Reject the Flaw, with your reason ([Flaws](hostile-reviews.md#flaws)).
+
+### `nothing in … to withdraw from …`
+
+Nothing the import created, or nothing imported from that document, is still in the idea to withdraw. Claude shows you what it found and why each is not staged. For a document, check that its name is the one the entries' sources give.
+
+### A teammate's Claude Code cannot read an idea after a correcting import
+
+Release 0.3 refuses a file with a `withdrawn` History row (`line …: '| I-8 | - | withdrawn | …' is not a History row`). The team upgrades together ([Upgrading from 0.3 to 0.4](upgrading.md#upgrading-from-03-to-04)).
 
 ## The index, branches and size
 

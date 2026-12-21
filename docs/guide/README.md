@@ -10,11 +10,11 @@ This guide is for people using the `idea` plugin in Claude Code: what an idea is
 | 2. [What's in an idea](ideas.md) | How to read an idea file: its entries, where each came from, and how they link |
 | 3. [Working with ideas](working-with-ideas.md) | The everyday loop: recording, deciding, changing your mind, closing, coming back |
 | 4. [Consistency checks](consistency-checks.md) | How Claude catches contradictions, and what waits for them |
-| 5. [Importing sources](importing.md) | Bringing a meeting transcript, a wiki page or a document into an idea |
+| 5. [Importing sources](importing.md) | Bringing a meeting transcript, a wiki page or a document into an idea, and taking an import back |
 | 6. [Flaws and hostile reviews](hostile-reviews.md) | Having an idea torn apart by a reviewer, and working through what it finds |
 | [Reference](reference.md) | Settings, files, the writer's commands, and known limits |
 | [Troubleshooting](troubleshooting.md) | Messages you may see, and what to do |
-| [Upgrading](upgrading.md) | For teams that used release 0.1 or 0.2 |
+| [Upgrading](upgrading.md) | For teams that used release 0.1, 0.2 or 0.3 |
 
 ## Words used on several pages
 
@@ -32,5 +32,6 @@ Each is defined once, where the link points.
 *   **Flaw:** a problem a reviewer found in an idea, kept in the idea until you fix, accept or reject it ([Flaws](hostile-reviews.md#flaws)).
 *   **Hostile review:** a reviewer reading a whole idea, and its sources, to find its Flaws ([A hostile review](hostile-reviews.md#a-hostile-review)).
 *   **Staging file:** a proposed import, waiting for your approval ([Importing sources](importing.md)).
+*   **Quick undo** and **correcting import:** the two ways to take a merged import back ([Taking an import back](importing.md#taking-an-import-back)).
 
 Maintainers: how this guide is kept current is in the [release process](../releases/README.md#keeping-the-user-guide-current).

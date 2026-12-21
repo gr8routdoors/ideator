@@ -1,18 +1,17 @@
 # ideator
 
-`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without discussing it all again. Each problem is one Markdown file, `.ideas/IDEA-NNN.md`, committed with your code: its requirements, questions, options, insights, conclusions and risks, each saying where it came from, and everything tried and dropped. Claude can import a meeting transcript or a document into an idea, with your approval, changes are checked for contradictions, and a hostile review finds an idea's Flaws for you to work through.
+`idea` is a Claude Code plugin that keeps the reasoning behind a decision in a file, so a team can pick a problem back up without discussing it all again. Each problem is one Markdown file, `.ideas/IDEA-NNN.md`, committed with your code: its requirements, questions, options, insights, conclusions and risks, each saying where it came from, and everything tried and dropped. Claude can import a meeting transcript or a document into an idea, with your approval, and take an import back; changes are checked for contradictions, and a hostile review finds an idea's Flaws for you to work through. The reviewers are the plugin's own.
 
 This repository is both the plugin's source (`plugins/idea/`) and its marketplace.
 
 ## Install
 
 ```bash
-claude plugin marketplace add google/elephant-goldfish-model
 claude plugin marketplace add gr8routdoors/ideator
 claude plugin install idea@ideator
 ```
 
-Add EGM's marketplace first ([why](docs/guide/getting-started.md#install)). Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from an earlier release: [Upgrading](docs/guide/upgrading.md). The team upgrades together, and one person runs `idea migrate` on `trunk` and commits it before anyone branches.
+No other plugin is needed. Requirements and your first idea: [Getting started](docs/guide/getting-started.md). Upgrading a team from an earlier release: [Upgrading](docs/guide/upgrading.md). The team upgrades together; coming from 0.2, one person runs `idea migrate` on `trunk` and commits it before anyone branches.
 
 ## Documentation
 
@@ -24,6 +23,7 @@ Add EGM's marketplace first ([why](docs/guide/getting-started.md#install)). Requ
 *   [The plugin](docs/designs/idea-plugin.md): the writer, hooks, index, settings and skill.
 *   [Importing and consistency](docs/designs/idea-import.md): imports, consistency checks, findings and gates.
 *   [Hostile reviews and Flaws](docs/designs/idea-hostile-review.md): Flaws, the hostile review, importing for review, and the migration from release 2.
+*   [The plugin's own reviewers, and taking back an import](docs/designs/idea-undo-and-reviewers.md): the check and hostile reviewers and their agents, the quick undo, and correcting imports.
 *   [The idea standard](plugins/idea/standards/idea-standard.md): the judgments the grammar leaves open, and the reviewer's checklist.
 
 Each design's brief and review reports are beside it in [`docs/designs/`](docs/designs/).
@@ -40,7 +40,7 @@ Each design's brief and review reports are beside it in [`docs/designs/`](docs/d
 ```bash
 python3 -m unittest discover -s tests -t .            # all tests
 IDEA_PERF=1 python3 -m unittest discover -s tests -t .   # with the timing tests
-claude --plugin-dir ./plugins/idea --plugin-dir .claude/skills/egm   # try it in a session
+claude --plugin-dir ./plugins/idea                    # try it in a session
 ```
 
 Every push and pull request runs Ruff, Pyright (strict) and the tests on Python 3.9 and 3.13 ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)); the settings are in [`pyproject.toml`](pyproject.toml). Run the same checks before you push:
@@ -55,7 +55,7 @@ python3 -m unittest discover -s tests -t .       # tests
 
 The writer and the tests are fully typed, and the rules aim at code that reads like the domain: functions stay under the complexity limits, flags are passed by name, and modules use each other only through public names. Prefer a real fix to an ignore; an ignore names its rule (`# pyright: ignore[rule]`, `# noqa: RULE`) and gives a one-line reason. The complexity limits take no ignores.
 
-With `--plugin-dir`, and EGM not installed from a marketplace, checks use the plugin's built-in reviewer brief instead of EGM's persona. To try them with the persona, add this checkout as a local marketplace (`claude plugin marketplace add <path to this checkout>`) after EGM's, and install `idea@ideator` from it.
+`--plugin-dir` loads the plugin alone; it needs no other plugin. The repository's vendored copy of the Elephant-Goldfish Model (`.claude/skills/egm/`) is for reviewing this project's own specs; the plugin does not use it.
 
 ## Licence
 

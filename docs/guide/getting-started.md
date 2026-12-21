@@ -7,19 +7,19 @@ Install the plugin, open your first idea, and know what to expect when you come 
 *   **Claude Code** on macOS or Linux ([Known limits](reference.md#known-limits)).
 *   **`python3` 3.9 or later** on your `PATH`.
 *   **A git repository.** Ideas are files committed with your code.
-*   **EGM**, the Elephant-Goldfish Model plugin, whose reviewer the consistency checks use. Installing `idea` installs it, provided its marketplace has been added.
+
+No other plugin is needed: the reviewers the checks and hostile reviews use ship with `idea`.
 
 ## Install
 
-Add EGM's marketplace first, then this one, then install the plugin:
+Add this repository's marketplace, then install the plugin:
 
 ```bash
-claude plugin marketplace add google/elephant-goldfish-model
 claude plugin marketplace add gr8routdoors/ideator
-claude plugin install idea@ideator      # also installs egm@egm
+claude plugin install idea@ideator
 ```
 
-**The order matters.** Without EGM's marketplace, Claude Code installs `idea` with a warning but does not load it: no hooks, no skill. Adding EGM's marketplace afterwards installs EGM; then start a new session, and `idea` loads.
+To try the plugin from a checkout of this repository instead, load it alone with `claude --plugin-dir ./plugins/idea`. A plugin loaded this way keeps its own data folder, apart from an installed copy's ([Files and folders](reference.md#files-and-folders)).
 
 Every setting has a default, so there is nothing to configure ([Settings](reference.md#settings)).
 
