@@ -96,6 +96,12 @@ def _add_report_commands(add_parser: AddParser) -> None:
 
     add_parser("discard", help="delete a staging file").add_argument("staging")
 
+    ud = add_parser("undo", help="preview a quick undo of a merge; apply it with --approved-by")
+    ud.add_argument("staging")
+    ug = ud.add_mutually_exclusive_group()
+    ug.add_argument("--approved-by")
+    ug.add_argument("--forget", action="store_true", help="delete the merge record and its copies")
+
 
 def _add_idea_commands(add_parser: AddParser) -> None:
     f = add_parser("fork", help="fork an open question into a new idea")
@@ -376,6 +382,18 @@ def discard_command(run: Run) -> Any:
     return staging.discard(run.store, run.staging_id(run.args.staging))
 
 
+def undo_command(run: Run) -> Any:
+    """`undo IMPORT-NNN [--approved-by NAME | --forget]`. It takes no --session: it restores the
+    check records from their copies rather than bringing them up to date, so --session is ignored."""
+    from idea import merged
+
+    a = run.args
+    import_id = run.staging_id(a.staging)
+    if a.forget:
+        return merged.forget(run.store, import_id)
+    return merged.undo(run.store, import_id, a.approved_by)
+
+
 def fork_command(run: Run) -> Any:
     from idea import store
 
@@ -527,6 +545,7 @@ COMMANDS: dict[str, Callable[[Run], Any]] = {
     "replace": replace_command,
     "merge": merge_command,
     "discard": discard_command,
+    "undo": undo_command,
     "fork": fork_command,
     "resolves-into": resolves_into_command,
     "retitle": retitle_command,

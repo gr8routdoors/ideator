@@ -36,6 +36,7 @@ from .stagingfile import (
 STAND_IN = "the approver"
 COUNTER = "counter"
 ID_OUT_RE = re.compile(rf"\b({PREFIX}-[1-9][0-9]*)\b(?! in IDEA-)")
+_BOLD_RE = re.compile(r"^\*\*(.*?)\*\*")
 DISCARD_HINT = "a staging file cannot be adopted; discard it (`idea discard {id}`) and stage again"
 SOURCE_LIMIT = 400  # "The bundle": a source under 400 lines is held whole; passages at most 400
 
@@ -69,12 +70,15 @@ def staging_files(store: Store) -> list[tuple[str, Path]]:
 
 
 def _next_import(store: Store) -> int:
-    """One more than the larger of `.imports/counter` and the highest IMPORT-NNN.md number."""
+    """One more than the largest of `.imports/counter`, the highest IMPORT-NNN.md number and
+    the highest merge record's (release 4), so that a lost counter never reuses a number."""
+    from .merged import record_numbers
+
     try:
         counter = int((imports_dir(store) / COUNTER).read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         counter = 0
-    top = max((int(i.split("-")[1]) for i, _ in staging_files(store)), default=0)
+    top = max([int(i.split("-")[1]) for i, _ in staging_files(store)] + record_numbers(store), default=0)
     return max(counter, top) + 1
 
 
@@ -421,7 +425,7 @@ def _parse(text: str, known: frozenset[str] = frozenset()) -> Report:
 
 def _names(d: Directive) -> list[str]:
     """Every entry of this idea a directive names (placeholders included), for the `new` rule."""
-    return [ident for ident, idea_id in _directive_refs(d) if ident and not idea_id]
+    return [ident for ident, idea_id in directive_refs(d) if ident and not idea_id]
 
 
 FOR_REVIEW = "{id} is an import for review: stage the decision as an option"
@@ -1271,6 +1275,7 @@ def _merge_result(
         "budget": over_budget(merged, reader),
         "sources": [],
         "checked": False,
+        "undo": True,  # the merge record keeps the copies a quick undo restores (release 4)
     }
     if gate_out is not None and gate_out.not_blocking:
         out["not_blocking"] = gate_out.not_blocking
@@ -1290,7 +1295,7 @@ def flaws_receipt(target: Idea, merged: Idea) -> dict[str, list[str]]:
     return {"created": created, "rejected": rejected}
 
 
-def _source_digests(store: Store, import_id: str) -> list[dict[str, Any]]:
+def source_digests(store: Store, import_id: str) -> list[dict[str, Any]]:
     sj: dict[str, Any] = review.read_json(review.record_dir(store, import_id) / "sources" / "sources.json") or {}
     return [{"name": v["name"], "sha256": v["sha256"]} for _k, v in sorted(sj.items(), key=lambda kv: int(kv[0]))]
 
@@ -1327,7 +1332,7 @@ def _carry_over(
     """Step 8: carry the check over, copy dismissed findings, and prepare a check of the
     merged result when the staging file's did not cover it."""
     store, import_id, t_id = m.store, m.import_id, merged.id
-    out["sources"] = _source_digests(store, import_id)
+    out["sources"] = source_digests(store, import_id)
     if m.st.is_new:
         review.make_record_dir(store, t_id)
         review.write_check(store, t_id, {"next": 1, "last": None, "running": None})
@@ -1343,14 +1348,48 @@ def _carry_over(
             out["review"] = r
 
 
-def _write_counts_after_merge(m: _Merging, target: Idea, merged: Idea) -> None:
+def _counted_after_merge(m: _Merging, target: Idea, merged: Idea) -> list[str]:
+    """The ideas whose counts.json a merge with a session rewrites: the merged idea and each
+    other idea its `contradicts` and `targets` links point into."""
     from .store import contradicts_targets
 
-    done: set[str] = set()
-    for i in [merged.id, *contradicts_targets(target, merged)]:
-        if i not in done and index.find(m.store.ideas_dir, i) is not None:
-            done.add(i)
-            review.write_counts(m.store, i, m.s.reader)
+    if m.session is None:
+        return []
+    ids = dict.fromkeys([merged.id, *contradicts_targets(target, merged)])
+    return [i for i in ids if i == merged.id or index.find(m.store.ideas_dir, i) is not None]
+
+
+def changes_as_merged(st: Staging, approver: str, created: dict[str, str]) -> list[str]:
+    """Each staged change as the merge applies it, with the approver's name and final numbers,
+    for the merge record: `C-2 · answer Q-2 by I-8`."""
+    out: list[str] = []
+    for cid, text in st.changes:
+        numbered = PLACEHOLDER_RE.sub(lambda x: created.get(x.group(0), x.group(0)), _with_approver(text, approver))
+        out.append(f"{cid} · " + _BOLD_RE.sub(r"\1", numbered, count=1))
+    return out
+
+
+def _keep_record(
+    m: _Merging, approved_by: str, target: Idea, tpath: Path | None, merged: Idea, res: Result, counted: list[str]
+) -> None:
+    """The merge record, written before the target ("The merge record")."""
+    from . import merged as merge_records
+
+    merge_records.keep(
+        m.s,
+        merge_records.Merge(
+            import_id=m.import_id,
+            staging=m.st,
+            staging_text=m.text,
+            target=target,
+            before_text=tpath.read_text(encoding="utf-8") if tpath is not None else None,
+            merged=merged,
+            after_text=render(merged),
+            created=dict(res.assigned),
+            changes=changes_as_merged(m.st, approved_by, res.assigned),
+            counts_for=[i for i in counted if i != merged.id],
+        ),
+    )
 
 
 def merge(
@@ -1384,14 +1423,16 @@ def merge(
             target, rep, reconcile=True, load=s.reader, today=clock.today(), others=m.view.others, store=store
         )
         covered = _check_covers(m, target, merged.id)
+        counted = _counted_after_merge(m, target, merged)
+        _keep_record(m, approved_by, target, tpath, merged, res, counted)
         s.save(merged, tpath if tpath is not None else store.ideas_dir / f"{merged.id}.md")
         out = _merge_result(m, target, merged, res, gate_out)
         if session is not None:
             _carry_over(m, merged, res, gate_out, out, covered=covered, auto_check=auto_check)
+        for i in counted:
+            review.write_counts(store, i, s.reader)
         s.remove(path)
         shutil.rmtree(review.record_dir(store, import_id), ignore_errors=True)
-        if session is not None:
-            _write_counts_after_merge(m, target, merged)
     state.set_active(store.state_dir, store.ideas_dir, merged.id)
     return out
 
@@ -1465,7 +1506,7 @@ def take_downs_by_item(st: Staging) -> dict[str, list[str]]:
             if ident not in lst:
                 lst.append(ident)
 
-    for cid, d in _parsed_changes(st):
+    for cid, d in parsed_changes(st):
         if d.kind in ("move", "merge") or (d.kind == "risk" and d.state in ("closed", "happened")):
             add(cid, d.entry)
         elif d.kind == "link" and d.name in ("kills", "supersedes"):
@@ -1580,7 +1621,7 @@ def _view_for_check(store: Store, reader: Reader, st: Staging) -> View | None:
         return None
 
 
-def _parsed_changes(st: Staging, ids: Container[str] | None = None) -> list[tuple[str, Directive]]:
+def parsed_changes(st: Staging, ids: Container[str] | None = None) -> list[tuple[str, Directive]]:
     """(C-n, directive) for each change that parses (of those in `ids`, when given)."""
     out: list[tuple[str, Directive]] = []
     for cid, text in st.changes:
@@ -1591,7 +1632,7 @@ def _parsed_changes(st: Staging, ids: Container[str] | None = None) -> list[tupl
     return out
 
 
-def _directive_refs(d: Directive) -> list[tuple[str | None, str | None]]:
+def directive_refs(d: Directive) -> list[tuple[str | None, str | None]]:
     """(entry, idea or None) for each entry a directive names."""
     out: list[tuple[str | None, str | None]] = []
     for k, val in d.fields.items():
@@ -1825,10 +1866,10 @@ class _Linked:
         for i in in_e:
             for r in self.staged[i].cited():
                 self.add_ref(r.entry, r.idea)
-        parsed = dict(_parsed_changes(self.st, in_c))
+        parsed = dict(parsed_changes(self.st, in_c))
         for c in in_c:
             if c in parsed:
-                for ident, idea_id in _directive_refs(parsed[c]):
+                for ident, idea_id in directive_refs(parsed[c]):
                     self.add_ref(ident, idea_id)
 
     def add_naming(self) -> None:
@@ -1901,8 +1942,8 @@ def _changed_target_entries(st: Staging, target: Idea | None, in_c: list[str], r
     out = set(restored)
     if target is None or st.is_new:
         return out
-    for _c, d in _parsed_changes(st, set(in_c)):
-        for ident, idea_id in _directive_refs(d):
+    for _c, d in parsed_changes(st, set(in_c)):
+        for ident, idea_id in directive_refs(d):
             end = target.live_end(ident) if ident and not idea_id and not PLACEHOLDER_RE.match(ident) else None
             if end is not None:
                 out.add(end)
@@ -2110,8 +2151,8 @@ def _neighbours(st: Staging, target: Idea | None) -> dict[str, set[str]]:
     for e in st.entries():
         for r in e.cited():
             link(e.id, r.entry, r.idea)
-    for cid, dv in _parsed_changes(st):
-        for ident, idea_id in _directive_refs(dv):
+    for cid, dv in parsed_changes(st):
+        for ident, idea_id in directive_refs(dv):
             link(cid, ident, idea_id)
     return adj
 
@@ -2304,7 +2345,7 @@ def classify_findings(
         touched |= {f.split(" ")[0] for f in val["flaws"]}
     for e in st.entries():
         touched |= {r.entry for r in e.cited() if not r.idea}
-    for _c, d in _parsed_changes(st):
+    for _c, d in parsed_changes(st):
         touched |= set(_names(d))
     out: list[tuple[str, str, str, str]] = []
     for n, (item, problem, fix) in enumerate(lines, 1):
@@ -2384,7 +2425,7 @@ def _release_3_problems(iid: str, st: Staging) -> list[Problem]:
     ]
     if st.header.get("for_review"):
         bad = [e.id for e in st.sections["CN"]]
-        for cid, d in _parsed_changes(st):
+        for cid, d in parsed_changes(st):
             if d.kind == "confirm" or (d.kind == "move" and d.target == "CN"):
                 bad.append(cid)
         out.extend(Problem(iid, item, "failure", "for-review", f"{item}: " + FOR_REVIEW.format(id=iid)) for item in bad)

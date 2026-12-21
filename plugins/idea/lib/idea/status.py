@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import clock, digests, flaws, gitutil, index, review, state
+from . import clock, digests, flaws, gitutil, index, merged, review, state
 from .check import check_idea
 from .document import Idea
 
@@ -163,5 +163,6 @@ def status(store: Store) -> dict[str, Any]:
         "selected": sel[0] if sel else None,
         "index_differs": bool(files) and index.differs(store.ideas_dir),
         "imports": summaries(store),
+        "undo": merged.undoable(store),
         "unmigrated": unmigrated(loaded, reader),
     }

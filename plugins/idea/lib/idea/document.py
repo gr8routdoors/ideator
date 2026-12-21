@@ -528,6 +528,24 @@ class Entry:
         """What the entry cites: its provenance's `from` refs, then its links' refs."""
         return list(self.provenance.from_refs) + [r for link in self.links() for r in link.refs]
 
+    def citations(self) -> Iterator[tuple[Ref, str]]:
+        """Yield (Ref, place) for every entry the entry cites: its `derived` from-list, its
+        links, and the entries its `reopened`, `set aside`, `invalidated by` and `fixed by`
+        notes name (G§4)."""
+        for r in self.provenance.from_refs:
+            yield r, "derived from"
+        for t in self.tail:
+            if isinstance(t, Link):
+                for r in t.refs:
+                    if r.entry is not None:
+                        yield r, t.name
+            elif t.kind == "reopened" and t.ref is not None:
+                yield t.ref, "reopened"
+            elif t.kind == "set aside":
+                yield Ref(t.by, t.by_idea), "set aside"
+            elif t.kind in ("invalidated by", "fixed by") and t.ref is not None:
+                yield t.ref, t.kind
+
     def render(self) -> list[str]:
         out = [f"**{self.id} — {self.heading_text()}**", self.provenance.render()]
         out += [escape_line(b) for b in self.body]
@@ -888,19 +906,8 @@ class Idea:
         if self.forked_from:
             yield None, self.forked_from, "forked from"
         for e in self.entries():
-            for r in e.provenance.from_refs:
-                yield e, r, "derived from"
-            for t in e.tail:
-                if isinstance(t, Link):
-                    for r in t.refs:
-                        if r.entry is not None:
-                            yield e, r, t.name
-                elif t.kind == "reopened" and t.ref is not None:
-                    yield e, t.ref, "reopened"
-                elif t.kind == "set aside":
-                    yield e, Ref(t.by, t.by_idea), "set aside"
-                elif t.kind in ("invalidated by", "fixed by") and t.ref is not None:
-                    yield e, t.ref, t.kind
+            for r, place in e.citations():
+                yield e, r, place
         for row in self.history:
             yield None, Ref(row.old, None), "History Old"
             if row.new != "-":

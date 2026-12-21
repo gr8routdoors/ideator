@@ -10,7 +10,7 @@ from collections.abc import Callable, Generator, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from . import clock, closure, digests, flaws, gitutil, index, migrate, review, state
+from . import clock, closure, digests, flaws, gitutil, index, merged, migrate, review, state
 from .apply import Refused, Result, apply_report, conflict_message, prunable, prune_entry
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (
@@ -85,6 +85,8 @@ class Session:
         self.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
         self.written: list[Path] = []
         self.removed: list[Path] = []
+        # The merge record this session wrote (`merged.keep`), whose copies its own write keeps.
+        self.merge_record: str | None = None
 
     def load(self, idea_id: str, *, check_outside: bool = True) -> tuple[Idea, Path]:
         p = index.find(self.store.ideas_dir, idea_id)
@@ -105,12 +107,13 @@ class Session:
         self.written.append(Path(path))
 
     def save_text(self, path: str | Path, text: str) -> None:
-        """Write a staging file atomically; its digest is recorded like an idea's."""
+        """Write a staging file, or an idea file a quick undo puts back, atomically; its digest
+        is recorded like an idea's."""
         index.atomic_write(path, text)
         self.written.append(Path(path))
 
     def remove(self, path: str | Path) -> None:
-        """Delete a staging file; its digest is dropped."""
+        """Delete a staging file, or the new idea a quick undo takes back; its digest is dropped."""
         if Path(path).exists():
             os.unlink(path)
         self.removed.append(Path(path))
@@ -127,6 +130,10 @@ class Session:
 
 @contextlib.contextmanager
 def writing(store: Store, *, create: bool = False) -> Generator[Session, None, None]:
+    """A writing session, under the folder's lock. It first finishes a merge or a quick undo
+    cut short and migrates the folder; as it ends, it deletes the undo copies of every merge
+    into an idea it wrote or removed but its own (idea-undo-and-reviewers.md, "The merge
+    record"), rebuilds the index and records the digests of the files it saved."""
     d = store.ideas_dir
     if create:
         d.mkdir(parents=True, exist_ok=True)
@@ -139,6 +146,7 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = Session(store)
         try:
+            merged.recover(s)
             store.migration.add(migrate.migrate_folder(s))
             s.written, s.removed = [], []
             yield s
@@ -146,9 +154,11 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
             # A write cut short between two files (a take-down) leaves no outside change:
             # the index is rebuilt and the digests of the files saved are recorded.
             if s.written or s.removed:
+                merged.drop_copies(s)
                 index.write(d)
                 digests.record(store.state_dir, s.written, s.removed)
             raise
+        merged.drop_copies(s)
         index.write(d)
         digests.record(store.state_dir, s.written, s.removed)
 
