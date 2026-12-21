@@ -53,7 +53,9 @@ pyright                                          # types, strict
 python3 -m unittest discover -s tests -t .       # tests
 ```
 
-The writer and the tests are fully typed, and the rules aim at code that reads like the domain: functions stay under the complexity limits, flags are passed by name, and modules use each other only through public names. Prefer a real fix to an ignore; an ignore names its rule (`# pyright: ignore[rule]`, `# noqa: RULE`) and gives a one-line reason. The complexity limits take no ignores.
+End to end, [`e2e/`](e2e/README.md) runs the plugin in real Claude Code: `python3 e2e/load_check.py` checks, for free and in CI, that it loads with its skill, agents and hook; `python3 e2e/phase5.py --out DIR` runs release 4's journeys in scratch repositories and spends tokens.
+
+The writer, the tests and the harness are fully typed, and the rules aim at code that reads like the domain: functions stay under the complexity limits, flags are passed by name, and modules use each other only through public names. Prefer a real fix to an ignore; an ignore names its rule (`# pyright: ignore[rule]`, `# noqa: RULE`) and gives a one-line reason. The complexity limits take no ignores.
 
 `--plugin-dir` loads the plugin alone; it needs no other plugin. The repository's vendored copy of the Elephant-Goldfish Model (`.claude/skills/egm/`) is for reviewing this project's own specs; the plugin does not use it.
 

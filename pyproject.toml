@@ -1,14 +1,14 @@
 # Tool configuration for the idea plugin's Python: the writer (plugins/idea/bin/idea and
-# plugins/idea/lib/idea) and its tests. Not a package: the plugin ships as files.
+# plugins/idea/lib/idea), its tests and the end-to-end harness (e2e/). Not a package: the plugin ships as files.
 
 [tool.pyright]
-include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests"]
+include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests", "e2e"]
 extraPaths = ["plugins/idea/lib"]
 pythonVersion = "3.9"
 typeCheckingMode = "strict"
 
 [tool.ruff]
-include = ["plugins/idea/lib/**/*.py", "plugins/idea/bin/idea", "tests/**/*.py"]
+include = ["plugins/idea/lib/**/*.py", "plugins/idea/bin/idea", "tests/**/*.py", "e2e/**/*.py"]
 target-version = "py39"
 line-length = 120
 
