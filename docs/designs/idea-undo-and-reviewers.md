@@ -1,8 +1,8 @@
-# Idea release 4: the plugin's own reviewers, and undoing an import
+# Idea release 4: the plugin's own reviewers, and taking back an import
 
 *   **Author:** Devon
-*   **Status:** Draft, reviewed with EGM's design critic, zoom-out, implementation-readiness and codebase personas and with round 4d; 48 findings, fixes applied ([`idea-undo-and-reviewers-reviews/consolidated_review_report.md`](idea-undo-and-reviewers-reviews/consolidated_review_report.md)). Not built. Release 3 (`v0.3.0`) is merged to trunk at `d6f1bd6`, with the docs-only fix `6cec5cc` after it. Round 4d of the hostile reviewer is on branch `claude/sharper-critic-r4` (`6d74d07`), where it already replaces round 3b; this design is drafted on a branch made from it, so release 4 is built on top of round 4d. Devon's settled answers are under "Open Questions"; OQ1–OQ4 wait on him.
-*   **Date:** 2026-12-19
+*   **Status:** Draft, revised 2026-12-21 for Devon's undo decision (a quick local undo and correcting imports, replacing the first draft's full rewind). The first draft was reviewed with EGM's design critic, zoom-out, implementation-readiness and codebase personas and with round 4d (48 findings, [`idea-undo-and-reviewers-reviews/consolidated_review_report.md`](idea-undo-and-reviewers-reviews/consolidated_review_report.md)); Part A kept those fixes. Not built. Release 3 (`v0.3.0`) is merged to trunk at `d6f1bd6`, with the docs-only fix `6cec5cc` after it. Round 4d of the hostile reviewer is on branch `claude/sharper-critic-r4` (`6d74d07`), where it already replaces round 3b; this design is drafted on a branch made from it, so release 4 is built on top of round 4d. Devon's settled answers are under "Open Questions"; none is open.
+*   **Date:** 2026-12-19, revised 2026-12-21
 *   **Target:** plugin version 0.4.0, tag `v0.4.0`
 *   **Builds on:** [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar; `I"<heading>"` a section of `idea-import.md`; `H"<heading>"` a section of `idea-hostile-review.md`; "import OQ7" and "hostile OQ12" name those documents' open questions. "OQ1" alone is this document's.
 *   **Brief:** [`idea-undo-and-reviewers-brief.md`](idea-undo-and-reviewers-brief.md)
@@ -21,14 +21,12 @@ Release 4 has two parts, which ship together.
 *   runs every reviewer (quick check, full check, hostile review) as an agent the plugin defines, with only `Read`, in place of the `general-purpose` subagent whose own system prompt is about 17,000 of a quick check's 34,500 tokens;
 *   removes the EGM dependency: no `dependencies` entry, no search for EGM's persona file, no "persona missing" state and no built-in reviewer brief.
 
-**Undoing and revising a merged import.** Today a merge writes the import into the idea and deletes the staging file; the receipt, shown once in the conversation, is the only list of what it did. Release 4:
+**Taking back a merged import.** Today a merge writes the import into the idea and deletes the staging file; the receipt, shown once in the conversation, is the only list of what it did, and nothing takes it back. Release 4 gives two tools, chosen by Devon (2026-12-21) to keep the tooling small and to correct ideas in one shape, the import's:
 
-*   keeps a **merge record** of every merge: the staging file as approved, and the target file just before and just after the merge;
-*   adds **`idea merged`**, which lists the merges that can be undone, and **`idea undo IMPORT-NNN`**: a full undo. Every change the merge made is reversed: the entries it created are withdrawn, the entries it changed get their earlier text back, entries it moved, merged away or closed are restored under their own identifiers, and questions its answers closed are open again. The numbers the import handed out stay allocated, as `withdrawn` History rows, so they are never handed out twice;
-*   adds **`idea revise IMPORT-NNN`**: the import's staging file comes back as approved, the person changes it as before, and the next merge replaces the merged import with the revised one in one write;
-*   refuses an undo or a revision, and says why, when the undo would have to change something written after the merge in the idea, rather than undoing part of it. Later work in other ideas is never changed: an answer there that rested on a withdrawn entry reopens at that idea's next report, as it does today when an entry it rests on is taken down.
+*   **A quick undo, for a local mistake.** At each merge the writer keeps, in the git-ignored `.ideas/.imports/merged/`, the idea file as it was just before the merge and the staging file as it was approved. **`idea undo IMPORT-NNN`** puts the idea file back exactly as it was and hands the staging file back, to be fixed and merged again or discarded: the simple way to revise an import. It writes no History row. It is allowed only while the idea still reads exactly as the merge wrote it, and refused if another idea cites a number the import handed out. Only the latest merge into an idea can be undone this way: the next write to the idea deletes the copies.
+*   **A correcting import, for everything else.** A mistake found later, or already shared with a team, is corrected by an ordinary import: staged, checked, previewed, approved and merged as any other. The grammar gains one directive for it, **`withdraw`**, which removes an entry that should never have been there and keeps it in History as a `withdrawn` row with its headline and the reason; its number is never handed out again. A correction is an ordinary new entry, with a `supersedes` link where the old entry should stay visible. **`idea stage IDEA-NNN --withdraw-from IMPORT-NNN`** (or `--withdraw-from <document>`) writes a correcting import that withdraws every entry an import created. What rested on a withdrawn entry is handled by the rules that already handle an entry that stops standing: a question whose answer is withdrawn reopens, a Flaw whose fix is withdrawn reopens, and the preview names every standing entry that links to what is withdrawn.
 
-The grammar gains one History operation (`withdrawn`) and one exception to "links are only ever added" and "History is never edited": an undo removes exactly what its merge added.
+The grammar gains the `withdraw` change, its `withdrawn` History row, and one sentence on the quick undo: a merge undone this way leaves nothing in the file, so the numbers it handed out are free again. Links stay add-only and History append-only.
 
 ### Background: releases 1 to 3 in brief
 
@@ -41,11 +39,10 @@ The grammar gains one History operation (`withdrawn`) and one exception to "link
 
 ### Terms
 
-*   **Merge record**: what the writer keeps of a merge so that it can be undone or revised ("The merge record").
-*   **Undo** (of an import): reversing every change a merge made, in one write ("Undo").
-*   **Revision** (of an import): restaging a merged import from its record, so that the person can change it and merge it again; the merge of a revision replaces the merged import ("Revise").
-*   **Withdrawn**: the History operation an undo writes for an identifier the merge handed out that the undo leaves without an entry.
-*   **Blocker**: something written after the merge that rests on what the import wrote, which makes an undo or a revision refuse.
+*   **Merge record**: what the writer keeps of each merge in `.imports/merged/IMPORT-NNN/`: a short `record.json` of what the merge did, and, until the next write to the idea, the copies a quick undo restores ("The merge record").
+*   **Quick undo**: putting an idea back exactly as it was before its latest merge, and handing the staging file back ("Quick undo").
+*   **Correcting import**: an ordinary import that withdraws or corrects entries already in the idea ("Correcting imports").
+*   **Withdraw**: the change that removes an entry because it should never have been there. It leaves a `withdrawn` History row; it is not a move.
 *   **The check reviewer**: the reviewer of quick and full checks; **the hostile reviewer**: the reviewer of hostile reviews. Both are the plugin's own from release 4.
 *   **Reviewer agent**: an agent the plugin defines in its `agents/` folder.
 
@@ -53,7 +50,9 @@ The grammar gains one History operation (`withdrawn`) and one exception to "link
 
 **EGM is a dependency the plugin no longer needs, and a cost it pays on every change.** The plugin requires EGM so that checks can read its comprehension persona, which the session-start hook finds through Claude Code's `installed_plugins.json`. An install without EGM's marketplace fails to load the plugin at all (release 1, Phase 0); a `--plugin-dir` install runs checks with a weaker built-in brief and a warning. The persona itself is one of EGM's ten reviewers, written for design documents, not for idea files; for hostile reviews, release 3 replaced EGM's design critic with a persona of the plugin's own after the critic missed its bar on idea drafts (hostile OQ10, OQ11), and round 4d now beats the critic on every draft measured. Every check also runs as a `general-purpose` subagent: about 17,000 tokens of a quick check's 34,500 on a 1,000-line idea are that agent's own system prompt and tool definitions, before it reads anything, against release 2's target of 25,000 (import OQ22, accepted as a known limit).
 
-**A merged import cannot be taken back.** An import of the wrong document, or a meeting transcript imported into the wrong idea, writes dozens of entries and changes in one approval: new requirements, answers that move questions under `Resolved`, a confirmed conclusion, moves that invalidate an insight. The receipt lists them once, in the conversation. Undoing it by hand means a reconciling report per entry, each of which leaves its own History row and counts as a move, and nothing in the file says which entries came from that import: `imported` provenance names the source document, not the import. A question the import answered stays answered unless the person remembers to take the answer down. Devon's requirement is a true undo: "otherwise it's not a pure undo operation" (2026-12-18).
+**A merged import cannot be taken back.** An import of the wrong document, or a meeting transcript imported into the wrong idea, writes dozens of entries and changes in one approval: new requirements, answers that move questions under `Resolved`, a confirmed conclusion, moves that invalidate an insight. The receipt lists them once, in the conversation. Taking them back by hand means a reconciling report per entry, and the grammar has no way to say that an entry should never have been there: invalidating or killing it moves it under `Discarded`, where its claim stays in the file and in every full check, each move counts toward `movements` (and so toward thrash), and some kinds cannot be moved at all (risks, resolved questions). Nothing in the file says which entries came from which import either: `imported` provenance names the source document, not the import.
+
+This design's first draft (2026-12-19) answered with a full rewind: a merge record of the file before and after, an undo that reversed every change in the file as it stood later, and a revise that restaged the import against the idea "as if undone". Devon judged it too much tooling for the need (2026-12-21): about a thousand lines, a revision base every staging command and bundle builder had to know, and exceptions to append-only History and links. His two uses are a slip caught at once, which needs only the file back, and a bad import found later, possibly shared, which is a correction like any other and should look like an import.
 
 ## Goals
 
@@ -62,18 +61,18 @@ The grammar gains one History operation (`withdrawn`) and one exception to "link
 *   **Round 4d is the hostile reviewer.** Hostile reviews use round 4d, word for word ([`results.md`](idea-hostile-review-r4/results.md)), and keep its accuracy through the new agent: Phase 0 runs the held-out draft once more through `idea:hostile-reviewer`.
 *   **A quick check near its cost target.** A quick check of a 1,000-line idea costs about 25,000 tokens or less (import OQ12's target), measured as release 2 measured it.
 *   **No EGM dependency.** The plugin installs and runs, checks included, with no other plugin. Nothing in the plugin names EGM except attribution and history.
-*   **A full undo of a merged import.** One command reverses every change one merge made, in one write: its entries withdrawn, changed entries back as they were, moved, merged-away and closed entries restored, questions it closed open again, Flaws it closed back open, and the writer's own effects of the merge (set aside notes, reopened and re-added questions and Flaws) reversed. When nothing was written to the idea after the merge, the result is the idea as it was before the merge, apart from the `withdrawn` rows that keep its numbers allocated and the header fields "What the result looks like" names; a test checks this for every kind of change a merge makes.
-*   **Revise a merged import as one unit.** The person gets the import's staging file back, changes it, and merges it again in one write.
-*   **Never a partial undo.** When the undo would have to change or drop something written to the idea after the merge, it is refused with each blocker named and a way to clear it, and nothing is written.
-*   **Nothing undone without the person's approval**, as nothing is merged without it.
+*   **A quick undo of the latest merge into an idea.** While nothing has been written to the idea since, and no other idea cites a number the merge handed out, one command puts the idea file back byte for byte as it was before the merge, with its check record, and hands back the staging file as approved, with its check record and source copies. It writes no History row. A test checks the round trip for one merge of every kind of change a merge makes.
+*   **Corrections in the import's own shape.** A bad entry, found late or already shared, is withdrawn or corrected by a staged import, previewed and approved like every other, in any checkout. The writer can stage one that withdraws everything an import created. Nothing about how staging files are reviewed, checked, gated or merged changes.
+*   **Nothing lost silently.** A withdrawn entry keeps its number, its headline and the reason in History; questions and Flaws resting on it reopen by the existing rules; the preview names every standing entry that links to it, here and in other ideas.
+*   **Nothing undone or withdrawn without the person's approval**, as nothing is merged without it.
 *   **Release 3 folders stay valid.** Release 3's idea files, staging files and check records are read by release 4 without change.
 
 ## Non-Goals
 
-*   **Undoing anything but a merged import.** Ordinary reports, moves, resolves and archives are changed as before, with release 1's commands.
-*   **Undoing imports merged before release 4.** Earlier releases keep no merge record; their entries are revised one at a time, as before.
-*   **Undoing an import in another checkout.** Merge records are per checkout, like staging files and check records (OQ1).
-*   **A partial undo.** Undoing some of an import's entries is a revision, or an ordinary change to each entry.
+*   **A rewind of a merge in a file written since** (Devon, 2026-12-21). An older or shared mistake is corrected by a correcting import.
+*   **A quick undo of anything but the latest merge into an idea**, after the idea changed, in another checkout (the copies are git-ignored), or of an import merged before release 4. A correcting import works in all of these: what it reads is in the idea file, or in the merge record when there is one.
+*   **Restoring what a bad import moved, merged away or closed.** A correcting import withdraws and adds; the grammar never moves a discarded entry back. To bring back an entry the import killed, the correction adds a new entry saying it again, and the preview names the discarded one.
+*   **Undoing ordinary reports, moves, resolves and archives.** They are changed as before, with release 1's commands; `withdraw` may also be sent in an ordinary reconciling report.
 *   **Several reviewers per review** (dropped, Devon, 2026-12-18), or several personas in one review.
 *   **Source identifiers and pinned sources** (roadmap, "Needs design with Devon").
 *   **A check reviewer tuned per kind of entry** (roadmap Backlog, "Review context tailored to each kind of entry").
@@ -87,17 +86,12 @@ The grammar gains one History operation (`withdrawn`) and one exception to "link
 *   **The bar. Settled: equal to or better than EGM.** Devon: "we can hold the same metrics of equal to or better than EGM" (2026-12-18). For checks this design reads it as: at least as many planted problems caught per run as EGM's comprehension persona, fewer false findings per run (no more, where EGM raises none), and recorded problems reported no more often, on the same bundles, model and agent, scored blind ("Non-Functional Requirements"). This is stricter than release 3's held-out rule (at least the critic's catches minus one, with fewer false Flaws, hostile OQ12), which round 4d also meets.
 *   **EGM after release 4. Settled: remove the dependency.** The vendored copy in the repository stays, for spec reviews.
 *   **Cost target. Settled: about 25,000 tokens per check.**
-*   **Undo scope. Settled: a full undo**, which reopens questions its answers closed.
+*   **Undo scope. Settled: a quick local undo and correcting imports** (2026-12-21). This replaces the full undo Devon chose on 2026-12-18 and the rewind and "as if undone" revise of this design's first draft, whose open questions OQ1 to OQ4 (where the record lives, refuse or undo in part, removing History rows, a new idea's undo) fall away. Devon: start lean, since undo "was mainly to be an escape hatch for a bad import"; deal with "poison pills, or bad ideas" by bringing a revision in "in an import format, which is basically the same as the idea format with one extension"; and a mode that records nothing in History, "a simple undo for a local mistake", with the state saved outside the idea itself. "I don't want to explode out our tooling in terms of complexity."
 *   **Dual reviewer. Settled: no.** One better critic, which round 4d is.
 *   **Round 4d. Settled: it replaces round 3b**, merged with release 4 (2026-12-19).
 *   **Source identifiers. Settled: out of release 4.**
 
-**For Devon** (each with the lead's recommendation):
-
-*   **OQ1. Where is the merge record kept: in the checkout (git-ignored), or committed with the ideas? Recommended: in the checkout, `.ideas/.imports/merged/`.** A committed record would let a teammate undo an import after a pull. But import numbers are allocated per checkout (`.imports/counter`), so two branches can each merge an `IMPORT-003`, and committed records would collide; staging files, source copies and check records are all local already, and the record holds the source copies a revision needs, which release 2 keeps out of the repository on purpose (I"Security and privacy"). Undo's main use is taking back a mistake soon after making it, in the same checkout. *Alternative:* committed records under `.ideas/.merged/`, named by target and a digest to avoid collisions, without source copies, so that a revision after a pull asks for the sources again.
-*   **OQ2. When later work in the idea rests on the import, refuse, or undo what can be undone? Recommended: refuse, naming every blocker and a way to clear it.** A blocker is something the undo would have to change or leave resting on nothing: a line added later to an entry the undo withdraws or puts back as it was, a later move or prune of an imported entry, a standing entry written later that links to an imported one, a conclusion confirmed after the merge that an open Flaw would block again ("Blockers"). Undoing under them would drop or silently change later work, which is a partial undo by another name. Each blocker has a way to clear it with release 1's commands (kill or supersede the later entry, which leaves it discarded and no longer standing), so a refusal is never final, and what is not standing (a discarded entry, an earlier answer, a `reopened` note, History) never blocks. Later work in other ideas never blocks: the undo writes only its target, and an answer or kill there that rested on a withdrawn entry is handled as it is today for any entry taken down ("Blockers"). *Alternative:* undo anyway and stage a Flaw (`gap`, reviewer `undo`) on each later entry that rested on the import, for the person to settle.
-*   **OQ3. May an undo remove the History rows and tail lines its merge added? Recommended: yes, only those, and only by `undo` and a revision's merge.** A pure undo of a move must bring the entry back under its own identifier: an `I-1 → CN-2` row left in History would keep `I-1` from being live again (invariant 5). Removing the merge's rows and lines is the one exception to G§4's and G§6's append-only rules; every identifier the merge handed out keeps a `withdrawn` row, so nothing cited can break and no number is reused. *Alternative:* a compensating undo that keeps the merge's rows and writes reverse moves, so a restored entry gets a new number (`CN-2 → I-7`) and the movement count rises; append-only holds, but the result is not the idea as it was.
-*   **OQ4. Undoing an import that opened a new idea: abandon the idea, or refuse? Recommended: abandon it, with the reason "IMPORT-005 undone", and withdraw its entries.** Ideas are never deleted and their numbers never reused (G§2), so the closest thing to "never opened" is an abandoned idea in `.archive/` with nothing standing in it. *Alternative:* refuse, and leave archiving to the person.
+**For Devon:** none.
 
 **Decided by the lead while drafting** (reversible; each stated in full where named):
 
@@ -105,11 +99,13 @@ The grammar gains one History operation (`withdrawn`) and one exception to "link
 *   A check reads an extract of the standard, built by the writer from the standard's own sections, when that is what brings a quick check to its cost target ("The reviewer agents").
 *   The built-in reviewer brief (`standards/reviewer-brief.md`) and the "persona missing" state are removed: the persona ships with the plugin and cannot be missing ("Removing EGM").
 *   The writer keeps accepting `--persona` for release 4 and ignores it, so a session started before an upgrade keeps working ("Removing EGM").
-*   An undo needs the person's approval, recorded with `--approved-by`, like a merge ("Undo").
-*   An undo is a write: `updated` is today and `update_count` rises by one. `movements` is recomputed from History. `last_progress` and `reports_since_progress` go back to their values before the merge when nothing was written to the idea since; otherwise both are left as they are ("What the result looks like", Risks).
-*   A revision's merge hands out new numbers to everything it creates, as any merge does, and withdraws every number the merged import handed out. Reusing numbers for unchanged items would need a second exception to G§6 and G§10 and buys little, since nothing written later may cite them (the blockers) ("Revise").
-*   An undo prepares a quick check, like any change; it passes no gate of its own ("Checks, findings and gates").
-*   An undo of an import into a resolved idea needs the idea restored first, with the person's agreement, as a hostile review does (hostile OQ13).
+*   A quick undo needs the person's approval, given with `--approved-by` as for a merge, although it writes nothing that names them ("Quick undo").
+*   Only the latest merge into an idea can be quickly undone: the next write to the idea deletes the copies. Copies of older merges could only be restored by losing the later work, which is the rewind Devon set aside ("The merge record").
+*   A quick undo is refused when another idea cites a number the merge handed out, and only warned about when the merged file is committed in git, since the writer cannot tell whether it was pushed ("Quick undo").
+*   A withdrawn entry leaves the file, and History keeps its headline, as a rejected Flaw's row does. Moving it under `Discarded` instead was set aside: the claim would stay in the file and in every full check, each withdraw would count as a move, and risks and resolved questions cannot be moved ("Correcting imports").
+*   `withdraw` refuses a Flaw: a Flaw is rejected, which already leaves a row and the reason ("Correcting imports").
+*   `--withdraw-from` stages a withdraw only for what the import created, followed forward through moves, and lists, without staging anything, what the import changed in entries that were already there ("Generated correcting imports").
+*   `withdraw` is a report directive, so an ordinary reconciling report may also send it, as with every other directive a staging file may hold ("Changes to the grammar").
 
 ## Critical User Journeys (CUJs)
 
@@ -117,29 +113,29 @@ Numbered after release 3's CUJ 17.
 
 ### CUJ 18: Taking back the wrong transcript
 
-1.  Devon imports `docs/meetings/2026-12-18-billing.md` into IDEA-004 (retry policy). The agent stages eight items, Devon approves, and the merge writes them: six new entries (I-7 to I-10, R-6, CN-3 with `confirmed by: Devon`) and two changes (`answer Q-2 by I-8`, and `move I-3 → D-2 · invalidated`).
-2.  An hour later Devon sees the transcript was about billing, not retries: "undo that import".
-3.  The agent runs `idea merged IDEA-004`, which lists IMPORT-009 with its date, sources and "can be undone", then `idea undo IMPORT-009`, the preview. It shows: six entries withdrawn (I-7 to I-10, R-6, CN-3), Q-2 open again, I-3 restored from D-2, and no blockers. It asks Devon to approve.
-4.  Devon says yes. The agent runs `idea undo IMPORT-009 --approved-by Devon --expect <digest>`. IDEA-004 has I-3 back as it was, Q-2 under `Open questions` as it was before the merge, and seven `withdrawn` rows in History: six for the new entries and one for D-2, which leads to I-3. The movement count is back to its earlier value. A quick check runs in the background on the restored entries.
+1.  Devon imports `docs/meetings/2026-12-18-billing.md` into IDEA-004 (retry policy). The agent stages eight items, Devon approves, and the merge writes them: six new entries (I-7 to I-10, R-6, CN-3 with `confirmed by: Devon`), an answer to Q-2 by I-8, and a kill of I-3 into D-2.
+2.  A minute later Devon sees the transcript was about billing, not retries: "undo that import".
+3.  `idea status` lists IMPORT-009 under `undo` for IDEA-004. The agent runs `idea undo IMPORT-009`, the preview: IDEA-004 goes back to how it was before the merge (I-7 to I-10, R-6, CN-3 and D-2 go; I-3 and Q-2 come back as they were), and IMPORT-009 comes back as staged and approved.
+4.  Devon says yes. The agent runs `idea undo IMPORT-009 --approved-by Devon --expect <digest>`. IDEA-004 reads exactly as before the merge, with no new History row. Devon says to drop it, and the agent runs `idea discard IMPORT-009`.
 
-### CUJ 19: Something rests on the import
+### CUJ 19: Too late for a quick undo
 
-1.  As CUJ 18, but after the merge Devon recorded O-5, which `addresses Q-1` and `meets R-6`, gave R-2 a priority, and in IDEA-006 answered a question with `answer Q-1 by I-8 in IDEA-004`.
-2.  `idea undo IMPORT-009` refuses, with one blocker: "O-5 is standing and links to R-6, which IMPORT-009 created; kill O-5, or supersede it with an option that does not cite R-6". R-2's later priority does not block: R-2 is not an entry the import wrote, and the undo leaves it. The preview also warns: "Q-1 in IDEA-006 is answered by I-8, which the undo withdraws; it reopens at IDEA-006's next report".
-3.  The agent shows the blocker, the warning and the ways forward: kill or supersede O-5 first, or keep the import and change its entries one at a time. Nothing is written. Once O-5 is discarded, the undo goes through; D-4 (O-5's new number) keeps its `meets: R-6` line, which now leads to a `withdrawn` row.
+1.  As CUJ 18, but since the merge Devon recorded O-5, which `meets R-6`, and in IDEA-006 answered a question with `answer Q-1 by I-8 in IDEA-004`.
+2.  `idea status` no longer offers the undo: recording O-5 was a write to IDEA-004, which deleted the copies. Asked to undo, the agent says so in one line and offers a correcting import.
+3.  `idea stage IDEA-004 --withdraw-from IMPORT-009` stages IMPORT-010 with six changes, `withdraw` for I-7 to I-10, R-6 and CN-3, each with the reason "IMPORT-009 (2026-12-18-billing.md) taken back". Its result lists what IMPORT-009 also did, which it does not take back: it answered Q-2 with I-8 (Q-2 reopens when I-8 is withdrawn) and killed I-3 into D-2 (stage a new entry to say it again).
+4.  Effects show `R-6: withdrawn, linked from O-5 (C-5)`, `I-8: withdrawn, linked from Q-1 in IDEA-006 (C-2)`, `Reopens: Q-2`. Devon keeps all six withdraws, asks for I-3 back as a new insight, and rewrites O-5 later. The quick check runs, Devon approves, and the merge writes six `withdrawn` rows. Q-1 in IDEA-006 reopens at that idea's next report, as for any answer that stops standing.
 
-### CUJ 20: Revising an import
+### CUJ 20: Fixing an import just merged
 
-1.  Devon merged IMPORT-011, a wiki page, into IDEA-002. Later he decides two of its five insights overreach and one requirement should be a `should`.
-2.  "Revise that import." The agent runs `idea revise IMPORT-011`. The staging file `.imports/IMPORT-011.md` is back, as approved, with `revises: 1` in its header and Effects computed as if the merged import were undone and the revision merged in its place.
-3.  Devon drops I-new3 and I-new4 and the agent replaces R-new1 with a `should`. Effects list `Withdrawn: I-3, I-4, I-5, I-6, I-7, R-3` (everything IMPORT-011 handed out) and `New entries: I-new1 → I-8, I-new2 → I-9, I-new5 → I-10, R-new1 → R-4`. A quick check runs on the staged items, read against IDEA-002 as it would be with IMPORT-011 undone.
-4.  Devon approves; `idea merge IMPORT-011 …` writes the revision in one write. The receipt lists what was withdrawn and created.
+1.  Devon merged IMPORT-011, a wiki page, into IDEA-002, and sees at once that two of its five insights overreach and one requirement should be a `should`.
+2.  "Fix that import." The agent previews and, on Devon's yes, applies `idea undo IMPORT-011`. IDEA-002 is as it was, and `.imports/IMPORT-011.md` is back as approved, with its check record and source copies.
+3.  The agent drops the two insights and replaces the requirement with a `should`; the quick check covers the change; Devon approves; `idea merge IMPORT-011 …` writes it. The numbers are handed out afresh, the same ones where nothing came first, since nothing ever cited the undone ones.
 
-### CUJ 21: Undoing an import that opened an idea
+### CUJ 21: A bad source, found in a teammate's checkout
 
-1.  Devon imported a design doc as a new idea, IDEA-012, then decides it belongs in IDEA-003 instead.
-2.  "Undo that import." The preview of `idea undo IMPORT-014` says IDEA-012 will be abandoned with the reason "IMPORT-014 undone", every entry withdrawn, and the file moved to `.archive/` (OQ4).
-3.  Devon approves; the agent applies it and offers to import the doc into IDEA-003.
+1.  Weeks after Devon imported `docs/vendor-sla.md` into IDEA-003, a teammate learns it was a draft. Their checkout has no merge record of that import.
+2.  "Take out everything from the vendor SLA draft." The agent runs `idea stage IDEA-003 --withdraw-from docs/vendor-sla.md`, which stages a withdraw for every standing entry whose `imported` provenance names that document, and lists the Flaws it does not withdraw (FL-2 targets one of them; Flaws are rejected, not withdrawn).
+3.  The import steps follow from the summary on. The teammate keeps every withdraw but R-4's: the agent drops that one and stages, from the final SLA, a corrected requirement with `supersedes R-4`, so that R-4 stays visible, set aside, beside it. The merge goes through with the teammate's approval.
 
 ### CUJ 22: No EGM installed
 
@@ -164,11 +160,10 @@ Numbered after release 3's CUJ 17.
 | EGM | Required dependency; hook finds its persona | None |
 | `--persona` | Path of EGM's persona | Accepted and ignored |
 | "Persona missing" | State, warning, brief | Removed |
-| Merge | Deletes the staging file and its record | Also writes a merge record |
-| Undo, revise | None | `idea merged`, `idea undo`, `idea revise` |
-| Grammar | Append-only History and links | `withdrawn` operation; an undo removes what its merge added (OQ3) |
-| Staging header | Release 3's keys | An optional key, `revises` |
-| Effects | As release 3 | A revision adds a `Withdrawn` line |
+| Merge | Deletes the staging file and its record | Also keeps a merge record: `record.json`, and until the next write to the idea the copies a quick undo restores |
+| Taking back an import | None | `idea undo IMPORT-NNN` (the quick undo); correcting imports, and `idea stage --withdraw-from` |
+| Grammar | Append-only History and links | The same, plus the `withdraw` change and its `withdrawn` History row |
+| Effects | As release 3 | A withdraw's `how` is `withdrawn`, with the entries linking to it |
 
 ### Who implements each part
 
@@ -177,9 +172,8 @@ Numbered after release 3's CUJ 17.
 | Check persona | `standards/check-reviewer.md` (new), `review.py` (copies by digest, the standard's extract) |
 | Reviewer agents | `agents/check-reviewer.md`, `agents/hostile-reviewer.md` (new); the skill |
 | EGM removal | `.claude-plugin/plugin.json`, the marketplace file, `hooks.py`, `review.py`, `status.py`, `bin/idea`, the skill, the standard, `README.md`, the guide; `standards/reviewer-brief.md` deleted |
-| Merge record | `staging.py` (`merge`, `_next_import`), a new module `merged.py` |
-| Undo and revise | `merged.py` (what the merge changed, blockers, the result), `staging.py` and the bundle builders in `review.py` (the revision base), `stagingfile.py` (the `revises` key, the Withdrawn line), `review.py` (the `withdrawn` finding status), `store.py`, `bin/idea` |
-| Grammar | `idea-grammar.md`, `grammar.py`, `check.py` (invariants 5 and 6) |
+| Merge record, quick undo | `merged.py` (new), `staging.py` (`merge`, `_next_import`), `store.py` (`writing` deletes the copies), `status.py`, `bin/idea` |
+| Withdraw, correcting imports | `idea-grammar.md`, `grammar.py`, `report.py`, `apply.py`, `check.py`, `stagingfile.py`, `review.py` (the finding status, the bundle), `staging.py` (`stage --withdraw-from`) |
 | The agent's steps | `skills/idea/SKILL.md` |
 
 ## Part A: the plugin's own reviewers
@@ -280,180 +274,142 @@ The check persona's attribution is round 4d's, which already names the EGM revie
 
 `--persona` is removed in the release after 0.4.0, which the release notes say.
 
-## Part B: undoing and revising a merged import
+## Part B: taking back a merged import
+
+### Two tools
+
+Devon's two uses (2026-12-21) are a slip caught at once ("that was the wrong transcript") and a bad import found later, perhaps after the idea was committed and shared ("that vendor document was a draft"). The first needs only the file back as it was. The second is a change to the idea like any other, so it is made the way imports are made, and the person reviews it in a staging file with the usual checks. No command reverses a merge inside a file that has been written since.
+
+| | Quick undo | Correcting import |
+|---|---|---|
+| For | The latest merge into an idea, before the idea is written again | Any merged import, in any checkout, at any time |
+| Does | Puts the idea file back exactly; hands the staging file back | Withdraws or corrects entries through a staged, approved import |
+| History | Nothing: the file reads as if the merge never happened | A `withdrawn` row for each entry withdrawn |
+| Numbers | Free again (nothing cites them) | Never handed out again |
+| Refused when | The idea changed since; another idea cites a number the merge handed out | As any merge |
 
 ### What a merge changes
 
-A merge applies one reconciling report to the target (or to a new idea) in one write. Everything it can change, from G§5 and G§13's Effects:
+A merge applies one reconciling report to its target (or opens a new idea) in one write (I"`merge`"), and with `--session` carries the staging file's check over into the target's check record (I"What the writer keeps"). The files it touches are the ones a quick undo restores:
 
-| Change | Comes from | What the merge writes |
-|---|---|---|
-| New entry | a staged entry | an entry at the end of its section, with the next number |
-| `also in` note | `cite` | a tail line on a target entry |
-| Link | `link`, or a staged entry's link onto nothing new | a tail line on a target entry (a staged entry's own links are part of the new entry) |
-| Answer | `answer` | the question moves under `### Resolved` and gains an `answered by` line |
-| Move | `move` | the entry is removed and refiled under a new number; a History row |
-| Merge of entries | `merge` | the removed entry gone, lines appended to the kept one; a History row |
-| Confirm, priority, risk state, Flaw state | `confirm`, `prioritize`, `risk`, `flaw` | a note line |
-| Close a risk, reject a Flaw | `risk … → closed` or `→ happened`, `flaw … → rejected` | the entry removed; a History row |
-| Fix a Flaw | `flaw … → fixed by` | the Flaw moves under `### Fixed` and gains a `fixed by` note |
-| A staged Flaw rejected at staging | the merge (G§13) | an `FL` number with a `rejected` row and no entry |
-| Set aside | the writer, for a new `kills` or `supersedes` link | a `set aside` note on each target |
-| Reopen a question or a Flaw | the writer, when an answer or fix stops standing | the entry moves back and gains a `reopened` note |
-| Re-add a question or a Flaw | the writer, for a pruned one whose answer or fix stopped standing | a new entry, with a new number |
-| Header | the write | `updated`, `update_count`, `reports_since_progress`, `last_progress`, `movements` |
-| A new idea | `target: "new"` | the idea file, and its line in `index.yml` |
+| File | What the merge does to it |
+|---|---|
+| The idea file `.ideas/IDEA-NNN.md` | Rewrites it (or creates it, for a new idea) |
+| `index.yml` | Rebuilt from the idea files after the write, as after every write |
+| The target's check record `.review/IDEA-NNN/` | With `--session`: `checked.md`, `check.json`, `full.md` (after a full check), `findings.json` (the staging file's dismissed findings, copied), `counts.json`, a prepared check; for a new idea, the record is created |
+| Other ideas' `counts.json` | With `--session`: rewritten for each other idea a merged contradiction names (`_write_counts_after_merge`) |
+| The staging file `.imports/IMPORT-NNN.md` | Deleted |
+| The staging file's check record `.review/IMPORT-NNN/` | Deleted, source copies included |
+| The active idea | Set to the target |
 
-A merge writes only its target (a take-down from another idea cannot be staged, G§13). It may make another idea's warning appear (an answer there that now ends at a target entry no longer standing); it writes nothing there.
+A merge writes no other idea file (a take-down from another idea cannot be staged, G§13).
 
 ### The merge record
 
-A merge's changes are worked out at undo time from two snapshots, not logged as it writes: the writer already parses any idea file into entries and History, so the difference between the target just before and just after the merge is exactly what the merge did, the writer's own effects included, and an entry created and then moved or closed in the same merge shows up as what it is. `apply.py` needs no new output.
+After a successful merge, with or without `--session`, the writer keeps `<ideas folder>/.imports/merged/IMPORT-NNN/`, git-ignored with the rest of `.imports/`:
 
-After a successful merge the writer keeps `<ideas folder>/.imports/merged/IMPORT-NNN.json` (OQ1). `.imports/` is git-ignored already. The record holds:
+*   **`record.json`**: `import`, `target`, `new` (true when the import opened the idea), `merged` (date and time), `approved_by`, `sources` (each source's name and digest, from the staging file's check record), `created` (the identifiers of the entries the merge created, in staging-file order), `changes` (each staged change as merged, with final numbers, for example `C-2 · answer Q-2 by I-8`), `allocated` (every identifier allocated in the file the merge wrote and not in the file before it: entry headings, and History's *Old* and *New*), and `after_sha256` (the digest of the file the merge wrote).
+*   **`undo/`**, the copies a quick undo restores: `before.md` (the idea file just before the merge; absent for a new idea), `staging.md` (the staging file's text as approved), `staging-record/` (the staging file's check record, source copies included, moved here instead of deleted), and `target-record/` (a copy of the target's check record as it was before the merge; absent when it had none).
 
-*   `import`, `target` (the idea ID; for an import that opened an idea, the ID it opened, with `"new": true` and the `index.yml` line it added), `merged` (date and time), `approved_by`;
-*   `staging`: the staging file's text as merged, so that a revision can restore it;
-*   `before` and `after`: the target file's whole text just before and just after the merge (`before` null for a new idea), with their SHA-256 digests;
-*   `allocated_earlier`: for a revision's merge, every identifier the earlier merges of this import handed out (below); empty otherwise;
-*   `sources/`: the source copies of the staging file's check record (`1.txt`, … and `sources.json`), moved to `.imports/merged/IMPORT-NNN/` rather than deleted;
-*   `undone`: null, or the date, time and approver once undone; `revised`: how many times it was revised.
+**When the copies go.** The writer deletes a record's `undo/` at the next successful write to its idea by any writing command (report, prune, fork, retitle, budget, `resolves_into`, resolve, archive, restore, adopt, another merge into it), when a quick undo of it is applied, and on `idea undo IMPORT-NNN --forget`. The writing session does this as it ends: for every idea file it wrote or removed, it deletes the `undo/` of each record whose `target` is that idea, except the record the session itself wrote. So at most one merge per idea can be quickly undone, the latest, and only until something comes after it. `record.json` stays: it is a few hundred bytes, and `--withdraw-from IMPORT-NNN` reads it ("Generated correcting imports"). `--forget` deletes the whole folder, for a person who wants a pasted transcript gone; `--withdraw-from` can then still use the source document.
 
-A record is written only by release 4 and later, and only by `merge`. It is never edited except to set `undoing`, `undone` and `revised`, and at a revision's merge it is replaced by the revision's record. The merge's receipt gains `"undo": true`, saying a record was kept. A merge without `--session` keeps the record too: the record is about the file, not the check.
+**Order of writes.** The merge copies `before.md`, `staging.md` and `target-record/` into `IMPORT-NNN.tmp/` before it writes anything, then writes the target, its check record and `counts.json` as today, then moves the staging file's check record into `IMPORT-NNN.tmp/undo/staging-record/`, writes `record.json`, renames the folder to `IMPORT-NNN/`, and deletes the staging file. A writer that finds an `IMPORT-NNN.tmp/` folder renames it into place when it holds `record.json` and the target's digest is its `after_sha256`, and deletes it otherwise. `_next_import` takes the highest number among the counter, the staging files and the record folders, so a lost counter never reuses a number a record holds.
 
-**Order of writes.** The merge writes the record as `IMPORT-NNN.json.tmp`, then the target (or the new idea and `index.yml`), then renames the record into place, then deletes the staging file and its check record. A writer that finds a `.tmp` record completes it when its `after` digest equals the target's, and deletes it otherwise. An undo sets `undoing` (the digest it is about to write) before writing the target and `undone` after; a record with `undoing` equal to the target's digest is marked undone the next time it is read.
+The merge's receipt gains `"undo": true` when the copies were kept. `idea status` gains `undo`: for each idea, the import that can be quickly undone, if any, with its date and sources.
 
-`idea merged --forget IMPORT-NNN` deletes a record and its source copies (the person may want a pasted transcript gone); the import can then no longer be undone. It refuses while a revision of the import is staged. `_next_import` takes the highest number among the counter, the staging files and the merge records, so a lost counter cannot reuse a number a record holds.
+### Quick undo
 
-### Undo
+**`idea undo IMPORT-NNN`** previews the undo and writes nothing. **`idea undo IMPORT-NNN --approved-by NAME --expect DIGEST`** applies it, under the lock, when the idea's digest equals `DIGEST`. Both refuse, writing nothing, when:
 
-**`idea undo IMPORT-NNN`** (the preview) computes the undo and writes nothing. **`idea undo IMPORT-NNN --approved-by NAME --expect DIGEST`** applies it, under the lock, if the target's digest equals `DIGEST` and nothing blocks. Both run the same steps:
+1.  **There are no copies.** "IMPORT-009 can no longer be quickly undone here" with the reason the writer knows: IDEA-004 was written after it (`record.json` is there without `undo/`), the copies were forgotten, or there is no record (merged in another checkout or before release 4). The hint names the correcting import: `idea stage IDEA-004 --withdraw-from IMPORT-009` when `record.json` is there, and otherwise `--withdraw-from` with a source document.
+2.  **The idea changed since the merge.** Its digest is not `after_sha256`. A write by the writer deletes the copies, so this is a change outside the writer, which `idea check` reports as usual.
+3.  **Another idea cites a number the merge handed out**, or, for a new idea, cites the idea at all. The writer reads every other idea file, active, resolved or archived, and looks for a citation (every reference the parser yields: G§4's link lines, `derived` from-lists, `answered by`, `reopened`, `set aside`, `invalidated by` and `fixed by` identifiers, `forked from` and `forked to`) naming `<identifier> in IDEA-NNN` with an identifier in `allocated`, or naming the new idea. Each one is returned: "IDEA-006 cites I-8 in IDEA-004 (Q-1 is answered by it)". An undo would leave such a citation naming nothing, so the hint is a correcting import, which leaves a `withdrawn` row for it to follow.
+4.  **The staging file is back already.** A staging file `IMPORT-NNN.md` exists (possible only after changes outside the writer).
 
-1.  **Find the record.** Refuse when there is none ("IMPORT-002 has no merge record in this checkout: it was merged before release 4, in another checkout, or its record was forgotten"), when it is undone already, or when a staging file `IMPORT-NNN.md` exists ("a revision of IMPORT-002 is staged; discard or merge it first").
-2.  **Check the target.** Refuse when the target is missing. When it is resolved, refuse with the hint "`idea restore IDEA-004` makes it active again, if the person wants that" (as hostile OQ13). When it is abandoned or superseded, refuse: the idea is closed. (For an import that opened an idea, "Undoing a new idea" applies.)
-3.  **Work out the merge's changes** from `before` and `after` ("What the merge changed").
-4.  **Look for blockers** in the target as it is now ("Blockers"). If there is one, return them all with `"ok": false` and write nothing.
-5.  **Build the result** ("What the result looks like"), run G§5's reopen and re-add rules on it as for any report, and check it, and invariants 9 and 12 of every other idea it names, against G§11 and `idea check`'s other checks. A failure is returned as a blocker; a test checks that a result that passed step 4 never fails here.
-6.  **Look across other ideas** for warnings ("Other ideas").
-7.  **Preview:** return the result. **Apply:** with `--session`, bring the target's check record up to date; write the result; mark the record undone; resolve findings on withdrawn entries; prepare a quick check; update `counts.json`; return the result.
+Nothing else refuses: the idea's state cannot have changed without a write.
 
-The result, for the preview and the apply alike:
+The preview returns:
 
 ```jsonc
-{"ok": true, "id": "IDEA-004", "import": "IMPORT-009", "digest": "<target digest now>",
- "withdrawn": ["I-7", "I-8", "I-9", "I-10", "R-6", "CN-3", "D-2"],
- "restored": [{"entry": "I-3", "from": "D-2"}],
- "reverted": [],
- "reopened": ["Q-2"], "reclosed": [], "flaws_reopened": [], "flaws_reclosed": [],
- "blocked": [], "warnings": [], "size": {"lines": 412, "budget": 1000}}
+{"ok": true, "import": "IMPORT-009", "id": "IDEA-004", "digest": "<idea digest now>",
+ "goes": ["I-7", "I-8", "I-9", "I-10", "R-6", "CN-3", "D-2"],
+ "back": ["I-3", "Q-2"],
+ "staging": ".ideas/.imports/IMPORT-009.md", "warnings": []}
 ```
 
-`dropped` (not shown above, empty here) lists lines written after the merge on created entries, which go with them. `reverted` lists entries that lose lines the merge added (an `also in` note, a link, a priority); `reopened` lists questions that go back to `Open questions`, whether the import answered them or a later answer by an imported entry stops standing; `reclosed` lists questions the merge had reopened that go back under `Resolved`; `flaws_reopened` and `flaws_reclosed` are the same for Flaws. With `--expect` the result also has `review` (the prepared check) and `"applied": true`.
+`goes` lists the identifiers live in the file now and not in `before.md`; `back` the identifiers live in `before.md` whose entry is gone or different now. For a new idea, `goes` is `["IDEA-012"]` and `back` is empty. The warnings are:
 
-#### What the merge changed
+*   **The merged file is committed.** When the ideas folder is in a git repository and the idea file at `HEAD` reads exactly as the merge wrote it (`gitutil.head_blobs`): "IDEA-004 as merged is committed; if it was pushed, teammates may have its new numbers, and a correcting import is safer". The writer cannot tell whether it was pushed, so this warns and does not refuse.
+*   **Another staging file depends on the merge**: one whose target is the idea (staged after the merge, so its Effects were computed against the merged file), or one whose staged entries or changes cite `<identifier> in IDEA-NNN` with an identifier in `allocated`. Its next command sees the target changed and recomputes Effects, as after any change to the target (I"`merge`"), and a change that names a number that is gone is a conflict there.
 
-The writer parses `before` and `after` and compares them entry by entry and row by row:
+**Applying** writes, in one writing session:
 
-*   **Allocated by the merge:** every identifier allocated in `after` (as an entry heading or in History's *Old* or *New*) and not in `before`, plus `allocated_earlier`.
-*   **Created:** live in `after`, not live in `before`.
-*   **Taken away:** live in `before`, not live in `after` (moved, merged away, closed, rejected or pruned by the merge).
-*   **Grown:** live in both, in the same section, and `after`'s lines are `before`'s lines with lines added to the tail (an `also in` note, a link, a confirm, priority, state or set aside note, lines appended by a merge of entries, a `reopened` note).
-*   **Changed:** live in both, and neither the same nor grown (an answered question that moved under `Resolved`, a fixed Flaw under `### Fixed`, a reopened one back out).
-*   **The merge's History rows:** the rows of `after` that follow the rows of `before`.
-*   **Header:** the fields that differ.
+1.  The idea file back from `before.md` (for a new idea, the idea file removed; `index.yml` is rebuilt as after every write, so its line goes). The digest of the file written is recorded, as for every write, so the restored file is not an outside change.
+2.  The target's check record back from `target-record/` (removed, when there was none before the merge), so findings and checks recorded against the merged file go with it.
+3.  The staging file back from `staging.md`, and its check record from `staging-record/`. Its frontmatter's target digest is `before.md`'s, which the idea now has again, so its Effects stand as approved and no recomputation is needed.
+4.  `counts.json` recomputed for the idea and for every other idea the merge rewrote counts for.
+5.  The record folder deleted, `record.json` included: as far as the files say, the merge never happened, so there is nothing for `--withdraw-from` to name.
+6.  When the active idea was a new idea the undo removed, no idea is active.
 
-For a new idea, everything in `after` is created.
+The result is the preview with `"applied": true`. A quick undo writes no History row and changes no header field: the header comes back with the file, so `updated`, `update_count`, `movements`, `last_progress` and `reports_since_progress` read as before the merge. It prepares no check: the restored file is one its restored record already covers, and the staging file's restored record covers it as approved. Changing the staging file starts the usual checks; merging it again needs the person's approval again, and its gates are passed again.
 
-#### Blockers
+**Numbers.** The identifiers in `goes` are free again: the file no longer allocates them (G§6), and refusal 3 found nothing else that cites them. Merging the handed-back staging file therefore gives the same numbers again when nothing else was written to the idea first. The import number is the staging file's own again.
 
-The undo is refused when any of these holds in the target. Each blocker is returned as `{"entry", "why", "clear"}`, all of them, not only the first. `clear` says how the person can clear it with release 1's commands.
+**A hostile review** is undone the same way: the staging file handed back is the idea's waiting hostile review (H"Staging the review").
 
-1.  **An entry the undo puts back has changed since.** Every changed entry, every move's destination and every entry that absorbed a merged-away one must still read exactly as in `after` (same identifier, section and text), because the undo replaces it with its `before` text and a later line on it would be lost. *"D-2 changed after the merge (it gained a note); clear: keep the import, or undo the import before writing to D-2"*. A grown entry may have gained lines since: the undo removes only the lines the merge added, and the later ones stay. A created entry may have gained lines since too: they go with it, since they are about an entry the person is taking back, and the preview lists them under `dropped` (R-6's later priority note). The exception is a line another idea depends on: a later `forked to` on an imported question (the new idea's `forked from` would lose its match, invariant 9) blocks, with no clear but keeping the import.
-2.  **History has moved on.** A History row after the merge's rows has an *Old* that the undo touches: an identifier the merge allocated, or an entry the undo restores, reverts or rewrites (pruned, merged, moved, closed or forked since). *"Q-2 was pruned after the merge"*.
-3.  **A standing entry written or changed after the merge cites what the undo takes away.** A citation (every reference the parser yields: G§4's link lines, `derived` from-lists, `reopened`, `set aside`, `invalidated by` and `fixed by` identifiers, and a risk's `happened as` note) that is in the target now and not in `after`, on an entry that stands (live, not under `Discarded`), naming an identifier the merge allocated, or naming an entry whose standing the undo changes. *"O-5 links to R-6 (meets), which IMPORT-009 created; clear: kill O-5, or supersede it with an option that does not cite R-6"*. Citations that do not stand never block: a discarded entry's links, an earlier `answered by` or `fixed by` line, a `reopened` note, History. A later `answered by` or `fixed by` naming an imported entry does not block either: the answer or fix stops standing, and the writer reopens the question or Flaw in the undo's write, as it does whenever an answer stops standing (G§5); the preview lists it under `reopened`.
-4.  **A confirmation made after the merge would be blocked again.** The result has an open Flaw (one the undo reopens or restores, or one whose fix the undo withdraws) targeting the dependency set of a conclusion confirmed after the merge. The open-Flaw rule is a precondition of confirming (H"Gates"), not a G§11 invariant, so the undo checks it itself. *"CN-4 was confirmed after the merge; FL-2, which targets R-6 in its dependency set, would be open again; clear: demote CN-4 to an insight, or keep the import"*.
-5.  **An identifier the undo would bring back is live again** or allocated by a later write: possible only after changes outside the writer that `adopt` accepted.
-6.  **For an import that opened an idea, the idea has entries written after the merge.** Withdrawing the import's entries would leave the person's own entries in an abandoned idea. *"IDEA-012 has I-4, written after the merge; clear: keep the import, or move what you want to keep to another idea first"*.
+### Correcting imports
 
-When the target's digest equals `after`'s, rules 1 to 6 hold without further reading.
+A correcting import is a staging file like any other: staged with `idea stage`, changed item by item, checked, previewed and merged with the person's approval (I"The import, step by step"). It uses what an import already has, plus one directive:
 
-**Imports merged one after another.** A later import into the same idea is later work: undoing an earlier import first is blocked wherever the later one built on it. Undoing them in reverse order of merge always meets rules 1, 2 and 5 when nothing else was written in between, because each undo brings the idea back to the next record's `after`. `idea merged` lists records newest first, so the agent offers that order.
+*   **Withdraw** an entry that should never have been there: the change `- C-3 · **withdraw I-8** · Devon · from the billing call, not this idea`. The merge removes I-8 from the file and writes the History row `I-8 | - | withdrawn | <date> | <approver>: <reason> (was: "<headline>")`. As in every staged `confirm`, `risk … accepted` and `flaw` directive, the merge replaces the name with the approver's.
+*   **Correct** an entry: a staged new entry with the right claim. With `supersedes I-8`, I-8 stays in the file, set aside, beside its correction; with I-8 withdrawn in the same import, it does not. (G§10 already says that a correction is a new entry that `supersedes` the old one, or a move.)
+*   Everything else a correction needs (an answer, a priority, a move, a Flaw rejected) is an ordinary staged change.
 
-**Open staging files on the same target** are not blockers. Each holds the target's digest; after the undo, its next command sees the target changed and recomputes Effects, as after any change to the target (I"`merge`"), and a `C-n` naming a withdrawn identifier becomes a conflict there.
+**What happens to what rested on a withdrawn entry** is what happens today when an entry stops standing, in the same write (G§5, G§10 step 6):
 
-#### Other ideas
+*   a question whose answer, followed forward, ends at a withdrawn entry reopens; a pruned question it answered is re-added;
+*   a Flaw whose fix is withdrawn reopens, or is re-added if it was pruned;
+*   an entry set aside by a `kills` or `supersedes` link on the withdrawn entry stays set aside (nothing un-sets an entry, G§4), and `idea check` lists it as set aside by an entry that no longer stands; to bring it back, the correction adds it again as a new entry;
+*   an answer in another idea that ends at a withdrawn entry reopens at that idea's next report, with `idea check` warning until then;
+*   any other link to a withdrawn entry (`meets`, `rests on`, `addresses`, a Flaw's `targets`) ends at the `withdrawn` row, where following forward stops, as at a `closed` row.
 
-The undo writes only its target, as a merge does. Other ideas may cite what it withdraws; none of that blocks, and the preview lists each as a warning:
+**The preview names the dependents.** A withdrawn entry's `how` in Effects is `withdrawn`, followed by the standing entries that link to it, here and in other ideas the writer can read: `R-6: withdrawn, linked from O-5 (C-5)`; `I-8: withdrawn, linked from Q-1 in IDEA-006 (C-2)`. `idea check` gains two results: a **warning** for a standing conclusion whose dependency set (G§4) holds a withdrawn entry, which Effects also lists among the warnings the merge would add, and **information** for any other standing entry with a link to one. The quick check's bundle for a `withdraw` change holds the withdrawn entry and the standing entries that link to it, as linked entries, so the reviewer sees what would be left resting on nothing.
 
-*   an answer in another idea that ends at a withdrawn entry: it no longer stands, and the writer reopens that question at the other idea's next report, with `idea check` warning until then (G§5, "An answer in another idea can change without this idea being written");
-*   an entry of another idea set aside by a withdrawn entry: it is listed by `idea check` as set aside by an entry that no longer stands (G§11, information);
-*   an open contradiction of another idea targeting a withdrawn entry: listed as an open Flaw whose target is gone;
-*   in the target itself, an entry set aside later by a `kills` or `supersedes` link on an imported entry: it goes with the withdrawn entry, and the set-aside entry is listed by `idea check` as set aside by an entry that no longer stands; the preview names it, so the person can see the kill go;
-*   a `rests on` or other link from another idea: it now ends at a `withdrawn` row, which following forward stops at, as at a `closed` row.
+**Preconditions.** `withdraw E` needs a live entry of the target, under any section, that is not a Flaw (a Flaw is rejected instead: `flaw FL-n → rejected`). It is refused, as any change is, when the result would break an invariant (G§10 step 8): for an entry with a `forked to` line (invariant 9), or one carrying an `invalidates` link or a `kills` link into another idea (invariant 12). It is accepted only in a reconciling report, since it removes what is in the file and records the person's decision. It is not a move: it does not count in `movements`, and it is not progress (G§7). A staged entry is never withdrawn; it is dropped.
 
-This is how an ordinary take-down already behaves across ideas, and it keeps later work there as it was.
+**Findings on a withdrawn entry.** At the merge, every finding in the target's `findings.json` whose subject is a withdrawn entry gets a new status, `withdrawn`, with how "IMPORT-010 merged". Today a finding resolved with no entry becomes `dismissed` (`review.py:1075`), which later bundles show reviewers as a finding the person rejected; a `withdrawn` finding is shown to no reviewer and blocks no gate. A check result that arrives after the merge for a withdrawn entry is recorded the same way.
 
-#### What the result looks like
+### Generated correcting imports
 
-The writer builds the result from the target as it is now:
+**`idea stage IDEA-NNN --withdraw-from IMPORT-NNN`** stages a new correcting import against IDEA-NNN with one `withdraw` change per entry the import created (`record.json`'s `created`) that is still live, followed forward through moves (a created insight promoted to CN-4 is withdrawn as CN-4). The name in each change is a placeholder the merge replaces, as for every staged decision, and the reason is `IMPORT-NNN (<sources>) taken back`, which the person can change with `replace`. Refused when there is no `record.json` for the import, or its target is not IDEA-NNN.
 
-| The merge… | The undo… |
-|---|---|
-| created an entry (a re-added question or Flaw included) | removes it; History gains `<id> \| - \| withdrawn \| <date> \| IMPORT-009 undone: <headline>` |
-| grew an entry | removes exactly the lines the merge added, wherever they now stand in the tail |
-| changed an entry (answered, fixed, reopened) | puts back its `before` text in its `before` section, in number order |
-| took an entry away | puts back its `before` text in its `before` section, in number order |
-| added History rows | removes them all |
-| handed out an identifier that is left with no entry and no row | gives it a `withdrawn` row; a move's destination `E'` gets `E' \| E \| withdrawn \| <date> \| IMPORT-009 undone`, leading forward to the restored entry |
-| rejected a staged Flaw at staging (an `FL` number with a `rejected` row) | removes the row with the merge's others; the number gets a `withdrawn` row |
-| changed the header | `updated` today; `update_count` up by one (the undo is a write); `movements` recomputed from History, so it drops by the merge's move rows; `last_progress` and `reports_since_progress` back to their `before` values when the target's digest equals `after`'s, and otherwise left as they are |
+**`idea stage IDEA-NNN --withdraw-from <document>`** does the same for every live entry, other than a Flaw, whose provenance is `imported` from that document (the document exactly as the provenance gives it), with the reason `<document> taken back`. It works in any checkout, since provenance is in the file.
 
-A `withdrawn` row's note always begins with the import ID and `undone`, or `revised` for a revision's merge. Its *New* is `-`, except for a move's destination, whose *New* is the restored entry. `allocated_earlier` identifiers already have their rows and keep them.
+Both skip, and list in the result rather than stage:
 
-When the target's digest equals `after`'s, the result equals `before` apart from the `withdrawn` rows and the header fields above. A test checks that for one merge of every kind in "What a merge changes".
+*   entries that are gone already (followed forward, they end at `-` or a `pruned` row);
+*   entries merged into an entry the import did not create;
+*   Flaws, for the person to reject if they rest on the import;
+*   entries a withdraw would refuse (a forked question, a take-down's subject), with why.
 
-#### Undoing a new idea
-
-For an import that opened an idea (OQ4), the blockers are the same, with every entry created. The undo withdraws every entry, so that nothing stands in the idea, adds the abandon line `Abandoned <date> by <approver>: IMPORT-005 undone` to its `Resolution`, sets its state to abandoned and moves it to `.archive/`, with its `index.yml` line updated as for any abandon. The idea's number stays used, as every idea's does (G§2).
-
-### Revise
-
-**`idea revise IMPORT-NNN`** checks the same blockers as an undo, and refuses an import that opened an idea: there, undo it and import again. If nothing blocks, it writes `.imports/IMPORT-NNN.md` from the record's `staging` text, with a header key `revises: <n>` (1, then 2, …), an optional key after `review` (`frontmatter.py`'s optional staging keys); copies (not moves) the record's source copies into `.review/IMPORT-NNN/sources/`; and starts a check record with no checked baseline, so every item is uncovered and the first quick check reads them all.
-
-**The revision base.** For a staging file with `revises`, every staging command and every bundle builder (`stage`, `record`, `drop`, `replace`, `merge`, quick and full bundles) reads the target as the undo would leave it, built in memory from the record and the target as it is now, in place of the target itself. So Effects, conflicts and the reviewer's bundles show the revision against the idea without the merged import, and the reviewer never sees a staged entry beside its merged twin. The staging file's target digest is still the real target's, so a change to the target is noticed as for any staging file.
-
-**Effects of a revision** gain one line, right after the `New entries` line and only when `revises` is set (the Effects parser reads lines in a fixed order, `stagingfile.py`'s `EFFECT_LABELS`):
-
-```ebnf
-withdrawn-line = "- Withdrawn: " ( "none" | entry-id { ", " entry-id } ) ;
-```
-
-It lists every identifier the merged import handed out that has an entry in the target now. Every staged entry gets a new number, as at any merge.
-
-**A revision's merge** is a merge (I"`merge`"), with these differences, in the same write:
-
-1.  The blockers are checked again; any blocker refuses the merge.
-2.  The revision is merged into the revision base, and the result is written in one write.
-3.  Every identifier the merged import handed out gets a `withdrawn` row noted "IMPORT-011 revised", if it has none.
-4.  The record is replaced: `before` stays the original record's `before`, `after` is the target now, `allocated_earlier` gains every identifier the earlier merges handed out, `staging` is the revision's text, and `revised` is one higher. So an undo after a revision takes the idea back to before the first merge, and no number is handed out twice.
-
-A revision that changes nothing still gives every item a new number; the skill offers `discard` instead. A conclusion the revision keeps is confirmed again by the revision's approver, as every staged conclusion is at a merge. `discard` deletes the revision, its check record and its source copies; the merged import and its record stay. A revision of a hostile review is the one hostile review waiting for that idea (H"Staging the review").
+The import form also lists the import's changes to entries that were already there (`record.json`'s `changes`), which a withdraw does not take back, with what becomes of each: "C-2 · answer Q-2 by I-8: Q-2 reopens when I-8 is withdrawn"; "C-4 · move I-3 → D · killed: D-2 stays discarded; stage a new entry to say I-3 again". From there the staging file is the person's, as for any import. A generated import holds no source document, so its bundles hold no source passages; its check reads the changes and their dependents against the idea.
 
 ### Checks, findings and gates
 
-*   **An undo is a change.** With `--session`, the undo's write leaves the restored and reverted entries as an uncovered change; the writer prepares a quick check, like any write (I"The commands"). Withdrawn entries are removed claims and are not checked (I"Uncovered change").
-*   **No gate of its own.** An undo confirms nothing: a conclusion it restores carries the `confirmed by` note it had before the merge, which passed its gate then. It resolves nothing. So it is not refused for open findings, an uncovered change or a running check; blocker 4 keeps the open-Flaw rule.
-*   **Findings on withdrawn entries** in the target's `findings.json` get a new status, `withdrawn`, with how "IMPORT-009 undone". Today a finding resolved with no entry becomes `dismissed` (`review.py:1075`), which later bundles show reviewers as rejected by the person; a `withdrawn` finding is shown to no reviewer and blocks no gate. A check result that arrives after the undo for a withdrawn entry is recorded the same way.
-*   **A revision is a staging file**, with release 2's and 3's gates: a quick check after each change, a full check before a merge that confirms, and findings that block.
-*   **The undo's own approval.** The skill shows the preview and asks; only an approval in the person's own words counts, as for a merge (I"Terms").
+*   **A quick undo is not a change to check.** It puts back the file and its check record together, so the record covers the file as it did before the merge. It passes no gate: it confirms and resolves nothing, and the conclusions it brings back carry the `confirmed by` notes they had, which passed their gates then.
+*   **A correcting import gates as any import**: a quick check after each change, a full check before a merge that confirms, open findings and open Flaws blocking as in releases 2 and 3. Withdrawing confirms nothing, so a correcting import that only withdraws needs no full check of its own.
+*   **Approval.** The skill shows the preview and asks, for a quick undo as for a merge; only an approval in the person's own words counts (I"Terms").
 
 ### Changes to the grammar
 
-1.  **G§5, new change "withdraw"** (only by `undo` and a revision's merge): an identifier a merge handed out is left with no entry because its import is undone or revised. History: `<id> → - · withdrawn`, or `<id> → <restored id> · withdrawn` for a move's destination. Not counted in `movements` (invariant 6 counts move rows only).
-2.  **G§4 and G§6, one exception:** "Links are only ever added, never edited or removed, and History is never edited or reordered, except that undoing or revising a merged import removes exactly the tail lines and History rows its merge added (`idea-undo-and-reviewers.md`)." (OQ3.)
-3.  **G§6, following forward:** a `withdrawn` row's *New* is `-` (following stops: the entry was withdrawn) or the restored entry.
-4.  **G§11, invariant 5:** *New* may be `-` on a `withdrawn` row too; the *Old* of a `withdrawn` row may be of any kind.
-5.  **G§13:** the optional header key `revises`, and Effects' `withdrawn-line`, present only on a revision.
+1.  **G§5, new change *withdraw*** *(release 4)*: `withdraw E` · person · reason: a live entry that is not a Flaw is removed from the file. History: `E → -`, operation `withdrawn`, note `<person>: <reason> (was: "<headline>")`. Not counted in `movements`. Its preconditions are those of "Correcting imports". The list of where an answer can end when it stops standing gains "or a `withdrawn` row".
+2.  **G§6, following forward:** a `withdrawn` row's *New* is `-`, and following stops there: the entry was withdrawn. And one sentence on the quick undo: "A quick undo (`idea-undo-and-reviewers.md`) puts an idea file back exactly as it was before its latest merge, while nothing else cites what that merge handed out; the numbers it handed out are then not allocated, as the file no longer names them." No exception to append-only History or add-only links is needed: a quick undo writes an earlier file back, and a withdraw adds a row.
+3.  **G§7:** a withdraw is not progress; a report of withdraws only is a report without progress.
+4.  **G§9:** `operation` gains `withdrawn`; `withdrawn-note = person ": " reason " (was: \"" headline "\")"`.
+5.  **G§10:** the directive `withdraw = "**withdraw " entry-id "** · " person " · " reason ;`, accepted only in a reconciling report; its subject is never a placeholder.
+6.  **G§11, invariant 5:** *New* is `-` on a `withdrawn` row too, and the *Old* of a `withdrawn` row is not a Flaw.
+7.  **G§4, `idea check` results:** a warning for a standing conclusion whose dependency set holds a withdrawn entry; information for any other standing entry with a link to one.
+8.  **G§13:** `withdraw` is allowed among a staging file's changes, and its Effects `how` is `withdrawn`, with `, linked from <refs>` when standing entries link to it.
 
 A release 3 writer reading a release 4 file with a `withdrawn` row refuses it as an unknown operation; a team upgrades together, as for release 3 (H"Non-Goals").
 
@@ -461,37 +417,35 @@ A release 3 writer reading a release 4 file with a `withdrawn` row refuses it as
 
 | Command | Use |
 |---|---|
-| `idea merged [IDEA-NNN]` | List merge records (named apart from `idea status`'s `imports`, which lists waiting staging files), newest first: import, target, date, approver, sources, undone or revised, and `can_undo` with the blockers if any |
-| `idea merged --forget IMPORT-NNN` | Delete a merge record and its source copies |
-| `idea undo IMPORT-NNN` | Preview an undo |
+| `idea undo IMPORT-NNN` | Preview a quick undo |
 | `idea undo IMPORT-NNN --approved-by NAME --expect DIGEST` | Apply it |
-| `idea revise IMPORT-NNN` | Restage a merged import for revision |
+| `idea undo IMPORT-NNN --forget` | Delete the merge record and its copies |
+| `idea stage IDEA-NNN --withdraw-from IMPORT-NNN` | Stage a correcting import that withdraws what an import created, from its record |
+| `idea stage IDEA-NNN --withdraw-from <document>` | The same, for what was imported from a document |
+| `idea status` | Gains `undo`: per idea, the import that can be quickly undone |
 
-`undo` and `revise` take `--session` and `--no-auto-check` as other writing commands do. Sources are added to a revision with `stage --source`, as for any staging file.
+`undo` takes `--session` as other writing commands do, so the check records it restores are brought up to date first. `stage --withdraw-from` takes `--session` and `--no-auto-check` as `stage` does, and no report on standard input.
 
-### The undo, step by step (the skill)
+### Taking back an import, step by step (the skill)
 
-1.  **Find the import.** When the person says "undo that import" without naming it, the agent runs `idea merged <selected idea>` and takes the newest record that is not undone; when more than one fits the person's words, it asks which.
-2.  **Preview:** `idea undo IMPORT-NNN`. Show what it would withdraw, restore, revert, reopen and drop, the warnings, and the size after. When the result is blocked, show each blocker with its `clear`, and stop (CUJ 19). When a later import into the same idea blocks it, offer to undo the later one first.
-3.  **Approval.** Ask; undo only after an approval in the person's own words.
-4.  **Apply** with `--approved-by` and `--expect` the preview's digest. If the digest changed, preview again and show what changed.
-5.  **Report** in one or two lines what the undo did, and start the quick check the result returns.
-
-A revision follows the import steps (I"The import, step by step"), from the summary on, with the `Withdrawn` line shown first.
+1.  **Which import.** "Undo that import" names the latest import into the selected idea, unless the person names another. When more than one fits the person's words, the agent asks which.
+2.  **A quick undo when there is one.** If `idea status` lists it under `undo`, the agent previews (`idea undo IMPORT-NNN`), shows in a line or two what goes and what comes back, and any warning, and asks. On an approval in the person's own words it applies with `--approved-by` and `--expect` the preview's digest (if the digest changed, it previews again). Then it asks whether to fix the staging file and merge it again, or discard it.
+3.  **A correcting import otherwise**, and whenever the person says entries are wrong rather than asking to undo: the agent says in one line why a quick undo is not possible, if it was asked for one, then stages the correction. To take back a whole import it runs `idea stage IDEA-NNN --withdraw-from IMPORT-NNN`, or `--withdraw-from <document>` when the checkout has no record, and shows the result's lists (what it does not take back). For a few entries it stages `withdraw` changes and corrected entries itself, as it stages any import. Then the import steps follow from the summary on (I"The import, step by step").
 
 ### Data
 
 | File | Kept | Shared |
 |---|---|---|
-| `.ideas/.imports/merged/IMPORT-NNN.json` | Until `--forget`; holds the target's text before and after the merge | No (git-ignored) |
-| `.ideas/.imports/merged/IMPORT-NNN/` | Source copies, until `--forget` | No |
+| `.ideas/.imports/merged/IMPORT-NNN/record.json` | Until a quick undo of it or `--forget`; a few hundred bytes | No (git-ignored) |
+| `.ideas/.imports/merged/IMPORT-NNN/undo/` | Until the next write to the idea, a quick undo or `--forget`; the idea's text before the merge, the staging file, check records and source copies | No |
 | `.ideas/.review/reviewer/check-reviewer.md`, `hostile-reviewer.md`, `check-standard.md` | Refreshed by digest | No |
 | `plugins/idea/agents/*.md` | With the plugin | Yes |
 
 ### Security and privacy
 
-*   **Source copies are kept longer.** Release 2 deletes a staging file's source copies at merge. Release 4 keeps them with the merge record, in the git-ignored `.imports/merged/`, so a revision can be checked against them. They hold what the person gave (a transcript, a page), possibly with names. `idea merged --forget` removes them; the guide says so, and the receipt's `undo` field tells the agent a record was kept.
-*   **The record holds nothing the idea did not**: the idea's own text before and after, the staging file, the approver's name (which the merge already wrote into confirmations) and the source copies.
+*   **Source copies are kept a little longer.** Release 2 deletes a staging file's source copies at merge. Release 4 keeps them in the record's `undo/` until the next write to the idea, so that a staging file handed back still has them. They hold what the person gave (a transcript, a page), possibly with names. `idea undo --forget` removes them at once; the guide says so, and the receipt's `undo` field tells the agent copies were kept.
+*   **The record holds nothing the idea and its staging file did not**: the idea's text before the merge, the staging file, the approver's name (which the merge already wrote into confirmations), the source names and digests, and the source copies.
+*   **A withdrawn entry's headline stays in History**, in a file that is committed. A withdraw is for claims that should not stand, not for removing secrets: text that must leave the repository has to be removed from git as well, which this design does not do, and the guide says so.
 *   **Reviewer agents** have only `Read`, and their prompts name only files inside the project, as release 2's reviewer did; nothing in a bundle is followed.
 
 ## Risks & Mitigations
@@ -503,29 +457,30 @@ A revision follows the import steps (I"The import, step by step"), from the summ
 | Round 4d was tuned on Opus; checks run on Sonnet by default | The bar is missed on the default model | Phase 0 measures on Sonnet first, and on Opus | If only Opus passes, Devon decides whether `check_model` changes |
 | The check test sets are small and near saturation (EGM caught every planted problem in release 2's quick bundles with no false findings) | A pass that does not show the reviewer is as good | New tuning and held-out sets, keys written first, harder cases, written by a session that has not seen the check persona ("Phase 0") | The full-check comparison rests on two bundles per set; spread from three runs per bundle |
 | Plugin agents are not loaded in some installs | Checks fail, or cost as before | Phase 0 tests marketplace, `--plugin-dir` and `claude -p`; fallback to `general-purpose` | Higher cost on the fallback |
-| An undo removes something it should not | Lost content | The undo changes only what differs between `before` and `after`; blocker 1 refuses where a later line would be lost; the preview lists lines that go with created entries; approval; the round-trip test on every row of "What a merge changes" | A bug in the comparison |
-| `last_progress` keeps the date of an undone merge when something was written since | Thrash detection reads progress that was taken back | The preview says so | Small: the next progress event moves it |
-| The record is lost (a fresh clone, a deleted folder) | The import cannot be undone | Said in the refusal; revising entries one at a time still works | As release 3 |
-| Many blockers on a long-lived import | Undo is rarely possible after weeks | Blockers are listed in full, each with a way to clear it where one exists; only standing citations block; later answers and kills reopen or set aside as for any take-down (OQ2) | A later line on an entry the undo puts back cannot be cleared; by design a partial undo is not offered |
-| Editing History breaks a tool that assumed append-only | A downstream reader confused | One documented exception; `withdrawn` rows keep every number allocated | `idea graph` (Backlog) must read `withdrawn` |
-| Undo in one checkout, a teammate's branch cites the import | A citation to a withdrawn entry after a merge of branches | `idea check` already reports citations it cannot follow forward; following a `withdrawn` row ends at `-` | Found at the next check, not prevented (OQ1) |
+| A quick undo after the merged idea was pushed | A teammate's copy holds entries whose numbers the next merge here hands out again | Refused when another idea cites them; a warning when `HEAD` holds the merged file; the skill offers a correcting import then | Pushed without the warning being heeded; `idea check` reports the duplicate numbers once the branches meet |
+| A quick undo loses work | Lost content | Allowed only while the idea's digest is the one the merge wrote; the next write deletes the copies; approval; the round-trip test on every kind of change a merge makes | A bug in where the copies are taken |
+| A withdraw takes out something still needed | A claim gone from the file | History keeps the headline and the reason, git keeps the text; the preview names every standing entry that links to it; approval | The person approves without reading the dependents |
+| A correcting import leaves entries resting on nothing | Conclusions that stand on withdrawn entries | Answers and fixes reopen by existing rules; a warning for conclusions, information for other entries, listed in Effects and by `idea check` | Information-level links are left for the person to tidy |
+| What a bad import moved or set aside cannot come back | A killed insight stays discarded | The generated import lists every such change; the correction adds a new entry | Its number and lineage are new |
+| The copies are gone before the person notices the slip | No quick undo | A correcting import does the same work with one more review; `--withdraw-from` stages it in one command | As release 3, one review more |
+| A release 3 writer meets a `withdrawn` row | It refuses the file | A team upgrades together, as for release 3 | As release 3 |
 
 ## Alternatives Considered
 
-### Alternative A: Undo by restoring the file from the record
+### Alternative A: A full rewind of a merge
 
-*   **Description:** keep the whole target before the merge and write it back.
-*   **Reason for rejection:** any change to the target after the merge, even unrelated, would be lost or would block every undo; and the numbers the import handed out would be handed out again. The record keeps both snapshots, but only to work out what the merge changed; the undo reverses those changes in the file as it is now and keeps unrelated later work.
+*   **Description:** this design's first draft (2026-12-19, reviewed with 48 findings fixed): a merge record of the file before and after each merge, an `idea undo` that reverses every change the merge made in the file as it stands later (entries withdrawn, changed and moved entries restored under their own numbers, closed questions reopened), refused when later work rests on the import, and an `idea revise` that restages the import against the idea "as if undone" and replaces it at its next merge.
+*   **Reason for rejection:** Devon (2026-12-21): too much tooling for an escape hatch. It was about 1,000 to 1,200 lines, a revision base that every staging command and bundle builder had to read, six kinds of blocker, and two exceptions to the grammar's append-only History and add-only links. The quick undo covers the slip caught at once, and the correcting import covers the rest with the import's own tooling.
 
 ### Alternative B: Undo with git
 
-*   **Description:** `git revert` the commit that holds the merge.
-*   **Reason for rejection:** the merge is not always its own commit, the ideas may not be committed yet, and a revert of a commit that also holds other work undoes that too. The plugin is storage-agnostic in intent (roadmap Backlog).
+*   **Description:** `git revert` the commit that holds the merge, or check out the idea file from before it.
+*   **Reason for rejection:** the merge is not always its own commit, the ideas may not be committed yet, and a revert of a commit that also holds other work undoes that too. Checking out the file leaves the check records, the digests and the staging file out of step. The quick undo is the same idea done inside the writer, which keeps them in step and hands the staging file back. The plugin is also storage-agnostic in intent (roadmap Backlog).
 
-### Alternative C: A compensating undo (OQ3's alternative)
+### Alternative C: Withdraw by moving under Discarded
 
-*   **Description:** keep append-only rules; undo writes reverse moves and `withdrawn` rows, and restored entries get new numbers.
-*   **Reason for rejection:** it is not the idea as it was: a restored insight has a new number, the movement count and thrash rise, and History records moves that never happened in the reasoning. Devon asked for a pure undo.
+*   **Description:** take a bad entry back with the moves the grammar has (`invalidated` or `killed` into `Discarded`), with no new change.
+*   **Reason for rejection:** the bad claim stays in the file and in every full check; each move counts toward `movements`, so taking back a twenty-entry import reads as thrash; and risks, resolved questions and discarded entries cannot be moved at all. A withdraw is one change for every kind but Flaws, which already have *reject*.
 
 ### Alternative D: The check reviewer as a persona of its own, not round 4d
 
@@ -547,28 +502,28 @@ A revision follows the import steps (I"The import, step by step"), from the summ
 *   **Description:** mark parts of round 4d's file (shared, hostile-only, check-only) and assemble each reviewer's copy, so there is one source.
 *   **Reason for rejection:** round 4d's shared-looking parts are written for hostile reviews (its opening, Stance and first rule name hostile bundles, Flaws and the architect's passes), and the passages a check needs sit between hostile-only passes. Cutting it into parts means rewording round 4d, which would then need measuring again. Two files and a test that keeps the hostile one equal to round 4d cost less.
 
-### Alternative H: Keep unchanged items' numbers in a revision
+### Alternative H: Keep the copies of every merge, not only the latest
 
-*   **Description:** a staged entry left as it was gets back its old number at a revision's merge.
-*   **Reason for rejection:** it needs a second exception to G§6 and G§10 (a number used again, a staging file that knows final numbers) and buys little: nothing written after the merge may cite those numbers, or the revision is blocked.
+*   **Description:** keep `undo/` for every merge into an idea, so an older merge can be quickly undone too.
+*   **Reason for rejection:** an older merge can be put back only by restoring a file from before later work, which loses that work, or by reversing the merge inside the later file, which is Alternative A. A correcting import takes back an older merge without either.
 
 ## Non-Functional Requirements
 
 *   **Check accuracy (the bar).** On each Phase 0 set, on `sonnet` (the default `check_model`) and on `opus`, three runs per bundle, both personas through the same agent (`idea:check-reviewer`, with the persona copy swapped) and scored blind: the check reviewer's planted problems caught per run is at least EGM's comprehension persona's; its false findings per run are fewer than EGM's, or none where EGM has none; and it reports a recorded problem (a Flaw, a rejected Flaw, a dismissed finding) no more often than EGM. Valid findings outside the key are counted for both and reported, not scored. Judged on the held-out set, run once after the persona is chosen on the tuning sets, as hostile OQ12 judged the hostile reviewer. If it passes on Opus and not on Sonnet, Devon decides whether `check_model` changes.
 *   **Cost.** A quick check of the 996-line fixture idea: about 25,000 tokens or less, measured as I"Phase 5 results" measured it. A full check of the same idea: no more than release 2's 55,188 on the same model.
 *   **Time.** A quick check: no slower than release 2's 3.6–6.4 s measured; a full check of a 1,000-line idea within release 2's 3 minutes.
-*   **Undo.** Preview and apply on a 1,000-line idea with 30 other ideas: under 1 second each, like other writer commands.
-*   **Hostile review.** Round 4d's accuracy on the held-out draft (12.0 caught, 6.0 false per review) holds through `idea:hostile-reviewer` within its measured spread (Phase 0), and its cost (estimated at about $0.65 a review in [`results.md`](idea-hostile-review-r4/results.md), not measured) is measured in Phase 6 and should be lower with the light agent.
+*   **Undo and withdraw.** A quick undo's preview and apply, and `stage --withdraw-from`, on a 1,000-line idea with 30 other ideas (the citation search reads every idea file): under 1 second each, like other writer commands. A merge keeps its record in under 100 ms more than today.
+*   **Hostile review.** Round 4d's accuracy on the held-out draft (12.0 caught, 6.0 false per review) holds through `idea:hostile-reviewer` within its measured spread (Phase 0), and its cost (estimated at about $0.65 a review in [`results.md`](idea-hostile-review-r4/results.md), not measured) is measured in Phase 5 and should be lower with the light agent.
 
 ## Future Improvements
 
-*   Committed merge records, if teams need undo across checkouts (OQ1's alternative).
-*   Undo of a hostile review's Flaws by staging a revision that drops them is already possible; a shortcut ("drop this review") if it is used often.
-*   `idea graph` reading `withdrawn` rows.
+*   A quick undo across checkouts, by committing the copies, if teams ask for it.
+*   A shortcut for dropping a whole hostile review (a generated correcting import that rejects its Flaws), if that is often wanted.
+*   `idea graph` (Backlog) reading `withdrawn` rows.
 
 ## Detailed Implementation Plan
 
-Phases run in order, except that Part B (Phases 2–4) does not wait on Phase 0's result: Phase 0 decides only what Phase 1 ships. Each phase is built and tested with only what came before it.
+Phases run in order, except that Part B (Phases 2 and 3) does not wait on Phase 0's result: Phase 0 decides only what Phase 1 ships. Each phase is built and tested with only what came before it.
 
 ### Phase 0: Prototypes
 
@@ -591,36 +546,31 @@ Phases run in order, except that Part B (Phases 2–4) does not wait on Phase 0'
 *   `plugin.json` (no `dependencies`, `0.4.0`, no `agents` key), the marketplace file.
 *   Tests: `test_review.py` (copies, digests, the extract's headings, old copies deleted, old records read), `test_hooks.py` (no `--persona`, no warning), `test_gates.py`, `test_hostile.py`, `test_status.py`, a test that no file under `plugins/idea/` names `egm` outside attribution.
 
-### Phase 2: The merge record
+### Phase 2: The merge record and the quick undo
 
-*   `merged.py` (new): the record's shape, write (with the `.tmp` order), read, list, forget; "What the merge changed", computed from `before` and `after`.
-*   `staging.merge`: write the record, move the source copies, return `"undo": true`. `_next_import` counts records.
-*   `idea merged` and `--forget`.
-*   Tests: one merge for every row of "What a merge changes", with "What the merge changed" checked against what the merge wrote; a crash between the target write and the record's rename.
+*   `merged.py` (new): the record's shape; writing it in the order of "The merge record" (the `.tmp` folder and its recovery); reading, listing, forgetting; deleting `undo/` when a writing session writes or removes its idea (`store.writing`); the quick undo's refusals, preview, warnings and apply.
+*   `staging.merge`: take the copies before the write, move the staging file's check record instead of deleting it, write the record, return `"undo": true`. `_next_import` counts record folders.
+*   `bin/idea undo` (preview, apply, `--forget`); `idea status`'s `undo`.
+*   Tests: for one merge of every kind of change (a new entry of each kind, `cite`, `link`, `answer`, `move`, `merge`, `confirm`, `prioritize`, each `risk` and `flaw` form, a staged Flaw rejected at staging, a set aside, a reopen and a re-add, a new idea, a hostile review), merge then undo gives back the idea file, its check record, the staging file and the staging file's check record byte for byte, and `counts.json` as before; refused after a write by each writing command (the copies gone), after an outside change, and when another idea cites an allocated number by each kind of citation, or cites a new idea; the warnings (a committed merged file, another staging file); a new idea undone (file and index line gone, active idea cleared); a crash before the rename; `--forget`; the same numbers handed out again when the staging file is merged again.
 
-### Phase 3: Undo
+### Phase 3: Withdraw and correcting imports
 
-*   Grammar: `withdrawn`, the exception, invariant 5; `grammar.py`, `check.py`.
-*   `merged.py`: blockers (all six rules), warnings across ideas, the result ("What the result looks like"), undoing a new idea.
-*   `review.py`: the `withdrawn` finding status. `bin/idea undo`, preview and apply.
-*   Tests: for every row of "What a merge changes", merge then undo with nothing in between gives `before` but for the `withdrawn` rows and the header fields named (the round-trip test); each blocker rule, and each case that does not block (a later line on a grown entry, a later answer by an imported entry, a discarded entry's link, a citation from another idea); two imports undone in reverse order, and the earlier one first; a refused `--expect`; resolved, abandoned and new-idea targets; CUJ 18, 19 and 21.
+*   Grammar: `idea-grammar.md` (the eight changes of "Changes to the grammar"); `grammar.py` (the directive), `report.py` (parsing), `apply.py` (applying, reconciling only, the approver's name), `check.py` (invariant 5, the warning and the information), `stagingfile.py` (`withdraw` among a staging file's changes, Effects' `how` with the linkers).
+*   `review.py`: the `withdrawn` finding status; a `withdraw` change's bundle holds the entries that link to it.
+*   `staging.stage --withdraw-from`, from a record and from a document, with its lists.
+*   Tests: a withdraw of each kind and section; refused for a Flaw, a forked question, a take-down's subject, a placeholder, and in a report that is not reconciling; the History row and its note; not counted in `movements`, not progress; questions and Flaws resting on it reopened or re-added in the same write; an answer in another idea reopened at its next report; following forward stops at the row; the Effects `how` with linkers here and in another idea; the conclusion warning in Effects and `idea check`; findings on it marked `withdrawn` and shown to no reviewer; `--withdraw-from` following moves, skipping what it lists, refusing a wrong target; CUJ 19 and 21.
 
-### Phase 4: Revise
+### Phase 4: Skill, standard, guide, packaging
 
-*   `stagingfile.py`: the `revises` key, the Withdrawn line. `staging.py` and the bundle builders: the revision base; `revise`; the revision's merge and record.
-*   Tests: CUJ 20; every staging command on a revision reads the base; a kept conclusion confirmed again; a discarded revision leaves the import merged with its record and source copies; a revision blocked at merge by a later change; an undo after a revision gives the idea before the first merge, with no number reused.
-
-### Phase 5: Skill, standard, guide, packaging
-
-*   `SKILL.md`: "Starting the reviewer", "Hostile review", the gate's full check, a section "Undoing or revising an import".
+*   `SKILL.md`: "Starting the reviewer", "Hostile review", the gate's full check, and a section "Taking back an import".
 *   The guide (`consistency-checks.md`, `importing.md`, `getting-started.md`, `troubleshooting.md`, `upgrading.md`, `reference.md`), `README.md`.
-*   `docs/roadmap.md`, `docs/releases/v0.4.0.md`; the specs this design changes get "Changed in release 4" notes (`idea-import.md`'s "The reviewer", "Reviewer files", "What the writer keeps", Non-Goals; `idea-hostile-review.md`'s OQ12 already says round 4d ships; `idea-grammar.md`).
+*   `docs/roadmap.md`, `docs/releases/v0.4.0.md`; the specs this design changes get "Changed in release 4" notes (`idea-import.md`'s "The reviewer", "Reviewer files", "What the writer keeps", the merge, Non-Goals; `idea-hostile-review.md`'s OQ12 already says round 4d ships; `idea-grammar.md`).
 *   `docs/spec-history/v0.4.0/` when the release is tagged.
 
-### Phase 6: End-to-end verification
+### Phase 5: End-to-end verification
 
 With real Claude Code, in scratch repositories, as release 2's Phase 5: CUJ 18–23, a hostile review through `idea:hostile-reviewer` (tokens, time and cost against round 4d's estimate), and CUJ 11 headless with the new check reviewer.
 
 ### Verification Plan
 
-Phase 0 checks the reviewers against the bar and the cost; Phases 2–4's round-trip tests check that an undo is pure; Phase 6 checks the journeys in real sessions. CI runs the suite on Python 3.9 and 3.13 with Pyright strict and Ruff, as release 2.1 set up.
+Phase 0 checks the reviewers against the bar and the cost; Phase 2's round-trip tests check that a quick undo gives back exactly what the merge replaced; Phase 3's tests check that a withdraw follows the rules for an entry that stops standing; Phase 5 checks the journeys in real sessions. CI runs the suite on Python 3.9 and 3.13 with Pyright strict and Ruff, as release 2.1 set up.

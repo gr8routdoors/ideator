@@ -31,13 +31,13 @@ Designed in [`designs/idea-hostile-review.md`](designs/idea-hostile-review.md) (
 
 ## Release 4
 
-Designed in [`designs/idea-undo-and-reviewers.md`](designs/idea-undo-and-reviewers.md) (draft, not built; OQ1–OQ4 wait on Devon).
+Designed in [`designs/idea-undo-and-reviewers.md`](designs/idea-undo-and-reviewers.md) (draft, not built; no open questions).
 
 *   **A sharper hostile reviewer** (done on branch `claude/sharper-critic-r4`, not yet on trunk). Round 4d of the plugin's persona, built from EGM's reviewer definitions, replaces round 3b (Devon, 2026-12-19): on the held-out draft it catches 12.0 of 27 recorded problems with 6.0 false Flaws per review, against EGM's design critic at 7.3 and 15.0 ([`designs/idea-hostile-review-r4/results.md`](designs/idea-hostile-review-r4/results.md)).
 *   **A check reviewer of the plugin's own, kept hostile** (Devon, 2026-12-18). `standards/check-reviewer.md`, written from round 4d for consistency checks, held to equal or better than EGM's comprehension persona on check bundles. Replaces release 3's items "an EGM reviewer or standard made for idea files" and "a check reviewer of the plugin's own, only if EGM no longer fits".
 *   **No EGM dependency** (Devon, 2026-12-18). The plugin no longer requires or reads the EGM plugin; the repository's vendored copy stays for spec reviews.
 *   **The plugin's own lightweight reviewer agents, to cut the quick check's fixed cost.** `idea:check-reviewer` and `idea:hostile-reviewer`, with only `Read`, in place of the general-purpose subagent, aiming at release 2's target of about 25,000 tokens per quick check (Devon, 2026-12-18). A quick check as shipped costs about 34,500 tokens on a 1,000-line idea, about 17,000 of it the general-purpose agent's own prompt and tools ([`designs/idea-import.md`](designs/idea-import.md), OQ22 and "Phase 5 results").
-*   **Undo or revise a merged import as one unit** (moved from release 3). A full undo that reopens what the import's answers closed (Devon, 2026-12-18), and a revision that restages the import and replaces it in one write.
+*   **Taking back a merged import** (moved from release 3; redesigned by Devon, 2026-12-21). A quick local undo that puts the idea back exactly as it was before its latest merge and hands the staging file back to fix, with no History row; and correcting imports, staged and approved like any import, with a new `withdraw` directive that keeps withdrawn entries in History. `idea stage --withdraw-from` stages one that withdraws everything an import created. The full rewind undo and the "as if undone" revise are dropped.
 *   **Two hostile reviewers per review, their Flaws merged.** Dropped (Devon, 2026-12-18): one better reviewer instead, which round 4d is. Release 3's Phase 0 found that combining two independent reviews catches more of a hard real draft's problems (10–12 against 8–10 for one), at twice the cost and about twice the false Flaws; release 3 runs one ([`designs/idea-hostile-review.md`](designs/idea-hostile-review.md), OQ12).
 
 ## Needs design with Devon
