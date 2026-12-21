@@ -6,12 +6,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 import unittest
 from pathlib import Path
 from typing import Any
 
-from tests.helpers import Repo, make_idea, set_now, temp_repo
+from tests.helpers import ROOT, Repo, make_idea, set_now, temp_repo
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
@@ -378,14 +379,9 @@ class FindingsTest(unittest.TestCase):
             self.assertFalse((rdir(r) / "running.md").exists())
             self.assertEqual((rdir(r) / "checked.md").read_text(), running)
             cj = jread(r, "check.json")
-            # No --persona: the check is marked "persona missing" (Phase 3, Devon's decision).
             self.assertEqual(
                 cj,
-                {
-                    "next": 2,
-                    "last": {"check": 1, "kind": "quick", "finished": "2026-12-16T09:10:00Z", "persona_missing": True},
-                    "running": None,
-                },
+                {"next": 2, "last": {"check": 1, "kind": "quick", "finished": "2026-12-16T09:10:00Z"}, "running": None},
             )
             self.assertEqual(jread(r, "findings.json")["next"], 3)
             counts = jread(r, "counts.json")
@@ -467,7 +463,6 @@ class FindingsTest(unittest.TestCase):
                     "check": 1,
                     "incomplete": "reads refused",
                     "open": 0,
-                    "persona_missing": True,
                 },
             )
             self.assertTrue(jread(r, "counts.json")["uncovered"])
@@ -666,56 +661,147 @@ class AutoCheckOffTest(unittest.TestCase):
             self.assertEqual(self.run_off(r, "resolve", "IDEA-001", "--summary", "x")[0], 0)
 
 
+def reviewer_dir(r: Repo) -> Path:
+    return r.ideas / ".review" / "reviewer"
+
+
 class ReviewerFilesTest(unittest.TestCase):
+    """Release 4's reviewer files (idea-undo-and-reviewers.md, "Reviewer files"): the standard,
+    its extract and the two personas, copied by digest."""
+
+    def expected_json(self) -> dict[str, Any]:
+        from idea import review
+
+        def entry(source: Path, copy: bytes) -> dict[str, str]:
+            return {
+                "source": source.relative_to(review.PLUGIN_ROOT).as_posix(),
+                "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                "copy_sha256": hashlib.sha256(copy).hexdigest(),
+            }
+
+        standard = review.STANDARD.read_bytes()
+        extract = review.standard_extract(standard.decode("utf-8")).encode("utf-8")
+        return {
+            "standard": entry(review.STANDARD, standard),
+            "check_standard": entry(review.STANDARD, extract),
+            "check": entry(review.CHECK_PERSONA, review.CHECK_PERSONA.read_bytes()),
+            "hostile": entry(review.HOSTILE, review.HOSTILE.read_bytes()),
+        }
+
     def test_copies(self):
         from idea import review
 
         with temp_repo() as r:
             setup(r)
-            persona = r.root.parent / "egm-comprehension.md"
-            persona.write_text("# Persona v1\n")
-            _code, out, _ = r.run("--session", S1, "--persona", str(persona), "record", "IDEA-001", stdin=opt())
-            rv = r.ideas / ".review" / "reviewer"
-            self.assertEqual(out["review"]["standard"], ".ideas/.review/reviewer/idea-standard.md")
-            self.assertEqual(out["review"]["persona"], ".ideas/.review/reviewer/comprehension.md")
-            self.assertEqual((rv / "comprehension.md").read_text(), "# Persona v1\n")
-            self.assertEqual((rv / "idea-standard.md").read_bytes(), review.STANDARD.read_bytes())
-            rj = json.loads((rv / "reviewer.json").read_text())
+            _code, out, _ = rec(r, opt())
+            rv = reviewer_dir(r)
+            self.assertEqual(out["review"]["kind"], "quick")
+            self.assertEqual(out["review"]["standard"], ".ideas/.review/reviewer/check-standard.md")
+            self.assertEqual(out["review"]["persona"], ".ideas/.review/reviewer/check-reviewer.md")
             self.assertEqual(
-                rj,
-                {
-                    "standard": {
-                        "source": str(review.STANDARD),
-                        "sha256": hashlib.sha256(review.STANDARD.read_bytes()).hexdigest(),
-                    },
-                    "persona": {"source": str(persona), "sha256": hashlib.sha256(b"# Persona v1\n").hexdigest()},
-                },
+                sorted(p.name for p in rv.iterdir()),
+                ["check-reviewer.md", "check-standard.md", "hostile-reviewer.md", "idea-standard.md", "reviewer.json"],
             )
+            self.assertEqual((rv / "idea-standard.md").read_bytes(), review.STANDARD.read_bytes())
+            self.assertEqual((rv / "check-reviewer.md").read_bytes(), review.CHECK_PERSONA.read_bytes())
+            self.assertEqual((rv / "hostile-reviewer.md").read_bytes(), review.HOSTILE.read_bytes())
+            self.assertEqual(
+                (rv / "check-standard.md").read_text(encoding="utf-8"),
+                review.standard_extract(review.STANDARD.read_text(encoding="utf-8")),
+            )
+            rj = json.loads((rv / "reviewer.json").read_text())
+            self.assertEqual(rj, self.expected_json())
+            # Nothing changed: nothing is written again.
             mtimes = {p.name: p.stat().st_mtime_ns for p in rv.iterdir()}
             time.sleep(0.02)
             record_check(r, 1)
-            r.run("--session", S1, "--persona", str(persona), "review-bundle", "IDEA-001", "--full")
+            _code, out, _ = r.run("review-bundle", "IDEA-001", "--full", session=S1)
             self.assertEqual({p.name: p.stat().st_mtime_ns for p in rv.iterdir()}, mtimes)
-            persona.write_text("# Persona v2\n")
-            rj["standard"]["sha256"] = "0" * 64
+            # A full check reads the whole standard and the check persona.
+            self.assertEqual(out["review"]["standard"], ".ideas/.review/reviewer/idea-standard.md")
+            self.assertEqual(out["review"]["persona"], ".ideas/.review/reviewer/check-reviewer.md")
+            # A recorded source digest that differs, or a copy changed by hand, is written again.
+            rj["standard"]["source_sha256"] = "0" * 64
             (rv / "reviewer.json").write_text(json.dumps(rj))
+            (rv / "check-reviewer.md").write_text("# edited\n")
             record_check(r, 2)
-            r.run("--session", S1, "--persona", str(persona), "review-bundle", "IDEA-001", "--full")
-            self.assertEqual((rv / "comprehension.md").read_text(), "# Persona v2\n")
-            rj = json.loads((rv / "reviewer.json").read_text())
-            self.assertEqual(rj["persona"]["sha256"], hashlib.sha256(b"# Persona v2\n").hexdigest())
-            self.assertEqual(rj["standard"]["sha256"], hashlib.sha256(review.STANDARD.read_bytes()).hexdigest())
+            r.run("review-bundle", "IDEA-001", "--full", session=S1)
+            self.assertEqual((rv / "check-reviewer.md").read_bytes(), review.CHECK_PERSONA.read_bytes())
+            self.assertEqual(json.loads((rv / "reviewer.json").read_text()), self.expected_json())
 
-    def test_no_persona(self):
+    def test_persona_ignored(self):
+        """`--persona` is parsed and ignored (release 4), even naming a file that exists."""
         with temp_repo() as r:
             setup(r)
-            for extra in ([], ["--persona", str(r.root.parent / "missing.md")]):
+            persona = r.root.parent / "egm-comprehension.md"
+            persona.write_text("# Persona\n")
+            for extra in (["--persona", str(persona)], ["--persona", str(r.root.parent / "missing.md")]):
                 _code, out, _ = r.run("--session", S1, *extra, "review-bundle", "IDEA-001", "--full")
-                self.assertIsNone(out["review"]["persona"])
-                self.assertTrue((r.root / out["review"]["standard"]).is_file())
+                self.assertEqual(out["review"]["persona"], ".ideas/.review/reviewer/check-reviewer.md")
+                self.assertNotIn("persona_missing", out["review"])
+                self.assertNotIn("brief", out["review"])
                 record_check(r, out["review"]["check"])
-                rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
-                self.assertIsNone(rj["persona"])
+            self.assertFalse((reviewer_dir(r) / "comprehension.md").exists())
+            self.assertEqual(json.loads((reviewer_dir(r) / "reviewer.json").read_text()), self.expected_json())
+
+    def test_release_3_copies_deleted(self):
+        """CUJ 23: release 3's `comprehension.md`, `reviewer-brief.md` and their entries go the
+        first time release 4 prepares a check."""
+        with temp_repo() as r:
+            setup(r)
+            rv = reviewer_dir(r)
+            rv.mkdir(parents=True)
+            (rv / "comprehension.md").write_text("# EGM persona\n")
+            (rv / "reviewer-brief.md").write_text("# Brief\n")
+            old = {"source": "/x", "sha256": "0" * 64}
+            (rv / "reviewer.json").write_text(json.dumps({"standard": old, "persona": old, "brief": old}))
+            rec(r, opt())
+            self.assertFalse((rv / "comprehension.md").exists())
+            self.assertFalse((rv / "reviewer-brief.md").exists())
+            self.assertEqual(json.loads((rv / "reviewer.json").read_text()), self.expected_json())
+
+
+class StandardExtractTest(unittest.TestCase):
+    """The standard's extract for quick checks ("The reviewer agents")."""
+
+    def test_named_headings_are_in_the_standard(self):
+        from idea import review
+
+        text = review.STANDARD.read_text(encoding="utf-8")
+        headings = re.findall(r"^## (.+)$", text, re.MULTILINE)
+        missing = [h for h in review.CHECK_SECTIONS if h not in headings]
+        self.assertEqual(missing, [], "a section the check standard copies is missing from idea-standard.md")
+
+    def test_extract(self):
+        from idea import review
+
+        text = review.STANDARD.read_text(encoding="utf-8")
+        extract = review.standard_extract(text)
+        sections = review.standard_sections(text)
+        self.assertTrue(extract.startswith(sections[""]))
+        for heading, body in sections.items():
+            if heading == "":
+                continue
+            if heading in review.CHECK_SECTIONS:
+                self.assertIn(body.rstrip("\n"), extract, heading)
+            else:
+                self.assertNotIn(f"\n## {heading}\n", extract, heading)
+        self.assertNotIn("## Hostile review", extract)
+        # In the standard's order.
+        positions = [extract.index(f"\n## {h}\n") for h in review.CHECK_SECTIONS]
+        order = [h for h in sections if h in review.CHECK_SECTIONS]
+        self.assertEqual([h for _, h in sorted(zip(positions, review.CHECK_SECTIONS))], order)
+        self.assertLess(len(extract), len(text))
+
+
+class CheckPersonaTest(unittest.TestCase):
+    """`standards/check-reviewer.md` is Phase 0's persona byte for byte (results.md)."""
+
+    def test_equals_phase0_persona(self):
+        from idea import review
+
+        phase0 = ROOT / "docs" / "designs" / "idea-undo-and-reviewers-phase0" / "personas" / "check-v1.md"
+        self.assertEqual(review.CHECK_PERSONA.read_bytes(), phase0.read_bytes())
 
 
 class ReviewerRulesTest(unittest.TestCase):
@@ -730,10 +816,8 @@ class ReviewerRulesTest(unittest.TestCase):
         rule = "a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk)"
         for section in (quick, full):
             self.assertIn(rule, section)
-        brief = " ".join(review.BRIEF.read_text(encoding="utf-8").split())
-        self.assertIn(
-            "a decision a note records as the person's (a priority, a `confirmed by` note, an accepted risk)", brief
-        )
+        persona = " ".join(review.CHECK_PERSONA.read_text(encoding="utf-8").split())
+        self.assertIn(rule, persona)
         self.assertIn("Passage not found: <passage> (for <items>).", quick)
 
     def test_gate_findings_the_confirmation_settles(self):
@@ -768,47 +852,26 @@ class SkillStaysInsideTheProjectTest(unittest.TestCase):
         self.assertIn("never delete them", skill)
 
 
-class PersonaMissingTest(unittest.TestCase):
-    """Devon's decision (build notes, Phase 3): without EGM's persona the plain reviewer reads
-    the built-in brief, and the record, findings and status say "persona missing"."""
+class Release3RecordsTest(unittest.TestCase):
+    """CUJ 23: a release 3 record marked `"persona_missing": true` is read as before; the mark
+    is ignored and no longer shown or written."""
 
-    def test_brief_and_marks(self):
-        from idea import review
-
+    def test_old_marks_ignored(self):
         with temp_repo() as r:
             setup(r)
-            _code, out, _ = r.run("record", "IDEA-001", stdin=opt(), session=S1)
-            rv = out["review"]
-            self.assertIsNone(rv["persona"])
-            self.assertTrue(rv["persona_missing"])
-            self.assertEqual(rv["brief"], ".ideas/.review/reviewer/reviewer-brief.md")
-            self.assertEqual((r.root / rv["brief"]).read_bytes(), review.BRIEF.read_bytes())
-            rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
-            self.assertEqual(rj["brief"]["sha256"], hashlib.sha256(review.BRIEF.read_bytes()).hexdigest())
-            self.assertTrue(jread(r, "check.json")["running"]["persona_missing"])
-            st = r.run("status")[1]["ideas"][0]
-            self.assertTrue(st["persona_missing"])
-            out = record_check(r, rv["check"], "O-7 | unclear | say more")
-            self.assertTrue(out["persona_missing"])
-            self.assertTrue(jread(r, "check.json")["last"]["persona_missing"])
-            _code, out, _ = r.run("findings", "IDEA-001", session=S1)
-            self.assertTrue(out["persona_missing"])
-
-    def test_with_persona_no_marks(self):
-        with temp_repo() as r:
-            setup(r)
-            persona = r.root.parent / "egm-comprehension.md"
-            persona.write_text("# Persona\n")
-            _code, out, _ = r.run("--session", S1, "--persona", str(persona), "record", "IDEA-001", stdin=opt())
-            self.assertNotIn("persona_missing", out["review"])
-            self.assertNotIn("brief", out["review"])
-            out = record_check(r, out["review"]["check"])
-            self.assertNotIn("persona_missing", out)
-            self.assertNotIn("persona_missing", jread(r, "check.json")["last"])
-            self.assertFalse(r.run("status")[1]["ideas"][0]["persona_missing"])
+            _code, out, _ = rec(r, opt())
+            check = out["review"]["check"]
+            cj = jread(r, "check.json")
+            cj["running"]["persona_missing"] = True
+            cj["last"] = {"check": 0, "kind": "baseline", "finished": "2026-12-15T09:00:00Z", "persona_missing": True}
+            (rdir(r) / "check.json").write_text(json.dumps(cj))
+            self.assertNotIn("persona_missing", r.run("status")[1]["ideas"][0])
             self.assertNotIn("persona_missing", r.run("findings", "IDEA-001", session=S1)[1])
-            rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
-            self.assertNotIn("brief", rj)
+            out = record_check(r, check, "O-7 | unclear | say more")
+            self.assertNotIn("persona_missing", out)
+            self.assertEqual([f["id"] for f in out["recorded"]], ["F-1"])
+            self.assertNotIn("persona_missing", jread(r, "check.json")["last"])
+            self.assertNotIn("persona_missing", r.run("findings", "IDEA-001", session=S1)[1])
 
 
 class RecordsApartTest(unittest.TestCase):
@@ -915,6 +978,67 @@ class TimingTest(unittest.TestCase):
                 + ", ".join(f"{s * 1000:.0f} ms" for s in times)
             )
             self.assertLess(max(times), 1.0)
+
+
+WITHDRAWN_ROW = 'Priya: a draft (was: "Gone.")'
+
+
+class WithdrawnFindingTest(unittest.TestCase):
+    """Release 4: a finding whose subject was withdrawn is `withdrawn`: shown to no reviewer,
+    and not counted as open."""
+
+    def finding(self, n: int, item: str, status: str) -> dict[str, Any]:
+        return {
+            "id": f"F-{n}",
+            "item": item,
+            "problem": f"problem {n}",
+            "fix": "y",
+            "check": 1,
+            "found": "2026-12-15T00:00:00Z",
+            "status": status,
+            "how": "Devon: fine" if status == "dismissed" else None,
+            "entry": None,
+            "when": None,
+            "from": None,
+        }
+
+    def test_marked_hidden_and_not_counted(self):
+        from idea import review
+        from idea.document import parse
+        from idea.store import Store
+
+        with temp_repo() as r:
+            text = base_idea(
+                history=[("I-2", "-", "withdrawn", WITHDRAWN_ROW), ("I-3", "-", "withdrawn", WITHDRAWN_ROW)]
+            )
+            r.write_raw("IDEA-001", text)
+            r.adopt_all()
+            store = Store(r.ideas, r.state)
+            fs = [
+                self.finding(1, "I-1", "open"),
+                self.finding(2, "I-2", "open"),
+                self.finding(3, "I-3", "dismissed"),
+                self.finding(4, "I-2", "resolved"),
+            ]
+            review.write_findings(store, "IDEA-001", {"next": 5, "findings": fs})
+            review.mark_withdrawn(store, parse(text), {"I-2", "I-3"}, "IMPORT-002 merged")
+            got = review.read_findings(store, "IDEA-001")["findings"]
+            self.assertEqual(
+                [(f["id"], f["status"], f["how"]) for f in got],
+                [
+                    ("F-1", "open", None),
+                    ("F-2", "withdrawn", "IMPORT-002 merged"),
+                    ("F-3", "withdrawn", "IMPORT-002 merged"),
+                    ("F-4", "resolved", None),
+                ],
+            )
+            self.assertEqual(
+                review.findings_part(store, "IDEA-001"),
+                [review.FINDINGS_PART, "", "- F-1 · I-1 | problem 1 | open"],
+            )
+            counts = review.write_counts(store, "IDEA-001")
+            assert counts is not None
+            self.assertEqual(counts["open_findings"], 1)
 
 
 if __name__ == "__main__":

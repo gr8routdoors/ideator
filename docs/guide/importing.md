@@ -58,11 +58,41 @@ The merge waits for the checks ([What waits for a check](consistency-checks.md#w
 
 The writer merges only the staging file as you were shown it. If the idea changed in the meantime in a way that changes what the import would do, for example another session answered the same question, the writer refuses the merge and refreshes the staging file, and Claude shows you what changed. If only the numbers the new entries would get changed, Claude merges without asking again.
 
-The **receipt** lists every entry created with its final number (`I-new1 → I-2`), every existing entry changed, questions reopened, the Flaws created and rejected and how many are open, warnings, and the idea's size. Each imported entry is now an ordinary entry, which you can revise like any other.
+The **receipt** lists every entry created with its final number (`I-new1 → I-2`), every existing entry changed, questions reopened, the Flaws created and rejected and how many are open, warnings, and the idea's size. Each imported entry is now an ordinary entry, which you can revise like any other. If the import was a mistake, it can be taken back ([below](#taking-an-import-back)).
 
 ## Importing documents to review them
 
 If the documents are drafts you mean to review ("import both as a new idea, I want to review them"), Claude imports them **for review**. Their decisions then arrive as options, each saying that the document records it as decided, and nothing is confirmed: the writer refuses a conclusion or a confirmation in such an import. You choose an option later, once its Flaws are settled. The consistency check of such an import finds the documents' own contradictions and errors, which block the merge; Claude offers to keep each as a Flaw in the import, so the idea starts with them. The usual next step is a [hostile review](hostile-reviews.md#a-hostile-review). The import design gives the full matching table ([The import matching table](../designs/idea-hostile-review.md#the-import-matching-table)).
+
+## Taking an import back
+
+An import of the wrong transcript, or of a draft that turned out wrong, can be taken back in two ways, depending on how soon you notice. The design walks through both ([CUJ 18 to 21](../designs/idea-undo-and-reviewers.md#cuj-18-taking-back-the-wrong-transcript)).
+
+### Right after the merge: a quick undo
+
+Ask "undo that import", or name it ("undo IMPORT-009"). Claude shows you what would go and what would come back as it was, and asks. On your yes, the writer puts the idea file back exactly as it was before the merge, and hands the staging file back as you approved it, with its check: nothing is left in the idea, not even a History row, and the numbers the merge handed out are free again. Then fix the staging file and approve it again, or discard it.
+
+A quick undo is possible only for the **latest merge into an idea, until the idea is written again**: any change to the idea, another merge included, ends it. It is also possible only in the checkout that merged, since what it restores is kept in that checkout's `.imports/` folder. The writer refuses it, and Claude offers a correcting import instead, when:
+
+*   the idea was written after the merge, or changed outside the writer;
+*   the merge was made in another checkout or before release 0.4, or its record was deleted;
+*   another idea, or another import, cites an entry the merge created: the numbers would be handed out again to other entries;
+*   another import is waiting against the idea;
+*   the merge fixed or rejected a contradiction Flaw with another idea.
+
+If the idea as merged is already committed, Claude warns you: if it was pushed, teammates may have its new numbers, and a correcting import is safer. A hostile review's merge is undone the same way; its review comes back as the idea's waiting review.
+
+### Later: a correcting import
+
+Anything else is corrected by an ordinary import, staged, checked, shown and approved like any other ([The journey in brief](#the-journey-in-brief)), in any checkout, at any time. It can do one thing other imports cannot: **withdraw** an entry that should never have been there. A withdrawn entry leaves the idea; History keeps a `withdrawn` row with its headline and the reason, and its number is never used again. To correct an entry rather than remove it, the import adds a new entry that `supersedes` it, so the old one stays in view, set aside, beside its correction; or it withdraws the old one and adds the new one. Approving writes your name in every withdraw.
+
+To take back a whole import, ask: "take back IMPORT-009", or "take out everything from the vendor SLA draft". Claude stages a withdraw for every entry that import created, from this checkout's record of the merge, or for every entry imported from that document, which works in any checkout. It also lists what it did not stage, for you to decide: entries already gone or merged with older ones, entries that cannot be withdrawn (a question forked to another idea, an entry in a take-down between ideas), open Flaws on withdrawn entries with the fix that would close them, entries that cite withdrawn ones, and what the import changed in entries that were already there.
+
+The summary names every entry that would still link to a withdrawn one. After the merge, a question a withdrawn entry answered reopens, and so does a Flaw it fixed, as when any entry stops standing; an entry it set aside stays set aside. `idea check` warns of a conclusion that rests on a withdrawn entry, and notes any other entry that cites one.
+
+**What a withdraw cannot take back.** Links and notes are never removed, and nothing comes back from Discarded. So a link, an `also in` note, a priority or a confirmation a bad import added to an entry that was already there stays: the correction sets a new priority, demotes a conclusion that should not have been confirmed, or adds an entry that says what is true. An entry the bad import discarded is said again by a new entry. A Flaw is not withdrawn but rejected, with your reason.
+
+**A withdraw is not for secrets.** The headline stays in History, in a file you commit. Text that must leave the repository has to be removed from git as well, which the plugin does not do.
 
 ## Imports that wait, and dropping one
 
@@ -80,7 +110,7 @@ An import left waiting is not lost: you can pick it up in a later session. To dr
 
 Read the "left out" list and the staged entries before you approve: what you approve is merged into a file you commit.
 
-Copies of a source are kept only in `.ideas/.scratch/` (Claude's copy of pasted text, deleted once staged) and `.ideas/.review/` (the writer's copy for the checks, deleted when the import is merged or discarded), neither committed ([Files and folders](reference.md#files-and-folders)).
+Copies of a source are kept only in `.ideas/.scratch/` (Claude's copy of pasted text, deleted once staged), `.ideas/.review/` (the writer's copy for the checks, deleted when the import is merged or discarded), and, after a merge, the merge's record in `.ideas/.imports/merged/`, which keeps them for a [quick undo](#right-after-the-merge-a-quick-undo) until the idea is next written. None is committed ([Files and folders](reference.md#files-and-folders)). To delete a merge's record and its copies at once, for a pasted transcript you want gone, ask Claude to forget the merge (`idea undo IMPORT-NNN --forget`); the merge can then no longer be quickly undone.
 
 ## What an import does not do
 

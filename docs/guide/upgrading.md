@@ -1,6 +1,32 @@
 # Upgrading
 
-For teams that used an earlier release. The release notes list every change: [0.3.0](../releases/v0.3.0.md), [0.2.0](../releases/v0.2.0.md).
+For teams that used an earlier release. The release notes list every change: [0.4.0](../releases/v0.4.0.md), [0.3.0](../releases/v0.3.0.md), [0.2.0](../releases/v0.2.0.md). From an older release, follow each section in turn, oldest first.
+
+## Upgrading from 0.3 to 0.4
+
+### What changes
+
+*   **No EGM.** The plugin no longer needs or reads the Elephant-Goldfish Model plugin, and installs without its marketplace ([Install](getting-started.md#install)). If you installed EGM only for `idea`, you no longer need it.
+*   **The plugin's own reviewers.** Consistency checks use the plugin's check reviewer persona in place of EGM's comprehension persona, and hostile reviews a sharper version of the plugin's hostile reviewer. Both run as reviewer agents the plugin defines, `idea:check-reviewer` and `idea:hostile-reviewer`, which can only read ([Consistency checks](consistency-checks.md#two-checks)).
+*   **Release 0.3's reviewer copies are deleted.** The first check deletes `comprehension.md` and `reviewer-brief.md` from `.ideas/.review/reviewer/` and copies the new persona; there is no "persona missing" state or warning any more. Findings and check records from 0.3 are read as they are.
+*   **`--persona` is ignored.** A session started before the upgrade, or a script that runs the writer with `--persona`, keeps working; the option is removed in the release after 0.4.0.
+*   **Taking an import back.** A merge can be quickly undone until the idea is next written, and a correcting import can withdraw entries ([Taking an import back](importing.md#taking-an-import-back)). Each merge now keeps a record in `.ideas/.imports/merged/`, which is not committed.
+
+Nothing is migrated: 0.4 reads every file 0.3 wrote as it is.
+
+### Upgrade the whole team together
+
+A correcting import writes a `withdrawn` History row, which 0.3 does not know: a teammate still on 0.3 cannot read that idea at all. The design gives the details ([Changes to the grammar](../designs/idea-undo-and-reviewers.md#changes-to-the-grammar)).
+
+### Steps
+
+1.  Agree a moment with your team, and everyone updates the plugin:
+
+    ```bash
+    claude plugin update idea@ideator
+    ```
+
+2.  Start a new session.
 
 ## Upgrading from 0.2 to 0.3
 
@@ -50,7 +76,7 @@ Release 0.1 cannot read every file 0.2 writes: it refuses the new notes, links a
     claude plugin update idea@ideator
     ```
 
-2.  Start a new session. If you loaded EGM with `--plugin-dir`, install it from its marketplace instead, so checks use its reviewer.
+2.  Start a new session.
 3.  Ask Claude to "check all ideas" (`idea check`, which costs no tokens). Release 0.1 accepted `contradicts` links freely, so existing ideas may already have open conflicts, which release 3 turns into contradiction Flaws.
 
 **Back to:** [the guide](README.md).

@@ -46,6 +46,15 @@ def set_active(state_dir: PathLike, ideas_dir: PathLike, idea_id: str | None) ->
         _write(state_dir, d)
 
 
+def clear_if(state_dir: PathLike, ideas_dir: PathLike, idea_id: str) -> None:
+    """Select no idea, when the selected idea is `idea_id` (a quick undo removed it)."""
+    with _locked(state_dir):
+        d = _read(state_dir)
+        if d.get(_key(ideas_dir)) == idea_id:
+            d.pop(_key(ideas_dir))
+            _write(state_dir, d)
+
+
 def get_active(state_dir: PathLike, ideas_dir: PathLike) -> tuple[str, str, Path] | None:
     """(idea ID, title, path) of the selected idea, or None. A closed or missing one is cleared."""
     idea_id: Any = _read(state_dir).get(_key(ideas_dir))

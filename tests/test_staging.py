@@ -677,6 +677,11 @@ class ItemsTest(unittest.TestCase):
             r.run("discard", "IMPORT-005")
             r.run("discard", "IMPORT-004")
             (r.ideas / ".imports" / "counter").unlink()
+            # Release 4: IMPORT-003's merge record keeps its number from being handed out again.
+            self.assertEqual(stage(r, "IDEA-001", I1)["id"], "IMPORT-004")
+            r.run("undo", "IMPORT-003", "--forget")
+            r.run("discard", "IMPORT-004")
+            (r.ideas / ".imports" / "counter").unlink()
             self.assertEqual(stage(r, "IDEA-001", I1)["id"], "IMPORT-002")
 
 
@@ -856,6 +861,29 @@ class MergeTest(unittest.TestCase):
             self.assertFalse(r.path("IDEA-002").exists())
             code, out, _ = r.run("open", "--title", "Next", "--problem", "P")
             self.assertEqual(out["id"], "IDEA-002")
+
+    def test_merge_keeps_a_record(self):
+        """Release 4: the receipt says the copies were kept; the record folder holds them, and
+        its number is never handed out again by a lost counter."""
+        with temp_repo() as r:
+            setup(r)
+            stage(r, "IDEA-001", STAGED)
+            before = r.read("IDEA-001")
+            text = sfile(r).read_text()
+            code, rc, _ = merge(r)
+            self.assertEqual(code, 0, rc)
+            self.assertIs(rc["undo"], True)
+            folder = r.ideas / ".imports" / "merged" / "IMPORT-001"
+            self.assertEqual((folder / "undo" / "before.md").read_text(), before)
+            self.assertEqual((folder / "undo" / "staging.md").read_text(), text)
+            record = json.loads((folder / "record.json").read_text())
+            self.assertEqual(record["created"], ["I-2", "I-3", "FL-1"])
+            self.assertEqual(record["after_sha256"], hashlib.sha256(r.path("IDEA-001").read_bytes()).hexdigest())
+            (r.ideas / ".imports" / "counter").unlink()
+            self.assertEqual(stage(r, "IDEA-001", I1)["id"], "IMPORT-002")
+            (r.ideas / ".imports" / "counter").unlink()
+            r.run("discard", "IMPORT-002")
+            self.assertEqual(stage(r, "IDEA-001", I1)["id"], "IMPORT-002")
 
     def test_deleted_on_merge_and_discard(self):
         with temp_repo() as r:

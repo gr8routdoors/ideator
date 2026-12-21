@@ -558,5 +558,73 @@ class FlawInvariantsTest(unittest.TestCase):
         self.assertEqual(codes(taken), [])
 
 
+WROW = 'Priya: a draft (was: "x")'
+
+
+class WithdrawnChecksTest(unittest.TestCase):
+    """Release 4: `withdrawn` rows in invariants 5, 11 and 14, and the two new results (G§4, G§11)."""
+
+    def test_5_withdrawn_rows(self):
+        self.assertEqual(codes(make_idea(I=["I-1 — i"], history=[("I-2", "-", "withdrawn", WROW)])), [])
+        self.assertEqual(codes(flawed(history=[("FL-1", "-", "withdrawn", WROW)])), ["history"])
+        self.assertEqual(codes(make_idea(I=["I-1 — i"], history=[("I-2", "I-1", "withdrawn", WROW)])), ["history"])
+        self.assertEqual(codes(make_idea(I=["I-1 — i"], history=[("I-1", "-", "withdrawn", WROW)])), ["history"])
+
+    def test_11_setter_withdrawn(self):
+        aside = "I-1 — i\n*set aside:* 2026-12-13 · superseded by I-2"
+        self.assertEqual(codes(make_idea(I=[aside], history=[("I-2", "-", "withdrawn", WROW)])), [])
+        self.assertEqual(codes(make_idea(I=[aside, "I-2 — j"])), ["set-aside"])
+
+    def test_14_fix_of_a_withdrawn_target_stands(self):
+        fixed = flawed(
+            i=["I-1 — a"],
+            fixed=[f"FL-1 — error: b is wrong\n{FLP}\n*targets:* I-2\n*fixed by:* 2026-12-16 · I-2 · Priya · x"],
+            history=[("I-2", "-", "withdrawn", WROW)],
+        )
+        self.assertEqual(codes(fixed), [])
+        # Withdrawn but not a target: the fix does not stand.
+        other = flawed(
+            i=["I-1 — a"],
+            fixed=[f"FL-1 — error: a is wrong\n{FLP}\n*targets:* I-1\n*fixed by:* 2026-12-16 · I-2 · Priya · x"],
+            history=[("I-2", "-", "withdrawn", WROW)],
+        )
+        self.assertEqual(codes(other), ["flaw-state"])
+
+    def test_risk_whose_targets_are_withdrawn_is_gone(self):
+        text = make_idea(RK=["RK-1 — r\n*threatens:* O-1"], history=[("O-1", "-", "withdrawn", WROW)])
+        self.assertEqual(codes(text), [])
+        self.assertIn("risk-targets-gone", codes(text, severity="info"))
+
+    def test_conclusion_resting_on_a_withdrawn_entry(self):
+        """The warning reaches through a chain (CN-1 rests on I-2, derived from I-1, withdrawn);
+        the information covers any other standing entry that cites it."""
+        text = make_idea(
+            I=["I-2 — j\n`derived` · from I-1 · 2026-12-13", "I-3 — k\n*supports:* I-1"],
+            CN=["CN-1 — c\n*rests on:* I-2\n*confirmed by:* Devon · 2026-12-13"],
+            history=[("I-1", "-", "withdrawn", WROW)],
+        )
+        found = [(p.severity, p.code, p.entry, p.message) for p in problems(text) if "withdrawn" in p.code]
+        self.assertEqual(
+            found,
+            [
+                (
+                    "warning",
+                    "rests-on-withdrawn",
+                    "CN-1",
+                    "CN-1 rests on I-1, which was withdrawn; correct or demote CN-1",
+                ),
+                ("info", "cites-withdrawn", "I-2", "I-2 cites I-1, which was withdrawn"),
+                ("info", "cites-withdrawn", "I-3", "I-3 cites I-1, which was withdrawn"),
+            ],
+        )
+        self.assertEqual(codes(text), [])
+
+    def test_conclusion_resting_on_an_entry_withdrawn_in_another_idea(self):
+        other = make_idea(id="IDEA-002", I=["I-1 — i"], history=[("I-2", "-", "withdrawn", WROW)])
+        text = make_idea(CN=["CN-1 — c\n*rests on:* I-2 in IDEA-002\n*confirmed by:* Devon · 2026-12-13"])
+        warned = [p.message for p in problems(text, {"IDEA-002": other}) if p.code == "rests-on-withdrawn"]
+        self.assertEqual(warned, ["CN-1 rests on I-2 in IDEA-002, which was withdrawn; correct or demote CN-1"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -51,7 +51,7 @@ LEGAL_MOVES = {
     "reframed": {("A", "Q"), ("Q", "O")},
 }
 MOVE_OPERATIONS = frozenset(LEGAL_MOVES)
-HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened", "rejected"}
+HISTORY_OPERATIONS = MOVE_OPERATIONS | {"merged", "pruned", "closed", "happened", "rejected", "withdrawn"}
 DISCARD_LINE = {"invalidated": "Invalidated", "killed": "Killed"}
 
 # G§3 (release 3): the types of a Flaw, written in its heading before the headline.
@@ -147,11 +147,25 @@ FLAW_STATES = ["open", "accepted"]
 
 # G§10 "Who may send what": accepted only in a reconciling report.
 RECONCILING = {
-    "directives": {"move", "merge", "answer", "confirm", "prioritize", "invalidate", "kill", "close", "flaw"},
+    "directives": {
+        "move",
+        "merge",
+        "answer",
+        "confirm",
+        "prioritize",
+        "invalidate",
+        "kill",
+        "close",
+        "flaw",
+        "withdraw",
+    },
     "risk_states": {"closed", "happened", "accepted"},
     "links": {"kills", "supersedes"},
     "new_entry_notes": {"confirmed by", "priority"},
 }
+
+# Release 4: accepted only in a reconciling report made from a staging file at its merge (G§10).
+STAGED_ONLY_DIRECTIVES = {"withdraw"}
 
 # Invariant 7: kind-specific links and notes, and the kinds whose lineage allows them.
 KIND_SPECIFIC = {

@@ -242,6 +242,43 @@ class SameButForNumbersTest(unittest.TestCase):
         self.assertFalse(same_but_for_numbers(old, self.changed(flaws=[])))
 
 
+class WithdrawInStagingTest(unittest.TestCase):
+    """Release 4: a `withdraw` change, its Effects `how`, and `fix now -` (G§13)."""
+
+    def withdrawing(self) -> str:
+        text = g13_example()
+        text = text.replace(
+            "- C-2 · **answer Q-2 by I-new1**\n",
+            "- C-2 · **answer Q-2 by I-new1**\n- C-3 · **withdraw I-1** · Priya · taken back: wiki/Old\n",
+            1,
+        ).replace('"C": 2', '"C": 3')
+        return text.replace("- Flaws reopened: none\n", "- Flaws reopened: FL-3 (fix now -)\n")
+
+    def test_round_trip(self):
+        text = self.withdrawing()
+        st = parse_staging(text)
+        self.assertEqual(render_staging(st), text)
+        self.assertEqual(st.changes[-1], ("C-3", "**withdraw I-1** · Priya · taken back: wiki/Old"))
+        self.assertEqual(st.effects["flaws"], ["FL-3 (fix now -)"])
+
+    def test_effects_how_with_linkers(self):
+        value = copy.deepcopy(EFFECTS)
+        value["changes"] = [{"entry": "I-1", "how": "withdrawn, linked from O-5, Q-1 in IDEA-006", "item": "C-3"}]
+        value["flaws"] = ["FL-3 (fix now -)"]
+        rendered = render_effects(value)
+        self.assertIn("- Changes: I-1: withdrawn, linked from O-5, Q-1 in IDEA-006 (C-3)\n", rendered)
+        text = g13_example()
+        st = parse_staging(text.replace(text.split("## Effects\n\n", 1)[1], rendered + "\n"))
+        self.assertEqual(st.effects["changes"], value["changes"])
+        self.assertEqual(st.effects["flaws"], ["FL-3 (fix now -)"])
+
+    def test_refused_in_a_hostile_review(self):
+        text = re.sub(r"^(last_used: .*)$", r'\1\nreview: "hostile"', self.withdrawing(), count=1, flags=re.MULTILINE)
+        with self.assertRaises(SchemaError) as cm:
+            parse_staging(text)
+        self.assertRegex(str(cm.exception), r"^line \d+: a hostile review holds only Flaws; a withdraw is not staged")
+
+
 if __name__ == "__main__":
     unittest.main()
 

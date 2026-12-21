@@ -1,0 +1,1 @@
+O-12 | contradicts I-12, the insight it rests on: O-12 says ops-bot can read open incidents from the tracker's API with the access it already has, so no new token is needed, but I-12 (discovered on the tracker's API tokens page) says ops-bot has no access to the incident tracker's API, and no Flaw records the conflict | invalidate I-12, or change O-12

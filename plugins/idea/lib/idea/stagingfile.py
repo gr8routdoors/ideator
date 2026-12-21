@@ -50,7 +50,8 @@ EFFECT_LABELS = [
     "Open conflicts added",
     "Blocked",
 ]
-_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now {_ID}(?: in IDEA-\d{{3,}})?\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
+# `fix now -` (release 4): the fix was withdrawn.
+_FLAW_EFFECT = rf"(?:FL-[1-9][0-9]*) \(fix now (?:-|{_ID}(?: in IDEA-\d{{3,}})?)\)|(?:FL-[1-9][0-9]*|{_PH}) → FL-[1-9][0-9]* \(re-added\)"
 
 
 class Staging:
@@ -317,7 +318,7 @@ def _header_error(text: str, ex: SchemaError) -> SchemaError:
     return SchemaError(f"line 1: {msg}")
 
 
-def _parse_change(text: str, lineno: int) -> None:
+def _parse_change(text: str, lineno: int, header: dict[str, Any]) -> None:
     if not DIRECTIVE_START_RE.match(text):
         raise SchemaError(f"line {lineno}: '{text}' is not a report directive")
     if RETIRED_LINK_RE.match(text):
@@ -330,6 +331,8 @@ def _parse_change(text: str, lineno: int) -> None:
         raise SchemaError(
             f"line {lineno}: a take-down from another idea is not staged; record it in the target after the merge"
         )
+    if d.kind == "withdraw" and header.get("review") == "hostile":
+        raise SchemaError(f"line {lineno}: a hostile review holds only Flaws; a withdraw is not staged in it")
 
 
 def _check_preamble(lines: list[str], header: dict[str, Any], head_lines: int) -> int:
@@ -382,7 +385,7 @@ def _parse_effects_section(content: list[str], ln: int) -> dict[str, Any]:
     return _parse_effects(content, ln + 2)
 
 
-def _parse_changes(content: list[str], ln: int) -> list[tuple[str, str]]:
+def _parse_changes(content: list[str], ln: int, header: dict[str, Any]) -> list[tuple[str, str]]:
     if content == [NONE_YET]:
         return []
     changes: list[tuple[str, str]] = []
@@ -390,7 +393,7 @@ def _parse_changes(content: list[str], ln: int) -> list[tuple[str, str]]:
         m = CHANGE_RE.match(c)
         if not m:
             raise SchemaError(f"line {ln + off + 2}: '{c}' is not a change line '- C-n · <directive>'")
-        _parse_change(m.group(2), ln + off + 2)
+        _parse_change(m.group(2), ln + off + 2, header)
         changes.append((m.group(1), m.group(2)))
     nums = [int(c[0][2:]) for c in changes]
     if nums != sorted(set(nums)):
@@ -404,7 +407,7 @@ def _fill_section(st: Staging, heading: str, content: list[str], ln: int) -> Non
     elif heading == "## Effects":
         st.effects = _parse_effects_section(content, ln)
     elif heading == changes_title(st.header):
-        st.changes = _parse_changes(content, ln)
+        st.changes = _parse_changes(content, ln, st.header)
     else:
         key = next(k for k in grammar.STAGING_SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
         st.sections[key] = parse_entries(key, content, ln, placeholders=True)

@@ -4,7 +4,7 @@ import unittest
 from typing import Any
 
 from tests.helpers import Repo, make_idea, set_now, temp_repo
-from tests.test_staging import CUJ7, setup, stage
+from tests.test_staging import CUJ7, ST, merge, setup, stage
 
 
 def stalled(r: Repo) -> tuple[dict[str, Any], Any]:
@@ -137,6 +137,17 @@ class CheckFieldsTest(unittest.TestCase):
                 (idea["open_findings"], idea["open_flaws"], idea["uncovered"], idea["check"]), (1, 1, False, None)
             )
 
+    def test_no_persona_missing(self):
+        """Release 4: status shows no "persona missing", for an idea with a check record or without."""
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            r.run("open", "--title", "U", "--problem", "P")
+            r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15", session="S1")
+            ideas = r.run("status")[1]["ideas"]
+            self.assertEqual(len(ideas), 2)
+            for idea in ideas:
+                self.assertNotIn("persona_missing", idea)
+
 
 class StagingStatusTest(unittest.TestCase):
     def test_status_imports(self):
@@ -158,6 +169,31 @@ class StagingStatusTest(unittest.TestCase):
                     }
                 ],
             )
+
+    def test_status_undo(self):
+        """Release 4: `undo` names, per idea, the merge that can be quickly undone, until the
+        next write to the idea."""
+        with temp_repo() as r:
+            setup(r)
+            self.assertEqual(r.run("status")[1]["undo"], [])
+            stage(r, "IDEA-001", CUJ7)
+            set_now("2026-12-15T09:30:00Z")
+            code, rc, _ = merge(r)
+            set_now(None)
+            self.assertEqual(code, 0, rc)
+            self.assertEqual(
+                r.run("status")[1]["undo"],
+                [
+                    {
+                        "id": "IDEA-001",
+                        "import": "IMPORT-001",
+                        "merged": "2026-12-15T09:30:00Z",
+                        "sources": [{"name": "wiki/Retry"}],
+                    }
+                ],
+            )
+            r.run("record", "IDEA-001", stdin=f"**I-new1 — later**\n{ST}")
+            self.assertEqual(r.run("status")[1]["undo"], [])
 
 
 if __name__ == "__main__":

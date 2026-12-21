@@ -10,7 +10,7 @@ from collections.abc import Callable, Generator, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from . import clock, closure, digests, flaws, gitutil, index, migrate, review, state
+from . import clock, closure, digests, flaws, gitutil, index, merged, migrate, review, state
 from .apply import Refused, Result, apply_report, conflict_message, prunable, prune_entry
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (
@@ -85,6 +85,8 @@ class Session:
         self.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
         self.written: list[Path] = []
         self.removed: list[Path] = []
+        # The merge record this session wrote (`merged.keep`), whose copies its own write keeps.
+        self.merge_record: str | None = None
 
     def load(self, idea_id: str, *, check_outside: bool = True) -> tuple[Idea, Path]:
         p = index.find(self.store.ideas_dir, idea_id)
@@ -105,12 +107,13 @@ class Session:
         self.written.append(Path(path))
 
     def save_text(self, path: str | Path, text: str) -> None:
-        """Write a staging file atomically; its digest is recorded like an idea's."""
+        """Write a staging file, or an idea file a quick undo puts back, atomically; its digest
+        is recorded like an idea's."""
         index.atomic_write(path, text)
         self.written.append(Path(path))
 
     def remove(self, path: str | Path) -> None:
-        """Delete a staging file; its digest is dropped."""
+        """Delete a staging file, or the new idea a quick undo takes back; its digest is dropped."""
         if Path(path).exists():
             os.unlink(path)
         self.removed.append(Path(path))
@@ -127,6 +130,10 @@ class Session:
 
 @contextlib.contextmanager
 def writing(store: Store, *, create: bool = False) -> Generator[Session, None, None]:
+    """A writing session, under the folder's lock. It first finishes a merge or a quick undo
+    cut short and migrates the folder; as it ends, it deletes the undo copies of every merge
+    into an idea it wrote or removed but its own (idea-undo-and-reviewers.md, "The merge
+    record"), rebuilds the index and records the digests of the files it saved."""
     d = store.ideas_dir
     if create:
         d.mkdir(parents=True, exist_ok=True)
@@ -139,6 +146,7 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = Session(store)
         try:
+            merged.recover(s)
             store.migration.add(migrate.migrate_folder(s))
             s.written, s.removed = [], []
             yield s
@@ -146,9 +154,11 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
             # A write cut short between two files (a take-down) leaves no outside change:
             # the index is rebuilt and the digests of the files saved are recorded.
             if s.written or s.removed:
+                merged.drop_copies(s)
                 index.write(d)
                 digests.record(store.state_dir, s.written, s.removed)
             raise
+        merged.drop_copies(s)
         index.write(d)
         digests.record(store.state_dir, s.written, s.removed)
 
@@ -313,7 +323,6 @@ def _after(
     prepare: Iterable[str] = (),
     *,
     auto_check: bool = True,
-    persona: str | None = None,
     linked: Iterable[str] = (),
 ) -> None:
     """Prepare a check of each file in `prepare` that has an uncovered change, then update
@@ -322,7 +331,7 @@ def _after(
         return
     if auto_check:
         for i in prepare:
-            r = review.prepare(store, i, session, persona=persona, reader=s.reader)
+            r = review.prepare(store, i, session, reader=s.reader)
             if r is not None:
                 out["review"] = r
     done: set[str] = set()
@@ -517,7 +526,6 @@ def record(
     reconcile: bool = False,
     session: str | None = None,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     rep = _parsed_report(report_text, idea_id)
     with writing(store) as s:
@@ -539,7 +547,6 @@ def record(
             [idea_id] + [o.id for o in res.others_written],
             [idea_id],
             auto_check=auto_check,
-            persona=persona,
             linked=contradicts_targets(idea, new),
         )
     out: dict[str, Any] = {
@@ -562,9 +569,7 @@ def record(
     return out
 
 
-def record_repair(
-    store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True, persona: str | None = None
-) -> dict[str, Any]:
+def record_repair(store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True) -> dict[str, Any]:
     """Add the missing half of a take-down cut short: the link on the active idea's entry
     for each `invalidated by` note, and `set aside` note naming another idea, in `idea_id`."""
     repaired: list[str] = []
@@ -612,7 +617,7 @@ def record_repair(
                 first = first or oid
                 dirty_ids.append(oid)
         out: dict[str, Any] = {"ok": True, "id": first, "repaired": repaired}
-        _after(store, s, session, out, dirty_ids, dirty_ids, auto_check=auto_check, persona=persona)
+        _after(store, s, session, out, dirty_ids, dirty_ids, auto_check=auto_check)
     return out
 
 
@@ -626,7 +631,6 @@ def fork(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     checked_text(title, "the title")
     checked_budget(budget)
@@ -657,14 +661,12 @@ def fork(
         s.save(src, src_path)
         out = {"ok": True, "id": new_id, "selected": True}
         _before(store, s, session, new_id)  # the new idea's record starts as a baseline
-        _after(store, s, session, out, [src_id, new_id], [src_id], auto_check=auto_check, persona=persona)
+        _after(store, s, session, out, [src_id, new_id], [src_id], auto_check=auto_check)
     state.set_active(store.state_dir, store.ideas_dir, new_id)
     return out
 
 
-def fork_repair(
-    store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True, persona: str | None = None
-) -> dict[str, Any]:
+def fork_repair(store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True) -> dict[str, Any]:
     with writing(store) as s:
         new, _ = s.load(idea_id, check_outside=False)
         ff = new.forked_from
@@ -683,7 +685,7 @@ def fork_repair(
         _touch(src)
         s.save(src, src_path)
         out = {"ok": True, "id": ff.idea, "repaired": f"{end} forked to {idea_id}"}
-        _after(store, s, session, out, [ff.idea], [ff.idea], auto_check=auto_check, persona=persona)
+        _after(store, s, session, out, [ff.idea], [ff.idea], auto_check=auto_check)
     return out
 
 
@@ -696,7 +698,6 @@ def _simple_change(
     *,
     claims: bool = False,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """A change to the header or the problem. Only a changed problem holds a claim, so only
     it prepares a check ("The commands")."""
@@ -708,7 +709,7 @@ def _simple_change(
         _touch(idea)
         s.save(idea, path)
         out = {"ok": True, "id": idea_id}
-        _after(store, s, session, out, [idea_id], [idea_id] if claims else (), auto_check=auto_check, persona=persona)
+        _after(store, s, session, out, [idea_id], [idea_id] if claims else (), auto_check=auto_check)
     return out
 
 
@@ -742,7 +743,6 @@ def retitle(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     if title is None and problem is None:
         raise Refused("give --title, --problem or both")
@@ -756,9 +756,7 @@ def retitle(
         if lines is not None:
             idea.problem = lines
 
-    return _simple_change(
-        store, idea_id, "retitle", change, session, claims=lines is not None, auto_check=auto_check, persona=persona
-    )
+    return _simple_change(store, idea_id, "retitle", change, session, claims=lines is not None, auto_check=auto_check)
 
 
 def set_budget(
@@ -941,9 +939,7 @@ def restore(store: Store, idea_id: str, session: str | None = None) -> dict[str,
     return {"ok": True, "id": idea_id, "status": "active", "path": store.rel(new_path)}
 
 
-def adopt(
-    store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True, persona: str | None = None
-) -> dict[str, Any]:
+def adopt(store: Store, idea_id: str, session: str | None = None, *, auto_check: bool = True) -> dict[str, Any]:
     if review.is_staging(idea_id):
         raise Refused(
             f"a staging file cannot be adopted; discard it (`idea discard {idea_id}`) and stage again",
@@ -982,7 +978,6 @@ def adopt(
             [idea_id],
             [idea_id],
             auto_check=auto_check,
-            persona=persona,
             linked=contradicts_targets(idea),
         )
     return out
@@ -1046,7 +1041,6 @@ def review_bundle(
     *,
     full: bool = False,
     session: str | None = None,
-    persona: str | None = None,
     confirming: str | None = None,
 ) -> dict[str, Any]:
     """Prepare a check by hand ("The commands"): with `full`, the full check of the gates;
@@ -1069,7 +1063,7 @@ def review_bundle(
             raise busy
         reader = store.reader()
         gate = _confirming_gate(store, file_id, confirming, reader) if confirming is not None else None
-        out = review.prepare(store, file_id, session, full=full, persona=persona, reader=reader, gate=gate)
+        out = review.prepare(store, file_id, session, full=full, reader=reader, gate=gate)
         review.write_counts(store, file_id, reader)
     if out is None:
         return {"ok": True, "nothing_to_check": True}
@@ -1088,14 +1082,11 @@ def findings(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """`findings ID`, `findings ID --record N`, `findings ID --resolve F-n --how TEXT [--entry E]`."""
     with review.locked(store):
         if record is not None:
-            return review.record_findings(
-                store, file_id, record, text, incomplete, session, persona, auto_check=auto_check
-            )
+            return review.record_findings(store, file_id, record, text, incomplete, session, auto_check=auto_check)
         if resolve is not None:
             return review.resolve_finding(store, file_id, resolve, how or "", entry)  # it refuses an empty --how
         return review.list_findings(store, file_id)

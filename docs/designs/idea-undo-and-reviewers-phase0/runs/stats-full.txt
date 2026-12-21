@@ -1,0 +1,52 @@
+
+heldout-full-1 (planted 3)
+  check-v1  run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 2  dup 0
+  check-v1  run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 1  false 1  dup 0
+  check-v1  run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 1  dup 0
+  egm       run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 1  false 4  dup 0
+  egm       run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 1  false 3  dup 0
+  egm       run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 2  dup 0
+
+heldout-full-2 (planted 3)
+  check-v1  run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 2  dup 0
+  check-v1  run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 1  dup 0
+  check-v1  run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 2  dup 0
+  egm       run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 3  dup 0
+  egm       run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 3  dup 1
+  egm       run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 2  false 3  dup 1
+
+r2-IDEA-001-full (planted 2)
+  check-v1  run 1: caught 2/2 ['K1', 'K2']  recorded 0  valid 8  false 0  dup 0
+  check-v1  run 2: caught 2/2 ['K1', 'K2']  recorded 0  valid 3  false 0  dup 0
+  check-v1  run 3: caught 2/2 ['K1', 'K2']  recorded 0  valid 3  false 0  dup 0
+  egm       run 1: caught 2/2 ['K1', 'K2']  recorded 0  valid 9  false 1  dup 0
+  egm       run 2: caught 2/2 ['K1', 'K2']  recorded 0  valid 9  false 1  dup 0
+  egm       run 3: caught 2/2 ['K1', 'K2']  recorded 0  valid 10  false 1  dup 1
+
+r2-IDEA-002-full (planted 3)
+  check-v1  run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 10  false 0  dup 0
+  check-v1  run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 3  false 0  dup 0
+  check-v1  run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 6  false 0  dup 0
+  egm       run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 10  false 0  dup 0
+  egm       run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 17  false 1  dup 0
+  egm       run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 18  false 2  dup 0
+
+tuning-full-1 (planted 3)
+  check-v1  run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 3  false 1  dup 0
+  check-v1  run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 0  dup 0
+  check-v1  run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 1  false 0  dup 0
+  egm       run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 7  false 5  dup 0
+  egm       run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 5  false 2  dup 0
+  egm       run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 2  false 2  dup 0
+
+tuning-full-2 (planted 3)
+  check-v1  run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 3  false 0  dup 0
+  check-v1  run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 0  dup 0
+  check-v1  run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 0  false 0  dup 0
+  egm       run 1: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 8  false 2  dup 0
+  egm       run 2: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 6  false 2  dup 0
+  egm       run 3: caught 3/3 ['K1', 'K2', 'K3']  recorded 0  valid 3  false 0  dup 0
+
+Totals (sum over runs, and mean per bundle run)
+  check-v1  runs 18: caught 51/51  recorded 0  valid 41 (2.3/run)  false 10 (0.6/run)
+  egm       runs 18: caught 51/51  recorded 0  valid 108 (6.0/run)  false 37 (2.1/run)

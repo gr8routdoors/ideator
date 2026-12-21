@@ -1,0 +1,18 @@
+**What this proposes**
+
+IDEA-001 asks what an on-call handover must contain and whether a tool should build it. Its requirements: the handover lists open incidents (owner, next step) and active silences (who set them, when they expire), is posted in #oncall for reading on a phone, shows no customer data, and should take ten minutes or less to write. The confirmed answer is a bot (CN-2). It reads open incidents from the tracker and silences from Alertmanager, then posts a draft that the outgoing engineer completes. The draft holds only structured fields, never notes or comments (CN-1). A required next-step field is added to the incident form (CN-3). Still open: whether the handover must be acknowledged, how weekends work, which bot account posts it, and whether silences that expire soon are flagged.
+
+**How the existing system works, per this document**
+
+Today the outgoing engineer writes a free-form message in #oncall at 09:00 and 21:00 on weekdays and at 09:00 at weekends, when one shift runs 24 hours. These messages often leave out silences and mitigations. The tracker has no next-step field, and its incident notes often hold customer data. Alertmanager's API lists every silence with its creator and its start and end times, and silence comments can hold account IDs. Per I-10, incidents opened from the phone app have no owner until someone edits them on the web.
+
+**Findings**
+
+I-16 | contradicts I-10 with no Flaw recording it: I-10 says incidents opened from the phone app have no owner until edited on the web, while I-16 says the API returns the owner of every open incident, including phone-app ones. I-16 also restates the invalidated D-3, and O-7 rests on I-10 | settle which is true: invalidate I-10 (and revisit O-7), or change or invalidate I-16
+CN-4 | discovered provenance (handover-bot/config.yaml), with no rests on line and no confirmed by note, so it is an unconfirmed conclusion; it records what a config file says, not a decision | demote it to an insight, or ask the person to confirm the 15-minutes-before schedule
+O-12 | claims meets R-5, but the PDF includes each incident's full notes, and I-6 shows 29 of 41 incidents had customer names or e-mail addresses in their notes; it also goes against CN-1, which copies nothing from incident notes | change the link to fails R-5, or drop the full notes from O-12
+RK-2 | state mitigated rests on the hand-written fallback, which is only an option (O-8), not chosen or confirmed, so nothing standing yet reduces the risk | set RK-2 back to open until O-8 is chosen, or promote O-8 to a confirmed conclusion
+O-11 | marks silences that expire within 12 hours as "expires this shift", but I-3 says weekend shifts run 24 hours, so at weekends a silence that lapses during the shift goes unmarked | tie the window to the next shift's length, or say that O-11 covers weekdays only
+O-5 | the meets R-8 link cannot be checked: R-8 says the outgoing engineer knows the handover was read before going off shift, but O-5 allows the reply up to 15 minutes after the shift change, when the outgoing engineer may already be off shift | explain how O-5 satisfies "before going off shift", or change the link
+O-8 | the fallback starts five minutes after the shift change, but CN-4 has the draft posted 15 minutes before it, so a missing draft is only noticed 20 minutes late and the hand-written handover lands after the shift change | measure the fallback trigger from the scheduled posting time in CN-4, or reconcile the two times
+O-12 | "the weekly report" is never defined in the file, so a reader cannot tell what layout O-12 is meant to match | say what the weekly report is and where it comes from

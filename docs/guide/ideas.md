@@ -204,7 +204,7 @@ Entries are never edited. When thinking moves on, an entry is **moved** to anoth
 *   **killed**, when it is not pursued (as O-1 was);
 *   **reframed**, when it is better asked as a question or weighed as an option.
 
-Some changes are not moves. Duplicates are **merged**, and a question is **answered** by an insight or conclusion.
+Some changes are not moves. Duplicates are **merged**, and a question is **answered** by an insight or conclusion. An entry that should never have been there, such as one from the wrong import, is **withdrawn** by a correcting import: it leaves the file, and History keeps its headline and the reason ([Taking an import back](importing.md#taking-an-import-back)).
 
 **Nothing is silently lost.** If a question's answer stops standing (it is invalidated, killed, or demoted below an insight), the writer **reopens** the question and Claude tells you. The grammar's own example walks through this: an assumption turns out false, the conclusion that rested on it is demoted, and the question it answered reopens ([grammar, "Example"](../designs/idea-grammar.md#example)). Every legal move is listed in [grammar §5](../designs/idea-grammar.md#5-changes-to-entries).
 

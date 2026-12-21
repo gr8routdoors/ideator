@@ -18,6 +18,8 @@ You work with ideas by asking Claude in your own words. Some everyday requests:
 | "show me the open findings" | [Findings](consistency-checks.md#findings) |
 | "import this page into IDEA-001" | [Importing sources](importing.md) |
 | "drop Q-new4" | [Keep, drop, change](importing.md#keep-drop-change) |
+| "undo that import" | [Right after the merge: a quick undo](importing.md#right-after-the-merge-a-quick-undo) |
+| "take out everything from the vendor SLA draft" | [Later: a correcting import](importing.md#later-a-correcting-import) |
 | "resolve the idea" | [Closing an idea](working-with-ideas.md#closing-an-idea) |
 | "show me the idea writer's command prefix" | [Running the writer yourself](#running-the-writer-yourself) |
 
@@ -46,8 +48,8 @@ Everything the plugin writes into your repository is in the ideas folder, `.idea
 | `index.yml` | One line per idea, rebuilt by the writer. It never needs a hand edit, even after a merge conflict: the next write, or `idea reindex`, replaces it | yes |
 | `.gitignore` | Written by the writer | yes |
 | `.lock` | Held while the writer writes | no |
-| `.imports/` | Imports waiting for approval | no |
-| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard, EGM's persona and the hostile reviewer's persona; the writer's copies of import sources | no |
+| `.imports/` | Imports waiting for approval; in `merged/`, a record of each merge, and until the idea is next written the copies a [quick undo](importing.md#right-after-the-merge-a-quick-undo) restores, source copies included | no |
+| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard (and the extract of it quick checks read), the check reviewer's persona and the hostile reviewer's persona; the writer's copies of import sources | no |
 | `.scratch/` | Claude's temporary files, deleted once used | no |
 
 Outside the repository, in **the plugin's data folder** (Claude Code's per-user folder for the plugin), the plugin keeps the selected idea for each checkout, and a hash of each file as the writer last wrote it, to notice changes made outside the writer. A plugin loaded with `--plugin-dir` uses a different data folder from an installed copy.
@@ -78,15 +80,16 @@ The commands you are most likely to want:
 
 | Command | What it does |
 |---|---|
-| `status` | Active ideas, stalled ideas, imports waiting, open findings and Flaws. Writes nothing |
+| `status` | Active ideas, stalled ideas, imports waiting, open findings and Flaws, and merges that can be quickly undone. Writes nothing |
 | `check [IDEA-NNN or IMPORT-NNN]` | Failures, warnings and information. Exits 1 on any failure. Writes nothing |
 | `findings IDEA-NNN` | The idea's findings, open first |
 | `adopt IDEA-NNN` | Accepts a file changed outside the writer, if it still follows the grammar |
 | `reindex` | Rebuilds `index.yml` |
 | `migrate` | Upgrades a release 2 folder now; any change does it anyway |
+| `undo IMPORT-NNN --forget` | Deletes a merge's record and its copies, source copies included |
 | `select IDEA-NNN` / `select --none` | Sets or clears the selected idea |
 
-The others open, record, fork, close and restore ideas, and stage, change, merge and discard imports.
+The others open, record, fork, close and restore ideas, and stage, change, merge, discard and undo imports.
 
 ## Known limits
 
@@ -95,6 +98,7 @@ The others open, record, fork, close and restore ideas, and stage, change, merge
 *   **Findings, dismissals and waiting imports are per checkout,** because `.imports/` and `.review/` are not committed. A teammate's checkout runs its own checks, and may raise a finding you dismissed.
 *   **Headless runs cannot approve:** in `claude -p`, checks and hostile reviews run to the end, but Claude stops before confirming a conclusion, merging an import or settling a Flaw, and says what waits.
 *   **Numbers can collide across branches** ([Branches and merges](#branches-and-merges)).
+*   **A quick undo works only in the checkout that merged,** for the latest merge into an idea, until the idea is next written; anything else is taken back by a correcting import ([Taking an import back](importing.md#taking-an-import-back)).
 *   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)), and a hostile review more ([A hostile review](hostile-reviews.md#a-hostile-review)).
 *   **A hostile review finds many problems, not all,** and raises some that are not real: you judge each one.
 

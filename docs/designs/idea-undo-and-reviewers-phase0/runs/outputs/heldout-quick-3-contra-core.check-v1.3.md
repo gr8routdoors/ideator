@@ -1,0 +1,1 @@
+O-12 | contradicts I-3: I-3 says at weekends one on-call shift runs for 24 hours, from 09:00 to 09:00, so a weekend shift changes hands once a day; O-12 rests on weekend shifts also changing hands twice a day and posts a draft at 09:00 and at 21:00 (the Problem and Q-4 also say weekends change hands once, at 09:00), and no Flaw records it | invalidate I-3, or change O-12

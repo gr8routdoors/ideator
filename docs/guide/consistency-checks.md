@@ -11,7 +11,7 @@ The writer checks a file's structure but cannot see a contradiction in meaning. 
 
 The checks find problems but cannot promise to find all of them. A quick check can miss a contradiction with an entry outside what it reads; the next full check catches it.
 
-The reviewer is a Claude subagent: the idea, and copies of any sources being imported, are sent to the model the `check_model` setting chooses. It changes nothing itself, and reads only files inside your project, so with Claude Code's default permissions it asks for none. What the checks look for, and what they deliberately leave alone, is in the import design ([Keeping an idea consistent](../designs/idea-import.md#keeping-an-idea-consistent)).
+The reviewer is the plugin's own check reviewer, run as a Claude subagent the plugin defines, `idea:check-reviewer`, which has only the Read tool: the idea, and copies of any sources being imported, are sent to the model the `check_model` setting chooses. It follows the plugin's check reviewer persona ([`check-reviewer.md`](../../plugins/idea/standards/check-reviewer.md)), written from the hostile reviewer's for checks: a choice you stated is not a finding, nor is a problem already recorded as a Flaw or a finding you dismissed. It changes nothing itself, and reads only files inside your project, so with Claude Code's default permissions it asks for none. If Claude Code cannot start the plugin's agent (for example, when the plugin's agents did not load), Claude runs a general-purpose subagent with the same instructions and tells you once that checks cost more until the plugin is reinstalled. What the checks look for, and what they deliberately leave alone, is in the import design ([Keeping an idea consistent](../designs/idea-import.md#keeping-an-idea-consistent)).
 
 ## Findings
 
@@ -28,7 +28,7 @@ A finding stays **open** until it is resolved or dismissed. It is counted in the
 *   **You know a fact the idea lacks**, for example "I-1 is about the old client". Claude records it as a `stated` insight in your name, your statement being its evidence, that `narrows` the entry; that resolves the finding.
 *   **The finding is wrong.** Claude **dismisses** it with your reason, and later checks are told not to raise it again.
 
-A fix is written into the idea and shared through git; findings and dismissals are not ([Known limits](reference.md#known-limits)).
+A fix is written into the idea and shared through git; findings and dismissals are not ([Known limits](reference.md#known-limits)). A finding on an entry that a [correcting import](importing.md#later-a-correcting-import) withdraws is marked withdrawn at the merge: it is shown to no reviewer and holds nothing up.
 
 ## Flaws and the checks
 
@@ -54,7 +54,7 @@ Other open findings do not hold up the confirmation, and Claude names them in on
 
 **Fixing what the full check found does not need another full check.** The quick checks of your fixes stand in for it, as long as you make only the fixes between the full check and the confirmation. An unrelated change in between needs a new full check, and Claude says so ([conditions](../designs/idea-import.md#the-quick-check-in-place-of-a-full-one)).
 
-Nothing else waits. Recording, accepting a risk and setting a priority are checked in the background afterwards; fixing, accepting or rejecting a Flaw is not checked. Archiving, restoring and discarding an import add no claim and are not checked.
+Nothing else waits. Recording, accepting a risk and setting a priority are checked in the background afterwards; fixing, accepting or rejecting a Flaw is not checked. Archiving, restoring and discarding an import add no claim and are not checked. A [quick undo](importing.md#right-after-the-merge-a-quick-undo) is not checked either: it puts the idea back together with its check record. A correcting import waits for its checks like any import; one that only withdraws confirms nothing, so it needs no full check.
 
 Headless (`claude -p`) runs stop before a confirmation or a merge ([Known limits](reference.md#known-limits)).
 

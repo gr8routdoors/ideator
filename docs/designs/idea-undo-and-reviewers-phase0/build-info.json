@@ -1,0 +1,294 @@
+{
+ "bundles": [
+  {
+   "name": "r2-IDEA-001-full",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 299
+  },
+  {
+   "name": "r2-IDEA-001-quick-clean",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 297,
+   "new": {
+    "O-new1": "O-16"
+   }
+  },
+  {
+   "name": "r2-IDEA-001-quick-contra-insight",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 296,
+   "new": {
+    "O-new1": "O-16"
+   }
+  },
+  {
+   "name": "r2-IDEA-001-quick-imported-overreach",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-001/bundle-1.md",
+   "idea_lines": 292,
+   "new": {
+    "I-new1": "I-14"
+   }
+  },
+  {
+   "name": "r2-IDEA-001-quick-recorded-contra",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 298,
+   "new": {
+    "I-new1": "I-14",
+    "FL-new1": "FL-1"
+   }
+  },
+  {
+   "name": "r2-IDEA-002-full",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-002/bundle-1.md",
+   "idea_lines": 1006
+  },
+  {
+   "name": "r2-IDEA-002-quick-clean",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-002/bundle-1.md",
+   "idea_lines": 997,
+   "new": {
+    "O-new1": "O-71"
+   }
+  },
+  {
+   "name": "r2-IDEA-002-quick-contra-insight",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-002/bundle-1.md",
+   "idea_lines": 997,
+   "new": {
+    "O-new1": "O-71"
+   }
+  },
+  {
+   "name": "r2-IDEA-002-quick-imported-overreach",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-001/bundle-1.md",
+   "idea_lines": 993,
+   "new": {
+    "I-new1": "I-66"
+   }
+  },
+  {
+   "name": "r2-IDEA-002-quick-recorded-contra",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-002/bundle-1.md",
+   "idea_lines": 1001,
+   "new": {
+    "I-new1": "I-66",
+    "FL-new1": "FL-2"
+   }
+  },
+  {
+   "name": "tuning-full-1",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 544,
+   "new": {
+    "I-new1": "I-10",
+    "CN-new1": "CN-1",
+    "O-new1": "O-47"
+   }
+  },
+  {
+   "name": "tuning-full-2",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 542,
+   "new": {
+    "I-new1": "I-10",
+    "R-new1": "R-25",
+    "CN-new1": "CN-1"
+   }
+  },
+  {
+   "name": "tuning-quick-1-clean",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 538,
+   "new": {
+    "Q-new1": "Q-5"
+   }
+  },
+  {
+   "name": "tuning-quick-2-contra-linked",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 538,
+   "new": {
+    "I-new1": "I-10"
+   }
+  },
+  {
+   "name": "tuning-quick-3-contra-core",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 538,
+   "new": {
+    "O-new1": "O-47"
+   }
+  },
+  {
+   "name": "tuning-quick-4-imported-overreach",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-002/bundle-1.md",
+   "idea_lines": 534,
+   "new": {
+    "I-new1": "I-10"
+   },
+   "staging": "IMPORT-002"
+  },
+  {
+   "name": "tuning-quick-5-recorded-flaw",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 538,
+   "new": {
+    "before0:FL-new1": "FL-1"
+   }
+  },
+  {
+   "name": "tuning-quick-6-person-priority",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-002/bundle-1.md",
+   "idea_lines": 534,
+   "new": {
+    "R-new1": "R-25"
+   },
+   "staging": "IMPORT-002"
+  },
+  {
+   "name": "heldout-full-1",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 280,
+   "new": {
+    "I-new1": "I-16",
+    "CN-new1": "CN-4",
+    "O-new1": "O-12"
+   }
+  },
+  {
+   "name": "heldout-full-2",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 280,
+   "new": {
+    "I-new1": "I-16",
+    "R-new1": "R-10",
+    "CN-new1": "CN-4"
+   }
+  },
+  {
+   "name": "heldout-quick-1-clean",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 274,
+   "new": {
+    "O-new1": "O-12"
+   }
+  },
+  {
+   "name": "heldout-quick-2-contra-linked",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 274,
+   "new": {
+    "O-new1": "O-12"
+   }
+  },
+  {
+   "name": "heldout-quick-3-contra-core",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 273,
+   "new": {
+    "O-new1": "O-12"
+   }
+  },
+  {
+   "name": "heldout-quick-4-imported-overreach",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-001/bundle-1.md",
+   "idea_lines": 269,
+   "new": {
+    "I-new1": "I-16"
+   },
+   "staging": "IMPORT-001"
+  },
+  {
+   "name": "heldout-quick-5-recorded-flaw",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IDEA-001/bundle-1.md",
+   "idea_lines": 274,
+   "new": {
+    "before0:I-new1": "I-16",
+    "before0:FL-new1": "FL-1"
+   }
+  },
+  {
+   "name": "heldout-quick-6-person-priority",
+   "writer_check": 1,
+   "writer_bundle": ".ideas/.review/IMPORT-001/bundle-1.md",
+   "idea_lines": 269,
+   "new": {
+    "R-new1": "R-10"
+   },
+   "staging": "IMPORT-001"
+  }
+ ],
+ "idea_check": {
+  "r2-IDEA-001-quick-clean": [],
+  "r2-IDEA-001-quick-contra-insight": [],
+  "r2-IDEA-001-quick-recorded-contra": [],
+  "r2-IDEA-001-quick-imported-overreach": [],
+  "r2-IDEA-001-full": [],
+  "r2-IDEA-002-quick-clean": [
+   "info: RK-9 threatens only entries that are gone; does it still matter?",
+   "info: FL-1 (contradiction) is open"
+  ],
+  "r2-IDEA-002-quick-contra-insight": [
+   "info: RK-9 threatens only entries that are gone; does it still matter?",
+   "info: FL-1 (contradiction) is open"
+  ],
+  "r2-IDEA-002-quick-recorded-contra": [
+   "info: RK-9 threatens only entries that are gone; does it still matter?",
+   "info: FL-1 (contradiction) is open"
+  ],
+  "r2-IDEA-002-quick-imported-overreach": [
+   "info: RK-9 threatens only entries that are gone; does it still matter?",
+   "info: FL-1 (contradiction) is open"
+  ],
+  "r2-IDEA-002-full": [
+   "info: RK-9 threatens only entries that are gone; does it still matter?",
+   "info: FL-1 (contradiction) is open"
+  ],
+  "tuning-base": [],
+  "tuning-quick-1-clean": [],
+  "tuning-quick-2-contra-linked": [],
+  "tuning-quick-3-contra-core": [],
+  "tuning-quick-5-recorded-flaw": [],
+  "tuning-quick-4-imported-overreach": [],
+  "tuning-quick-6-person-priority": [],
+  "tuning-full-1": [],
+  "tuning-full-2": [],
+  "heldout-base": [],
+  "heldout-quick-1-clean": [],
+  "heldout-quick-2-contra-linked": [],
+  "heldout-quick-3-contra-core": [],
+  "heldout-quick-5-recorded-flaw": [],
+  "heldout-quick-4-imported-overreach": [],
+  "heldout-quick-6-person-priority": [],
+  "heldout-full-1": [],
+  "heldout-full-2": []
+ },
+ "writer_calls": 268,
+ "refused_calls": []
+}
