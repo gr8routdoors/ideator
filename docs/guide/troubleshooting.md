@@ -12,10 +12,6 @@ EGM's marketplace was not added before installing. Run `claude plugin marketplac
 
 Install Python 3.9 or later, and make sure `python3` is on the `PATH` Claude Code sees. Until then the plugin does nothing, and direct edits to idea files are not refused.
 
-### `EGM persona not found; checks use the built-in reviewer brief`
-
-Checks still run, with a short brief that ships with the plugin. To use EGM's reviewer, install EGM from its marketplace rather than loading it with `--plugin-dir`, and start a new session.
-
 ### The plugin will not install on claude.ai
 
 Use Claude Code ([Known limits](reference.md#known-limits)).

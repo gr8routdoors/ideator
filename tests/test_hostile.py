@@ -8,12 +8,11 @@ from __future__ import annotations
 import json
 import re
 import unittest
-from pathlib import Path
 from typing import Any
 
-from idea import hooks
+from idea import hooks, review
 
-from tests.helpers import fixture, make_idea, run_cli, temp_repo
+from tests.helpers import ROOT, fixture, make_idea, run_cli, temp_repo
 from tests.test_flaw_cujs import DOC, DOCS, OPS, merge, ok, refused
 from tests.test_hooks import hook
 
@@ -224,9 +223,33 @@ class BundleTest(unittest.TestCase):
             out = ok(r.run("review-bundle", "IMPORT-001", "--hostile", session=S1))
             self.assertIn("**I-1 — A new insight.**", bundle_of(r, out))
             rj = json.loads((r.ideas / ".review" / "reviewer" / "reviewer.json").read_text())
-            persona = Path(rj["hostile"]["source"])
-            self.assertEqual(persona.name, "hostile-reviewer.md")
+            self.assertEqual(rj["hostile"]["source"], "standards/hostile-reviewer.md")
+            persona = review.PLUGIN_ROOT / rj["hostile"]["source"]
             self.assertEqual((r.root / out["hostile"]["persona"]).read_bytes(), persona.read_bytes())
+            self.assertEqual(out["hostile"]["standard"], ".ideas/.review/reviewer/idea-standard.md")
+            self.assertEqual((r.root / out["hostile"]["standard"]).read_bytes(), review.STANDARD.read_bytes())
+
+
+class PersonasTest(unittest.TestCase):
+    """The two personas the plugin ships, each equal to the file it was measured as, and each
+    copied for its reviewer byte for byte (idea-undo-and-reviewers.md, "The check reviewer")."""
+
+    def test_hostile_reviewer_is_round_4d(self):
+        r4d = ROOT / "docs" / "designs" / "idea-hostile-review-r4" / "rounds" / "r4d.md"
+        self.assertEqual(review.HOSTILE.read_bytes(), r4d.read_bytes())
+
+    def test_copies_equal_their_sources(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea())
+            r.adopt_all()
+            out = ok(r.run("stage", "IDEA-001", "--hostile", session=S1))
+            rv = r.ideas / ".review" / "reviewer"
+            rj = json.loads((rv / "reviewer.json").read_text())
+            for key, name in (("hostile", "hostile-reviewer.md"), ("check", "check-reviewer.md")):
+                source = review.PLUGIN_ROOT / rj[key]["source"]
+                self.assertEqual((rv / name).read_bytes(), source.read_bytes(), key)
+                self.assertEqual(rj[key]["source_sha256"], rj[key]["copy_sha256"], key)
+            self.assertEqual(r.root / out["hostile"]["persona"], rv / "hostile-reviewer.md")
 
 
 class RefusalTest(unittest.TestCase):

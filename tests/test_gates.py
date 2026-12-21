@@ -805,8 +805,6 @@ class SkillAndStandardTest(unittest.TestCase):
         self.assertNotIn('"Dismissed findings"', std)
         self.assertIn("**Gated entries.**", full)
         self.assertIn("name a listed entry as a finding's item", full)
-        brief = " ".join(review.BRIEF.read_text(encoding="utf-8").split())
-        self.assertIn('When the bundle lists "Gated entries", name a listed entry as the item', brief)
 
 
 # ------------------------------------------------------------------ timing

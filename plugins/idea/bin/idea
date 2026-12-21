@@ -51,7 +51,7 @@ def _add_writer_options(p: Parser) -> None:
     p.add_argument("--state", help="the plugin data folder (absolute)")
     p.add_argument("--default-budget", type=int, help="size budget for new ideas")
     p.add_argument("--session", help="the session ID: keep check records and apply their gates")
-    p.add_argument("--persona", help="EGM's persona file, copied for the reviewer")
+    p.add_argument("--persona", help="ignored; kept so sessions started before 0.4.0 keep working")
     p.add_argument("--no-auto-check", action="store_true", help="prepare no check after ordinary changes")
 
 
@@ -232,9 +232,10 @@ class Run(NamedTuple):
 
     @property
     def writer_options(self) -> dict[str, Any]:
-        """What --session, --no-auto-check and --persona change (idea-import.md, "What the writer keeps")."""
+        """What --session and --no-auto-check change (idea-import.md, "What the writer keeps").
+        --persona is parsed and ignored (release 4)."""
         a = self.args
-        return {"session": a.session, "auto_check": not a.no_auto_check, "persona": a.persona}
+        return {"session": a.session, "auto_check": not a.no_auto_check}
 
     def staging_id(self, v: str | None) -> str:
         if v is None or not re.match(r"^IMPORT-\d{3,}$", v):
@@ -485,7 +486,6 @@ def review_bundle_command(run: Run) -> Any:
         a.idea,
         full=a.full,
         session=a.session,
-        persona=a.persona,
         confirming=run.report_text() if a.confirming else None,
     )
 

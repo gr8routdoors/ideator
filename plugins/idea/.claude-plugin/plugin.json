@@ -1,12 +1,11 @@
 {
   "name": "idea",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Track a hard problem and the reasoning through it in one Markdown file per idea: requirements, assumptions, questions, options, insights, conclusions and risks, each with where it came from, kept by a deterministic writer. Import transcripts and documents through a staging file the person approves, check every change for contradictions, and have a hostile reviewer find an idea's Flaws for the person to fix, accept or reject.",
   "author": {"name": "Devon"},
   "license": "Apache-2.0",
   "repository": "https://github.com/gr8routdoors/ideator",
   "keywords": ["design", "decisions", "reasoning", "adr", "notes"],
-  "dependencies": [{"name": "egm", "marketplace": "egm"}],
   "userConfig": {
     "ideas_dir": {
       "type": "string",

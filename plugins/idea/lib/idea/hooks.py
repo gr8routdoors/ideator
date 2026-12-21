@@ -12,7 +12,7 @@ import shlex
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from . import gitutil, state
 
@@ -24,11 +24,6 @@ DEFAULTS: dict[str, Any] = {"ideas_dir": ".ideas", "creation": "suggest", "summa
 CHECK_DEFAULTS: dict[str, Any] = {"check_model": "sonnet", "auto_check": True}
 CHECK_MODELS = ("sonnet", "opus", "haiku", "inherit")
 HOSTILE_MODELS = ("inherit", "opus", "sonnet", "haiku")  # release 3, OQ4: the default stays inherit
-PERSONA_WARNING = (
-    "Warning: EGM's persona file (agents/comprehension.md of the egm plugin) was not found, "
-    "so consistency checks use the idea plugin's built-in reviewer brief and are marked "
-    '"persona missing". Tell the person, so the egm plugin can be installed or repaired.'
-)
 GUARD_REASON = (
     "Idea files are written only by the idea writer. Use `idea record` (or another idea "
     "subcommand) with the command prefix from the session-start context instead. Temporary "
@@ -80,31 +75,6 @@ def hostile_model(env: Mapping[str, str] | None = None) -> str:
     return v if v in HOSTILE_MODELS else HOSTILE_MODELS[0]
 
 
-def egm_persona(env: Mapping[str, str] | None = None) -> str | None:
-    """EGM's persona file, `agents/comprehension.md` in the install folder Claude Code records
-    for the `egm` plugin (`plugins/installed_plugins.json` in Claude Code's configuration
-    folder), or None when it is not there."""
-    env = os.environ if env is None else env
-    conf = Path(env.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")).expanduser()
-    try:
-        data: Any = json.loads((conf / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    plugins: Any = cast("dict[str, Any]", data).get("plugins") if isinstance(data, dict) else None
-    if not isinstance(plugins, dict):
-        return None
-    for key, recs in cast("dict[str, Any]", plugins).items():
-        if key != "egm" and not key.startswith("egm@"):
-            continue
-        rec_list = cast("list[Any]", recs) if isinstance(recs, list) else [recs]
-        for rec in rec_list:
-            if isinstance(rec, dict) and isinstance(cast("dict[str, Any]", rec).get("installPath"), str):
-                p = Path(cast("dict[str, Any]", rec)["installPath"]).expanduser() / "agents" / "comprehension.md"
-                if p.is_file():
-                    return str(p)
-    return None
-
-
 def locate(
     hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None
 ) -> tuple[Path, Path, Path, dict[str, Any]]:
@@ -124,11 +94,9 @@ def prefix(
     data: str | Path,
     cfg: Mapping[str, Any],
     session_id: str | None = None,
-    persona: str | None = None,
 ) -> str:
     """The writer's command prefix. With a session ID, the agent's commands keep check records:
-    `--session`, then `--persona` when EGM's persona file was found, then `--no-auto-check`
-    when `auto_check` is off (idea-import.md, "The hooks")."""
+    `--session`, then `--no-auto-check` when `auto_check` is off (idea-import.md, "The hooks")."""
     parts = [
         "python3",
         shlex.quote(str(BIN)),
@@ -141,8 +109,6 @@ def prefix(
     ]
     if session_id:
         parts += ["--session", shlex.quote(str(session_id))]
-        if persona:
-            parts += ["--persona", shlex.quote(str(persona))]
         if not cfg.get("auto_check", True):
             parts.append("--no-auto-check")
     return " ".join(parts)
@@ -167,8 +133,6 @@ def _check_line(i: Mapping[str, Any]) -> str | None:
         parts.append("a check was lost")
     elif i.get("uncovered"):
         parts.append("changes not yet checked")
-    if i.get("persona_missing"):
-        parts.append("persona missing")
     return ("  checks: " + ", ".join(parts)) if parts else None
 
 
@@ -242,26 +206,19 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
     root, ideas, data, cfg = locate(hook_input, env)
     cfg = dict(cfg, **check_settings(env))
     session_id = hook_input.get("session_id")
-    persona = egm_persona(env) if session_id else None
-    persona_missing = bool(session_id) and persona is None
     head = [
         "The idea plugin keeps the reasoning behind decisions in idea files (use the idea skill).",
         "Run every idea command with this prefix, and never edit an idea file directly:",
-        prefix(ideas, data, cfg, session_id, persona),
+        prefix(ideas, data, cfg, session_id),
         (
             f"Settings: creation={cfg['creation']}, summaries={'true' if cfg['summaries'] else 'false'}. "
             f"Checks: check_model={cfg['check_model']}, auto_check={'true' if cfg['auto_check'] else 'false'}. "
             f"Hostile reviews: hostile_model={hostile_model(env)}."
         ),
     ]
-    if persona_missing:
-        head.append(PERSONA_WARNING)
     if not ideas.is_dir():
         ctx = "\n".join([*head, "No ideas yet."])
-        out: dict[str, Any] = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
-        if persona_missing:
-            out["systemMessage"] = "idea: EGM persona not found; checks use the built-in reviewer brief"
-        return out
+        return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 
     from .status import status
     from .store import Store
@@ -269,7 +226,7 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
     st = status(Store(ideas, data))
     selection = _selection_lines(root, st)
     ctx = _fitted_context([*head, *selection], st, _unmigrated_line(st) + _status_tail(st))
-    msg = _session_message(st, auto_check=cfg["auto_check"], persona_missing=persona_missing)
+    msg = _session_message(st, auto_check=cfg["auto_check"])
     return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
 
 
@@ -359,7 +316,7 @@ def _stalled_block(st: dict[str, Any], n_shown: int) -> list[str]:
     ]
 
 
-def _session_message(st: dict[str, Any], *, auto_check: bool, persona_missing: bool) -> str:
+def _session_message(st: dict[str, Any], *, auto_check: bool) -> str:
     """The one-line summary shown to the person at session start."""
     msg = (
         f"idea: {len(st['ideas'])} active, {len(st['stalled'])} stalled, "
@@ -380,8 +337,6 @@ def _session_message(st: dict[str, Any], *, auto_check: bool, persona_missing: b
         msg += ", " + _plural(n_unmigrated, "idea") + " not yet migrated"
     if not auto_check:
         msg += " · automatic checks off"
-    if persona_missing:
-        msg += " · EGM persona not found; checks use the built-in reviewer brief"
     return msg
 
 

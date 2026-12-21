@@ -29,7 +29,6 @@ def _summary(
         "uncovered": False,
         "check": None,
         "lost": False,
-        "persona_missing": False,
     }
     return {
         "id": idea.id,
@@ -46,7 +45,6 @@ def _summary(
         "migrated": idea.migrated,
         "uncovered": rec["uncovered"],
         "check": rec["check"],
-        "persona_missing": rec["persona_missing"],
         # for session start: finding numbers, open Flaws with their types, a lost check
         "finding_ids": rec["open_findings"],
         "flaws": open_flaws,

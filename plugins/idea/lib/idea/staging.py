@@ -570,7 +570,6 @@ def _finish(
     sources: Sequence[tuple[str, str]],
     *,
     auto_check: bool,
-    persona: str | None,
     adds: bool,
     replaced: dict[str, str] | None = None,
     after_drop: Callable[[], None] | None = None,
@@ -605,7 +604,7 @@ def _finish(
         if after_drop:
             after_drop()
         if auto_check:
-            r = prepare(store, st.id, session, persona=persona, reader=s.reader, view=view, st=st)
+            r = prepare(store, st.id, session, reader=s.reader, view=view, st=st)
             if r is not None:
                 out["review"] = r
         review.write_counts(store, st.id, s.reader)
@@ -643,13 +642,12 @@ def _create(
     sources: Sequence[tuple[str, str]],
     *,
     auto_check: bool,
-    persona: str | None,
 ) -> dict[str, Any]:
     _check_report(rep, st)
     _add_report(st, rep, text)
     n = int(st.id.split("-")[1])
     path = staging_path(store, st.id)
-    out = _finish(store, s, st, path, target, None, session, sources, auto_check=auto_check, persona=persona, adds=True)
+    out = _finish(store, s, st, path, target, None, session, sources, auto_check=auto_check, adds=True)
     index.atomic_write(imports_dir(store) / COUNTER, f"{n}\n")
     return out
 
@@ -662,7 +660,6 @@ def stage(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
     for_review: bool = False,
 ) -> dict[str, Any]:
     """`idea stage IDEA-NNN [--for-review]`: a staging file against an active idea."""
@@ -682,7 +679,7 @@ def stage(
             )
         import_id = f"IMPORT-{_next_import(store):03d}"
         st = Staging(_new_header(import_id, idea_id, target.title, for_review=for_review))
-        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
+        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check)
 
 
 def stage_new(
@@ -696,7 +693,6 @@ def stage_new(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
     for_review: bool = False,
 ) -> dict[str, Any]:
     """`idea stage --new [--for-review]`: a staging file for a new idea."""
@@ -717,7 +713,7 @@ def stage_new(
         header["budget_lines"] = budget
         st = Staging(header, problem=lines)
         target = new_target(store, st)
-        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check, persona=persona)
+        return _create(store, s, st, rep, text, target, session, sources, auto_check=auto_check)
 
 
 # ------------------------------------------------------------------ the hostile review (release 3)
@@ -775,7 +771,7 @@ def stage_hostile(
         header["review"] = "hostile"
         st = Staging(header)
         path = staging_path(store, import_id)
-        out = _finish(store, s, st, path, target, None, session, sources, auto_check=False, persona=None, adds=False)
+        out = _finish(store, s, st, path, target, None, session, sources, auto_check=False, adds=False)
         index.atomic_write(imports_dir(store) / COUNTER, f"{int(import_id.split('-')[1])}\n")
         return {
             "ok": True,
@@ -789,13 +785,9 @@ def stage_hostile(
 
 def hostile_files(store: Store, import_id: str, target: Idea) -> dict[str, str]:
     """Copy the reviewer files and build the hostile bundle; their paths, for the result."""
-    standard, persona, _brief = review.copy_reviewer_files(store, None, hostile=True)
+    standard, persona = review.copy_reviewer_files(store).for_hostile_review()
     bundle = build_hostile_bundle(store, import_id, target)
-    return {
-        "bundle": store.rel(bundle),
-        "standard": store.rel(cast("Path", standard)),
-        "persona": store.rel(cast("Path", persona)),
-    }
+    return {"bundle": store.rel(bundle), "standard": store.rel(standard), "persona": store.rel(persona)}
 
 
 def idea_documents(idea: Idea) -> list[str]:
@@ -914,7 +906,6 @@ def record_staging(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea record IMPORT-NNN`: add staged entries and changes."""
     from .store import writing
@@ -928,9 +919,7 @@ def record_staging(
         rep = _parse(text, known=frozenset(e.id for e in st.entries()))
         _check_report(rep, st)
         _add_report(st, rep, text)
-        return _finish(
-            store, s, st, path, target, before, session, sources, auto_check=auto_check, persona=persona, adds=True
-        )
+        return _finish(store, s, st, path, target, before, session, sources, auto_check=auto_check, adds=True)
 
 
 def _cites(text: str, ph: str) -> bool:
@@ -973,7 +962,6 @@ def drop(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea drop IMPORT-NNN --items …`: remove items, with no history."""
     from .store import writing
@@ -1002,7 +990,6 @@ def drop(
             session,
             (),
             auto_check=auto_check,
-            persona=persona,
             adds=False,
             after_drop=lambda: _resolve_findings_of_dropped(store, import_id, dropped),
             target_error=refusal.message if refusal is not None else None,
@@ -1019,7 +1006,6 @@ def replace(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea replace IMPORT-NNN --item X`: replace one entry or one change in place."""
     from .store import writing
@@ -1092,7 +1078,6 @@ def replace(
             session,
             (),
             auto_check=auto_check,
-            persona=persona,
             adds=True,
             replaced=replaced,
             after_drop=move_findings,
@@ -1123,7 +1108,7 @@ def _effect_lines(value: dict[str, Any]) -> list[str]:
 class _Merging:
     """A merge under way: what its steps share."""
 
-    __slots__ = ("import_id", "persona", "refreshed", "s", "session", "st", "store", "text", "view")
+    __slots__ = ("import_id", "refreshed", "s", "session", "st", "store", "text", "view")
 
     def __init__(
         self,
@@ -1132,7 +1117,6 @@ class _Merging:
         st: Staging,
         import_id: str,
         session: str | None,
-        persona: str | None,
         view: View,
         text: str,
     ) -> None:
@@ -1141,7 +1125,6 @@ class _Merging:
         self.st = st
         self.import_id = import_id
         self.session = session
-        self.persona = persona
         self.view = view
         self.text = text
         self.refreshed = False
@@ -1152,7 +1135,6 @@ class _Merging:
             self.import_id,
             self.session,
             full=self.view.confirms,
-            persona=self.persona,
             reader=self.s.reader,
             view=self.view,
             st=self.st,
@@ -1356,7 +1338,7 @@ def _carry_over(
         review.note_stand_in(store, t_id, gate_out.stand_in, f"merging {import_id}")
     _copy_dismissed(store, import_id, t_id, res.assigned, m.st)
     if not covered and auto_check:
-        r = review.prepare(store, t_id, m.session, persona=m.persona, reader=m.s.reader, idea=merged)
+        r = review.prepare(store, t_id, m.session, reader=m.s.reader, idea=merged)
         if r is not None:
             out["review"] = r
 
@@ -1379,7 +1361,6 @@ def merge(
     session: str | None = None,
     *,
     auto_check: bool = True,
-    persona: str | None = None,
 ) -> dict[str, Any]:
     """`idea merge IMPORT-NNN --approved-by NAME --expect DIGEST` (the nine steps of "merge")."""
     from .store import checked_text, writing
@@ -1394,7 +1375,7 @@ def merge(
             review.bring_up_to_date(store, import_id)
             if not st.is_new:
                 review.bring_up_to_date(store, st.target, s.checker)
-        m = _Merging(store, s, st, import_id, session, persona, compute(store, s.reader, st, target), text)
+        m = _Merging(store, s, st, import_id, session, compute(store, s.reader, st, target), text)
         _effects_afresh(m, target, path)
         gate_out = _pass_gates(m)
         # Steps 6-7: the report, with the approver's name, applied as a reconciling report.
@@ -2076,7 +2057,6 @@ def prepare(
     session: str | None,
     *,
     full: bool = False,
-    persona: str | None = None,
     reader: Reader | None = None,
     view: View | None = None,
     st: Staging | None = None,
@@ -2110,7 +2090,7 @@ def prepare(
         extra["read"] = read
     elif gate:
         extra.update(gate=gate["gate"], gated=gate["gated"])
-    out = review.start_check(store, import_id, cj, n, kind, lines, text, session, persona, extra)
+    out = review.start_check(store, import_id, cj, n, kind, lines, text, session, extra)
     if kind == "full" and gate:
         out["gated"] = gate["local"]
     return out

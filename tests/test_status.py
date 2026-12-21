@@ -137,6 +137,17 @@ class CheckFieldsTest(unittest.TestCase):
                 (idea["open_findings"], idea["open_flaws"], idea["uncovered"], idea["check"]), (1, 1, False, None)
             )
 
+    def test_no_persona_missing(self):
+        """Release 4: status shows no "persona missing", for an idea with a check record or without."""
+        with temp_repo() as r:
+            r.run("open", "--title", "T", "--problem", "P")
+            r.run("open", "--title", "U", "--problem", "P")
+            r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15", session="S1")
+            ideas = r.run("status")[1]["ideas"]
+            self.assertEqual(len(ideas), 2)
+            for idea in ideas:
+                self.assertNotIn("persona_missing", idea)
+
 
 class StagingStatusTest(unittest.TestCase):
     def test_status_imports(self):

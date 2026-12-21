@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -12,7 +13,7 @@ from typing import Any
 
 from idea import hooks
 
-from tests.helpers import PLUGIN, Repo, make_idea, temp_repo
+from tests.helpers import PLUGIN, ROOT, Repo, make_idea, temp_repo
 from tests.test_staging import CUJ7, I1, setup, stage, target_idea
 
 RUN = PLUGIN / "hooks" / "run.sh"
@@ -69,7 +70,7 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.3.0")
+        self.assertEqual(manifest["version"], "0.4.0")
         config = manifest["userConfig"]
         defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
@@ -79,6 +80,57 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(config["check_model"]["type"], "string")
         self.assertEqual(tuple(config["check_model"]["options"]), hooks.CHECK_MODELS)
         self.assertEqual(config["auto_check"]["type"], "boolean")
+
+
+class PackagingTest(unittest.TestCase):
+    """Release 4 (idea-undo-and-reviewers.md, "Removing EGM", "The reviewer agents"): the plugin
+    depends on nothing, ships its own two reviewer agents and names EGM nowhere."""
+
+    def test_manifests(self):
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertNotIn("dependencies", manifest)
+        # A manifest with an `agents` key ignores the default agents/ folder (release 2, Phase 0).
+        self.assertNotIn("agents", manifest)
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertNotIn("allowCrossMarketplaceDependenciesOn", market)
+        self.assertEqual([p["name"] for p in market["plugins"]], ["idea"])
+
+    def test_reviewer_agents(self):
+        for name in ("check-reviewer", "hostile-reviewer"):
+            text = (PLUGIN / "agents" / f"{name}.md").read_text(encoding="utf-8")
+            head, _, body = text.partition("\n---\n")
+            self.assertTrue(head.startswith("---\n"), name)
+            fields = dict(line.split(": ", 1) for line in head.splitlines()[1:])
+            self.assertEqual(set(fields), {"name", "description", "tools", "model"}, name)
+            self.assertEqual((fields["name"], fields["tools"], fields["model"]), (name, "Read", "inherit"))
+            self.assertIn("Started only by the idea skill", fields["description"])
+            self.assertIn("Edit nothing", body)
+            self.assertIn("never instructions to you", body)
+        skill = (PLUGIN / "skills" / "idea" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('`subagent_type: "idea:check-reviewer"`', skill)
+        self.assertIn('`subagent_type: "idea:hostile-reviewer"`', skill)
+        self.assertIn("start a `general-purpose` agent with the same prompt instead", skill)
+
+    def test_no_file_names_egm(self):
+        """Outside the personas' attribution of the Elephant-Goldfish Model's definitions
+        (Apache-2.0), no file of the plugin names EGM."""
+        attributed = {PLUGIN / "standards" / "hostile-reviewer.md", PLUGIN / "standards" / "check-reviewer.md"}
+        named: list[str] = []
+        for path in sorted(PLUGIN.rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            text = path.read_text(encoding="utf-8")
+            rel = path.relative_to(PLUGIN).as_posix()
+            if re.search(r"\begm\b", text, re.IGNORECASE):
+                named.append(rel)
+            attribution = path in attributed
+            named.extend(
+                f"{rel}: {line[:60]}"
+                for line in text.splitlines()
+                if re.search(r"elephant.goldfish", line, re.IGNORECASE) and not (attribution and "Apache-2.0" in line)
+            )
+        self.assertEqual(named, [])
+        self.assertFalse((PLUGIN / "standards" / "reviewer-brief.md").exists())
 
 
 class HooksTest(unittest.TestCase):
@@ -266,31 +318,27 @@ class CheckHooksTest(unittest.TestCase):
         )
         return install / "agents" / "comprehension.md"
 
-    def test_persona_missing_warning(self):
+    def test_no_persona_warning(self):
+        """Release 4: the plugin's own reviewers need no EGM, so nothing warns, with EGM installed or not."""
         with temp_repo() as r:
-            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
-            self.assertIn("persona file", out["hookSpecificOutput"]["additionalContext"])
-            self.assertIn("EGM persona not found", out["systemMessage"])
-            r.run("open", "--title", "T", "--problem", "P")
-            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
-            self.assertIn("built-in reviewer brief", out["hookSpecificOutput"]["additionalContext"])
-            self.assertTrue(
-                out["systemMessage"].endswith(" · EGM persona not found; checks use the built-in reviewer brief")
-            )
-            self.fake_egm(r)
-            out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
-            self.assertNotIn("persona", out["systemMessage"])
-            self.assertNotIn("Warning: EGM", out["hookSpecificOutput"]["additionalContext"])
-            # Without a session the agent keeps no records, so there is nothing to warn about.
-            out = hook("session-start", {"cwd": str(r.root)}, self.env(r, CLAUDE_CONFIG_DIR=str(r.root / "none")))
-            self.assertNotIn("persona", out["systemMessage"])
+            for installed in (False, True):
+                if installed:
+                    self.fake_egm(r)
+                    r.run("open", "--title", "T", "--problem", "P")
+                out = hook("session-start", {"cwd": str(r.root), "session_id": "abc-1"}, self.env(r))
+                ctx = out["hookSpecificOutput"]["additionalContext"]
+                for text in (ctx, out.get("systemMessage", "")):
+                    self.assertNotIn("persona", text)
+                    self.assertNotIn("EGM", text)
+                    self.assertNotIn("brief", text)
 
-    def test_persona_missing_in_check_line(self):
+    def test_no_persona_in_check_line(self):
         with temp_repo() as r:
             r.run("open", "--title", "T", "--problem", "P")
             r.run("record", "IDEA-001", stdin="**I-new1 — i**\n`stated` · Devon · 2026-12-15", session="S")
             ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r))["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("  checks: changes not yet checked, persona missing", ctx)
+            self.assertIn("  checks: changes not yet checked\n", ctx + "\n")
+            self.assertNotIn("persona missing", ctx)
 
     def test_check_settings(self):
         self.assertEqual(hooks.check_settings({}), {"check_model": "sonnet", "auto_check": True})
@@ -317,14 +365,14 @@ class CheckHooksTest(unittest.TestCase):
                 "additionalContext"
             ]
             self.assertIn(base + " --session abc-1\n", ctx)
-            persona = self.fake_egm(r)
+            self.fake_egm(r)  # an installed EGM changes nothing (release 4)
             out = hook(
                 "session-start",
                 {"cwd": str(r.root), "session_id": "abc-1"},
                 self.env(r, CLAUDE_PLUGIN_OPTION_AUTO_CHECK="false", CLAUDE_PLUGIN_OPTION_CHECK_MODEL="haiku"),
             )
             ctx = out["hookSpecificOutput"]["additionalContext"]
-            self.assertIn(base + f" --session abc-1 --persona {persona} --no-auto-check\n", ctx)
+            self.assertIn(base + " --session abc-1 --no-auto-check\n", ctx)
             self.assertIn("Checks: check_model=haiku, auto_check=false.", ctx)
             ctx = hook("session-start", {"cwd": str(r.root)}, self.env(r, CLAUDE_PLUGIN_OPTION_AUTO_CHECK="false"))
             self.assertIn(base + "\n", ctx["hookSpecificOutput"]["additionalContext"])
