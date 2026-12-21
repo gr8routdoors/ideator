@@ -12,7 +12,7 @@ It also closes the last gap release 2 left in imports: a merged import can only 
 
 ## Agreed shape
 
-1.  **A reviewer of the plugin's own for ideas.** Consistency checks stop using EGM's persona. They use the plugin's hostile reviewer (round 4d), kept hostile, with a section for checks. The bar is the release 3 rule: equal to or better than EGM, on the same bundles, one reviewer per run.
+1.  **A reviewer of the plugin's own for ideas.** Consistency checks stop using EGM's persona. They use the plugin's hostile reviewer (round 4d), kept hostile, with a section for checks. The bar is the one Devon set on 2026-12-18, stricter than release 3's held-out rule: equal to or better than EGM, on the same bundles, one reviewer per run.
 2.  **Round 4d replaces round 3b** as the hostile reviewer the plugin ships (Devon, 2026-12-19), folded into release 4 rather than merged on its own.
 3.  **No EGM dependency.** The plugin no longer depends on or looks for the EGM plugin. The repository's vendored copy under `.claude/skills/egm/`, used to review this project's own specs, stays.
 4.  **Light reviewer agents.** The plugin defines its own reviewer agents, with only `Read`, in place of the general-purpose subagent, to bring a quick check near its cost target of about 25,000 tokens.
