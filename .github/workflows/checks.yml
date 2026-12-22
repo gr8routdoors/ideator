@@ -30,3 +30,22 @@ jobs:
         run: pyright
       - name: Tests
         run: python -m unittest discover -s tests -t .
+
+  plugin-loads:
+    name: Plugin loads in Claude Code
+    # The free end-to-end check (e2e/load_check.py): Claude Code loads the plugin, its skill, its
+    # agents and its SessionStart hook before any model call, so it needs no sign-in and no secret.
+    # The full run (e2e/phase5.py) spends tokens and is not run here.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Load check
+        run: python3 e2e/load_check.py
