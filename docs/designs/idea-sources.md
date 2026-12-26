@@ -1,7 +1,7 @@
 # Idea release 5: pinned sources, the passage beside each item, and imports drafted from Team Mind
 
 *   **Author:** Devon
-*   **Status:** Draft, not built. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had a review of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"). One question is open, the form of an address (OQ1); Phase 1 waits for it.
+*   **Status:** Draft, not built. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"). One question is open, how the address of a file in another repository is written (OQ1): two forms are described, and the choice is Devon's. Phase 1 waits for it.
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. When this release is built, those documents get "Changed in release 5" notes where it changes them, as earlier releases did.
@@ -36,7 +36,7 @@ The four designs and the grammar are authoritative; this is a summary.
 ### Terms
 
 *   **Source**: a document an idea has imported from, listed in the idea's Sources section under an identifier `S-n`. A source is not an entry: it claims nothing, is on no rung of the maturity ladder (G§3), and nothing links to it.
-*   **Address**: where the source can be found again: a path in this repository; the URL of another repository, with the path and, when it is not the default one, the branch beside it; any other URL; or, when there is none, a few words on where the text came from.
+*   **Address**: where the source can be found again: a path in this repository; for a file in another repository, one of the two forms of OQ1, which both name the repository, the path and, when it is not the default one, the branch; any other URL; or, when there is none, a few words on where the text came from.
 *   **Pin**: what an entry was read from: the source's address, with its branch, and on the citation a hash of what is cited: the passage, or the whole file when it is not text. It names no commit.
 *   **Source text**: the text that was read. For a text file it is the file. For anything else (a page, a PDF, pasted text) it is the text as the agent extracted it, given to the writer in a file.
 *   **Citation of a source**: an `imported` provenance or an `also in` note, which names a source, a passage, a hash and a reason.
@@ -83,11 +83,15 @@ The four designs and the grammar are authoritative; this is a summary.
 
 ## Open Questions
 
-The questions keep their numbers from earlier drafts, because the review reports use them. OQ2, OQ4, OQ5 and OQ6 are under "Settled", and OQ3, on quotes, is gone. What is still open is **proposed, not decided**: the design below is written as if it were accepted, and each question says what changes if it is not.
+The questions keep their numbers from earlier drafts, because the review reports use them. OQ2, OQ4, OQ5 and OQ6 are under "Settled", and OQ3, on quotes, is gone. What is still open is **proposed, not decided**: the design below is written as if it were accepted, and each question says what changes if it is not. OQ1 is the exception: both of its forms are described.
 
 ### Only Devon can answer
 
-*   **OQ1: Is a source's address an ordinary URL, with the path and the branch of a file in a repository beside it?** ``https://github.com/acme/platform · `docs/limits.md` · branch `release/2` ``. *Recommendation:* yes ("Addresses"). This draft had `git+https://<host>/<repository>//<path>` until Devon asked for one more look (2026-12-26). Fresh reviewers were given the requirements and nine candidates, not which one was favoured. Two of them, separately, put this one first and faulted the other for the same thing: it is a valid URL that other tools accept and misread. *The strongest case against:* a file's address is then three things on a line and not one string to paste into another tool; for that there is a published form it can be turned into. *Otherwise:* another form changes how addresses are written, and nothing else. What is truly costly to change after the release is not the punctuation, which a program can rewrite, but what is left out or guessed when an address is written, and what a missing branch means. Both are the same in every form.
+*   **OQ1: Is the address of a file in another repository one string, or a URL with the path and the branch beside it?** Everything else is settled either way: a file in this repository is its path, and any other source is its own URL.
+    *   **Form A, one string:** `https://github.com/acme/platform/blob/release%2F2/docs/limits.md`, the file's own page on GitHub or GitLab; for any other Git server, a form after SPDX's published one, `git+ssh://git@git.corp.example/finance/billing@release/2#docs/limits.md`.
+    *   **Form B, three parts:** ``https://github.com/acme/platform · `docs/limits.md` · branch `release/2` ``, or `default branch` in the last place, for every server.
+
+    *Recommendation:* form A, with the branch said each time a source is staged ("The two forms"). It opens the file with a tap, it is what people paste and send, it is one string for a tool with one field for an address, as Team Mind has, and no other kind of source needs parts. *The strongest case against:* a link pasted as it is, with the `/` of a branch not encoded, opens the right page and reads as another branch, and the file does not show that it was never checked; there are two notations for a file in Git, and form B has one. Two fresh reviewers who were not told which form anyone preferred split. The comparison chose A, and was about 80% sure. The hostile engineer chose B by a modest margin, with the branch always said, and mainly because a branch that was never settled in A may be lost for good. *What the choice changes:* how such an address is written, read and staged ("The two forms" has the list), and no other part of this design. *What is hard to change later:* not the form, since a program can turn either into the other when the branch was settled. It is what was left out or guessed when an address was written: where the branch ends, and whether the default branch was meant.
 
 ### Picks you can overrule
 
@@ -126,7 +130,7 @@ After the second review round Devon raised parts of documents, binary files, gen
 *   **Lines that only moved** within the document count as unchanged.
 *   **A later citation can take the place of an earlier one** in its entry, which is how a person says that the entry still holds ("Citing again"). It names the one it replaces; otherwise it is one more.
 *   **Files that are not text** are pinned whole, by their own bytes. The text the agent extracted is kept for finding and showing passages ("Reading a source").
-*   **Files in another repository** are the repository's own URL with the path and the branch beside it ("A file in another repository"). A branch that is gone is reported, and never replaced by the default one.
+*   **Files in another repository** are named by the repository, the path and the branch ("A file in another repository"); how that is written is OQ1. A branch that is gone is reported, and never replaced by the default one.
 *   **Generated documents.** The agent cites the artifact that says the thing, with a marker for when that cannot be done ("Generated documents").
 
 ### Changed from the pinning design of 2026-12-17
@@ -175,7 +179,7 @@ If step 2's edit had changed another section, or only moved this one, nothing wo
 ### CUJ 26: A page that is not in the repository
 
 1.  Before confirming CN-5, the agent runs `idea sources IDEA-002`. S-3 is a wiki page, `not read here`. The agent offers: "CN-5 rests on a wiki page read on 15 December. Should I read it again first?"
-2.  Devon says yes. The agent reads the page with the tool it has, saves the text to `.ideas/.scratch/retry-page.md`, and runs `idea sources IDEA-002 --source S-3 .ideas/.scratch/retry-page.md`.
+2.  Devon says yes. The agent downloads the page, saves the text to `.ideas/.scratch/retry-page.md`, and runs `idea sources IDEA-002 --source S-3 .ideas/.scratch/retry-page.md`.
 3.  The passage CN-5 rests on is as it was, though the page has a new section. The agent says so in a line, and goes on to the confirmation. The saved text is deleted. Had a passage changed, it would still be there to stage.
 
 ### CUJ 27: Drafting an import from Team Mind
@@ -206,7 +210,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 ### CUJ 30: A document in another repository
 
 1.  Devon asks for an import from `~/work/platform/docs/limits.md`, in a clone of another repository that is on the branch `release/2`. The agent names it to the writer as `file:///home/devon/work/platform/docs/limits.md`.
-2.  The writer reads the file, sees that it is in a clone whose remote is `git@github.com:acme/platform.git`, and writes the address as ``https://github.com/acme/platform · `docs/limits.md` · branch `release/2` ``. Effects show it. Nothing of Devon's own machine is in the idea.
+2.  The writer reads the file, sees that it is in a clone whose remote is `git@github.com:acme/platform.git`, and writes the address, here in form B of OQ1, as ``https://github.com/acme/platform · `docs/limits.md` · branch `release/2` ``. Effects show it. Nothing of Devon's own machine is in the idea.
 3.  A teammate with no such clone opens the idea. The address says where the text is, and on which branch. The agent reads it on the host and gives the text to `idea sources`. Forty commits have landed since, and none touched the passage: it is `as read`.
 4.  Months later the branch has been deleted. The agent says so, compares nothing, and offers to import the file from the default branch as the same source.
 
@@ -273,7 +277,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 *type:* contract · application/pdf
 ```
 
-(Part of a file: S-1 is left out here.)
+(Part of a file: S-1 is left out here. S-4 is in form B of OQ1. In form A its address is `https://github.com/acme/platform/blob/release%2F2/docs/limits.md`.)
 
 *   **The section** `## Sources` comes after `## Discarded` and before `## Resolution`, and holds the sources in number order, or `*(none yet)*`.
 *   **The number** is per idea. A source is never removed or renumbered, even when nothing cites it any more; only a quick undo, which puts the whole file back, takes one out. No change to a source writes a History row.
@@ -283,7 +287,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
     | The source | Its address |
     |---|---|
     | A file in this repository | Its path, in backticks |
-    | A file in another repository | The repository's URL, the path in backticks, and ``branch `<name>` `` when it is not the default one ("A file in another repository") |
+    | A file in another repository | Form A or form B (OQ1, "The two forms") |
     | Anything else that has a URL, of any scheme | The URL ("Any other address") |
     | A text with no address | `none`, and where it came from: `none · pasted by Priya` |
 *   **`also at`**: optional, any number: earlier or other addresses of the source, in the same forms.
@@ -304,11 +308,11 @@ A citation is `S-n, <passage> · <hash> · <date> · <reason>`.
 *   `whole document`;
 *   for a file that is not text, also a place in it: `page 7`, counted from the first page of the file; `cells Q1!B2:D9`; or `region 0,0,50,50 %` (left, top, width and height, of an image). The agent writes the same words on a line of their own into the text it extracts, before what is there, and the passage runs to the next such line. In a recording the passage is a timestamp of its transcript.
 
-A **heading** is a line that starts with `#`, outside a fenced code block; in an HTML file it is an `h1` to `h6` element. A **timestamp** counts only where the cited one stands in its line, after the same leading marks, so a time in running text ends nothing. Blank lines at either end of a section or a timestamp's passage are not part of it. Release 2 took the paragraph around the first match, which in a transcript without blank lines is the whole transcript. One function finds a passage, for everything in this release that needs one.
+Nothing inside a fenced code block is a heading, a timestamp or an ID. A **heading** is a line that starts with `#`, cited with the marks that are in it, such as backticks; in an HTML file it is an `h1` to `h6` element, over one line or several. A **timestamp** counts only where the cited one stands in its line, after the same leading marks, so a time in running text ends nothing. Blank lines at either end of a section or a timestamp's passage are not part of it. Release 2 took the paragraph around the first match, which in a transcript without blank lines is the whole transcript. One function finds a passage, for everything in this release that needs one.
 
 A heading, a timestamp or an ID that is there more than once is refused at staging, with the lines of each: cite lines instead. When a second one turns up later, each is looked at ("What became of a passage").
 
-**Which passage to cite** is a rule for the agent, in the skill and in the idea standard: the narrowest one that holds everything the entry rests on, its conditions and exceptions included. A section about one thing is cited by its heading; one sentence of a long section by its lines. A passage that is too wide comes up for changes that do not matter, and one that is too narrow misses some that do.
+**Which passage to cite** is a rule for the agent, in the skill and in the idea standard: the narrowest one that holds everything the entry rests on, its conditions and exceptions included. When that is one paragraph, list item or table row, it is cited by its lines. A heading is cited only when the entry rests on the section as a whole. (Phase 0: this cut 57 notices of a change to 29, and lost none of the 10 that mattered.) A passage that is too wide comes up for changes that do not matter, and one that is too narrow misses some that do.
 
 **The hash** covers what the citation points at, and nothing else (Devon, 2026-12-26): the passage, or the whole document when that is what is cited. An edit elsewhere in the document is no change. It is the SHA-256 of the passage's text **exactly as read**, in UTF-8: its lines joined by line feeds, with none after the last. For `whole document` it is the text to its last character. The one thing not kept is the carriage return of a Windows line end, because git writes one file with either kind of line end on different machines. The first 16 hexadecimal digits are written. A hash is only ever compared with text from the same source, so that is plenty, and it keeps the line short (OQ8).
 
@@ -323,7 +327,7 @@ Line 42 starts with the next timestamp, so the passage is that line alone, and i
 
 **A file that is not text**, such as a PDF, is pinned whole, whatever the passage: `file sha256:` and the first 16 digits of the SHA-256 of its bytes. Its passage is looked for in the text the agent extracted, which can differ each time it is extracted, and so is never what is hashed.
 
-**The reason** says why this entry rests on this passage: what in it the entry depends on, so that someone who reads the passage after a change can tell whether the entry still holds. "Priya sets the cap at three, and gives the vendor's throttling as the cause" does that; "says how often we retry" does not. It is one line of free text (G§9), usually a sentence, in the author's own words, not copied from the source. The agent writes it with the entry, the person sees it in the review and changes it like any part of an item, and it is committed with the idea. The writer checks only that there is one (OQ5); whether the passage bears it out is the reviewer's question, and the person's.
+**The reason** says why this entry rests on this passage: what in it the entry depends on, so that someone who reads the passage after a change can tell whether the entry still holds. "Priya sets the cap at three, and gives the vendor's throttling as the cause" does that; "says how often we retry" does not. It states the fact and how far it goes, the value, the condition, "the only exception" when the passage says so; not where in the passage it stands, nor that the entry would change if the text did. While writing it the agent checks that the passage says all that the entry says. It is one line of free text (G§9), usually a sentence, in the author's own words, not copied from the source. The agent writes it with the entry, the person sees it in the review and changes it like any part of an item, and it is committed with the idea. The writer checks only that there is one (OQ5); whether the passage bears it out is the reviewer's question, and the person's.
 
 **One source, many citations.** Every citation has a line of its own, with its own hash and its own reason (Devon, 2026-12-26). Entries that rest on one source each cite it. One entry can cite it several times: for different passages, or for one passage and different reasons, as I-4 does above. The first citation is the entry's provenance, and each further one is an `also in` line under it. A staged entry carries all of its citations, so they are shown, replaced and dropped with it. A `cite` adds one to an entry the target already has. **No citation is joined with another, or left out, because its source, its passage or its hash is the same**:
 
@@ -351,7 +355,7 @@ A renamed heading is `passage gone`, because the heading is part of what was cit
 
 **Each citation stands by itself.** An entry can cite one source twice, for two reasons, and the change to one of them matters although the other is as it was. So an entry is named with the citation that changed and its reason.
 
-**A changed passage says only that.** The writer has no opinion on whether the entry still holds. It gives the reason, and the passage as it is now beside it, and as it was when this checkout has the copy. The agent reads them and says what it thinks; the person decides. There are four answers:
+**A changed passage says only that.** The writer has no opinion on whether the entry still holds. It gives the reason, and the passage as it is now beside it, and as it was when this checkout has the copy. The agent reads them and says what it thinks; the person decides. It compares point by point: a new exception, condition or further case counts, and so does a plan that has since been carried out, and "it still says something like it" is not enough. In Phase 0 every entry that was wrongly called good had something added beside words that stayed. For `passage gone` the agent looks for the content elsewhere in the document, and otherwise asks; the reason alone cannot settle it. There are four answers:
 
 *   **It still holds.** The document is imported again, with a `cite` for the entry ("Citing again"). Or nothing is done, and the citation stays `changed`.
 *   **It no longer holds.** An ordinary import brings in what the document says now, and supersedes or withdraws the entry.
@@ -401,7 +405,7 @@ For a document on this machine, the agent writes its path in the repository, or 
 
 A `file://` URI is only how the agent names a file to the writer; the writer puts the source's address in its place ("Addresses"). What the agent wrote decides the row. A path that leads into a submodule is read as the `file://` URI of that file, which is in another repository.
 
-A text file is one that is valid UTF-8. An HTML file or a notebook is read as the raw text it is: cite it by lines, a heading or an ID. When a text given with `--source` already exists as a file on the machine, that is the file the agent names. Otherwise it saves the text to `.ideas/.scratch/`, whole and unchanged. The writer cannot tell whether it did, so it marks the text as **given**, and the passage view says `text given by the agent`. A text file in `.scratch/` is marked so whichever option names it. A file that is not text and that the writer was never given is pinned by the text, like a page.
+A text file is one that is valid UTF-8. An HTML file or a notebook is read as the raw text it is: cite it by lines, a heading or an ID. When a text given with `--source` already exists as a file on the machine, that is the file the agent names. Otherwise it saves the text to `.ideas/.scratch/`, whole and unchanged. The text of a page comes from a download or from a browser, never from a tool that answers a question about the page: in Phase 0 such a tool gave a summary of all five pages, some from a stored copy two months old. When the agent cannot get the text itself, it says so and asks the person for it. The writer cannot tell whether it did, so it marks the text as **given**, and the passage view says `text given by the agent`. A text file in `.scratch/` is marked so whichever option names it. A file that is not text and that the writer was never given is pinned by the text, like a page.
 
 ```bash
 idea stage IDEA-001 --source S-new1 .ideas/.scratch/retry-page.md
@@ -412,7 +416,7 @@ The writer refuses the report, naming every problem at once, when:
 *   an option is missing, or given where the table refuses it, or names no staged source;
 *   the text is not UTF-8, or is empty;
 *   the address is none of the four forms, a path with no file, or a file under `.ideas/` (an idea is cited by a link, not imported); or it holds a password or a signature ("Any other address");
-*   the address is a link to a file on a host for repositories ("A file in another repository");
+*   the address is a link to a file on a host for repositories ("A file in another repository"), in form A only when the report does not say its branch, or the link does not have that branch;
 *   the file is in a clone that is on no branch, and is not as on the default one;
 *   `same as` names a source the target does not have, or is used in an import that opens an idea; or the staged address belongs to another source of the target than the one `same as` names;
 *   a citation by lines whose text is in the document more than once, because later nobody could tell which of them was meant: `I-new3: line 12 of S-new1 is there again on line 40. Cite more lines, or the heading`;
@@ -431,14 +435,12 @@ A staged entry that corrects one the idea has may also **repeat a citation of th
 
 ### Addresses
 
-**A URL is always an ordinary one** (RFC 3986), the one the source has anyway, so any tool can read it and a phone can open it. No scheme is made up. What a URL has no standard place for stands **beside** it: the path of a file in a repository, the branch, and the part that is cited. Alternative P has the other forms that were looked at and why they lost.
+**A URL is the one the source has anyway** (RFC 3986), so any tool can read it and a phone can open it. No scheme is made up here. The part that is cited is never in it, and stands in the citation. For a file in another repository there are two forms, and Devon has not chosen (OQ1). Alternative P has the others that were looked at and why they lost.
 
 | Source | Address | Passage |
 |---|---|---|
 | A note in this repository | `` `docs/limits.md` `` | `lines 10–20` |
-| A file on GitHub | ``https://github.com/acme/platform · `docs/api.md` `` | `Rate limits` |
-| The same file on another branch | ``https://github.com/acme/platform · `docs/api.md` · branch `release/2` `` | `Rate limits` |
-| A file on a company's own server, cloned over SSH | ``ssh://git@git.corp.example:7999/finance/billing.git · `docs/Größe #1.md` `` | `whole document` |
+| A file in another repository | "The two forms" | `Rate limits` |
 | A wiki page | `https://acme.atlassian.net/wiki/spaces/ENG/pages/123456789/On+Call+Guide` | `Escalation` |
 | A PDF on the web | `https://www.example.org/reports/2026/annual.pdf` | `page 7` |
 | A video, read as its transcript | `https://www.youtube.com/watch?v=dQw4w9WgXcQ` | `00:01:35` |
@@ -448,7 +450,7 @@ A staged entry that corrects one the idea has may also **repeat a citation of th
 | A document in a knowledge base with its own scheme | `kb://acme/team-a/doc/42?rev=9` | `Scope` |
 | A chat somebody pasted | `none · pasted by Kim` | `line 12` |
 
-**Paths and branches** are written exactly as git has them, however the agent wrote them: from the root of the repository, with no `./` or `..`, in git's letter case. They keep their spaces and non-English letters, and are never percent-encoded. The backticks show where a name ends, whatever is in it, and keep Markdown from changing `__init__.py`. A name with a backtick or a line break in it is refused.
+**Paths and branches** beside a URL, and the path of a file in this repository, are written exactly as git has them, however the agent wrote them: from the root of the repository, with no `./` or `..`, in git's letter case. They keep their spaces and non-English letters, and are never percent-encoded. The backticks show where a name ends, whatever is in it, and keep Markdown from changing `__init__.py`. A name with a backtick or a line break in it is refused.
 
 **What is written and what is compared are two things.** The address is written with nothing lost. Whether two are the same is worked out when they are compared, and never stored, so that rule can be improved later without touching a file. Two addresses are the same when all their parts are, after this:
 
@@ -456,18 +458,63 @@ A staged entry that corrects one the idea has may also **repeat a citation of th
 *   for a repository's URL, also with and without a user name, a last `/` and `.git`; and on `github.com` and `bitbucket.org`, in either case, because those hosts take both;
 *   for a path or a branch, only that a letter such as `ü` can be stored in two ways (Unicode NFC).
 
-Nothing else is guessed: `http` and `https`, `www.`, parameters and SSH against HTTPS on a server the writer does not know all count as different, and `same as` joins them. Two sources taken for one cannot be told apart again, and one taken for two can be joined. An address that starts with `none` or `file:` is never the same as another.
+Nothing else is guessed: `http` and `https`, `www.`, parameters and SSH against HTTPS on a server the writer does not know all count as different, and `same as` joins them. The rule is the same for both forms of OQ1, since it compares the repository, the branch and the path and not the text. Two sources taken for one cannot be told apart again, and one taken for two can be joined. An address that starts with `none` or `file:` is never the same as another.
+
+#### The two forms
+
+| The file | Form A, one string | Form B, three parts |
+|---|---|---|
+| On GitHub | `https://github.com/acme/platform/blob/HEAD/docs/api.md` | ``https://github.com/acme/platform · `docs/api.md` `` |
+| The same on a branch | `https://github.com/acme/platform/blob/release%2F2/docs/api.md` | ``https://github.com/acme/platform · `docs/api.md` · branch `release/2` `` |
+| On GitLab | `https://gitlab.com/acme/tools/app/-/blob/HEAD/docs/api.md` | ``https://gitlab.com/acme/tools/app · `docs/api.md` `` |
+| On a company's server, cloned over SSH | `git+ssh://git@git.corp.example:7999/finance/billing.git@release/2#docs/Größe%20%231.md` | ``ssh://git@git.corp.example:7999/finance/billing.git · `docs/Größe #1.md` · branch `release/2` `` |
+
+**In both,** the same facts are needed when the source is staged: the repository, the path and the branch, or that the default one is meant. The writer checks them and writes the address; for a file it reads from a clone it finds them itself. In code an address is taken apart into them either way. An agent reads the file in the same way too, a private one included: with `gh api` and the branch, or from a shallow clone with `git show`, both with the person's own sign-in. No token is part of an address, and a raw link of a private file on GitHub is never kept, because it carries one.
+
+**Form A:**
+
+*   **On `github.com` and `gitlab.com`** it is the page of the file, whether the clone was over SSH or HTTPS. The branch is always one segment: a `/` in it is written `%2F`, so the text alone says where the branch ends. `HEAD` in its place means the default branch, whatever its name is when someone looks. Both were tried on both hosts, for the page and for the raw text (2026-12-26). In the branch and the path a space, `%`, `#` and `?` are percent-encoded, and other letters stay. A branch that is itself called `HEAD` is refused. On GitHub such a page has `blob` as the third part of its path; on GitLab it has `/-/blob/`. Any other URL with `/blob/` in it is an ordinary page.
+*   **On any other server** it is written after SPDX's form, over SSH or HTTPS as the clone has it: `git+ssh://…/<repository>[@<branch>]#<path>`. No branch means the default one. The branch is what follows the last `@` before the `#` and after the host. A space, `%`, `#` and `?` are percent-encoded in every part, and `@` in the repository and the branch too; a `/` in the branch stays. (SPDX does not say what to encode, and does not allow the user name `git@`, which SSH needs.) A phone cannot open such an address.
+    *   A page of GitLab on a company's server is the exception: `/-/blob/` tells what it is wherever it runs, so when one is given it is written as on `gitlab.com`.
+    *   Nothing in the text tells a page of GitHub Enterprise or Bitbucket from an ordinary one, so for those the form above is written, over HTTPS. Their pages can be added later, by a setting that names the server, because this form has all that is needed to make them.
+*   **The branch is said each time.** A pasted `…/blob/feature/limits/docs/x.md` does not say whether the branch is `feature` or `feature/limits`. So in a report the branch follows a link: ``<link> · branch `feature/limits` `` or ``<link> · default branch `main` ``, by its name in Git. The report is refused without it, and when what follows `/blob/` does not begin with that name and a `/`. The writer then writes `%2F`, or `HEAD` for the default one, and keeps nothing beside the link. A link that has `HEAD` already needs none. A link to a commit or a tag names no branch, so the agent asks which one is meant. `?plain=1` and any other parameter is taken off a link to a file, and `#L10-L20` is the passage.
+*   **The agent finds the branch** with `git ls-remote`, which lists a repository's branches without a clone. Git never has both `feature` and `feature/limits`, so one reading fits. Once the branch is deleted nobody can tell any more, which is why it is settled on the way in.
+
+**Form B:** the repository's URL, the path, and ``branch `<name>` `` or `default branch`, which is always written, so that a branch that was forgotten is refused. Paths and branches are exactly as Git has them and never encoded; one with `%20` or `%2F` in it is questioned in Effects, because it was probably copied from a link. A link to a file on a host is refused, and the writer shows the form to use. A tap opens the front page of the repository. The path could also be a Markdown link to the file's page, which the writer makes: the tap then opens the file, and the line is about twice as long. That can be added at any time.
+
+**Weighed against each other:**
+
+| | A | B |
+|---|---|---|
+| Opened by a person | The file, on GitHub and GitLab; elsewhere nothing | The repository, when its URL is HTTPS; then find the branch and the file. With the link, the file |
+| Read in a diff, edited by hand | One string; a name with spaces or `#` is hard to read | Names as they are; the order and the backticks to keep to |
+| Another tool, Team Mind's one `uri` field | As it is; Team Mind keeps the whole of it, the part after `#` too | A second form is needed, which would be the one after SPDX's |
+| A mistake made by hand, which nothing shows afterwards | A link pasted with a plain `/` in the branch is taken for another branch. In the form after SPDX's, a forgotten branch is taken for the default one | None of these: the first is refused, and so is the second |
+| The default branch written by its name, `main` | Right until it is renamed; not caught | The same |
+| Notations for a file in Git | Two: a page, and the form after SPDX's | One |
+| Turned into the other by a program, offline | When the branch was settled on the way in | Always; the page on a company's GitLab only with a setting that names the server |
+| Names in ideas from before this release, when they are links to files | The migration writes `none · not recorded` and keeps the link as the title, because nobody has settled its branch | The link stays as an ordinary URL |
+| Used by | Backstage, npm's links, Terraform, Docker, Kustomize, SPDX: one place that holds any kind of source | Argo CD, Flux, GitLab's `include`, Azure Pipelines, Python's `direct_url.json`: a file format of their own, read by a program that clones |
+
+**Why A is recommended all the same.** B is the safer one against a mistake by hand. But addresses come in through the writer, which refuses an unsettled one in both forms, and an address is far more often read, opened and passed on than edited by hand. A mistake there makes one source count as two, or the agent fail to find the file, and never gives a wrong `as read`.
+
+**No other kind of source needs parts.** A wiki page, an online document, a version in S3, a mail's attachment and media each have one URL. A file in an archive or a container image is two things, and there the archive is the source and the file in it the passage.
+
+**Not tried:** a private repository's `HEAD` page on a phone, GitHub Enterprise, and `%2F` on a company's own server, where a web server in front can refuse it. The address would still be read correctly there; the tap would fail.
+
+**What the choice changes in this document.** Examples and tests elsewhere are in form B, the form that the last full review read. With A these change: the examples (S-4, CUJ 30, the lines of Effects), the grammar's `source-address` and `staged-source`, the refusal of links, the migration of old links, step 6 of Part C, and the tests of addresses in Phases 1 and 2. For form A those are: written and read back for a branch with `/`, `@`, `#` and `%2F`; a branch called `HEAD`, refused; a path with a space, `#`, `ü` and `@types`; an `@` in the repository; an ordinary page with `/blob/` in its URL; a pasted link with the right branch, a wrong one and none; a clone over SSH and the page of one file.
 
 #### A file in another repository
 
+
 *   **From a clone on this machine**, named as a `file://` URI, the writer asks git, without the network, for the repository the file is in (the innermost one, for a submodule), and reads the URL of its remote from the clone's settings: `origin`, or the only one there is. It reads the setting itself and does not use `git remote get-url`, which fills in the person's private `insteadOf` settings, sometimes with a token in them.
-    *   On the four **known hosts**, `github.com`, `gitlab.com`, `bitbucket.org` and `codeberg.org`, which have each repository at one path however it is reached, every form becomes `https://<host>/<owner>/<repository>`, with no `.git`. That goes for a repository's address the agent wrote, too.
+    *   On the four **known hosts**, `github.com`, `gitlab.com`, `bitbucket.org` and `codeberg.org`, which have each repository at one path however it is reached, every form becomes `https://<host>/<owner>/<repository>`, with no `.git`. That goes for a repository's address the agent wrote, too. (In form A the page is made from it on the first two; the other two get `git+https://`.)
     *   On any other host the remote is kept as it is, SSH and port included, because nothing in it says under which web address, if any, a person finds the repository. The short form `git@host:path` is written as `ssh://git@host/path`. A user name and a password are dropped from `http` and `https`, and never printed.
     *   Some remotes name nothing a teammate could use: none at all, several and no `origin`, a folder, a host with no dot in it or whose last part is not letters only (a short name from someone's SSH settings such as `github.com-work`, an IP address, a proxy; `xn--…` counts as letters), or, on a host that is not known, an SSH user other than `git`. Then the source is `none · the file limits.md`, and the result says why. The agent finds out, and writes the address itself.
-*   **The branch** is the one that the clone's branch follows, when that is on the remote whose URL is used; otherwise the one with the clone's own branch name. It is left out when it is the remote's default. A clone notes that when it is made (`refs/remotes/<remote>/HEAD`), and a later fetch need not update it, so Effects say `default branch taken to be main`, and the agent makes sure where it can. When the clone does not have it, which is common, the branch is written, Effects say `default branch not known`, and the agent finds out and takes the branch off if it is the default. A clone that is on no branch, as a submodule usually is, does not say which branch its files are on: when the file is as on the default branch, none is written; otherwise the report is refused, and the agent names the branch.
+*   **The branch** is the one that the clone's branch follows, when that is on the remote whose URL is used; otherwise the one with the clone's own branch name. When it is the remote's default, that is written in its place: `default branch` in form B, `HEAD` or nothing in form A. A clone notes that when it is made (`refs/remotes/<remote>/HEAD`), and a later fetch need not update it, so Effects say `default branch taken to be main`, and the agent makes sure where it can. When the clone does not have it, which is common, the branch is written, Effects say `default branch not known`, and the agent finds out and corrects it if it is the default. A clone that is on no branch, as a submodule usually is, does not say which branch its files are on: when the file is as on the default branch, that one is written; otherwise the report is refused, and the agent names the branch.
 *   **Is that text on the branch?** A teammate who looks there should find it. The writer compares the file with that branch as the clone last saw it on the remote: `git rev-parse --verify refs/remotes/<remote>/<branch>:<path>` and `git hash-object <file>` give the same name when they are equal. When they do not, or there is no such file or branch, Effects say `not as on the remote branch`: it was edited, not pushed, or the clone is behind. The person decides whether to go on.
-*   **The agent can write the address itself**, and does when it read the file on the host, and to name the original in place of a fork. With no branch named by the person, it reads the default branch and writes none. With `--file` the writer takes the agent's address, and asks git nothing.
-*   **A link to a file on a host**, `https://github.com/acme/platform/blob/main/docs/limits.md`, is what people have at hand, and is not kept: it runs the branch and the path together, `blob/feature/limits/docs/x.md` does not say where the branch ends, and it breaks with the branch. The writer refuses it and shows the form to use; the agent writes that, and asks when it cannot tell the branch. Such a link is, on a known host, one with `blob`, `raw` or `src` after the owner and the repository; on any host, one with `/-/blob/` or `/-/raw/`, as GitLab writes it; and any address at `raw.githubusercontent.com`. On another host nothing tells it from an ordinary page, so there the skill has the agent look. A `#L10-L20` on it is the passage, `lines 10–20`.
+*   **The agent can write the address itself**, and does when it read the file on the host, and to name the original in place of a fork. With no branch named by the person, it reads the default branch, and says that. With `--file` the writer takes the agent's address, and asks git nothing.
+*   **A link to a file on a host**, `https://github.com/acme/platform/blob/main/docs/limits.md`, is what people have at hand. As pasted it runs the branch and the path together: `blob/feature/limits/docs/x.md` does not say where the branch ends. In form A the agent says the branch, and the writer writes the link with it ("The two forms"). In form B the writer refuses the link and shows the form to use, and the agent writes that. In both the agent asks when it cannot tell the branch. Such a link is, on a known host, one with `blob`, `raw` or `src` after the owner and the repository; on any host, one with `/-/blob/` or `/-/raw/`, as GitLab writes it; and any address at `raw.githubusercontent.com`. On another host nothing tells it from an ordinary page, so there the skill has the agent look. A `#L10-L20` on it is the passage, `lines 10–20`.
 *   **This repository's own URL** becomes the path alone, so a file here is one source however it was named. It is refused when what was read, in another clone or on another branch, is not what the file here holds: that text is imported from a checkout that has it. A path in this repository has no branch; it is compared with the file as it is in the checkout.
 *   **One file on two branches is two sources**, since each is compared with its own branch. A file whose branch was merged gets the other branch's address with `same as`. When that address is a source of the idea already, the file is imported as that source, and each entry that still holds gets a `cite` of it, `in place of` its old citation.
 
@@ -571,7 +618,8 @@ A copy that is not there is never an error. What needs it says that the text is 
     source          = "**S-" number " — " title "**" NL
                       "*address:* " source-address NL { "*also at:* " source-address NL }
                       "*type:* " source-type NL ;
-    source-address  = path-name | url [ " · " path-name [ " · branch " path-name ] ] | "none · " free text ;
+    source-address  = path-name | url [ " · " path-name ( " · branch " path-name | " · default branch" ) ]
+                    | "none · " free text ;    (* form B of OQ1 *)
     path-name       = "`" { any character but "`" and a line end } "`" ;    (* a path or a branch, not empty *)
                       (* url: a scheme, ":" and no space or control character *)
     source-type     = type-name [ " · " media-type ] [ " · generated" ] ;
@@ -626,7 +674,7 @@ For each idea:
 
 1.  Take the document names of its old citations, in file order. A name that is the title, the address or an `also at` of one of the idea's sources is that source (the lowest number, when it is several). Each other name becomes the next `S-n`, with the name as its title, and type `unknown`. Its address is:
     *   the path, in its normal form and in backticks, when the name is the path of a file in the repository, or a `file://` URI of one. Two names for one path are one source, titled with the first;
-    *   the name, when it is a URI with `://`, no space, no user name or password, and no signature, with what "Any other address" takes off taken off. Two names for one address, as "Addresses" compares them, are one source too. A link to a branch and a `file://` URI stay as they are, because nobody is there to say what they should be;
+    *   the name, when it is a URI with `://`, no space, no user name or password, and no signature, with what "Any other address" takes off taken off. Two names for one address, as "Addresses" compares them, are one source too. A link to a branch and a `file://` URI stay as they are, because nobody is there to say what they should be (in form A of OQ1 a link to a file becomes `none · not recorded`);
     *   `none · not recorded` otherwise.
 
     Which files there are depends on the branch. Two branches that each migrate an idea can give a source different addresses; git shows the conflict, and either side is valid.
@@ -764,7 +812,7 @@ A section "Importing from Team Mind", beside "Importing a source":
     *   `file://`, and the file is on this machine: a path in this repository, or the URL of the repository it is in, with the path and the branch. This is how a file of another repository comes from Team Mind, which is given files by `file://` and web addresses only.
     *   `file://`, and the file is not here: it was read on another machine. The agent asks which repository it is from. Without an answer the address is `none · the file limits.md, from Team Mind`.
     *   A URI of any other kind stays as it is. Team Mind takes anything as one for text that is sent to it directly, and gives it back as stored; what is no URL becomes `none ·`, that name, and `from Team Mind`.
-    *   A web address stays as it is, and a link to a file on a Git host is refused as above.
+    *   A web address stays as it is, and a link to a file on a Git host is treated as in any import (OQ1).
 7.  **Review, tune and merge** as any import, from step 6 on. "Left out" also names the documents that looked as if they bear on the idea and were not read.
 
 If nothing found bears on the idea, the agent says so and stages nothing.
@@ -826,7 +874,8 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 | The old text is asked for where there is no copy | Only the passage as it is now can be shown | The reason and the date are in the idea; the copy is in the checkout that imported it; for a file in git, its history | Someone else cannot always say what was changed |
 | A branch is deleted or merged | Its sources can no longer be compared | The agent says so and never compares with another branch; `same as` moves the source | Someone has to say which branch is meant |
 | One repository has two addresses (a fork, a mirror, a company's server cloned over SSH by one person and HTTPS by another) | One file becomes two sources | Effects show each address, and name a source with the same file name; `same as`, or the agent writes the address. A list of servers that are the same can come later, since what is compared is never stored | Both stay in the list of sources |
-| Another tool is given a file's address and wants one string | It has to put the URL, the path and the branch together | One published form for it is named ("Future Improvements") | Each tool does it itself until then |
+| Form A: a link is written into an idea by hand, with a plain `/` in its branch | It is read as another branch; the file counts as another source, or is not found | The writer never writes one. `idea sources` shows the branch and the path it reads from each address | Nothing in the file shows that a hand wrote it |
+| Form B: another tool is given a file's address and wants one string | It has to put the URL, the path and the branch together | One published form for it is named ("Future Improvements") | Each tool does it itself until then |
 | The passage view is long on a phone | The person stops reading | Ten items a page, 20 lines a passage; the entry's headline is first | Judged in Phase 0; two constants |
 | The agent describes passages instead of showing them | Back to a retelling | The skill's rule, and a check in Phase 6 that the text shown is the printout | An agent can still fail to |
 | The migration rewrites every idea file at once | A large commit | One line per citation and the new section; `idea migrate` lets a team do it as its own commit | An open branch that touches the same lines conflicts in git, as with any rewrite |
@@ -917,19 +966,19 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 
 ### Alternative P: Other forms of an address
 
-Reviewed on 2026-12-26 against the published specifications, for 28 sources from a note to an S3 recording ([the comparison and the hostile review](idea-sources-reviews/address/)). Every form needs the plain URL for whatever is not in a git repository. For a file that is:
+Reviewed on 2026-12-26 against the published specifications, for 28 sources from a note to an S3 recording ([the comparison and the hostile review](idea-sources-reviews/address/)). Every form needs the plain URL for whatever is not in a git repository. Two forms are left, A and B of OQ1, and were then compared alone ([head to head](idea-sources-reviews/address/head-to-head/)). For a file in a repository the others were:
 
-| Form | Example | Why it lost |
+| Form | Example | Why it lost, or where it is now |
 |---|---|---|
 | This design's until then | `git+https://host/o/r//docs/a.md`, branch beside it | A mix of pip's front and Terraform's `//`, and no tool reads the whole. pip and Nix take it, without an error, for a repository named `o/r//docs/a.md`; npm drops the path. `git+https` is not a registered scheme, and no phone opens it |
-| SPDX, pip | `git+https://host/o/r@release/2#docs/a.md` | The best of the single strings, and published for this use. But `#` and `@` in a branch have to be encoded, and SPDX does not say how; pip and npm read what is after `#` as something else; whatever drops the part after `#` makes every file of a repository one source; and no phone opens it. It is what the parts can be turned into when one string is needed |
+| SPDX, pip | `git+https://host/o/r@release/2#docs/a.md` | The best of the single strings, and published for this use. But `#` and `@` in a branch have to be encoded, and SPDX does not say how; pip and npm read what is after `#` as something else; whatever drops the part after `#` makes every file of a repository one source; and no phone opens it. It is form A's way to write a file on a server whose pages are not known, and what form B is turned into when one string is needed |
 | Terraform | `git::https://host/o/r//docs/a.md?ref=release/2` | An ordinary URL parser finds no host in it |
 | Nix | `git+https://host/o/r?dir=docs&ref=release/2` | `dir` is a folder; `#`, `&` and `+` in a name break it |
-| The host's page of the file | `https://host/o/r/blob/release/2/docs/a.md` | It opens the file in one tap, which is its merit. The branch and the path cannot be told apart, every host has its own form, it cannot be worked out from a clone of a server that is not known, and it always names a branch, so it breaks with it |
+| The host's page of the file, as a browser shows it | `https://host/o/r/blob/release/2/docs/a.md` | It opens the file in one tap. As pasted, the branch and the path cannot be told apart; every host has its own form; and it cannot be worked out from a clone of a server that is not known. The first review stopped there. With `%2F` in the branch and `HEAD` for the default one, both of which work, the first fault is gone, and it is form A on GitHub and GitLab |
 | Package URL | `pkg:github/o/r@release%2F2#docs/a.md` | It names packages; the host and port of a company's server have no place |
 | Software Heritage | `swh:1:cnt:…` | It names content, so an edit makes another source. That is the hash's work |
 
-**What decided it:** tools agree on the URL of a repository and on nothing after it, and those that store such a reference keep the parts in fields of their own (Python's `direct_url.json`, npm's `repository`). SPDX's, Terraform's and Nix's forms can still be made from the three parts.
+Tools agree on the URL of a repository and on nothing after it. Those that own a file format and clone keep the parts in fields; those with one place for any kind of source use one string.
 
 --------------------------------------------------------------------------------
 
@@ -945,7 +994,7 @@ Reviewed on 2026-12-26 against the published specifications, for 28 sources from
 ## Future Improvements
 
 *   Pinning `discovered` evidence.
-*   **One string for a file in a repository**, for a tool that has one field for an address, as Team Mind has when ideas are published into it. SPDX's form fits, made from the three parts and never stored in an idea: `git+https://github.com/acme/platform@refs/heads/release/2#docs/limits.md`.
+*   **With form B, one string for a file in a repository**, for a tool that has one field for an address, as Team Mind has when ideas are published into it. SPDX's form fits, made from the three parts and never stored in an idea: `git+https://github.com/acme/platform@refs/heads/release/2#docs/limits.md`.
 *   A `tag` beside an address, where a branch stands now, for a document read at a release. Until then it is imported from a branch.
 *   A list, once per repository, of servers and repositories that are the same: SSH and HTTPS names of one server, mirrors, renames.
 *   Showing the old passage of a repository file to a teammate who did not run the import: look through that path's versions in git for the one whose passage has the citation's hash. The same works in a clone of another repository.
@@ -959,7 +1008,9 @@ Phases run in order. Each is built and tested with only what came before it, and
 
 ### Phase 0: Prototypes
 
-Phase 1 builds the address, so it waits for OQ1. Of this phase, only the third step shows an address.
+**Done so far (2026-12-26):** step 1, and the first reading of step 2 ([results](idea-sources-phase0/results.md)). All 108 citations were accepted the first time. 10 of 57 changed passages mattered, so session start names every change. A judge who saw only the reason and the new passage agreed on 50 of 57 (88%) and wrongly called 4 good, so that bar was **not met**; the rules for the passage, the reason and the judging are rewritten above, and are to be measured again on new entries. Fetched pages came back as summaries, so that bar was not met either, and the skill downloads pages. Open: that measurement, the second reading with downloaded pages, and steps 3 and 4.
+
+Phase 1 builds the address, so it waits for OQ1. Of this phase, only the third step shows an address, and it leaves that out until then.
 
 1.  **Passages and reasons.** Take three source documents from release 2's Phase 0 and Phase 5 (a transcript, a wiki page, a design document). For each, have an agent write ten reports in the new form.
     *   Count the citations refused because the passage is not there or is there twice. *Bar:* at least 95% are accepted the first time, or the skill's rule for choosing a passage is rewritten.
@@ -991,7 +1042,7 @@ One step, because the old form of a citation is read by all of it. Pushed togeth
 *   `migrate.py`, `store.py`: ideas, by form; `review.py`: old citations in a checked copy, read in memory; `status.py`, `hooks.py`, `Idea.migrated`: what counts as not yet migrated, and the line for an old waiting import; `adopt`; digests carried over, a running check's too; the undo copies of rewritten ideas deleted; the refusal of an old staging file; the result and the help text, which today speak of Flaws only.
 *   `staging.py`, `apply.py`: staged sources, `file://` URIs, the refusals, matching, Effects' line and warnings, the receipt; `replace` and `drop`; the withdraw's reason. `review.py`: bundles from `.sources/`, hostile bundles by source. `merged.py`: the record, a quick undo, `--forget`. Other places that take a document name out of a provenance: the reason a withdraw gives (`_taken_back`), the directives a merge records (`changes_as_merged`), what `idea status` returns under `undo`, and the hints that name `--withdraw-from <document>`. They are listed with their lines in [the codebase review](idea-sources-reviews/implementation_readiness_and_codebase_report.md), CD 2.
 *   Tests:
-    *   `tests/test_document.py`, `tests/test_grammar.py`, `tests/test_check.py`: the example above parses and renders byte for byte; each line of a source malformed; each invariant broken; a citation with a hash and no reason, with a reason and no hash, and a reason that starts with `in place of`; each of the four forms of address; a path and a branch with a space, `#`, `@`, ` · ` and `ü` in them, and `__init__.py`; one with a backtick, refused; a URL with parentheses, an asterisk and an underscore, of a scheme nobody knows, and one with a space, refused; a branch with no path, refused.
+    *   `tests/test_document.py`, `tests/test_grammar.py`, `tests/test_check.py`: the example above parses and renders byte for byte; each line of a source malformed; each invariant broken; a citation with a hash and no reason, with a reason and no hash, and a reason that starts with `in place of`; each of the four forms of address; a path and a branch with a space, `#`, `@`, ` · ` and `ü` in them, and `__init__.py`; one with a backtick, refused; a URL with parentheses, an asterisk and an underscore, of a scheme nobody knows, and one with a space, refused; a branch with no path, and a path with neither a branch nor `default branch`, refused. (Addresses in form B; "The two forms" has form A's.)
     *   `tests/test_migrate.py`: release 2, 3 and 4 fixtures, of every status; one name used by ten entries; a name only an `also in` has; a path, `./` before a path, two names for one path, a URI, `Re: limits`, a URI with a password, and a plain title; a name only in `checked.md`; no change left uncovered and no check asked for, with `review-bundle` and `check` as the first command; the count of changes since the last full check as it was; a running check that ends after the migration; migrated ideas pulled into a checkout with old checked copies; an old citation merged into a migrated idea; an old waiting import refused with its message, then discarded; a waiting hostile review from release 4, which has no Sources section, carried on; an old citation of a path that the idea already has as a source's address; an idea changed outside the writer skipped, and migrated by `adopt`; run twice, the second time changing nothing; cut short and run again.
     *   `tests/test_staging.py`: each refusal, and all of them in one report; a PDF in the repository, in a clone, elsewhere on the machine, and downloaded from a web address; `--file` for a paste, refused, and for a text in `.scratch/`, marked as given; each row of the table of options, and each option where it is refused; a file in a clone, and the same file from a second clone, from the host, and on two branches; each link to a file on a host; the address taken from a clone, from the agent, and from a second clone that uses SSH, one source on a known host and two on another, with `same file name`; the marks of a source after a `replace` of another item, and at the merge; a migrated `file://` source read again, after two staging commands; a path into a submodule; the merged branch of a file whose other address is a source already; a `generated` mark on a known source; this repository's own address, with the same text and with another; a `file://` URI of a file that is not here; a hash in a report, ignored; a citation of the target repeated, and one repeated with a change, refused; a file edited between `stage` and `record`, and before the merge; each match; a page with the title of a migrated source, new and marked, and known with `same as`; a new source, in an idea and in a new idea, and one with the file name of another; two staged sources with one address, in both; a renamed file with `same as`, whose new path becomes the address; an address that comes back; a paste with `same as`; `same as` against another source's address, also when another import took that address in between; an `in place of` for a citation the entry has, for one it has not, for one already replaced, for one of another source, for one from before the upgrade, and on a staged entry; two of one import that name one citation and cite different new passages, in both orders; a `cite` merged on a later day than it was read, with its date; two imports that cite one entry again, the late one stopped; a second reason for a passage that is as it was, at a second import; lines whose text is in the document twice, refused; a `cite` of a staged entry, refused, and an entry staged with three citations, replaced and dropped whole; a `file://` URI inside the repository, outside it, and with a space in its path; a text that goes back to what it was; an older import merged late; the match changing because another import merged, with only a number changed and with the outcome changed; a staged source nobody cites; the warnings with their reasons, and none when the entry no longer stands or is cited again, and one when it is only promoted; a `.scratch/` file gone after staging.
     *   **One source for different reasons**, in `tests/test_staging.py`: a report in which three entries cite one source, one of them three times: two passages, and one of these for two reasons. All five citations are in the staging file, the idea after the merge, the receipt and the bundle, each with its reason; still after the same document was staged under two names, after a quick undo and a second merge, after two of the entries are merged into one, one of them with an `in place of`, and in a correcting entry that repeats them. A change to the passage cited for two reasons gives a warning for each. A `cite … in place of` for one reason and one for the other leave both new citations compared and neither old one.

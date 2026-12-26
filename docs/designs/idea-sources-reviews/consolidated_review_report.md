@@ -92,6 +92,22 @@ The spec had `git+https://<host>/<repository>//<path>`, with the branch beside i
 
 **The new sections were then checked once more**, with the rules for `in place of`: no Blocker, 9 Major, 3 Minor, all fixed. The ones that would have hurt: matching a migrated source by its title alone joined two pages called "Meeting notes" (now only pointed at); a token after the `#` was kept; an SSH alias such as `github.com-work` passed for a host; and a clone's outdated idea of the default branch went unsaid.
 
+### One string or three parts
+
+Devon did not take that result yet (2026-12-26): a GitHub link on a branch may be the simple way, SSH if it has to be Git, and a structure in place of a string has to earn its cost. So two forms were tried and compared alone.
+
+*   [What the reviewers were given](address/head-to-head/context.md), with both forms at their best, and [what had been tried on GitHub and GitLab](address/head-to-head/facts.md). They were not told which form anyone preferred.
+*   [A comparison](address/head-to-head/comparison.md) with some twenty tools' published forms. It chose one string.
+*   [A hostile engineer](address/head-to-head/hostile.md) who built both and made the mistakes an agent makes. They chose the parts, repaired: the branch or `default branch` always written, encoded names questioned, and a link beside them if wanted. Without those repairs they put the repaired string first.
+
+**The first review was wrong on one point.** It dropped the host's page because the branch and the path cannot be told apart in it. They can when the `/` of a branch is written `%2F`, which GitHub and GitLab both take, and `HEAD` stands for the default branch on both.
+
+**Where the two agree:** written correctly, both forms work, with no two sources taken for one. No other kind of source needs parts. The branch has to be settled when the source comes in. **Where they part** is which risk weighs more. One string opens and travels, and a pasted link that was never checked looks finished. The parts refuse a pasted link, open only the repository, and need a second form for every tool with one field. They also differ on which is easier to leave. For the hostile engineer the parts can always become a string, and a string whose branch was never settled cannot become parts. For the comparison the string keeps the page on a company's server, which the parts lose.
+
+**The spec shows both forms and recommends one string, with the branch said each time a source is staged.** That takes away the hostile engineer's main fault as long as addresses come in through the writer, and by their own account it is as good as the others then. What stays is a link written by hand; they hold to the parts because the file cannot show afterwards whether the discipline held. The spec's form B has their first two repairs, and the link as something that can be added.
+
+The new text was then checked once more: 12 findings, all fixed. The main ones: form B was described without its repairs, form A's encoding was not complete, an old link would have become an unchecked address in the migration, and the list of what the choice changes was too short.
+
 ## Answered, not changed
 
 *   **A teammate who did not run the import does not see the passage as it was** (ZO 4, H 1). They have the reason, and the passage as it is now. For a repository file git holds the old text; finding it is under "Future Improvements".
@@ -101,4 +117,4 @@ The spec had `git+https://<host>/<repository>//<path>`, with the branch beside i
 
 ## For Devon
 
-OQ1 in the spec: the form of a source's address. The other questions of these reports were settled on 2026-12-26.
+OQ1 in the spec: one string or three parts for a file in another repository. The other questions of these reports were settled on 2026-12-26.
