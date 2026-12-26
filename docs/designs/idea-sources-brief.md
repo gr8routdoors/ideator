@@ -23,6 +23,8 @@ It then uses that in two places. In an import's review, each proposed item is sh
 *   **2026-12-22:** pinning is tackled before the Team Mind work. ADRs can be their own separate unit of functionality.
 *   **2026-12-23:** the Team Mind plugin gets its own package.
 *   **2026-12-26:** the review queue is a function to build on Team Mind, as a separate deliverable, when it is about to be used.
+*   **2026-12-26:** for ideas, no sidecar files: the idea holds the references, so it is the sidecar.
+*   **2026-12-26:** Devon raised pins of a part of a document, binary files, generated documents and files in other repositories, and left open which matter here. The spec's answers are **proposed, not decided**. Whether there is an address format to match is its OQ1.
 
 The design picks for pinning (identifiers per idea, SHA-256 pins, a quote with each citation, a change that warns and never blocks) come from the design of 2026-12-17. Devon has not answered that design's questions one by one, so the spec carries them as **proposed, not decided**.
 
