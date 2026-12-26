@@ -42,7 +42,7 @@ Designed in [`designs/idea-undo-and-reviewers.md`](designs/idea-undo-and-reviewe
 
 ## Release 5 (specified, not built): pinned sources, and imports drafted from Team Mind
 
-Specified in [`designs/idea-sources.md`](designs/idea-sources.md) (brief: [`designs/idea-sources-brief.md`](designs/idea-sources-brief.md)). Devon settled the scope on 2026-12-26 and keeps it narrow for this plugin: nothing in it is built in Team Mind. The spec's design picks are proposals until Devon answers its open questions.
+Specified in [`designs/idea-sources.md`](designs/idea-sources.md) (brief: [`designs/idea-sources-brief.md`](designs/idea-sources-brief.md)). Devon settled the scope on 2026-12-26 and keeps it narrow for this plugin: nothing in it is built in Team Mind. Devon has answered its open questions; the picks that are still the author's are listed in it.
 
 *   **Sources with their own identifiers, and a pin on what each entry cites.** This part goes first (Devon, 2026-12-22). Each idea gets a Sources section where a source has an ID (`S-1`), an address and a type. Imported entries and `also in` notes cite `S-1`, a passage, a SHA-256 of that passage (or of the whole file when it is not text), and a short reason why the entry rests on it, in place of a quote (Devon, 2026-12-26). One source can be cited many times, by several entries or by one, each time with its own reason. A file in another repository has an address of its own, with its branch when that is not the default one, and no commit (Devon, 2026-12-26). When a cited passage changes, the entry is named, with its reason beside the passage as it is now, for a person to judge; nothing is rewritten or blocked. Existing ideas are migrated.
 *   **In import review, each staged item beside the source passage it came from** (Devon, 2026-12-24), for every import, wherever its source came from.
@@ -54,7 +54,7 @@ Separate from this plugin's releases, each designed when it is about to be used.
 
 *   **A review queue in Team Mind** (Devon, 2026-12-26: a function to build on Team Mind, as a separate deliverable). Approvals that need a person (merging an import, confirming a conclusion) wait there when nobody is at the session, for example when the plugin runs headless (`claude -p`). Checks already run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions"). Team Mind has nothing for review yet; its own roadmap plans it with the Curator.
 *   **An `ideator` plugin for Team Mind, in its own package** (Devon, 2026-12-23: its own package), which stages imports from new documents and answers questions about ideas from inside Team Mind.
-*   **Publishing ideas into Team Mind**, so that an idea's entries can be found there. That this and the package come after release 5 is assumed from its narrow scope; Devon has not said so in words ([`designs/idea-sources.md`](designs/idea-sources.md), OQ2).
+*   **Publishing ideas into Team Mind**, so that an idea's entries can be found there. Devon agreed that this and the package come after release 5 ([`designs/idea-sources.md`](designs/idea-sources.md), OQ2).
 *   **ADRs as their own unit of functionality** (Devon, 2026-12-22): turning conclusions into architecture decision records, apart from the Team Mind work and from release 5.
 
 ## Backlog

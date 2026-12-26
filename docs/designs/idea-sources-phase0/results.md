@@ -2,6 +2,8 @@
 
 Run on 2026-12-26, from 17:15 UTC. This is the record of steps 1 and 2 of "Phase 0: Prototypes" in [`../idea-sources.md`](../idea-sources.md). "What to change in the spec" lists what follows; those changes were made to the spec the same day.
 
+**Two tests of step 1.** The first missed the bar for judging. The rules were rewritten, and a second test on 150 new entries met it ("Step 1 again").
+
 **Not done yet:** the second reading of the five pages (step 2), step 3 (the view) and step 4 (Team Mind's search). Nothing here reads, stores or compares a source's address: sources have plain labels.
 
 ## The bars
@@ -13,11 +15,13 @@ Run on 2026-12-26, from 17:15 UTC. This is the record of steps 1 and 2 of "Phase
 | 1, judging from the reason | 90% agree with a judgment from both texts | 50 of 57 (88%) | **No** | The rule is rewritten and measured again |
 | 1, judging from the reason | None called good that is not | 4 called good that were not | **No** | As above |
 | 1, measured again | The same two | 46 of 57 (81%), and none called good that is not | Half | The new instruction for judging is worth keeping. It needs a new set of entries before the bar counts as met |
+| 1 again, writing | 95% accepted the first time | 150 of 150, by three helpers on 18 documents, each cited by its lines | Yes | The rule for the narrowest passage stays |
+| 1 again, judging from the reason | 90% agree, and none called good that is not | Two judges: 52 and 53 of 55 (95% and 96%), and **none called good that is not** | **Yes** | The rules for the passage, the reason and the judging stay as rewritten |
 | 2, first reading | No line of a cited passage reworded | 5 of 5 pages came back as a summary, not as their text | **No**, whatever the second reading shows | The skill saves a page with a download command, not with the web fetch tool |
 
 **Who did what.** One agent wrote the prototype, the thirty reports and the judgment from both texts. It had read the spec. The 78 reports and the blind judgments are a helper's: the small model behind the web fetch tool, which got one document and the request in [`prompts.md`](prompts.md) and nothing else. No other helper was available. No person has checked any of it.
 
-**How far to trust the numbers.** They are small: 57 changed passages from 13 documents, 52 of them different. The documents are public technical documentation, with 1 to 3 years between the two versions, so a change is larger than what a person would see week by week. The second judging instruction was written after its author had seen where the first one failed, and was tried on the same entries.
+**How far to trust the numbers of the first test.** They are small: 57 changed passages from 13 documents, 52 of them different. The documents are public technical documentation, with 1 to 3 years between the two versions, so a change is larger than what a person would see week by week. The second judging instruction was written after its author had seen where the first one failed, and was tried on the same entries.
 
 ## What to change in the spec
 
@@ -133,6 +137,53 @@ All 78 reports cite whole sections, half of the changed ones longer than 30 line
 | The 10 that do not | 0 | 0 | 10 |
 
 `moved` is not raised unasked, so the person would have had 29 notices in place of 57, and about one in three of them would have mattered in place of one in six. This is a mechanical choice made afterwards, not an agent's, and an exception added in another paragraph would be missed; none was here.
+
+## Step 1 again: new entries, by the rewritten rules
+
+Run on 2026-12-26, from 20:50 UTC, on documents the first test had not used.
+
+**Who did what.** Seven agents, each new and with nothing but its own task and files ([`prompts.md`](prompts.md)): three wrote the entries from the older texts, two judged from both texts, and two judged blind, from the entry, its reason, what stands at the cited place now and the newer document. None saw the spec, the first test or another's answers. A script found the passages and the states. The entries, reasons, states and verdicts are in [`citations-second.tsv`](citations-second.tsv).
+
+| State against the newer text | Citations |
+|---|---|
+| `as read` | 19 |
+| `moved` | 76 |
+| `changed` | 55 |
+| `passage gone` | 0 |
+
+**The judgment from both texts.** The two judges gave the same verdict for all 55, counting the few close calls by the side they leaned to: 34 still hold and 21 do not. Eight of the 21 were a close call for at least one of them (N32, N54, N94, N105, N117, N118, N122, N125; for N117 and N125 that was the second judge, whose notes are not in the table).
+
+| Blind judge | Holds, judged so | Holds, called "not" | Does not hold, judged so | Does not hold, "cannot tell" | **Does not hold, called good** | Agree |
+|---|---|---|---|---|---|---|
+| First | 32 | 2 | 20 | 1 | **0** | 52 of 55 |
+| Second | 32 | 2 | 21 | 0 | **0** | 53 of 55 |
+
+*   **Both false alarms are the same two**, N91 and N138. In each the document adds something beside the entry, one more thing a headless run leaves alone and one more blocked file pattern, and the reason had said "precisely" or "exactly these patterns". They cost a look, and hide nothing.
+*   **Fewer notices, and more of them matter.** 55 of 150 citations would have been raised, and 21 of those (38%) mattered. In the first test it was 57 of 78, and 10 (18%).
+*   **Lines that were edited have nearly always shifted too.** In 51 of the 55 the text the entry is about stood on other lines, before or after the cited ones, and in two more it was gone. What stood on the cited lines was often about something else. Both blind judges found the text by its content, or rightly found it gone. So for lines, "what stands there now" is only where the agent starts to look, and the skill has to say so. Working the new place out by comparing the two texts was tried: it met the place the judges found in 42 of the 55, and was often far too wide. It is not worth its code, which is not kept here.
+
+**How far to trust it.** 55 changed passages from 18 documents, four of them this repository's own guide and skill, a few days apart, and fourteen public ones, one to three years apart. Every agent was of the same kind, so they can share a blind spot. No person has checked the verdicts.
+
+| Label | Document | Older | Later | Hash of the whole text, older and later |
+|---|---|---|---|---|
+| `am-config` | prometheus/alertmanager, `docs/configuration.md` | v0.24.0 | v0.27.0 | `30cef4dc8accc94d` `3dbd553c5aec6040` |
+| `black` | psf/black, `docs/the_black_code_style/current_style.md` | 22.1.0 | 24.8.0 | `eafb2c7ec995ccc4` `8f1d9412a363e83b` |
+| `cargo-profiles` | rust-lang/cargo, `src/doc/src/reference/profiles.md` | 0.60.0 | 0.80.0 | `ffe2fecdf16f1b1e` `6f9112eb7ca02b7c` |
+| `cargo-workspaces` | the same, `src/doc/src/reference/workspaces.md` | 0.60.0 | 0.80.0 | `76fcf6681ce7475d` `e2259dc721567bf7` |
+| `etcd-maint` | etcd-io/website, `op-guide/maintenance.md`, main | v3.4 | v3.6 | `9b419828baee6bb5` `6398ce977c33a43d` |
+| `idea-importing` | this repository, `docs/guide/importing.md` | `3ae7ba4` | `24b7fd7` | `b6d023a48dbf14ef` `12c7bcf286d94f6c` |
+| `idea-reference` | the same, `docs/guide/reference.md` | `3ae7ba4` | `24b7fd7` | `4309792c69e8d6a4` `a3f907c92197e02d` |
+| `idea-skill` | the same, `plugins/idea/skills/idea/SKILL.md` | `3ae7ba4` | `24b7fd7` | `6e60ce100392611f` `cde319b42b51d51f` |
+| `idea-upgrading` | the same, `docs/guide/upgrading.md` | `3ae7ba4` | `24b7fd7` | `40f3c4864ebe9c3b` `ab43b12d4dd4205d` |
+| `k8s-job` | kubernetes/website, `concepts/workloads/controllers/job.md` | snapshot-initial-v1.24 | snapshot-initial-v1.31 | `e3ca589ca8e22d52` `063390e1d9d69ff6` |
+| `loki-retention` | grafana/loki, `docs/sources/operations/storage/retention.md` | v2.7.0 | v3.2.0 | `04932b147a938fc2` `ca680991cf5eb3fe` |
+| `node-collab` | nodejs/node, `doc/contributing/collaborator-guide.md` | v18.0.0 | v22.0.0 | `fbe517fbc1e9da82` `d0bbee80b31d7315` |
+| `otel-env` | open-telemetry/opentelemetry-specification, `sdk-environment-variables.md` | v1.10.0 | v1.35.0 | `47ce2cb594c211ad` `14e0c833d141beb6` |
+| `pip-cache` | pypa/pip, `docs/html/topics/caching.md` | 22.0 | 24.2 | `f381d3931dfceffa` `6e73541a5844784d` |
+| `poetry-lib` | python-poetry/poetry, `docs/dependency-specification.md` | 1.2.0 | 1.8.0 | `0996e917abe6b6c7` `d2c84f9b7a26e779` |
+| `pytest-comp` | pytest-dev/pytest, `doc/en/backwards-compatibility.rst` | 7.0.0 | 8.3.0 | `fbbf1b42c27f27f6` `b0a046355ece4e41` |
+| `ruff-form` | astral-sh/ruff, `docs/linter.md` | v0.2.0 | 0.9.0 | `5328c0a39d087c89` `6706c9a8a71fc3df` |
+| `vite-server` | vitejs/vite, `docs/config/server-options.md` | v3.0.0 | v6.0.0 | `b4880d7c0ff68511` `0fbf8814eb55dffd` |
 
 ## Step 2: reading pages, first reading
 

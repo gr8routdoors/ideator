@@ -104,7 +104,7 @@ Devon did not take that result yet (2026-12-26): a GitHub link on a branch may b
 
 **Where the two agree:** written correctly, both forms work, with no two sources taken for one. No other kind of source needs parts. The branch has to be settled when the source comes in. **Where they part** is which risk weighs more. One string opens and travels, and a pasted link that was never checked looks finished. The parts refuse a pasted link, open only the repository, and need a second form for every tool with one field. They also differ on which is easier to leave. For the hostile engineer the parts can always become a string, and a string whose branch was never settled cannot become parts. For the comparison the string keeps the page on a company's server, which the parts lose.
 
-**The spec shows both forms and recommends one string, with the branch said each time a source is staged.** That takes away the hostile engineer's main fault as long as addresses come in through the writer, and by their own account it is as good as the others then. What stays is a link written by hand; they hold to the parts because the file cannot show afterwards whether the discipline held. The spec's form B has their first two repairs, and the link as something that can be added.
+**The spec then showed both forms and recommended one string, with the branch said each time a source is staged.** That takes away the hostile engineer's main fault as long as addresses come in through the writer, and by their own account it is as good as the others then. What stays is a link written by hand; they hold to the parts because the file cannot show afterwards whether the discipline held. The spec's form B had their first two repairs, and the link as something that can be added.
 
 The new text was then checked once more: 12 findings, all fixed. The main ones: form B was described without its repairs, form A's encoding was not complete, an old link would have become an unchecked address in the migration, and the list of what the choice changes was too short.
 
@@ -115,6 +115,8 @@ The new text was then checked once more: 12 findings, all fixed. The main ones: 
 *   **Two branches that each migrate an idea can conflict** (H2-14). Git shows it, and either side is valid. The upgrade guide has one person migrate.
 *   **A headless session can use up the one notice at session start.** Stated as a residual; the agent compares sources again before a confirmation or resolving.
 
-## For Devon
+## Devon's choice
 
-OQ1 in the spec: one string or three parts for a file in another repository. The other questions of these reports were settled on 2026-12-26.
+**One string** (Devon, 2026-12-26, 20:48 UTC), with a second point that settles most of what the reviewers argued about: what a person enters and what is stored are two representations, and the idea's Markdown file is mostly an internal format. So the spec stores one form, which only the writer makes, and takes an address in any of four ways: a file in a clone, a pasted link with its branch, a repository with a path and a branch, or the stored form itself. The parts, which the hostile engineer preferred, are one of the ways to give an address, because nobody has to encode anything in them. They stay in the spec as a recorded alternative for storing (Alternative P).
+
+Nothing in these reports is open for Devon.
