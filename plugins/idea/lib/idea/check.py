@@ -6,7 +6,8 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from . import closure, grammar
+from . import addresses, closure, grammar
+from .citations import Citation
 from .document import (
     Entry,
     HistoryRow,
@@ -17,9 +18,9 @@ from .document import (
     PrunedFlaw,
     Ref,
     fix_stands_for,
-    free_text_error,
     prefix_of,
 )
+from .freetext import free_text_error
 
 
 class Problem:
@@ -85,7 +86,7 @@ def _form_beyond_parsing(c: _Checking) -> None:
                 None, "format", f"invariant 1: entries under '{grammar.SECTION_TITLES[key]}' are not in number order"
             )
     has_flaws = any(prefix_of(i) == "FL" for i in c.idea.allocated()) or any(r.op == "rejected" for r in c.idea.history)
-    if has_flaws and not c.idea.migrated:
+    if has_flaws and not c.idea.has_flaws_section:
         c.fail(None, "format", "invariant 1: a file with a Flaw or a 'rejected' row must have the '## Flaws' section")
 
 
@@ -422,6 +423,38 @@ def _fix_no_longer_stands(c: _Checking, fl: Entry) -> None:
         c.fail(fl.id, "flaw-state", f"invariant 14: {fl.id} is fixed but its fix {fix} no longer stands")
 
 
+def _sources_numbered(c: _Checking) -> None:
+    """15. Sources are numbered from 1 with none missing, and no two have one address."""
+    sources = c.idea.sources
+    if [s.number for s in sources] != list(range(1, len(sources) + 1)):
+        c.fail(
+            None, "sources", "invariant 15: sources must be numbered S-1, S-2 and so on, in order, with none missing"
+        )
+    owners: dict[tuple[str, ...], str] = {}
+    for source in sources:
+        keys = {addresses.key(address) for address in (source.address, *source.also_at)} - {None}
+        for earlier in sorted({owner for key, owner in owners.items() if key in keys}):
+            c.fail(None, "sources", f"invariant 15: {source.id} has an address of {earlier}: one source has it")
+        owners.update({key: source.id for key in keys if key is not None})
+
+
+def _citations_name_sources(c: _Checking) -> None:
+    """16. Every citation names a source of the file, and takes the place only of one above it."""
+    for e in c.idea.entries():
+        above: list[Citation] = []
+        for citation in e.passages():
+            source, replaced = citation.cited.source, citation.in_place_of
+            if not citation.names_document and c.idea.has_sources_section and c.idea.source(source) is None:
+                c.fail(e.id, "citation", f"invariant 16: {e.id} cites {source}, which is not a source of this idea")
+            if replaced is not None and all(a.cited != replaced for a in above):
+                c.fail(
+                    e.id,
+                    "citation",
+                    f"invariant 16: {e.id} has a citation in place of {replaced}, which is no citation above it",
+                )
+            above.append(citation)
+
+
 _INVARIANTS: tuple[Callable[[_Checking], None], ...] = (
     _form_beyond_parsing,
     _name_and_folder,
@@ -438,6 +471,8 @@ _INVARIANTS: tuple[Callable[[_Checking], None], ...] = (
     _flaw_provenance,
     _flaw_links,
     _fixed_flaws,
+    _sources_numbered,
+    _citations_name_sources,
 )
 
 
@@ -534,7 +569,7 @@ def _not_migrated(c: _Checking) -> None:
 
 def _retired_links(c: _Checking) -> None:
     """In a migrated idea, a `contradicts` link is release 2's, and no longer in effect."""
-    if not c.idea.migrated:
+    if not c.idea.has_flaws_section:
         return
     for e in c.idea.entries():
         for r in _refs(e.links("contradicts")):
@@ -621,6 +656,16 @@ def _risks_targeting_gone(c: _Checking) -> None:
         c.info(rk, "risk-targets-gone", f"{rk} threatens only entries that are gone; does it still matter?")
 
 
+def _addresses_as_stored(c: _Checking) -> None:
+    """An address written by hand in another form than the writer's: two spellings count as one."""
+    for source in c.idea.sources:
+        for address in (source.address, *source.also_at):
+            if not addresses.as_stored(address):
+                c.warn(
+                    None, "address", f"{source.id} has an address that is not as the writer would store it: {address}"
+                )
+
+
 _ITEMS: tuple[Callable[[_Checking], None], ...] = (
     _fails_must,
     _contradicted_answers,
@@ -636,6 +681,7 @@ _ITEMS: tuple[Callable[[_Checking], None], ...] = (
     _conclusions_with_open_flaws,
     _pruned_flaw_fix_gone,
     _resting_on_withdrawn,
+    _addresses_as_stored,
 )
 
 

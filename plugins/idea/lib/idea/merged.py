@@ -22,7 +22,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
-from . import clock, digests, gitutil, index, review, state
+from . import clock, digests, gitutil, index, review, sources, state
 from .apply import Refused
 from .document import Entry, Idea, Ref, SchemaError, parse
 from .staging import (
@@ -30,7 +30,6 @@ from .staging import (
     imports_dir,
     parse_staging_or_none,
     parsed_changes,
-    source_digests,
     staging_files,
     staging_path,
 )
@@ -153,6 +152,7 @@ class Merge(NamedTuple):
     after_text: str  # the text the merge is about to write
     created: dict[str, str]  # placeholder: identifier
     changes: list[str]  # each staged change as merged, with final numbers
+    sources: list[dict[str, str]]  # each source that was read, with the digests of what was read
     counts_for: list[str]  # the other ideas whose counts.json the merge rewrites
 
 
@@ -171,17 +171,17 @@ def keep(s: Session, m: Merge) -> None:
     if not m.staging.is_new:
         _copy(review.record_dir(store, m.merged.id), undo / TARGET_RECORD)
     _copy(review.record_dir(store, m.import_id), undo / STAGING_RECORD)
-    _write_record(folder, _record(store, m))
+    _write_record(folder, _record(m))
     s.merge_record = m.import_id
 
 
-def _record(store: Store, m: Merge) -> Record:
+def _record(m: Merge) -> Record:
     return {
         "import": m.import_id,
         "target": m.merged.id,
         "new": m.staging.is_new,
         "merged": clock.now(),
-        "sources": _sources(store, m),
+        "sources": m.sources,
         "created": [m.created[e.id] for e in m.staging.entries() if e.id in m.created],
         "changes": m.changes,
         "before_sha256": _sha(m.before_text) if m.before_text is not None else None,
@@ -189,22 +189,6 @@ def _record(store: Store, m: Merge) -> Record:
         "counts_for": m.counts_for,
         "closed_contradictions": closed_contradictions(m.target, m.merged),
     }
-
-
-def _sources(store: Store, m: Merge) -> list[dict[str, Any]]:
-    """Each source's name and digest from the staging file's check record; without one, the
-    documents the created entries' `imported` provenance names, without digests."""
-    digested = source_digests(store, m.import_id)
-    if digested:
-        return digested
-    names: list[str] = []
-    for ident in m.created.values():
-        e = m.merged.get(ident)
-        if e is not None and e.provenance.kind == "imported":
-            name = (e.provenance.source or "").partition(", ")[0]
-            if name and name not in names:
-                names.append(name)
-    return [{"name": n} for n in names]
 
 
 def closed_contradictions(target: Idea, merged: Idea) -> list[dict[str, str]]:
@@ -278,12 +262,16 @@ def drop_copies(s: Session) -> None:
     ids = _idea_ids(store, [*s.written, *s.removed])
     if not ids:
         return
+    dropped = False
     for import_id, folder in folders(store):
         if import_id == s.merge_record or not (folder / UNDO).is_dir():
             continue
         record = _read(folder)
         if record is not None and record.get("target") in ids and not record.get("undoing"):
             shutil.rmtree(folder / UNDO, ignore_errors=True)
+            dropped = True
+    if dropped:
+        sources.forget_unnamed(store.ideas_dir)
 
 
 # ------------------------------------------------------------------ the quick undo
@@ -317,7 +305,7 @@ def undo(store: Store, import_id: str, approved_by: str | None = None) -> dict[s
 
 
 def forget(store: Store, import_id: str) -> dict[str, Any]:
-    """`idea undo IMPORT-NNN --forget`: delete the merge record and its copies."""
+    """`idea undo IMPORT-NNN --forget`: delete the merge record, its copies, and the texts only it named."""
     from .store import writing
 
     with writing(store):
@@ -325,6 +313,7 @@ def forget(store: Store, import_id: str) -> dict[str, Any]:
         if not folder.is_dir():
             raise Refused(f"there is no record of {import_id} in this checkout", "there is nothing to forget")
         _delete(folder)
+        sources.forget_unnamed(store.ideas_dir)
     return {"ok": True, "import": import_id, "forgotten": True}
 
 
@@ -337,8 +326,8 @@ def _no_copies(import_id: str, target: str | None) -> Refused:
         return Refused(
             NO_COPIES.format(import_id=import_id) + ": there is no record of it in this checkout "
             "(merged in another checkout, before release 4, or forgotten)",
-            "stage a correcting import instead: `idea stage IDEA-NNN --withdraw-from <document>`, "
-            "with a document the import came from",
+            "stage a correcting import instead: `idea stage IDEA-NNN --withdraw-from S-n`, "
+            "with a source the import came from",
         )
     return Refused(
         NO_COPIES.format(import_id=import_id) + f": {target} was written after it", _correcting(target, import_id)

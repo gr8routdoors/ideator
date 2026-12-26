@@ -11,11 +11,15 @@ import json
 import unittest
 from typing import Any
 
-from tests.helpers import Repo, make_idea, run_cli, temp_repo
+from tests.helpers import Page, Repo, imported, make_idea, page_with, run_cli, stage, temp_repo
 
 S1 = "S1"
-DOC = "docs/designs/scheduler.md"
-OPS = "docs/designs/scheduler-ops.md"
+DOC = page_with("docs/designs/scheduler.md", "Scheduler", "Retries", "Windows", "Delivery", "Sequence")
+OPS = page_with("docs/designs/scheduler-ops.md", "Scheduler operations", "Retries", "Staffing")
+CONTRACT = Page(
+    "docs/vendor-contract.md", "Vendor contract", "# Vendor contract\n\n## 4.2 Ordering\n\nOrdering is guaranteed.\n"
+)
+NEW_IDEA = ("--for-review", "--title", "Scheduler", "--problem", "Schedule batch jobs.")
 
 
 def ok(result: tuple[int, Any, str]) -> Any:
@@ -30,8 +34,8 @@ def refused(result: tuple[int, Any, str]) -> Any:
     return out
 
 
-def imp(doc: str, passage: str, date: str = "2026-12-16") -> str:
-    return f"`imported` · {doc}, {passage} · {date}"
+def imp(name: str, passage: str) -> str:
+    return imported(passage, name, date="2026-12-16")
 
 
 def digest(r: Repo, n: int) -> str:
@@ -46,15 +50,15 @@ def merge(r: Repo, n: int, approver: str = "Priya", session: str | None = None) 
 
 # CUJ 13 step 1: the documents' decisions arrive as options (OQ8).
 DOCS = (
-    f"**R-new1 — Retries are capped at three.**\n{imp(DOC, 'Retries')}\n*priority:* must · 2026-12-16 · stated\n\n"
-    f"**R-new2 — A job runs only inside its window.**\n{imp(DOC, 'Windows')}\n"
+    f"**R-new1 — Retries are capped at three.**\n{imp('S-new1', 'Retries')}\n*priority:* must · 2026-12-16 · stated\n\n"
+    f"**R-new2 — A job runs only inside its window.**\n{imp('S-new1', 'Windows')}\n"
     "*priority:* must · 2026-12-16 · stated\n\n"
-    f"**Q-new1 — In what order are jobs delivered?**\n{imp(DOC, 'Delivery')}\n\n"
-    f"**O-new1 — Deliver jobs in order.**\n{imp(DOC, 'Delivery')}\n"
+    f"**Q-new1 — In what order are jobs delivered?**\n{imp('S-new1', 'Delivery')}\n\n"
+    f"**O-new1 — Deliver jobs in order.**\n{imp('S-new1', 'Delivery')}\n"
     "The document records this as decided.\n*addresses:* Q-new1\n\n"
-    f"**I-new1 — The sequence diagram retries five times.**\n{imp(DOC, 'Sequence')}\n\n"
-    f"**I-new2 — A failed job is retried after 10 seconds.**\n{imp(OPS, 'Retries')}\n\n"
-    f"**I-new3 — The dispatcher hands jobs to workers.**\n{imp(OPS, 'Staffing')}\n"
+    f"**I-new1 — The sequence diagram retries five times.**\n{imp('S-new1', 'Sequence')}\n\n"
+    f"**I-new2 — A failed job is retried after 10 seconds.**\n{imp('S-new2', 'Retries')}\n\n"
+    f"**I-new3 — The dispatcher hands jobs to workers.**\n{imp('S-new2', 'Staffing')}\n"
 )
 
 REV = "`reviewed` · hostile reviewer · 2026-12-16"
@@ -83,9 +87,7 @@ FLAWS = "\n".join(
 def cuj13(r: Repo) -> Any:
     """CUJ 13, the hostile review recorded from a fixture report: IDEA-001 with FL-1 to FL-7,
     FL-6 rejected at staging."""
-    out = ok(
-        r.run("stage", "--new", "--for-review", "--title", "Scheduler", "--problem", "Schedule batch jobs.", stdin=DOCS)
-    )
+    out = stage(r, "new", DOCS, extra=NEW_IDEA, pages=(DOC, OPS))
     assert "CN-new1" not in out["numbers"]
     ok(merge(r, 1))
     ok(r.run("stage", "IDEA-001", stdin=FLAWS))
@@ -162,9 +164,9 @@ class Cuj14WorkingThroughFlawsTest(unittest.TestCase):
         self.assertIn(
             "it is targeted by an open Flaw: FL-2 (unsupported); fix, accept or reject it first", out["error"]
         )
-        contract = "**I-new1 — The vendor contract guarantees ordering.**\n" + imp("vendor-contract.pdf", "clause 4.2")
+        contract = "**I-new1 — The vendor contract guarantees ordering.**\n" + imp("S-new1", "4.2 Ordering")
         fix = "**flaw FL-2 → fixed by I-new1** · <approver> · the contract's clause 4.2 guarantees ordering"
-        staged = ok(r.run("stage", "IDEA-001", stdin=f"{contract}\n{fix}\n"))
+        staged = stage(r, "IDEA-001", f"{contract}\n{fix}\n", pages=(CONTRACT,))
         self.assertIn({"entry": "FL-2", "how": "fixed by I-new1", "item": "C-1"}, staged["changes"])
         rc = ok(merge(r, int(staged["id"].split("-")[1])))
         self.assertEqual(rc["created"], {"I-new1": "I-4"})
@@ -173,12 +175,14 @@ class Cuj14WorkingThroughFlawsTest(unittest.TestCase):
         self.assertEqual(out["moved"], {"O-1": "CN-1"})
 
     def step4_a_revised_document(self, r: Repo) -> None:
+        OPS.place(r).write_text(OPS.text.replace("retries.", "retries now."), encoding="utf-8")
         corrected = (
-            f"**I-new1 — A failed job is retried after 30 seconds.**\n{imp(OPS, 'Retries', '2026-12-17')}\n"
+            f"**I-new1 — A failed job is retried after 30 seconds.**\n{imp('S-new1', 'Retries')}\n"
             "*supersedes:* I-2\n"
             "**flaw FL-5 → fixed by I-new1** · <approver> · scheduler-ops.md now gives 30 seconds\n"
         )
-        staged = ok(r.run("stage", "IDEA-001", "--for-review", stdin=corrected))
+        staged = stage(r, "IDEA-001", corrected, extra=("--for-review",), pages=(OPS,))
+        self.assertEqual(staged["sources"][0]["source"], "S-2")
         rc = ok(merge(r, int(staged["id"].split("-")[1])))
         self.assertEqual(rc["changed"], [{"entry": "FL-5", "how": "fixed by I-5"}])
         self.assertEqual(rc["open_flaws"], 2)  # FL-3 and FL-7

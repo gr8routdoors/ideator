@@ -315,7 +315,7 @@ class BundleTest(unittest.TestCase):
             setup(r)
             r.write_raw(
                 "IDEA-002",
-                make_idea(migrated=False, id="IDEA-002", I=["I-3 — Elsewhere.\n*contradicts:* O-2 in IDEA-001"]),
+                make_idea(release=2, id="IDEA-002", I=["I-3 — Elsewhere.\n*contradicts:* O-2 in IDEA-001"]),
             )
             r.adopt_all()
             code, out, _ = rec(r, "**link O-2** · rests on · A-1", reconcile=True)

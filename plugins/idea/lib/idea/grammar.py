@@ -31,6 +31,8 @@ SECTION_TITLES = {
     "FLf": "### Fixed",
     "D": "## Discarded",
 }
+# Between the sections of entries and what follows them; a file release 5 has not written lacks it.
+SOURCES_TITLE = "## Sources"
 NEW_PREFIXES = ["R", "A", "Q", "O", "I", "CN", "RK", "FL"]  # no D: discarding is a move
 # G§3: the kinds a new entry with `imported` provenance may have (every new kind).
 IMPORTED_KINDS = {"R", "A", "Q", "O", "I", "CN", "RK"}

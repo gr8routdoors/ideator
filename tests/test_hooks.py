@@ -382,7 +382,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
-                    migrated=False,
+                    release=2,
                     title="Retry policy",
                     I=["I-1 — The client retries.\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -392,7 +392,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", title="Other", CN=["CN-1 — d"]))
             r.write_raw(
                 "IDEA-003",
-                make_idea(migrated=False, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
+                make_idea(release=2, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
             )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
@@ -441,7 +441,7 @@ class CheckHooksTest(unittest.TestCase):
                 r.write_raw(
                     f"IDEA-{n:03d}",
                     make_idea(
-                        migrated=False,
+                        release=2,
                         id=f"IDEA-{n:03d}",
                         title=("A rather long title " * 6).strip(),
                         I=["I-1 — x\n*contradicts:* CN-1", "I-2 — y\n*contradicts:* CN-2"],
@@ -465,7 +465,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
-                    migrated=False,
+                    release=2,
                     title="Retry policy",
                     I=["I-1 — x\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],

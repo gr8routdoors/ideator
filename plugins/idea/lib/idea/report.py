@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from typing import Any, NamedTuple, Union, cast, overload
 
-from . import grammar
+from . import citations, grammar
+from .citations import BadSource, Citation, StagedSource
 from .document import (
     IDEA_ID,
     PLACEHOLDER_RE,
@@ -19,19 +20,21 @@ from .document import (
     Ref,
     SchemaError,
     TailItem,
-    free_text_error,
-    headline_error,
     parse_tail,
     split_flaw_headline,
     unescape_line,
 )
+from .freetext import NUM, free_text_error, headline_error
 
-NUM = r"[1-9][0-9]*"
 RID = rf"{PREFIX}-(?:new)?{NUM}"
 RREF = rf"{RID}(?: in {IDEA_ID})?"
 ARROW = r" (?:→|->) "
 NEW_HEADING_RE = re.compile(rf"^\*\*({PREFIX_ALT})-new([1-9][0-9]*) — (.*)\*\*$")
 REAL_HEADING_RE = re.compile(rf"^\*\*{PREFIX}-{NUM} — ")
+SOURCE_START_RE = re.compile(rf"^\*\*S-new{NUM} — ")
+STAGED_NAME_RE = re.compile(rf"\bS-new{NUM}\b")
+# The places where S-newN may stand: a staged source's heading, and what a citation points at.
+STAGED_NAME_PLACE_RE = re.compile(rf"^(?:\*\*|`imported` · |\*also in:\* |\*\*cite {RID}\*\* · )S-new{NUM}\b")
 DIRECTIVE_START_RE = re.compile(
     r"^\*\*(move|merge|answer|link|confirm|prioritize|risk|cite|invalidate|kill|close|flaw|withdraw) "
 )
@@ -89,9 +92,26 @@ class Directive:
 ReportItem = Union[NewEntry, Directive]
 
 
+class ReportedSource(NamedTuple):
+    line: int
+    source: StagedSource
+
+
+class ReportedCitation(NamedTuple):
+    """A citation of a source, with the staged entry that has it or the entry that a `cite` names."""
+
+    line: int
+    entry: str
+    citation: Citation
+    is_cite: bool
+
+
 class Report:
-    def __init__(self, items: list[ReportItem], placeholders: list[str]) -> None:
+    def __init__(
+        self, items: list[ReportItem], placeholders: list[str], sources: Sequence[ReportedSource] = ()
+    ) -> None:
         self.items = items
+        self.sources = list(sources)  # the documents that an import read (release 5)
         self.placeholders = placeholders  # in order of first appearance
 
     @property
@@ -103,10 +123,20 @@ class Report:
         return [i for i in self.items if isinstance(i, Directive)]
 
     def imports(self) -> bool:
-        """True when any new entry has `imported` provenance or any directive is a `cite`."""
-        return any(e.provenance.kind == "imported" for e in self.new_entries) or any(
-            d.kind == "cite" for d in self.directives
-        )
+        """True when it cites a document: in a new entry or by a `cite`, or has one to cite."""
+        return bool(self.sources) or any(True for _ in self.citations())
+
+    def citations(self) -> Iterator[ReportedCitation]:
+        """Every citation of a source, in report order."""
+        for item in self.items:
+            if isinstance(item, NewEntry):
+                if item.provenance.citation is not None:
+                    yield ReportedCitation(item.line + 1, item.placeholder, item.provenance.citation, is_cite=False)
+                for line, t in item.tail:
+                    if isinstance(t, Note) and t.citation is not None:
+                        yield ReportedCitation(line, item.placeholder, t.citation, is_cite=False)
+            elif item.kind == "cite":
+                yield ReportedCitation(item.line, item.entry, item.citation, is_cite=True)
 
     def confirms(self) -> list[tuple[int, str]]:
         """[(line, entry)] for each conclusion the report confirms: a `confirm`, a move to CN,
@@ -146,66 +176,69 @@ class Report:
                     out.append((item.line, f"a '{item.name}' link"))
         return out
 
-    def renumber(self, mapping: dict[str, str]) -> Report:
-        """Replace every placeholder, prose included, using mapping {placeholder: real id}."""
+    def renumber(self, mapping: Mapping[str, str]) -> Report:
+        """Replace every placeholder, those of sources too, using mapping {placeholder: real id}."""
+        numbers = _Numbers(mapping)
+        return Report([numbers.item(i) for i in self.items], [])
 
-        @overload
-        def s(text: str) -> str: ...
-        @overload
-        def s(text: None) -> None: ...
-        def s(text: str | None) -> str | None:
-            if text is None:
-                return None
-            return PLACEHOLDER_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text)
 
-        def r(ref: Ref) -> Ref:
-            return Ref(s(ref.entry), ref.idea)
+class _Numbers:
+    """Puts the real numbers in the place of the placeholders, prose included."""
 
-        def t(item: TailItem) -> TailItem:
-            if isinstance(item, Link):
-                return Link(item.name, [r(x) for x in item.refs])
-            return Note(
-                item.kind,
-                item.date,
-                s(item.person),
-                item.value,
-                s(item.reason),
-                r(item.ref) if item.ref else None,
-                item.by_op,
-                s(item.by),
-                s(item.document),
-                s(item.passage),
-                item.by_idea,
-            )
+    def __init__(self, mapping: Mapping[str, str]) -> None:
+        self.mapping = mapping
 
-        items: list[ReportItem] = []
-        for it in self.items:
-            if isinstance(it, NewEntry):
-                p = it.provenance
-                prov = Provenance(p.kind, s(p.source), [r(x) for x in p.from_refs], p.date)
-                ne = NewEntry(
-                    it.line,
-                    mapping[it.placeholder],
-                    s(it.headline),
-                    prov,
-                    [s(b) for b in it.body],
-                    [(ln, t(x)) for ln, x in it.tail],
-                    flaw_type=it.flaw_type,
-                )
-                items.append(ne)
-            else:
-                f: dict[str, Any] = {}
-                for k, v in it.fields.items():
-                    if isinstance(v, Ref):
-                        f[k] = r(v)
-                    elif isinstance(v, list):
-                        f[k] = [r(x) if isinstance(x, Ref) else s(x) for x in cast("list[Any]", v)]
-                    elif isinstance(v, str):
-                        f[k] = s(v)
-                    else:
-                        f[k] = v
-                items.append(Directive(it.line, it.kind, **f))
-        return Report(items, [])
+    def item(self, item: ReportItem) -> ReportItem:
+        if isinstance(item, Directive):
+            return Directive(item.line, item.kind, **{name: self.field(v) for name, v in item.fields.items()})
+        return NewEntry(
+            item.line,
+            self.mapping[item.placeholder],
+            self.text(item.headline),
+            self.provenance(item.provenance),
+            [self.text(line) for line in item.body],
+            [(line, self.tail_item(t)) for line, t in item.tail],
+            flaw_type=item.flaw_type,
+        )
+
+    def field(self, value: Any) -> Any:
+        if isinstance(value, Ref):
+            return self.ref(value)
+        if isinstance(value, Citation):
+            return self.citation(value)
+        if isinstance(value, list):
+            return [self.field(v) for v in cast("list[Any]", value)]
+        return self.text(value) if isinstance(value, str) else value
+
+    @overload
+    def text(self, text: str) -> str: ...
+    @overload
+    def text(self, text: None) -> None: ...
+    def text(self, text: str | None) -> str | None:
+        if text is None:
+            return None
+        return PLACEHOLDER_RE.sub(lambda m: self.mapping.get(m[0], m[0]), text)
+
+    def ref(self, ref: Ref) -> Ref:
+        return Ref(self.text(ref.entry), ref.idea)
+
+    def citation(self, citation: Citation) -> Citation:
+        return citation.with_sources(self.mapping)._replace(reason=self.text(citation.reason))
+
+    def provenance(self, p: Provenance) -> Provenance:
+        if p.citation is not None:
+            return Provenance.imported(self.citation(p.citation))
+        return Provenance(p.kind, self.text(p.source), [self.ref(r) for r in p.from_refs], p.date)
+
+    def tail_item(self, t: TailItem) -> TailItem:
+        if isinstance(t, Link):
+            return Link(t.name, [self.ref(r) for r in t.refs])
+        if t.citation is not None:
+            return Note.also_in(self.citation(t.citation))
+        ref = t.ref and self.ref(t.ref)
+        return Note(
+            t.kind, t.date, self.text(t.person), t.value, self.text(t.reason), ref, t.by_op, self.text(t.by), t.by_idea
+        )
 
 
 # ------------------------------------------------------------------ parsing
@@ -223,6 +256,11 @@ class _RawEntry(NamedTuple):
     @property
     def prefix(self) -> str:
         return self.placeholder.split("-")[0]
+
+
+class _RawSource(NamedTuple):
+    line: int
+    lines: list[str]  # its heading first
 
 
 def _ref(text: str, line: int) -> Ref:
@@ -323,17 +361,12 @@ def _parse_prioritize(line: str, n: int) -> Directive:
 def _parse_cite(line: str, n: int) -> Directive:
     m = re.match(rf"^\*\*cite ({RID})\*\* · (.*)$", line)
     if not m:
-        raise ReportError(n, "a cite must be '**cite <entry>** · <document>, <passage>'")
-    doc, sep, passage = m.group(2).partition(", ")
-    if not sep:
-        raise ReportError(n, "cite needs a document and a passage, separated by ', '")
-    return Directive(
-        n,
-        "cite",
-        entry=m.group(1),
-        document=_free(doc, "a document", n, comma=False),
-        passage=_free(passage, "a passage", n),
-    )
+        raise ReportError(n, "a cite must be '**cite <entry>** · S-newN, <passage> · <reason>'")
+    try:
+        citation = citations.parse_citation(m.group(2), dated=False)
+    except BadSource as ex:
+        raise ReportError(n, str(ex)) from ex
+    return Directive(n, "cite", entry=m.group(1), citation=citation)
 
 
 def _take_down_parser(kind: str) -> Callable[[str, int], Directive]:
@@ -453,16 +486,35 @@ def parse_report(text: str, known: Collection[str] = frozenset()) -> Report:
     items = _read_items(lines)
     _check_placeholders(lines, [i for i in items if isinstance(i, _RawEntry)], known)
     fakes = Fakes()
-    out = [_new_entry(i, fakes) if isinstance(i, _RawEntry) else i for i in items]
-    if not out:
+    out = [_new_entry(i, fakes) if isinstance(i, _RawEntry) else i for i in items if not isinstance(i, _RawSource)]
+    sources = [_reported_source(i) for i in items if isinstance(i, _RawSource)]
+    if not out and not sources:
         raise ReportError(1, "the report is empty")
-    return Report(out, _placeholder_order(text))
+    return Report(out, _placeholder_order(text), sources)
 
 
-def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
-    """Split the report into directives and new entries, each new entry with its raw lines."""
-    items: list[Directive | _RawEntry] = []
-    cur: _RawEntry | None = None
+def stray_source_names(text: str) -> list[tuple[int, str]]:
+    """[(line, message)] for each S-newN that stands anywhere but in a source's heading and in what
+    a citation points at: such a name is gone after the merge."""
+    return [
+        (n, f"{m[0]} stands only in its source's heading and in citations: write the document's name")
+        for n, line in enumerate(text.split("\n"), start=1)
+        for m in STAGED_NAME_RE.finditer(STAGED_NAME_PLACE_RE.sub("", line))
+    ]
+
+
+def _reported_source(raw: _RawSource) -> ReportedSource:
+    chunk = [line for line in raw.lines if line.strip()]
+    try:
+        return ReportedSource(raw.line, citations.parse_reported_source(chunk))
+    except BadSource as ex:
+        raise ReportError(raw.line + ex.line, str(ex)) from ex
+
+
+def _read_items(lines: list[str]) -> list[Directive | _RawEntry | _RawSource]:
+    """Split the report into directives, new entries and staged sources, the last two with their raw lines."""
+    items: list[Directive | _RawEntry | _RawSource] = []
+    cur: _RawEntry | _RawSource | None = None
     for n, line in enumerate(lines, start=1):
         if DIRECTIVE_START_RE.match(line):
             items.append(parse_directive(line, n))
@@ -470,12 +522,17 @@ def _read_items(lines: list[str]) -> list[Directive | _RawEntry]:
         elif m := NEW_HEADING_RE.match(line):
             cur = _new_heading(m, n)
             items.append(cur)
+        elif SOURCE_START_RE.match(line):
+            cur = _RawSource(n, [line])
+            items.append(cur)
         elif REAL_HEADING_RE.match(line):
             raise ReportError(
                 n,
                 "a heading with a real number: a report cannot rewrite an existing entry; "
                 "add a new entry that supersedes it, or move it",
             )
+        elif isinstance(cur, _RawSource):
+            cur.lines.append(line)
         elif cur is not None:
             cur.lines.append((n, line))
         elif line.strip():
@@ -497,9 +554,14 @@ def _new_heading(m: re.Match[str], n: int) -> _RawEntry:
     return _RawEntry(n, placeholder, headline, [], flaw_type)
 
 
+# A line of a source, whose title or address is the document's own and names no entry.
+SOURCE_LINE_RE = re.compile(r"\*\*S-new|\*address:\*")
+
+
 def _placeholder_order(text: str) -> list[str]:
     """Placeholders in order of first appearance."""
-    return list(dict.fromkeys(m.group(0) for m in PLACEHOLDER_RE.finditer(text)))
+    lines = (line for line in text.split("\n") if not SOURCE_LINE_RE.match(line))
+    return list(dict.fromkeys(m.group(0) for line in lines for m in PLACEHOLDER_RE.finditer(line)))
 
 
 def _check_placeholders(lines: list[str], raw_entries: list[_RawEntry], known: Collection[str]) -> None:
@@ -510,7 +572,7 @@ def _check_placeholders(lines: list[str], raw_entries: list[_RawEntry], known: C
             raise ReportError(e.line, f"placeholder {e.placeholder} is defined twice")
         defined.add(e.placeholder)
     for n, line in enumerate(lines, start=1):
-        for m in PLACEHOLDER_RE.finditer(line):
+        for m in () if SOURCE_LINE_RE.match(line) else PLACEHOLDER_RE.finditer(line):
             if m.group(0) not in defined and m.group(0) not in known:
                 raise ReportError(n, f"placeholder {m.group(0)} is used but no new entry defines it")
 
@@ -542,6 +604,7 @@ def _provenance(line: str, n: int, prefix: str, fakes: Fakes) -> Provenance:
         raise ReportError(n, str(ex)) from ex
     prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
     prov.source = fakes.show_text(prov.source)
+    prov.citation = prov.citation and fakes.show_citation(prov.citation)
     if prov.kind == "imported" and prefix not in grammar.IMPORTED_KINDS:
         raise ReportError(n, f"an imported claim cannot enter as a {grammar.KIND_NAMES[prefix]}")
     return prov
@@ -590,8 +653,10 @@ def _check_new_entry_link(link: Link, ln: int, prefix: str) -> None:
 
 
 def _check_new_entry_note(note: Note, ln: int, prefix: str) -> None:
-    if note.kind == "also in":
-        raise ReportError(ln, "use **cite** on the entry")
+    if note.kind == "also in":  # an entry that several passages say has all of its citations (release 5)
+        if prefix not in grammar.IMPORTED_KINDS:
+            raise ReportError(ln, f"a {grammar.KIND_NAMES[prefix]} cites no document")
+        return
     if note.kind not in grammar.RECONCILING["new_entry_notes"]:
         raise ReportError(ln, f"a '{note.kind}' note is written by the writer, not in a report")
     kinds = grammar.NOTES[note.kind]

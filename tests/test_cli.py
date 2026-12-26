@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.helpers import run_cli, temp_repo
-from tests.test_staging import I1, setup, source
+from tests.helpers import WIKI, run_cli, temp_repo
+from tests.test_staging import I1, setup
 
 A = "`assumed` · - · 2026-12-15"
 
@@ -87,12 +87,15 @@ class StagingCliTest(unittest.TestCase):
     def test_usage_errors(self):
         with temp_repo() as r:
             setup(r)
-            src = source(r)
+            src = str(WIKI.place(r))
             cases = [
                 (["stage", "IDEA-001", "--new", "--title", "T", "--problem", "P"], "not both"),
                 (["stage", "--new", "--title", "T"], "--title and --problem"),
                 (["stage", "--new", "--problem", "P"], "--title and --problem"),
-                (["stage", "IDEA-001", "--source", "a", src, "--source", "a", src], "twice"),
+                (["stage", "IDEA-001", "--source", "S-new1", src, "--source", "S-new1", src], "S-new1 is given twice"),
+                (["stage", "IDEA-001", "--file", "S-new1", src, "--file", "S-new1", src], "--file S-new1"),
+                (["stage", "IDEA-001", "--hostile", "--file", "S-1", src], "does not go with --file"),
+                (["record", "IDEA-001", "--file", "S-new1", src], "--file"),
                 (["record", "IMPORT-001", "--reconcile"], "needs no --reconcile"),
                 (["record", "IDEA-001", "--source", "a", src], "--source"),
                 (["merge", "IMPORT-001", "--approved-by", "D"], "--expect"),

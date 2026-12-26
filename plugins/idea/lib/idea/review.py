@@ -17,10 +17,11 @@ import json
 import os
 import re
 from collections.abc import Container, Generator, Iterable
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union
 
-from . import clock, digests, gitutil, grammar, index
+from . import addresses, clock, digests, gitutil, grammar, index, oldform
 from .apply import Refused
 from .document import (
     ENTRY_ID_RE,
@@ -112,8 +113,7 @@ def _sha(text: str) -> str:
 
 
 def make_record_dir(store: Store, file_id: str) -> Path:
-    if not review_dir(store).is_dir():
-        gitutil.ensure_ignored(store.ideas_dir, ".review/")
+    gitutil.ensure_ignored(store.ideas_dir, ".review/")  # each time: another branch's .gitignore may lack it
     d = record_dir(store, file_id)
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -278,12 +278,13 @@ def _parse_or_none(text: str) -> Idea | None:
         return None
 
 
-def _checked_idea(store: Store, file_id: str) -> Idea | None:
-    p = record_dir(store, file_id) / "checked.md"
-    try:
-        return _parse_or_none(p.read_text(encoding="utf-8"))
-    except OSError:
-        return None
+def _copy_of(store: Store, idea: Idea, name: str) -> Idea | None:
+    """The copy of the idea that a check read, `checked.md` or `full.md`. One from before release 5
+    is read with the sources that the idea has now, so that no entry looks changed for it."""
+    copy = _parse_or_none(read_text_or_empty(record_dir(store, idea.id) / name))
+    if copy is not None:
+        oldform.read_with(copy, idea.sources, partial(addresses.of_name, root=store.base))
+    return copy
 
 
 class Diff:
@@ -348,7 +349,7 @@ def uncovered(store: Store, file_id: str, idea: Idea | Staging | None = None) ->
             return Diff([], problem=False)
     if not isinstance(idea, Idea):
         raise TypeError(f"{file_id} is an idea: its record compares an Idea, not a staging file")
-    return diff(idea, _checked_idea(store, file_id))
+    return diff(idea, _copy_of(store, idea, "checked.md"))
 
 
 # ------------------------------------------------------------------ the bundle
@@ -681,8 +682,7 @@ def copy_reviewer_files(store: Store) -> ReviewerFiles:
     """Copy the standard, its extract and the two personas into `.review/reviewer/`, each
     written again when its source's or its copy's SHA-256 differs from `reviewer.json`'s
     ("Reviewer files"). Release 3's copies and its `persona` and `brief` entries go."""
-    if not review_dir(store).is_dir():
-        gitutil.ensure_ignored(store.ideas_dir, ".review/")
+    gitutil.ensure_ignored(store.ideas_dir, ".review/")  # each time: another branch's .gitignore may lack it
     d = review_dir(store) / "reviewer"
     d.mkdir(parents=True, exist_ok=True)
     for old in RELEASE_3_COPIES:
@@ -779,7 +779,7 @@ def prepare(
         idea = _parse_or_none(text)
         if idea is None:
             return None
-    d = diff(idea, _checked_idea(store, file_id))
+    d = diff(idea, _copy_of(store, idea, "checked.md"))
     if not d and not full:
         return None
     if reader is None:
@@ -1467,7 +1467,7 @@ class _IdeaStandIn(NamedTuple):
         return {"full": full_check, "quick": quick, "fixes": fixes}
 
     def _full_copy(self, full_check: int) -> Idea:
-        fcopy = _parse_or_none(read_text_or_empty(record_dir(self.store, self.file_id) / "full.md"))
+        fcopy = _copy_of(self.store, self.idea, "full.md")
         if fcopy is None:
             raise _NoStandIn(f"the copy check {full_check} read is missing")
         return fcopy

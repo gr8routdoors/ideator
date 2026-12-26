@@ -12,7 +12,7 @@ import time
 import unittest
 from typing import Any
 
-from tests.helpers import Repo, make_idea, temp_repo
+from tests.helpers import Repo, imported, make_idea, stage, temp_repo
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
@@ -522,9 +522,7 @@ class EachGateTest(unittest.TestCase):
 
 class MergeGateTest(unittest.TestCase):
     def stage(self, r: Repo, report: str) -> Any:
-        code, out, err = r.run("stage", "IDEA-001", stdin=report, session=S1)
-        assert code == 0, (out, err)
-        return out
+        return stage(r, "IDEA-001", report, S1)
 
     def digest(self, r: Repo) -> str:
         import hashlib
@@ -535,7 +533,7 @@ class MergeGateTest(unittest.TestCase):
         return r.run("merge", "IMPORT-001", "--approved-by", "Devon", "--expect", self.digest(r), session=S1)
 
     def test_merge_confirming_nothing(self):
-        imp = "`imported` · wiki/Retry, Options · 2026-12-15"
+        imp = imported("Options")
         with temp_repo() as r:
             setup(r)
             out = self.stage(r, f"**I-new1 — Something new.**\n{imp}\n")
@@ -719,16 +717,14 @@ class StandInTest(unittest.TestCase):
 
 
 class StagingStandInTest(unittest.TestCase):
-    IMP = "`imported` · wiki/Retry, Options · 2026-12-15"
+    IMP = imported("Options")
 
     def stage(self, r: Repo) -> Any:
         rep = (
             f"**I-new1 — The client retries three times.**\n{self.IMP}\n"
             f"**CN-new1 — Retry in the job layer.**\n{self.IMP}\n*rests on:* I-new1\n"
         )
-        code, out, err = r.run("stage", "IDEA-001", stdin=rep, session=S1)
-        assert code == 0, (out, err)
-        settle(r, out, "IMPORT-001")
+        settle(r, stage(r, "IDEA-001", rep, S1), "IMPORT-001")
         review = ok(r.run("review-bundle", "IMPORT-001", "--full", session=S1))["review"]
         self.assertEqual(review["gated"], ["I-new1", "CN-new1"])
         record_check(r, review["check"], "I-new1 | says more than the passage | cut it", "IMPORT-001")

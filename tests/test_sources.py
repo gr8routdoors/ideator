@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from idea import sources
-from idea.sources import AS_READ, CHANGED, GONE, MOVED, NOT_PINNED, WHOLE, CannotCite, Citation, Cited, Text
+from idea.sources import AS_READ, CHANGED, GONE, MOVED, NOT_PINNED, WHOLE, CannotCite, Text
 
 from tests.helpers import temp_repo
 
@@ -270,13 +270,14 @@ class PinTest(unittest.TestCase):
         self.assertEqual(cited("# A\n\nx \n \t\n\n# B\n", "A"), "# A\n\nx ")
 
     def test_a_file_that_is_not_text(self) -> None:
-        pin = sources.pin_of_file(b"%PDF-1")
+        one_file, other_file = sources.digest_of_file(b"%PDF-1"), sources.digest_of_file(b"%PDF-2")
+        pin = sources.pin_of_file(one_file)
         self.assertRegex(pin, r"^file sha256:[0-9a-f]{16}$")
         one, other = Text("page 1\nA  b"), Text("page 1\nA b")  # what was extracted, twice
         for text in (one, other, None):
-            found = sources.state("page 1", pin, text, b"%PDF-1")
+            found = sources.state("page 1", pin, text, one_file)
             self.assertEqual(found and found.name, AS_READ)
-            found = sources.state("page 1", pin, text, b"%PDF-2")
+            found = sources.state("page 1", pin, text, other_file)
             self.assertEqual(found and found.name, CHANGED)
         self.assertIsNone(sources.state("page 1", pin, one, None))
 
@@ -327,35 +328,6 @@ class StateTest(unittest.TestCase):
         self.assertEqual([became(DOC, p, after) for p in ("line 7", "Why")], [CHANGED, AS_READ])
 
 
-class ComparedTest(unittest.TestCase):
-    OLD = Cited("S-1", "Limits", "sha256:9be07712ac3d5e40")
-    NEW = Cited("S-1", "Limits", "sha256:41d0c6a7e95b3f28")
-
-    def test_one_passage_for_two_reasons(self) -> None:
-        both = [Citation(self.OLD, "The cap."), Citation(self.OLD, "The cause.")]
-        self.assertEqual(sources.compared(both), both)
-
-    def test_in_place_of_takes_every_reason_of_that_citation(self) -> None:
-        other = Citation(Cited("S-2", "Limits", self.OLD.pin), "Another source.")
-        cap, cause = Citation(self.NEW, "The cap.", self.OLD), Citation(self.NEW, "The cause.", self.OLD)
-        old = [Citation(self.OLD, "The cap."), Citation(self.OLD, "The cause."), other]
-        self.assertEqual(sources.compared([*old, cap, cause]), [other, cap, cause])
-
-    def test_a_later_citation_without_it_takes_nothing(self) -> None:
-        both = [Citation(self.OLD, "The cap."), Citation(self.NEW, "The cap.")]
-        self.assertEqual(sources.compared(both), both)
-
-    def test_another_passage_or_source_can_take_its_place(self) -> None:
-        for new in (Cited("S-1", "Caps", self.NEW.pin), Cited("S-3", "line 4", self.NEW.pin)):
-            last = Citation(new, "The cap.", self.OLD)
-            self.assertEqual(sources.compared([Citation(self.OLD, "The cap."), last]), [last])
-
-    def test_one_from_before_release_5(self) -> None:
-        old = Citation(Cited("S-1", "Limits", None))
-        new = Citation(self.NEW, "The cap.", old.cited)
-        self.assertEqual(sources.compared([old, new]), [new])
-
-
 class CopiesTest(unittest.TestCase):
     def test_keep_and_find(self) -> None:
         with temp_repo() as r:
@@ -381,9 +353,9 @@ class CopiesTest(unittest.TestCase):
         names = [sources.keep(ideas, t) for t in "abcd"]
         record = ideas / ".imports" / "merged" / "IMPORT-1"
         (record / "undo").mkdir(parents=True)
-        (ideas / ".imports" / "IMPORT-2.md").write_text(f"text {names[0]}\n", encoding="utf-8")
+        (ideas / ".imports" / "IMPORT-2.md").write_text(f"text {names[0]}\n\n## Effects\n", encoding="utf-8")
         (record / "record.json").write_text(f'{{"text": "{names[1]}"}}', encoding="utf-8")
-        (record / "undo" / "staging.md").write_text(f"text {names[2]}\n", encoding="utf-8")
+        (record / "undo" / "staging.md").write_text(f"text {names[2]}\n\n## Effects\n", encoding="utf-8")
         return record, names
 
     def test_a_copy_goes_when_nothing_names_it(self) -> None:
@@ -399,7 +371,7 @@ class CopiesTest(unittest.TestCase):
             record, names = self.imports(r.ideas)
             for file in (record / "record.json", record / "undo" / "staging.md", r.ideas / ".imports" / "IMPORT-2.md"):
                 whole = file.read_bytes()
-                for damaged in (b"\xff", b""):
+                for damaged in (b"\xff", b"", whole[: len(whole) // 2]):
                     file.write_bytes(damaged)
                     self.assertEqual(sources.forget_unnamed(r.ideas), 0)
                 file.unlink()

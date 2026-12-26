@@ -17,13 +17,12 @@ from idea.document import Idea, Ref, parse, render
 from idea.report import ReportError, parse_report
 
 from tests import test_gates as gates
-from tests.helpers import Repo, make_idea, temp_repo
+from tests.helpers import WIKI, Repo, imported, make_idea, page_with, temp_repo, with_source
 from tests.test_merged import (
     ADDS,
     MOVES,
     REVIEWED,
     S1,
-    W,
     digest,
     files,
     full_check,
@@ -189,16 +188,12 @@ class WithdrawTest(unittest.TestCase):
         self.assertIn("risk-targets-gone", [p.code for p in results(new)])
 
     def test_flaw_fixed_by_a_withdrawn_target(self):
-        text = make_idea(
-            I=["I-1 — a.", "I-2 — b."], FL=[f"FL-1 — error: I-2 is wrong\n{REVIEWED}\n*targets:* I-2"], migrated=True
-        )
+        text = make_idea(I=["I-1 — a.", "I-2 — b."], FL=[f"FL-1 — error: I-2 is wrong\n{REVIEWED}\n*targets:* I-2"])
         new, _ = rec(text, "**withdraw I-2** · Priya · wrong\n**flaw FL-1 → fixed by I-2** · Priya · withdrawn\n")
         self.assertIn("FL-1", [f.id for f in new.sections["FLf"]])
         self.assertEqual(failures(results(new)), [])
         # A fix that is not a target does not stand once withdrawn.
-        other = make_idea(
-            I=["I-1 — a.", "I-2 — b."], FL=[f"FL-1 — error: I-1 is wrong\n{REVIEWED}\n*targets:* I-1"], migrated=True
-        )
+        other = make_idea(I=["I-1 — a.", "I-2 — b."], FL=[f"FL-1 — error: I-1 is wrong\n{REVIEWED}\n*targets:* I-1"])
         self.assertIn(
             "I-2 was not added or changed by this report, and an existing entry is not a fix",
             refusal(other, "**withdraw I-2** · Priya · wrong\n**flaw FL-1 → fixed by I-2** · Priya · withdrawn\n"),
@@ -234,7 +229,6 @@ class WithdrawTest(unittest.TestCase):
         text = make_idea(
             I=["I-1 — x.", "I-2 — y."],
             history=[("FL-1", "I-1", "pruned", "hostile reviewer; gap: No owner")],
-            migrated=True,
         )
         new, res = rec(text, "**withdraw I-1** · Priya · r\n")
         self.assertEqual(res.readded_flaws, [{"id": "FL-2", "from": "FL-1"}])
@@ -443,7 +437,7 @@ class WithdrawFromTest(unittest.TestCase):
             self.assertEqual(out["id"], "IMPORT-002")
             self.assertEqual([c["entry"] for c in out["changes"]], ["R-3", "A-2", "Q-10", "O-3", "I-6", "RK-6"])
             text = sfile(r, 2).read_text()
-            self.assertIn(f"- C-1 · **withdraw R-3** · <approver> · taken back: {W}\n", text)
+            self.assertIn("- C-1 · **withdraw R-3** · <approver> · taken back: Retry solutioning (S-1)\n", text)
             self.assertIn(
                 {"entry": "FL-6", "why": "FL-6 is a Flaw; a Flaw is rejected instead: **flaw FL-6 → rejected**"},
                 out["skipped"],
@@ -456,7 +450,7 @@ class WithdrawFromTest(unittest.TestCase):
                 out["import_changes"],
                 [
                     {
-                        "change": "C-1 · cite R-1 · wiki/Retry, Constraints",
+                        "change": f"C-1 · cite R-1 · {WIKI.pinned('Constraints').replace(' · 2026-12-15', '')}",
                         "then": "the 'also in' note on R-1 stays; notes are never removed",
                     },
                     {
@@ -475,7 +469,8 @@ class WithdrawFromTest(unittest.TestCase):
             settle(r, out, "IMPORT-002")
             ok(merge(r, 2))
             self.assertIn(
-                "| R-3 | - | withdrawn | 2026-12-15 | Priya: taken back: wiki/Retry (was:", r.read("IDEA-001")
+                "| R-3 | - | withdrawn | 2026-12-15 | Priya: taken back: Retry solutioning (S-1) (was:",
+                r.read("IDEA-001"),
             )
 
     def test_following_moves_and_what_it_skips(self):
@@ -519,18 +514,20 @@ class WithdrawFromTest(unittest.TestCase):
     def test_reason_names_the_sources(self):
         with temp_repo() as r:
             setup(r)
-            two = f"**I-new1 — The vendor caps retries.**\n{imp()}\n\n**I-new2 — Billing counts retries.**\n`imported` · docs/billing.md, Fees · {TODAY}\n"
-            staged(r, two)
+            two = f"**I-new1 — The vendor caps retries.**\n{imp()}\n\n**I-new2 — Billing counts retries.**\n{imported('Fees', 'S-new2')}\n"
+            staged(r, two, pages=(WIKI, page_with("docs/billing.md", "Billing", "Fees")))
             ok(merge(r))
             ok(withdraw_from(r, "IMPORT-001", "IDEA-001"))
-            self.assertIn(f"· <approver> · taken back: {W}, docs/billing.md\n", sfile(r, 2).read_text())
+            self.assertIn(
+                "· <approver> · taken back: Retry solutioning (S-1), Billing (S-2)\n", sfile(r, 2).read_text()
+            )
 
     def test_refusals(self):
         with temp_repo() as r:
             setup(r, others=[("IDEA-002", make_idea(id="IDEA-002", title="Billing", I=["I-1 — x."]))])
             out = refused(withdraw_from(r, "IMPORT-009", "IDEA-001"))
             self.assertEqual(out["error"], "IMPORT-009 has no merge record in this checkout")
-            self.assertIn("--withdraw-from <document>", out["hint"])
+            self.assertIn("--withdraw-from S-n", out["hint"])
             staged(r, ADDS)
             ok(merge(r))
             out = refused(withdraw_from(r, "IMPORT-001", "IDEA-002"))
@@ -546,7 +543,7 @@ class WithdrawFromTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("it does not go with --hostile", err)
             out = refused(withdraw_from(r, "docs/nothing.md", "IDEA-001"))
-            self.assertEqual(out["error"], "nothing in IDEA-001 to withdraw from docs/nothing.md")
+            self.assertEqual(out["error"], "IDEA-001 has no source docs/nothing.md")
             self.assertFalse(sfile(r, 2).exists())
 
     def test_document_form_across_several_imports(self):
@@ -558,16 +555,18 @@ class WithdrawFromTest(unittest.TestCase):
                 r, f"**R-new1 — Retries stay under the cap.**\n{imp('Limits')}\n*priority:* must · {TODAY} · stated\n"
             )
             ok(merge(r, 2))
-            out = ok(withdraw_from(r, W, "IDEA-001"))
+            out = ok(withdraw_from(r, "S-1", "IDEA-001"))
             self.assertEqual([c["entry"] for c in out["changes"]], ["R-3", "I-6"])
             self.assertNotIn("import_changes", out)
             text = sfile(r, 3).read_text()
-            self.assertIn(f"- C-1 · **withdraw R-3** · <approver> · taken back: {W}\n", text)
+            self.assertIn("- C-1 · **withdraw R-3** · <approver> · taken back: Retry solutioning (S-1)\n", text)
 
 
 # ------------------------------------------------------------------ CUJ 19 and 21
 
-BILLING = "docs/meetings/2026-12-18-billing.md"
+BILLING = page_with(
+    "docs/meetings/2026-12-18-billing.md", "Billing meeting", "Decisions", "Vendor", "Finance", "Numbers"
+)
 
 
 def cuj19_idea() -> str:
@@ -588,7 +587,7 @@ def cuj19_idea() -> str:
 
 
 def billing(passage: str) -> str:
-    return f"`imported` · {BILLING}, {passage} · {TODAY}"
+    return imported(passage, date=TODAY)
 
 
 CUJ19_IMPORT = (
@@ -614,7 +613,7 @@ class CujTest(unittest.TestCase):
         other = make_idea(id="IDEA-006", title="Invoices", Q=["Q-1 — Is the retry fee on the invoice?"])
         with temp_repo() as r:
             adopt(r, [("IDEA-004", cuj19_idea()), ("IDEA-006", other)])
-            out = staged(r, CUJ19_IMPORT, target="IDEA-004")
+            out = staged(r, CUJ19_IMPORT, target="IDEA-004", pages=(BILLING,))
             full_check(r)
             rc = ok(merge(r))
             self.assertEqual(rc["created"]["R-new1"], "R-6")
@@ -634,7 +633,7 @@ class CujTest(unittest.TestCase):
             )
             text = sfile(r, 2).read_text()
             for n, e in enumerate(["R-6", "I-7", "I-8", "I-9", "I-10", "CN-3"], 1):
-                self.assertIn(f"- C-{n} · **withdraw {e}** · <approver> · taken back: {BILLING}\n", text)
+                self.assertIn(f"- C-{n} · **withdraw {e}** · <approver> · taken back: Billing meeting (S-1)\n", text)
             self.assertEqual(
                 [c["then"] for c in out["import_changes"]],
                 ["Q-2 reopens when I-8 is withdrawn", "D-2 stays discarded; stage a new entry to say I-3 again"],
@@ -653,10 +652,11 @@ class CujTest(unittest.TestCase):
             self.assertEqual(later["reopened"], ["Q-1"])
 
     def test_cuj_21_a_bad_source_in_a_teammates_checkout(self):
-        sla = "docs/vendor-sla.md"
+        sla = page_with("docs/vendor-sla.md", "Vendor SLA", "Support", "Uptime", "Credits", "Status")
+        final = page_with("docs/vendor-sla-final.md", "Final vendor SLA", "Support")
 
         def from_sla(passage: str) -> str:
-            return f"`imported` · {sla}, {passage} · 2026-12-14"
+            return f"`imported` · {sla.pinned(passage, date='2026-12-14')}"
 
         idea = make_idea(
             id="IDEA-003",
@@ -669,13 +669,15 @@ class CujTest(unittest.TestCase):
                 f"I-1 — Uptime is 99.9%.\n{from_sla('Uptime')}",
                 f"I-2 — Credits are 10%.\n{from_sla('Credits')}",
                 "I-3 — Credits pay for retries.\n`derived` · from I-2 · 2026-12-14",
-                f"I-4 — The vendor has a status page.\n*also in:* {sla}, Status · 2026-12-14",
+                f"I-4 — The vendor has a status page.\n*also in:* {sla.pinned('Status', date='2026-12-14')}",
             ],
             FL=[f"FL-2 — error: R-4 overstates the SLA\n{REVIEWED}\n*targets:* R-4"],
+            S=[sla.spec()],
         )
         with temp_repo() as r:
             adopt(r, [("IDEA-003", idea)])
-            out = ok(withdraw_from(r, sla, "IDEA-003"))
+            final.place(r)
+            out = ok(withdraw_from(r, "S-1", "IDEA-003"))
             self.assertEqual([c["entry"] for c in out["changes"]], ["R-4", "I-1", "I-2"])
             self.assertEqual(
                 out["skipped"],
@@ -686,22 +688,22 @@ class CujTest(unittest.TestCase):
                         "to close it by the withdraw",
                     },
                     {"entry": "I-3", "why": "cites I-2, which this import withdraws"},
-                    {"entry": "I-4", "why": f"an 'also in' note names {sla}; notes are never removed"},
+                    {"entry": "I-4", "why": "an 'also in' note names S-1; notes are never removed"},
                 ],
             )
             settle(r, out)
             # The teammate keeps every withdraw but R-4's and stages a corrected requirement.
             ok(r.run("drop", "IMPORT-001", "--items", "C-1", session=S1))
             fix = (
-                f"**R-new1 — The vendor answers within four hours.**\n`imported` · docs/vendor-sla-final.md, Support · {TODAY}\n"
+                f"**R-new1 — The vendor answers within four hours.**\n{imported('Support')}\n"
                 f"*priority:* must · {TODAY} · stated\n*supersedes:* R-4\n"
                 "**flaw FL-2 → fixed by R-new1** · <approver> · the final SLA says four hours\n"
             )
-            settle(r, ok(r.run("record", "IMPORT-001", stdin=fix, session=S1)))
+            settle(r, ok(r.run("record", "IMPORT-001", stdin=with_source(fix, final), session=S1)))
             code, got, err = r.run("merge", "IMPORT-001", "--approved-by", "Sam", "--expect", digest(r), session=S1)
             self.assertEqual(code, 0, (got, err))
             text = r.read("IDEA-003")
-            self.assertIn("| I-1 | - | withdrawn | 2026-12-15 | Sam: taken back: docs/vendor-sla.md (was:", text)
+            self.assertIn("| I-1 | - | withdrawn | 2026-12-15 | Sam: taken back: Vendor SLA (S-1) (was:", text)
             self.assertIn("| I-2 | - | withdrawn |", text)
             self.assertNotIn("| R-4 | - | withdrawn", text)
             self.assertIn("*set aside:* 2026-12-15 · superseded by R-5", text)
@@ -712,10 +714,12 @@ class CujTest(unittest.TestCase):
 class TimingTest(unittest.TestCase):
     def test_withdraw_from_on_a_large_idea(self):
         """Under a second on a 1,000-line idea with 30 other ideas (rough: the whole command)."""
+        cited = f"`imported` · {WIKI.pinned('Limits')}"
         big = make_idea(
             title="Big",
             budget_lines=2000,
-            I=[f"I-{n} — Insight number {n} about the vendor's behaviour.\n{imp()}" for n in range(1, 260)],
+            I=[f"I-{n} — Insight number {n} about the vendor's behaviour.\n{cited}" for n in range(1, 260)],
+            S=[WIKI.spec()],
             Q=[f"Q-{n} — Question number {n}?" for n in range(1, 60)],
         )
         others = [
@@ -727,7 +731,7 @@ class TimingTest(unittest.TestCase):
             r.adopt_all()
             self.assertGreater(len(r.read("IDEA-001").splitlines()), 1000)
             start = time.monotonic()
-            out = ok(r.run("stage", "IDEA-001", "--withdraw-from", W))
+            out = ok(r.run("stage", "IDEA-001", "--withdraw-from", "S-1"))
             elapsed = time.monotonic() - start
             self.assertEqual(len(out["changes"]), 259)
             self.assertLess(elapsed, 3.0)

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Generator, Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ PLUGIN = ROOT / "plugins" / "idea"
 BIN = PLUGIN / "bin" / "idea"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GRAMMAR = ROOT / "docs" / "designs" / "idea-grammar.md"
+WHY = "The page says so."
 DEFAULT_PROV = "`stated` · Devon · 2026-12-13"
 
 
@@ -131,7 +133,9 @@ def _entry_text(spec: str) -> list[str]:
     ident, _, headline = head.partition(" — ")
     out = [f"**{ident} — {headline}**"]
     rest = lines[1:]
-    if rest and rest[0].startswith("`"):
+    if ident.startswith("S-"):
+        pass
+    elif rest and rest[0].startswith("`"):
         out.append(rest[0])
         rest = rest[1:]
     else:
@@ -156,14 +160,14 @@ def make_idea(
     resolves_into: Iterable[str] = (),
     budget_lines: int = 1000,
     *,
-    migrated: bool = True,
+    release: int = 5,
     **sections: list[str],
 ) -> str:
     """Build an idea file text from a compact description.
 
     Sections are keyword lists of entry specs: R, A, Q, Qr (resolved), O, I, CN, RK, FL, FLf
-    (fixed), D. With `migrated` (the default) the file has `## Flaws` and `### Fixed` (release 3);
-    with `migrated=False`, it is a release 2 file.
+    (fixed), D, S (sources). `release` is the form of the file: 2 has no `## Flaws` and `### Fixed`,
+    which came with release 3, and up to 4 there is no `## Sources`, which came with release 5.
     An entry spec is "ID — headline" then optional provenance and body/tail lines.
     History rows are (old, new, op, note) tuples, dated `updated`.
     """
@@ -205,8 +209,9 @@ def make_idea(
         ("I", "## Insights"),
         ("CN", "## Conclusions"),
         ("RK", "## Risks"),
-        *([("FL", "## Flaws"), ("FLf", "### Fixed")] if migrated else []),
+        *([("FL", "## Flaws"), ("FLf", "### Fixed")] if release >= 3 else []),
         ("D", "## Discarded"),
+        *([("S", "## Sources")] if release >= 5 else []),
     ]
     for key, heading in titles:
         out += [heading, ""]
@@ -228,6 +233,90 @@ def make_idea(
     return "\n".join(out) + "\n"
 
 
+@dataclass(frozen=True)
+class Page:
+    """A document in a test repository, or at a URL, which an import cites as `S-new1` unless a test
+    says otherwise."""
+
+    path: str
+    title: str
+    text: str
+    type: str = "wiki_page · text/markdown"
+
+    @property
+    def address(self) -> str:
+        return self.path if ":" in self.path else f"`{self.path}`"
+
+    def place(self, repo: Repo) -> Path:
+        """The document, written into the repository when it is not there."""
+        path = repo.root / self.path
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(self.text, encoding="utf-8")
+        return path
+
+    def source(self, name: str = "S-new1") -> str:
+        """The source as a report and an idea file give it."""
+        return f"**{name} — {self.title}**\n*address:* {self.address}\n*type:* {self.type}\n"
+
+    def spec(self, name: str = "S-1") -> str:
+        """The source as `make_idea` takes it."""
+        return self.source(name).replace("**", "").rstrip("\n")
+
+    def pinned(self, passage: str, name: str = "S-1", *, date: str = "2026-12-15", why: str = WHY) -> str:
+        """A citation of the page as the writer stores it."""
+        from idea.sources import Text
+
+        pin = Text(self.text).cite(passage, name)
+        return f"{name}, {passage} · {pin} · {date} · {why}"
+
+
+WIKI = Page(
+    "docs/retry.md",
+    "Retry solutioning",
+    """# Retry solutioning
+
+## Constraints
+
+A run must finish within 30 minutes.
+
+## Vendor behaviour
+
+The vendor now sends Retry-After on every 429.
+The vendor client accepts a per-call deadline since version 3.2.
+
+## Options
+
+Honour Retry-After in the job, capped at the remaining window.
+Pass the remaining window to the client as a deadline.
+
+## Limits
+
+Three attempts in all.
+""",
+)
+
+
+def imported(passage: str, name: str = "S-new1", *, date: str = "2026-12-15", why: str = WHY) -> str:
+    """The provenance of a staged entry that cites a source of its report."""
+    return f"`imported` · {name}, {passage} · {date} · {why}"
+
+
+def with_source(report: str, *pages: Page) -> str:
+    """The report, with these pages (or WIKI) as its S-new1, S-new2 and so on, when it cites a source
+    and gives none."""
+    if "S-new" not in report or "**S-new1 — " in report:
+        return report
+    given = [page.source(f"S-new{n}") for n, page in enumerate(pages or (WIKI,), start=1)]
+    return "\n".join([*given, report])
+
+
+def page_with(path: str, title: str, *headings: str) -> Page:
+    """A page with something to cite under each heading."""
+    parts = [f"## {h}\n\nWhat {title} says about {h.lower()}.\n" for h in headings]
+    return Page(path, title, "\n".join([f"# {title}\n", *parts]))
+
+
 def grammar_blocks() -> list[str]:
     """The fenced code blocks of the grammar document's Example section, in order."""
     text = GRAMMAR.read_text(encoding="utf-8")
@@ -238,10 +327,21 @@ def grammar_blocks() -> list[str]:
 # ------------------------------------------------------------------ staging (release 2, Phase 3)
 
 
-def stage(repo: Repo, target: str, report: str, session: str | None = None, extra: Iterable[str] = ()) -> Any:
-    """`idea stage <target>` with the report on stdin; return the staging result (asserting success)."""
+def stage(
+    repo: Repo,
+    target: str,
+    report: str,
+    session: str | None = None,
+    extra: Iterable[str] = (),
+    pages: Iterable[Page] = (WIKI,),
+) -> Any:
+    """`idea stage <target>` with the report on stdin; return the staging result (asserting success).
+    A report that cites a source without giving it cites `pages`."""
+    pages = tuple(pages)
+    for page in pages:
+        page.place(repo)
     args = ["stage", *(["--new"] if target == "new" else [target]), *extra]
-    code, out, err = repo.run(*args, stdin=report, session=session)
+    code, out, err = repo.run(*args, stdin=with_source(report, *pages), session=session)
     assert code == 0, (out, err)
     return out
 
@@ -255,18 +355,18 @@ REFUSAL_CASES: list[tuple[str, str, str]] = [
     ("invariant failure", "**I-new3 — derived from nothing**\n`derived` · from Q-99 · 2026-12-15\n", "invariant 4"),
     (
         "imported R without priority",
-        "**R-new1 — r**\n`imported` · wiki/Retry, Constraints · 2026-12-15\n",
+        "**R-new1 — r**\n`imported` · S-new1, Constraints · 2026-12-15 · r\n",
         "needs a priority note",
     ),
     (
         "confirmed by on a staged entry",
-        "**CN-new1 — c**\n`imported` · wiki/Retry, Options · 2026-12-15\n*confirmed by:* Priya · 2026-12-15\n",
+        "**CN-new1 — c**\n`imported` · S-new1, Options · 2026-12-15 · r\n*confirmed by:* Priya · 2026-12-15\n",
         "carries no 'confirmed by' note",
     ),
     (
         "staged conclusion targeted by an open Flaw",
         (
-            "**CN-new1 — Retry in the vendor client.**\n`imported` · wiki/Retry, Options · 2026-12-15\n"
+            "**CN-new1 — Retry in the vendor client.**\n`imported` · S-new1, Options · 2026-12-15 · r\n"
             "**FL-new2 — contradiction: CN-new1 and I-new1 cannot both hold**\n`reviewed` · import · 2026-12-15\n"
             "*targets:* CN-new1, I-new1\n"
         ),

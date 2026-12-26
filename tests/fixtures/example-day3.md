@@ -88,6 +88,10 @@ The retry happens inside the client library, before our code sees the error.
 `assumed` · - · 2026-12-13
 Invalidated: The client retries 429 responses three times (I-1).
 
+## Sources
+
+*(none yet)*
+
 ## Resolution
 
 *(none yet)*

@@ -215,6 +215,8 @@ class GivenTest(Refusals):
         for given in ("docs/a.md", "none", "https://x.org\x00", "https://x.org/\ud800", "C:\\kim\\a.txt"):
             self.refused(given, "this is not a URL")
         self.refused("none · a\nb", "a line break")
+        self.refused("none · pasted by Kim · on Slack", "must not contain ' · '")
+        self.refused("none ·  Kim", "must not start or end with spaces")
 
     def test_names_that_cannot_be_written(self) -> None:
         for encoded in ("%60", "%0A", "%0D", "%00"):

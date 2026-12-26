@@ -6,16 +6,14 @@ produces.
 
 from __future__ import annotations
 
-import datetime
 import re
-from collections.abc import Container, Iterable, Iterator
-from typing import Any, Callable, NamedTuple, NoReturn, Optional, Union
+from collections.abc import Container, Iterable, Iterator, Sequence
+from typing import Any, Callable, NamedTuple, NoReturn, Optional, TypeVar, Union
 
-from . import grammar
+from . import citations, grammar
+from .citations import BadSource, Citation, Source
+from .freetext import DATE, NUM, SEP, free_text_error, valid_date
 from .frontmatter import SchemaError, read_header, write_header
-
-DATE = r"\d{4}-\d\d-\d\d"
-NUM = r"[1-9][0-9]*"
 
 
 def prefix_pattern(prefixes: list[str]) -> str:
@@ -29,7 +27,6 @@ PREFIX = rf"(?:{PREFIX_ALT})"
 ENTRY_ID = rf"{PREFIX}-{NUM}"
 IDEA_ID = r"IDEA-\d{3,}"
 ENTRY_REF = rf"{ENTRY_ID}(?: in {IDEA_ID})?"
-SEP = " · "
 
 HEADING_RE = re.compile(rf"^\*\*({PREFIX})-({NUM}) — (.*[^*])\*\*$")
 PLACEHOLDER_RE = re.compile(rf"\b({PREFIX_ALT})-new([1-9][0-9]*)\b")
@@ -47,6 +44,7 @@ TAIL_RE = re.compile(r"^\*([a-z ]+):\* (.*)$")
 HISTORY_RE = re.compile(rf"^\| ({ENTRY_ID}) \| ({ENTRY_ID}|-) \| ([a-z]+) \| ({DATE}) \| (.*) \|$")
 HISTORY_HEAD = ["| Old | New | Operation | Date | Note |", "|---|---|---|---|---|"]
 NONE_YET = "*(none yet)*"
+CITATION_FORM = "'<source>, <passage> · <date> · <reason>' (the writer adds the hash)"
 RESOLUTION_RES = [
     re.compile(rf"^- ({DATE}) · resolved · (.+)$"),
     re.compile(
@@ -76,39 +74,7 @@ def idea_number(idea_id: str) -> int:
     return int(idea_id.split("-", 1)[1])
 
 
-def valid_date(s: str) -> bool:
-    try:
-        datetime.date.fromisoformat(s)
-        return bool(re.match(rf"^{DATE}$", s))
-    except ValueError:
-        return False
-
-
-# ---------------------------------------------------------------- free text
-
-
-def free_text_error(text: str | None, what: str, *, comma: bool = True, empty_ok: bool = False) -> str | None:
-    """G§9 free text: one line, no ' · '; person and document no ', '."""
-    if text is None or (text.strip() == "" and not empty_ok):
-        return f"{what} must not be empty"
-    if "\n" in text or "\r" in text:
-        return f"{what} must be one line"
-    if SEP in text:
-        return f"{what} must not contain ' · '"
-    if not comma and ", " in text:
-        return f"{what} must not contain ', '"
-    if text != text.strip():
-        return f"{what} must not start or end with spaces"
-    return None
-
-
-def headline_error(text: str) -> str | None:
-    err = free_text_error(text, "a headline")
-    if err:
-        return err
-    if text.endswith("*"):
-        return "a headline must not end in '*'"
-    return None
+# ---------------------------------------------------------------- lines of prose
 
 
 def escape_line(line: str) -> str:
@@ -190,9 +156,8 @@ class Note:
         ref: Ref | None = None,
         by_op: str | None = None,
         by: str | None = None,
-        document: str | None = None,
-        passage: str | None = None,
         by_idea: str | None = None,
+        citation: Citation | None = None,
     ) -> None:
         self.kind = kind
         self.date = date
@@ -202,9 +167,12 @@ class Note:
         self.ref = ref  # reopened: answer or fix now; invalidated by: the entry, with its idea; fixed by: the fix
         self.by_op = by_op  # set aside: "killed" | "superseded"
         self.by = by  # set aside: entry id
-        self.document = document  # also in
-        self.passage = passage  # also in
         self.by_idea = by_idea  # set aside: the idea of `by`, when another idea (a take-down)
+        self.citation = citation  # also in
+
+    @classmethod
+    def also_in(cls, citation: Citation) -> Note:
+        return cls("also in", citation.date, citation=citation)
 
     def render(self) -> str:
         k = self.kind
@@ -221,8 +189,8 @@ class Note:
             return f"*set aside:* {self.date} · {self.by_op} by {self.by}" + (
                 f" in {self.by_idea}" if self.by_idea else ""
             )
-        if k == "also in":
-            return f"*also in:* {self.document}, {self.passage} · {self.date}"
+        if k == "also in" and self.citation is not None:
+            return f"*also in:* {self.citation.render()}"
         if k == "invalidated by":
             return f"*invalidated by:* {self.date} · {self.ref}"
         if k == "state":
@@ -234,6 +202,7 @@ class Note:
 
 # A line of an entry's tail.
 TailItem = Union[Link, Note]
+SomeSource = TypeVar("SomeSource", bound=Source)
 
 
 def _parse_link(name: str, rest: str) -> Link:
@@ -265,17 +234,10 @@ def _parse_invalidates(rest: str) -> Link:
 
 
 def _parse_also_in(rest: str) -> Note:
-    src, sep, date = rest.rpartition(SEP)
-    doc, sep2, passage = src.partition(", ")
-    if (
-        not sep
-        or not sep2
-        or not valid_date(date)
-        or free_text_error(doc, "a document", comma=False)
-        or free_text_error(passage, "a passage")
-    ):
-        raise SchemaError("'also in' must be '<document>, <passage> · <date>'")
-    return Note("also in", date, document=doc, passage=passage)
+    try:
+        return Note.also_in(citations.parse_citation(rest))
+    except BadSource as ex:
+        raise SchemaError(f"'also in' must be {CITATION_FORM}: {ex}") from ex
 
 
 def _parse_invalidated_by(rest: str) -> Note:
@@ -435,12 +397,22 @@ def _source_error(kind: str, source: str) -> str | None:
 
 class Provenance:
     def __init__(
-        self, kind: str, source: str | None = None, from_refs: list[Ref] | None = None, date: str | None = None
+        self,
+        kind: str,
+        source: str | None = None,
+        from_refs: list[Ref] | None = None,
+        date: str | None = None,
+        citation: Citation | None = None,
     ) -> None:
         self.kind = kind
-        self.source = source  # person, location or "document, passage"
+        self.source = source  # person or location
         self.from_refs = from_refs or []
         self.date = date
+        self.citation = citation  # imported: the passage it rests on first
+
+    @classmethod
+    def imported(cls, citation: Citation) -> Provenance:
+        return cls("imported", date=citation.date, citation=citation)
 
     @classmethod
     def parse(cls, line: str) -> Provenance:
@@ -448,6 +420,11 @@ class Provenance:
         if not m:
             raise SchemaError(f"'{line}' is not a provenance line")
         kind, rest = m.group(1), m.group(2)
+        if kind == "imported":
+            try:
+                return cls.imported(citations.parse_citation(rest))
+            except BadSource as ex:
+                raise SchemaError(f"an imported provenance must be '`imported` · ' and {CITATION_FORM}: {ex}") from ex
         parts = rest.split(SEP)
         if len(parts) != 2 or not valid_date(parts[1]):
             raise SchemaError(f"provenance must be '`{kind}` · <source> · <date>'")
@@ -463,17 +440,14 @@ class Provenance:
             if mid != "-":
                 raise SchemaError("an assumed provenance must be '`assumed` · - · <date>'")
             return cls(kind, None, None, date)
-        if kind == "imported":
-            doc, sep, passage = mid.partition(", ")
-            if not sep or free_text_error(doc, "a document") or free_text_error(passage, "a passage"):
-                raise SchemaError("an imported provenance must be '`imported` · <document>, <passage> · <date>'")
-            return cls(kind, mid, None, date)
         err = _source_error(kind, mid)
         if err:
             raise SchemaError(err)
         return cls(kind, mid, None, date)
 
     def render(self) -> str:
+        if self.citation is not None:
+            return f"`{self.kind}` · {self.citation.render()}"
         if self.kind == "derived":
             mid = "from " + ", ".join(str(r) for r in self.from_refs)
         elif self.kind == "assumed":
@@ -551,6 +525,20 @@ class Entry:
             elif t.kind in ("invalidated by", "fixed by") and t.ref is not None:
                 yield t.ref, t.kind
 
+    def passages(self) -> list[Citation]:
+        """The citations of sources that it rests on, as written: its provenance's, then its
+        `also in` notes'. `citations.compared` leaves out those that another took the place of."""
+        first = self.provenance.citation
+        return ([first] if first else []) + [n.citation for n in self.notes("also in") if n.citation]
+
+    def cite_with(self, change: Callable[[Citation], Citation]) -> None:
+        """Rewrite every citation of a source in place."""
+        if self.provenance.citation is not None:
+            self.provenance = Provenance.imported(change(self.provenance.citation))
+        self.tail = [
+            Note.also_in(change(t.citation)) if isinstance(t, Note) and t.citation is not None else t for t in self.tail
+        ]
+
     def dependency_refs(self, *, answers: bool = True) -> Iterator[Ref]:
         """What the entry rests on, as the entries left resting on a withdrawn one are found
         (release 4): its `derived` from-list and its links, and, with `answers`, a resolved
@@ -592,13 +580,16 @@ class Idea:
         forked_from: Ref | None = None,
         problem: Iterable[str] | None = None,
         *,
-        migrated: bool = False,
+        has_flaws_section: bool = False,
+        has_sources_section: bool = False,
     ) -> None:
         self.header = header
         self.forked_from = forked_from  # Ref(entry, idea) or None
         self.problem = list(problem or [])
-        self.migrated = migrated  # the file has `## Flaws` (release 3)
+        self.has_flaws_section = has_flaws_section  # not before release 3
+        self.has_sources_section = has_sources_section  # not before release 5
         self.sections: dict[str, list[Entry]] = {k: [] for k in grammar.SECTION_KEYS}
+        self.sources: list[Source] = []
         self.resolution: list[str] = []  # lines without the leading "- "
         self.history: list[HistoryRow] = []
 
@@ -614,6 +605,22 @@ class Idea:
     @property
     def status(self) -> str:
         return self.header["status"]
+
+    @property
+    def migrated(self) -> bool:
+        """Whether the file is in this release's form: both later sections, and no citation that has
+        a document's name for its source. Merging a branch from before the upgrade can bring one."""
+        return self.has_flaws_section and self.has_sources_section and not any(self.old_citations())
+
+    def old_citations(self) -> Iterator[Citation]:
+        """The citations in the form of before release 5, in file order."""
+        for e in self.entries():
+            for c in e.passages():
+                if c.names_document or (c.cited.pin is None and not self.has_sources_section):
+                    yield c
+
+    def source(self, ident: str) -> Source | None:
+        return next((s for s in self.sources if s.id == ident), None)
 
     def entries(self) -> Iterator[Entry]:
         for k in grammar.SECTION_KEYS:
@@ -1055,7 +1062,7 @@ class Idea:
 
         holders = [self] if aidea is self else [self, aidea]
         found = [self.name(node) for holder in holders for node in holder.contradicting(aidea.id, aend, load)]
-        if not self.migrated:
+        if not self.has_flaws_section:
             found += [
                 name(idea, ident)
                 for idea in holders
@@ -1081,7 +1088,7 @@ class Idea:
         joined by a `contradicts` link, followed forward, each (idea, entry) with the side carrying
         the link first, once each; none once the idea is migrated. `others` names the active and
         resolved ideas whose links into this idea count; each is read through `load`."""
-        if self.migrated:
+        if self.has_flaws_section:
             return []
         pairs = [
             ((self.id, a), (other.idea or self.id, str(other.entry)))
@@ -1295,9 +1302,15 @@ class Fakes:
             item.ref = self.show_ref(item.ref)
         if item.by is not None:
             item.by = self.from_fake.get(item.by, item.by)
-        for f in ("person", "reason", "document", "passage"):
-            setattr(item, f, self.show_text(getattr(item, f)))
+        item.person = self.show_text(item.person)
+        item.reason = self.show_text(item.reason)
+        if item.citation is not None:
+            item.citation = self.show_citation(item.citation)
         return item
+
+    def show_citation(self, citation: Citation) -> Citation:
+        passage, reason = self.show_text(citation.cited.passage), self.show_text(citation.reason)
+        return citation._replace(cited=citation.cited._replace(passage=passage or ""), reason=reason or "")
 
 
 # ---------------------------------------------------------------- parse
@@ -1404,6 +1417,7 @@ def _parse_entry_provenance(ln: int, line: str, fakes: Fakes | None) -> Provenan
     if fakes:
         prov.from_refs = [fakes.show_ref(r) for r in prov.from_refs]
         prov.source = fakes.show_text(prov.source)
+        prov.citation = prov.citation and fakes.show_citation(prov.citation)
     return prov
 
 
@@ -1431,10 +1445,13 @@ _HEADER_LINES = 13  # the header is 13 lines
 _FLAW_TITLES = [grammar.SECTION_TITLES[k] for k in grammar.FLAW_SECTION_KEYS]
 
 
-def _section_order(*, migrated: bool) -> list[str]:
-    """The sections of an idea file in order; `## Flaws` and `### Fixed` only once migrated."""
-    keys = [k for k in grammar.SECTION_KEYS if migrated or k not in grammar.FLAW_SECTION_KEYS]
-    return ["## Problem", *(grammar.SECTION_TITLES[k] for k in keys), "## Resolution", "## History"]
+def _section_order(got: list[str]) -> list[str]:
+    """The sections of an idea file in order. `## Flaws` and `### Fixed` are there from release 3 on,
+    and `## Sources` from release 5 on."""
+    has_flaws, has_sources = _FLAW_TITLES[0] in got, grammar.SOURCES_TITLE in got
+    keys = [k for k in grammar.SECTION_KEYS if has_flaws or k not in grammar.FLAW_SECTION_KEYS]
+    sources = [grammar.SOURCES_TITLE] if has_sources else []
+    return ["## Problem", *(grammar.SECTION_TITLES[k] for k in keys), *sources, "## Resolution", "## History"]
 
 
 class _BodyLines:
@@ -1468,9 +1485,13 @@ def parse(text: str) -> Idea:
     forked_from = _parse_preamble(cursor, header)
     segs = split_sections(lines, cursor.i)
     headings = [s[0] for s in segs]
-    migrated = _FLAW_TITLES[0] in headings
-    _check_section_order(headings, migrated=migrated)
-    idea = Idea(header, forked_from, migrated=migrated)
+    _check_section_order(headings)
+    idea = Idea(
+        header,
+        forked_from,
+        has_flaws_section=_FLAW_TITLES[0] in headings,
+        has_sources_section=grammar.SOURCES_TITLE in headings,
+    )
     for heading, seg_content, seg_ln in segs:
         _parse_section(idea, heading, trim_blank_lines(seg_content), seg_ln + _HEADER_LINES)
     return idea
@@ -1512,8 +1533,8 @@ def _parse_forked_from(cursor: _BodyLines) -> Ref | None:
     return Ref(m.group(1), m.group(2))
 
 
-def _check_section_order(got: list[str], *, migrated: bool) -> None:
-    order = _section_order(migrated=migrated)
+def _check_section_order(got: list[str]) -> None:
+    order = _section_order(got)
     for want, have in zip(order, got + [None] * len(order)):
         if want != have:
             raise SchemaError(
@@ -1528,6 +1549,33 @@ def _parse_section(idea: Idea, heading: str, content: list[str], ln: int) -> Non
         return
     key = next(k for k in grammar.SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
     idea.sections[key] = parse_entries(key, content, ln)
+    for e in idea.sections[key]:
+        for citation in e.passages():
+            if err := citations.filed_error(citation):
+                raise SchemaError(f"section '{heading}': {e.id}: {err}")
+
+
+def _parse_sources(idea: Idea, content: list[str], ln: int) -> None:
+    if content != [NONE_YET]:
+        idea.sources = [parse_one_source(chunk, at, citations.parse_source) for at, chunk in source_chunks(content, ln)]
+
+
+def source_chunks(content: list[str], lineno: int) -> Iterator[tuple[int, list[str]]]:
+    """The lines of `## Sources` cut at each source's heading, with the heading's line number."""
+    if not content:
+        raise SchemaError(f"line {lineno}: section '{grammar.SOURCES_TITLE}' is empty; write '{NONE_YET}'")
+    starts = [i for i, line in enumerate(content) if line.startswith("**")]
+    if not starts or starts[0] != 0:
+        raise SchemaError(f"line {lineno + 1}: text outside a source in '{grammar.SOURCES_TITLE}'")
+    for start, end in zip(starts, [*starts[1:], len(content)]):
+        yield lineno + start + 1, trim_blank_lines(content[start:end])
+
+
+def parse_one_source(chunk: list[str], lineno: int, parser: Callable[[list[str]], SomeSource]) -> SomeSource:
+    try:
+        return parser(chunk)
+    except BadSource as ex:
+        raise SchemaError(f"line {lineno + ex.line}: {ex}") from ex
 
 
 def _parse_problem(idea: Idea, content: list[str], ln: int) -> None:
@@ -1559,12 +1607,20 @@ def _parse_history(idea: Idea, content: list[str], ln: int) -> None:
 
 _SPECIAL_SECTIONS: dict[str, Callable[[Idea, list[str], int], None]] = {
     "## Problem": _parse_problem,
+    grammar.SOURCES_TITLE: _parse_sources,
     "## Resolution": _parse_resolution,
     "## History": _parse_history,
 }
 
 
 # ---------------------------------------------------------------- render
+
+
+def render_section(title: str, items: Sequence[Entry] | Sequence[Source]) -> list[str]:
+    out = [title, ""]
+    for item in items:
+        out += [*item.render(), ""]
+    return out if items else [*out, NONE_YET, ""]
 
 
 def render(idea: Idea) -> str:
@@ -1583,17 +1639,10 @@ def render(idea: Idea) -> str:
     out += [escape_line(p) for p in idea.problem]
     out.append("")
     for key in grammar.SECTION_KEYS:
-        if key in grammar.FLAW_SECTION_KEYS and not idea.migrated:
-            continue
-        out.append(grammar.SECTION_TITLES[key])
-        out.append("")
-        entries = idea.sections[key]
-        if not entries:
-            out.append(NONE_YET)
-            out.append("")
-        for e in entries:
-            out += e.render()
-            out.append("")
+        if idea.has_flaws_section or key not in grammar.FLAW_SECTION_KEYS:
+            out += render_section(grammar.SECTION_TITLES[key], idea.sections[key])
+    if idea.has_sources_section or idea.sources:
+        out += render_section(grammar.SOURCES_TITLE, idea.sources)
     out.append("## Resolution")
     out.append("")
     if idea.resolution:
@@ -1614,11 +1663,11 @@ def render(idea: Idea) -> str:
 def new_idea(
     header: dict[str, Any], problem: list[str], forked_from: Ref | None = None, template: str | None = None
 ) -> Idea:
-    """A new idea from the body template (templates/idea.md); a new idea is migrated (release 3)."""
+    """A new idea from the body template (templates/idea.md); with every section."""
     import string
 
     if template is None:
-        return Idea(header, forked_from, problem, migrated=True)
+        return Idea(header, forked_from, problem, has_flaws_section=True, has_sources_section=True)
     ff = f"*forked from:* {forked_from}\n\n" if forked_from else ""
     body = string.Template(template).substitute(
         id=header["id"], title=header["title"], forked_from=ff, problem="\n".join(escape_line(p) for p in problem)

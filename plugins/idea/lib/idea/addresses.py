@@ -18,6 +18,7 @@ from typing import NamedTuple
 from urllib.parse import SplitResult, quote, unquote, unquote_to_bytes, urlsplit
 
 from . import gitutil
+from .freetext import free_text_error
 
 GITHUB, GITLAB, BITBUCKET, CODEBERG = "github.com", "gitlab.com", "bitbucket.org", "codeberg.org"
 KNOWN_HOSTS = (GITHUB, GITLAB, BITBUCKET, CODEBERG)  # each repository is at one path, however it is reached
@@ -125,6 +126,8 @@ def store(given: str, root: Path) -> Stored:
     """The stored form of an address as a report gives it; `root` is this repository's."""
     if given.startswith(NONE):
         _check_name(given.replace("`", ""), "description")
+        if err := free_text_error(given[len(NONE) :], f"what follows '{NONE}'"):
+            raise BadAddress(err)
         for word in given.split():
             _refuse_secrets(word)
         return Stored(given)
@@ -160,6 +163,24 @@ def store(given: str, root: Path) -> Stored:
             "git@git.corp.example:finance/billing.git · `docs/a.md` · branch `main`"
         )
     return Stored(_ordinary(url))
+
+
+def of_name(name: str, root: Path) -> str | None:
+    """The address of a document that an idea from before release 5 has only a name for: the path of a
+    file in this repository or the URL that the name is. None when it is neither, and for a link to a
+    file on a host for repositories, because nobody is there to say where its branch ends."""
+    is_uri = name.lower().startswith("file:")
+    try:
+        if not is_uri and "://" not in name and not _is_file(root / name):
+            return None
+        if is_uri or "://" not in name:
+            here = _stored_on_this_machine(name, None, root) if is_uri else _stored_file(root / name, None, root)
+            if PATH_NAME_RE.match(here.address) and _is_file(root / here.address.strip("`")):
+                return here.address
+            return name if is_uri and URL_RE.match(name) else None
+        return None if _link(name) else store(name, root).address
+    except (BadAddress, OSError, ValueError):
+        return name if is_uri and URL_RE.match(name) else None
 
 
 def _said(branch: str | None, default: str | None) -> Branch:
@@ -382,13 +403,38 @@ def _stored_here(written: str, root: Path) -> Stored:
     return _stored_file(file, None, root)
 
 
-def _stored_on_this_machine(uri: str, said: Branch | None, root: Path) -> Stored:
+def file_named(given: str, root: Path) -> Path | None:
+    """The file on this machine that an address names as a report gives it, when there is one."""
+    m = GIVEN_RE.match(given)
+    if path := PATH_NAME_RE.match(given):
+        file = root / path[1]
+    elif m is not None and m["path"] is None and m["url"].lower().startswith("file:"):
+        try:
+            named = _file_of_uri(m["url"])
+        except BadAddress:
+            return None
+        if named is None:
+            return None
+        file = named
+    else:
+        return None
+    return file if _is_file(file) else None
+
+
+def _file_of_uri(uri: str) -> Path | None:
+    """The path that a file:// URI has, or None when it is of another machine."""
     parts = _split(uri)
     if parts is None or parts.query or parts.fragment or not parts.path.startswith("/"):
         raise BadAddress("write a file:// URI with the whole path, its '#', '?', '%' and spaces percent-encoded")
-    file = Path(os.fsdecode(unquote_to_bytes(parts.path)))
-    if parts.hostname not in (None, "localhost") or not _is_file(file):
-        return _no_address(file, "there is no such file on this machine")
+    if parts.hostname not in (None, "localhost"):
+        return None
+    return Path(os.fsdecode(unquote_to_bytes(parts.path)))
+
+
+def _stored_on_this_machine(uri: str, said: Branch | None, root: Path) -> Stored:
+    file = _file_of_uri(uri)
+    if file is None or not _is_file(file):
+        return _no_address(file or Path(unquote(uri)), "there is no such file on this machine")
     return _stored_file(file, said, root)
 
 
@@ -437,7 +483,8 @@ def _from_clone(file: Path, clone: Path, said: Branch | None) -> Stored:
 
 
 def _no_address(file: Path, reason: str) -> Stored:
-    return Stored(f"{NONE}the file {UNWRITABLE_RE.sub('?', file.name)}", reason=reason)
+    name = " ".join(UNWRITABLE_RE.sub("?", file.name).replace("·", "?").split())
+    return Stored(f"{NONE}the file {name}", reason=reason)
 
 
 def _is_file(file: Path) -> bool:
@@ -453,6 +500,16 @@ def _within(file: Path, root: Path) -> bool:
 
 
 # ------------------------------------------------------------------ a stored address, read and compared
+
+
+def path_here(address: str, root: Path) -> str | None:
+    """The path in this repository of a file that a stored address names by the repository's URL."""
+    file = read(address)
+    remote = gitutil.remote(root) if file is not None else None
+    ours = repository(remote.url) if remote is not None else None
+    if file is None or ours is None or file.key() != file._replace(repository=ours).key():
+        return None
+    return file.path
 
 
 def read(address: str) -> RepoFile | None:

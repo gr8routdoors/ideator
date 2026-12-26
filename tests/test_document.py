@@ -7,7 +7,7 @@ from tests.helpers import fixture, grammar_blocks, make_idea
 
 # A file using every production of G§9.
 EVERY = make_idea(
-    migrated=False,
+    release=2,
     id="IDEA-002",
     title="Everything",
     forked_from="Q-7 in IDEA-001",
@@ -268,7 +268,7 @@ class QueriesTest(unittest.TestCase):
     def test_g4_queries(self):
         idea = document.parse(
             make_idea(
-                migrated=False,
+                release=2,
                 R=["R-1 — r", "R-2 — s\n*priority:* should · 2026-12-13 · x"],
                 CN=["CN-1 — c\n*fails:* R-1, R-2\n*contradicts:* I-1"],
                 I=["I-1 — i", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-1"],
@@ -300,7 +300,7 @@ RESOLVED = make_idea(
     history=[("RK-1", "-", "closed", 'no longer a concern (was: "r")')],
 )
 ACTIVE = make_idea(
-    migrated=False,
+    release=2,
     id="IDEA-012",
     I=["I-4 — Resends.\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003\n*kills:* O-2 in IDEA-003"],
 )
@@ -311,12 +311,49 @@ class Release2NotationTest(unittest.TestCase):
         for text in (RESOLVED, ACTIVE):
             self.assertEqual(document.render(document.parse(text)), text)
 
+    def test_sources(self):
+        """Each address stands in the file as it is, whatever is in it."""
+        for address in (
+            "`docs/a b · c @ d #1.md`",
+            "`pkg/__init__.py`",
+            "https://en.example.org/wiki/Limit_(mathematics)*_x",
+            "kb://acme/team-a/doc/42?rev=9",
+            "git+ssh://git@git.corp.example:7999/finance/billing.git@release/2#docs/Größe%20%231.md",
+            "https://github.com/acme/platform/blob/release%2F2/docs/api.md",
+            "none · pasted by Kim",
+            "none · not recorded",
+        ):
+            with self.subTest(address):
+                text = make_idea(S=[f"S-1 — A page\n*address:* {address}\n*also at:* `old.md`\n*type:* wiki_page"])
+                idea = document.parse(text)
+                self.assertEqual(document.render(idea), text)
+                self.assertEqual((idea.sources[0].address, idea.sources[0].also_at), (address, ["`old.md`"]))
+
+    def test_malformed_sources(self):
+        good = ["S-1 — A page", "*address:* `docs/a.md`", "*type:* wiki_page"]
+        for number, line in (
+            (0, "S-01 — A page"),
+            (1, "*address:* docs/a.md"),
+            (1, "*address:* https://x.example/a b"),
+            (1, "*address:* `docs/a`b.md`"),
+            (1, "*address:*"),
+            (1, "*addres:* `docs/a.md`"),
+            (2, "*type:*"),
+            (2, "*type:* Wiki Page!"),
+            (2, "*also at:* `docs/b.md`"),
+        ):
+            with self.subTest(line), self.assertRaises(document.SchemaError):
+                document.parse(make_idea(S=["\n".join([*good[:number], line, *good[number + 1 :]])]))
+        given = "*address:* https://github.com/acme/platform/blob/a/b.md · branch `a`"
+        with self.assertRaises(document.SchemaError):
+            document.parse(make_idea(S=["\n".join([good[0], given, good[2]])]))
+
     def test_also_in(self):
         i1 = document.parse(RESOLVED).entry("I-1")
-        notes = i1.notes("also in")
+        cited = i1.passages()
         self.assertEqual(
-            [(n.document, n.passage, n.date) for n in notes],
-            [("wiki/Callbacks", "Delivery", "2026-12-14"), ("docs/x.md", "lines 3-9", "2026-12-15")],
+            [(*c.cited, c.date) for c in cited if c != i1.provenance.citation],
+            [("wiki/Callbacks", "Delivery", None, "2026-12-14"), ("docs/x.md", "lines 3-9", None, "2026-12-15")],
         )
         for bad in ("*also in:* no passage · 2026-12-14", "*also in:* a, b · 2026-13-40", "*also in:* a, b"):
             with self.assertRaises(SchemaError):
@@ -375,7 +412,6 @@ if __name__ == "__main__":
 FL_PROV = "`reviewed` · hostile reviewer · 2026-12-16"
 FLAWS = make_idea(
     id="IDEA-014",
-    migrated=True,
     R=["R-3 — Retries are capped at three."],
     O=["O-2 — Deliver jobs in order."],
     I=["I-9 — The diagram shows five retries."],
@@ -436,7 +472,7 @@ class FlawFormTest(unittest.TestCase):
         self.assertEqual((reopened.value, str(reopened.ref)), ("fix", "D-1"))
 
     def test_a_release_2_file_reads_and_renders_unchanged(self):
-        text = make_idea(migrated=False, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
+        text = make_idea(release=2, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
         idea = document.parse(text)
         self.assertFalse(idea.migrated)
         self.assertEqual(document.render(idea), text)
@@ -444,7 +480,7 @@ class FlawFormTest(unittest.TestCase):
         self.assertEqual(idea.legacy_conflicts(), ["I-1 contradicts I-2"])
 
     def test_a_migrated_file_has_no_legacy_conflicts(self):
-        text = make_idea(migrated=True, I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
+        text = make_idea(I=["I-1 — x\n`stated` · Devon · 2026-12-13\n*contradicts:* I-2", "I-2 — y"])
         self.assertEqual(document.parse(text).legacy_conflicts(), [])
 
     def test_refusals(self):

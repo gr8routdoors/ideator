@@ -13,12 +13,22 @@ import json
 import unittest
 from typing import Any
 
-from tests.helpers import FIXTURES, Repo, make_idea, run_cli, temp_repo
+from tests.helpers import Page, Repo, fixture, imported, make_idea, run_cli, temp_repo, with_source
 
 S1 = "S1"  # the agent's session
 S2 = "S2"  # another session in the same checkout (CUJ 8)
-T = "docs/meetings/2026-12-10-retries.md"
-W = "wiki/Retry-solutioning"
+MEETING = Page(
+    "docs/meetings/2026-12-10-retries.md",
+    "Batch retries sync",
+    fixture("meeting-transcript.md"),
+    "meeting_transcript · text/markdown",
+)
+PAGE = Page(
+    "https://wiki.example.com/x/Retry-solutioning",
+    "Retry solutioning",
+    fixture("solutioning-page.md"),
+    "wiki_page · text/html",
+)
 
 
 def ok(result: tuple[int, Any, str]) -> Any:
@@ -74,55 +84,51 @@ def status_of(r: Repo, idea_id: str) -> Any:
 # ------------------------------------------------------------------ CUJ 6
 
 
-def imp6(passage: str) -> str:
-    return f"`imported` · {T}, {passage} · 2026-12-15"
-
-
 # The agent's staging report for the meeting transcript (CUJ 6 step 1): thirteen entries.
 CUJ6_REPORT = f"""**R-new1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**
-{imp6("00:01:42 Priya")}
+{imported("00:01:42 Priya")}
 *priority:* must · 2026-12-15 · 00:02:13 Priya: "That's a must."
 
 **R-new2 — Every retry shows in the job log.**
-{imp6("00:03:02 Lena")}
+{imported("00:03:02 Lena")}
 *priority:* should · 2026-12-15 · 00:03:18 Lena: "it's a nice-to-have"
 
 **R-new3 — No new retry library is added.**
-{imp6("00:03:31 Sam")}
+{imported("00:03:31 Sam")}
 *priority:* should · 2026-12-15 · 00:03:31 Sam: "not a hill I'll die on"
 
 **Q-new1 — Does the vendor send Retry-After on every 429?**
-{imp6("00:06:00 Marco")}
+{imported("00:06:00 Marco")}
 
 **Q-new2 — When the window runs out with records still failing, does the job send a partial file or fail and page?**
-{imp6("00:11:53 Lena")}
+{imported("00:11:53 Lena")}
 
 **Q-new3 — Is jitter needed with one job of 32 workers?**
-{imp6("00:12:22 Sam")}
+{imported("00:12:22 Sam")}
 
 **Q-new4 — Should the rate limit be a configuration value?**
-{imp6("00:16:00 Lena")}
+{imported("00:16:00 Lena")}
 
 **O-new1 — Retry at the job level, with backoff and jitter capped by the time left in the window.**
-{imp6("00:07:37 Devon")}
+{imported("00:07:37 Devon")}
 *rests on:* I-new1
 
 **O-new2 — Retry failed records in a second pass at the end of the run.**
-{imp6("00:08:12 Marco")}
+{imported("00:08:12 Marco")}
 
 **I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay, in every version.**
-{imp6("00:04:59 Sam")}
+{imported("00:04:59 Sam")}
 
 **CN-new1 — Retry at the job level, not in the vendor client; client retries go to zero.**
-{imp6("00:11:01 Priya")}
+{imported("00:11:01 Priya")}
 *rests on:* O-new1, I-new1
 
 **CN-new2 — Add the second pass at the end of the run.**
-{imp6("00:11:40 Marco")}
+{imported("00:11:40 Marco")}
 *rests on:* O-new2
 
 **RK-new1 — Job retries stacked on the client's retries could exceed 600 requests a minute.**
-{imp6("00:09:02 Lena")}
+{imported("00:09:02 Lena")}
 *rests on:* I-new1
 *threatens:* CN-new1
 """
@@ -146,8 +152,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
             self.assert_merged_idea(r)
 
     def stage_transcript(self, r: Repo) -> None:
-        (r.root / "docs" / "meetings").mkdir(parents=True)
-        (r.root / T).write_text((FIXTURES / "meeting-transcript.md").read_text(encoding="utf-8"))
+        MEETING.place(r)
 
         # Step 1: stage the whole transcript as a new idea. Every entry is new, so the
         # writer prepares a full check instead of a quick one.
@@ -159,10 +164,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
                 "Retrying vendor 429s in the nightly job",
                 "--problem",
                 "The nightly enrichment job dies when the vendor answers 429.",
-                "--source",
-                T,
-                str(r.root / T),
-                stdin=CUJ6_REPORT,
+                stdin=with_source(CUJ6_REPORT, MEETING),
                 session=S1,
             )
         )
@@ -191,7 +193,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
                 "R-new2",
                 session=S1,
                 stdin=(
-                    f"**R-new2 — Every retry shows in the job log.**\n{imp6('00:03:02 Lena')}\n"
+                    f"**R-new2 — Every retry shows in the job log.**\n{imported('00:03:02 Lena')}\n"
                     "*priority:* must · 2026-12-15 · Devon made it a must\n"
                 ),
             )
@@ -206,7 +208,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
                 session=S1,
                 stdin=(
                     "**I-new1 — The vendor client retries a 429 three times, with a fixed one-second delay.**\n"
-                    f"{imp6('00:04:59 Sam')}\n"
+                    f"{imported('00:04:59 Sam')}\n"
                 ),
             )
         )
@@ -219,7 +221,7 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
                 "CN-new2",
                 session=S1,
                 stdin=(
-                    f"**O-new3 — Add the second pass at the end of the run.**\n{imp6('00:11:40 Marco')}\n"
+                    f"**O-new3 — Add the second pass at the end of the run.**\n{imported('00:11:40 Marco')}\n"
                     "*rests on:* O-new2\n"
                 ),
             )
@@ -300,25 +302,26 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
         self.assertEqual(len(rc["created"]), 12)
         self.assertEqual((rc["created"]["CN-new1"], rc["created"]["O-new3"]), ("CN-1", "O-3"))
         self.assertIs(rc["checked"], True)
-        self.assertEqual(rc["sources"][0]["name"], T)
-        self.assertEqual(rc["sources"][0]["sha256"], hashlib.sha256((r.root / T).read_bytes()).hexdigest())
+        self.assertEqual(
+            rc["sources"], [{"staged": "S-new1", "source": "S-1", "how": "new", "address": MEETING.address}]
+        )
 
     def assert_merged_idea(self, r: Repo) -> None:
         # Step 6: the idea as merged.
         text = r.read("IDEA-001")
         self.assertIn(
             "**CN-1 — Retry at the job level, not in the vendor client; client retries go to zero.**\n"
-            f"{imp6('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15",
+            f"`imported` · {MEETING.pinned('00:11:01 Priya')}\n*rests on:* O-1, I-1\n*confirmed by:* Devon · 2026-12-15",
             text,
         )
         self.assertIn(
             "**R-1 — The nightly run must finish within its 30-minute window, 02:00 to 02:30.**\n"
-            "`imported` · docs/meetings/2026-12-10-retries.md, 00:01:42 Priya · 2026-12-15",
+            f"`imported` · {MEETING.pinned('00:01:42 Priya')}\n",
             text,
         )
         self.assertIn(
             "**R-2 — Every retry shows in the job log.**\n"
-            f"{imp6('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must",
+            f"`imported` · {MEETING.pinned('00:03:02 Lena')}\n*priority:* must · 2026-12-15 · Devon made it a must",
             text,
         )
         self.assertIn("**O-3 — Add the second pass at the end of the run.**", text)
@@ -330,10 +333,6 @@ class Cuj6NewIdeaFromTranscriptTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------ CUJs 7 and 8
-
-
-def imp7(passage: str) -> str:
-    return f"`imported` · {W}, {passage} · 2026-12-15"
 
 
 def retry_idea() -> str:
@@ -362,25 +361,25 @@ def retry_idea() -> str:
 
 # The agent's staging report for the solutioning page (CUJ 7 step 1).
 CUJ7_REPORT = f"""**I-new1 — The vendor client accepts a per-call deadline since version 3.2.**
-{imp7("Vendor behaviour")}
+{imported("Vendor behaviour")}
 *supports:* A-1
 
 **I-new2 — The vendor now sends Retry-After on every 429.**
-{imp7("Vendor behaviour")}
+{imported("Vendor behaviour")}
 
 **FL-new1 — contradiction: I-new2 and CN-1 cannot both hold**
 `reviewed` · import · 2026-12-15
 *targets:* I-new2, CN-1
 
 **O-new1 — Honour Retry-After in the job, and cap the wait at the time left in the window.**
-{imp7("Options")}
+{imported("Options")}
 *addresses:* Q-1
 
 **O-new2 — Pass the time left in the window to the vendor client as its deadline.**
-{imp7("Options")}
+{imported("Options")}
 *addresses:* Q-1
 
-**cite R-1** · {W}, Constraints
+**cite R-1** · S-new1, Constraints · The page gives the window as a fixed limit.
 **answer Q-2 by I-new1**
 **move CN-1 → D** · invalidated · contradicted by the solutioning session
 """
@@ -393,9 +392,11 @@ def cuj7_until_step5(test: unittest.TestCase, r: Repo) -> Any:
     r.write_raw("IDEA-001", retry_idea())
     r.adopt_all()
     page = r.root.parent / "page.md"  # the page's text, saved to scratch space
-    page.write_text((FIXTURES / "solutioning-page.md").read_text(encoding="utf-8"))
+    page.write_text(PAGE.text)
 
-    out = ok(r.run("stage", "IDEA-001", "--source", W, str(page), stdin=CUJ7_REPORT, session=S1))
+    out = ok(
+        r.run("stage", "IDEA-001", "--source", "S-new1", str(page), stdin=with_source(CUJ7_REPORT, PAGE), session=S1)
+    )
     test.assertEqual(
         out["items"],
         {"entries": ["O-new1", "O-new2", "I-new1", "I-new2", "FL-new1"], "changes": ["C-1", "C-2", "C-3"]},
@@ -448,7 +449,8 @@ class Cuj7WikiPageIntoIdeaTest(unittest.TestCase):
             self.assertEqual((rc["flaws"], rc["open_flaws"]), ({"created": ["FL-1"], "rejected": []}, 1))
             self.assertIs(rc["checked"], True)
             text = r.read("IDEA-001")
-            self.assertIn("*also in:* wiki/Retry-solutioning, Constraints · 2026-12-15", text)
+            why = "The page gives the window as a fixed limit."
+            self.assertIn(f"*also in:* {PAGE.pinned('Constraints', why=why)}\n", text)
             resolved = text.split("### Resolved")[1].split("## Options")[0]
             self.assertIn("**Q-1 — Which layer retries vendor 429 responses?**", resolved)  # stays resolved
             open_qs = text.split("## Open questions")[1].split("### Resolved")[0]

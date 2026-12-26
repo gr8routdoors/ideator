@@ -149,6 +149,7 @@ def name_in_git(root: str | Path, path: str) -> str:
 def ensure_ignored(ideas_dir: str | Path, line: str) -> None:
     """Append `line` to the ideas folder's .gitignore when it is missing."""
     gi = Path(ideas_dir) / ".gitignore"
+    gi.parent.mkdir(parents=True, exist_ok=True)
     text = gi.read_text(encoding="utf-8") if gi.exists() else ""
     if line in text.splitlines():
         return

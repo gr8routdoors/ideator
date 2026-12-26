@@ -15,7 +15,7 @@ import json
 import os
 import re
 from bisect import bisect_right
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator
 from functools import cached_property
 from html.parser import HTMLParser
 from itertools import accumulate
@@ -102,8 +102,13 @@ def pin_of_text(passage: str) -> str:
     return TEXT_PIN + digest(passage)[:PIN_DIGITS]
 
 
-def pin_of_file(data: bytes) -> str:
-    return FILE_PIN + hashlib.sha256(data).hexdigest()[:PIN_DIGITS]
+def digest_of_file(data: bytes) -> str:
+    """The SHA-256 of a file that is not text, all 64 digits."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def pin_of_file(digits: str) -> str:
+    return FILE_PIN + digits[:PIN_DIGITS]
 
 
 # ------------------------------------------------------------------ a text and its passages
@@ -388,6 +393,7 @@ class State(NamedTuple):
     place: Place | None = None
 
 
+EFFECTS = "\n## Effects\n"
 NOT_PINNED = "not pinned"
 AS_READ = "as read"
 MOVED = "moved"
@@ -408,38 +414,14 @@ def text_state(passage: str, pin: str, now: Text) -> State:
     return State(CHANGED, found[0]) if found else State(GONE)
 
 
-def state(passage: str, pin: str | None, text: Text | None, file: bytes | None) -> State | None:
-    """The state of a citation by what is there to compare: the text now, the file now, or both.
+def state(passage: str, pin: str | None, text: Text | None, file: str | None) -> State | None:
+    """The state of a citation by what is there to compare: the text now, the 64 digits of the file now, or both.
     None when it lacks what the pin needs."""
     if pin is None:
         return State(NOT_PINNED)
     if pin.startswith(FILE_PIN):
         return None if file is None else State(AS_READ if pin_of_file(file) == pin else CHANGED)
     return None if text is None else text_state(passage, pin, text)
-
-
-class Cited(NamedTuple):
-    """What a citation points at."""
-
-    source: str  # S-n
-    passage: str
-    pin: str | None  # None for one from before release 5
-
-
-class Citation(NamedTuple):
-    cited: Cited
-    reason: str = ""
-    in_place_of: Cited | None = None
-
-
-def compared(citations: Sequence[Citation]) -> list[Citation]:
-    """An entry's citations that no later one has taken the place of, in their order."""
-    out: list[Citation] = []
-    for citation in citations:
-        if citation.in_place_of is not None:
-            out = [c for c in out if c.cited != citation.in_place_of]
-        out.append(citation)
-    return out
 
 
 # ------------------------------------------------------------------ the copies of the texts
@@ -452,10 +434,10 @@ def _copy(ideas_dir: index.PathLike, name: str) -> Path:
 def keep(ideas_dir: index.PathLike, text: str) -> str:
     """Keep a source's text as it was read, and return the copy's name, its 64 digits."""
     name = digest(text)
+    gitutil.ensure_ignored(ideas_dir, f"{FOLDER}/")  # each time: another branch's .gitignore may lack it
     if find(ideas_dir, name) is None:
         copy = _copy(ideas_dir, name)
         copy.parent.mkdir(parents=True, exist_ok=True)
-        gitutil.ensure_ignored(ideas_dir, f"{FOLDER}/")
         index.atomic_write(copy, text)
     return name
 
@@ -498,8 +480,8 @@ def _naming(imports: Path) -> Iterator[str]:
         text = file.read_text(encoding="utf-8")
         if file.suffix == ".json":
             json.loads(text)
-        elif not text.strip():
-            raise ValueError(f"{file} is empty")
+        elif EFFECTS not in text:  # they come last, after everything that names a copy
+            raise ValueError(f"{file} was cut short")
         yield text
 
 

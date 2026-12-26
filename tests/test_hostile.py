@@ -12,8 +12,8 @@ from typing import Any
 
 from idea import hooks, review
 
-from tests.helpers import ROOT, fixture, make_idea, run_cli, temp_repo
-from tests.test_flaw_cujs import DOC, DOCS, OPS, merge, ok, refused
+from tests.helpers import ROOT, WIKI, Page, fixture, make_idea, page_with, run_cli, stage, temp_repo
+from tests.test_flaw_cujs import DOC, DOCS, NEW_IDEA, OPS, merge, ok, refused
 from tests.test_hooks import hook
 
 S1 = "S1"
@@ -47,21 +47,14 @@ def flaw_report(output: str, idea_text: str) -> tuple[str, list[str]]:
     return "\n".join(entries), left_out
 
 
-def sources(r: Any) -> list[str]:
-    """The two documents of CUJ 13, written into the repository; `--source` arguments."""
-    out: list[str] = []
-    for name, text in ((DOC, "# Scheduler\n\n## Retries\n\nThree.\n"), (OPS, "# Ops\n\n## Staffing\n\nAlex.\n")):
-        p = r.root / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding="utf-8")
-        out += ["--source", name, str(p)]
-    return out
+def given(r: Any, *pages: Page) -> list[str]:
+    """`--source` for documents of the repository, by their addresses."""
+    return [arg for page in pages for arg in ("--source", page.path, str(page.place(r)))]
 
 
 def imported_idea(r: Any) -> None:
     """CUJ 13 step 1: the documents imported for review, as IDEA-001."""
-    args = ["stage", "--new", "--for-review", "--title", "Scheduler", "--problem", "Schedule batch jobs."]
-    review = ok(r.run(*args, *sources(r), stdin=DOCS, session=S1)).get("review")
+    review = stage(r, "new", DOCS, S1, extra=NEW_IDEA, pages=(DOC, OPS)).get("review")
     while review and "check" in review:
         check = str(review["check"])
         review = ok(r.run("findings", "IMPORT-001", "--record", check, stdin="No findings.", session=S1)).get("review")
@@ -78,7 +71,7 @@ class Cuj13Test(unittest.TestCase):
             imported_idea(r)
             self.assertNotIn("## Conclusions\n\n**", r.read("IDEA-001"))
             # Step 2: the hostile review is staged, with the two documents.
-            out = ok(r.run("stage", "IDEA-001", "--hostile", *sources(r), session=S1))
+            out = ok(r.run("stage", "IDEA-001", "--hostile", *given(r, DOC, OPS), session=S1))
             self.assertEqual(out["import"], "IMPORT-002")
             self.assertEqual(
                 out["hostile"],
@@ -145,15 +138,17 @@ class Cuj13Test(unittest.TestCase):
             self.assertIn(f"| FL-6 | - | rejected | 2026-12-16 | Priya: {reason} (was:", text)
 
 
+NOTES = page_with("notes.md", "Notes", "Vendor")
+
+
 def history_idea() -> str:
     return make_idea(
         title="Retry policy",
-        R=[
-            "R-1 — Retries are capped.\n`imported` · wiki/Retry, Constraints · 2026-12-13\n*priority:* must · 2026-12-13 · x"
-        ],
+        R=[f"R-1 — Retries are capped.\n`imported` · {WIKI.pinned('Limits')}\n*priority:* must · 2026-12-13 · x"],
         I=[
-            "I-1 — The client retries.\n`imported` · notes.md, Vendor · 2026-12-13\n*also in:* wiki/Retry, Vendor · 2026-12-14"
+            f"I-1 — The client retries.\n`imported` · {NOTES.pinned('Vendor', 'S-2')}\n*also in:* {WIKI.pinned('Vendor behaviour')}"
         ],
+        S=[WIKI.spec(), NOTES.spec("S-2")],
         history=[
             ("FL-1", "R-1", "pruned", "Devon; gap: No cap"),
             ("FL-2", "-", "rejected", 'Devon: wrong (was: "error of I-1: The client retries twice")'),
@@ -166,8 +161,8 @@ class BundleTest(unittest.TestCase):
         with temp_repo() as r:
             r.write_raw("IDEA-001", history_idea())
             r.adopt_all()
-            given = r.root / "retry.txt"
-            given.write_text("Retry page.\n", encoding="utf-8")
+            now = r.root / "retry.txt"
+            now.write_text(WIKI.text.replace("Three", "Four"), encoding="utf-8")
             extra = r.root / "long.txt"
             extra.write_text("".join(f"line {n}\n" for n in range(450)), encoding="utf-8")
             out = ok(
@@ -176,8 +171,8 @@ class BundleTest(unittest.TestCase):
                     "IDEA-001",
                     "--hostile",
                     "--source",
-                    "wiki/Retry",
-                    str(given),
+                    WIKI.title,
+                    str(now),
                     "--source",
                     "runbook.md",
                     str(extra),
@@ -194,9 +189,14 @@ class BundleTest(unittest.TestCase):
             docs = text.split("## Documents\n\n")[1].split("\n\n")[0]
             self.assertEqual(
                 docs.splitlines(),
-                ["- wiki/Retry: given", "- notes.md: not given", "- runbook.md: given (new)"],
+                [
+                    "- S-1 · Retry solutioning: given",
+                    "  - what R-1 rests on (Limits) has changed · The page says so.",
+                    "- S-2 · Notes: not given",
+                    "- runbook.md: given (new)",
+                ],
             )
-            self.assertIn("### wiki/Retry\n\n~~~text\nRetry page.\n~~~", text)
+            self.assertIn("### S-1 · Retry solutioning\n\n~~~text\n# Retry solutioning\n", text)
             self.assertIn("### runbook.md\n\n450 lines: read it at .ideas/.review/IMPORT-001/sources/2.txt", text)
             self.assertTrue(
                 text.endswith(

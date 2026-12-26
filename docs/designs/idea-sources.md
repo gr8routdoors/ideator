@@ -1,7 +1,7 @@
 # Idea release 5: pinned sources, the passage beside each item, and imports drafted from Team Mind
 
 *   **Author:** Devon
-*   **Status:** Phase 1 is built, on the release branch; the rest is not. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
+*   **Status:** Phases 1 and 2 are built, on the release branch; the rest is not. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. When this release is built, those documents get "Changed in release 5" notes where it changes them, as earlier releases did.
@@ -229,12 +229,16 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 
 | Part | Where |
 |---|---|
-| The Sources section, citations, reasons, hashes | `document.py`, `grammar.py`, `report.py`, `check.py`, `templates/idea.md` |
-| Staged sources, matching, Effects | `staging.py`, `stagingfile.py`, `apply.py` |
-| Source texts, finding a passage, its hash, the states, the two commands | `sources.py` (new), `store.py`, `bin/idea` |
-| Bundles, the merge record, withdraw, hostile reviews | `review.py`, `staging.py`, `merged.py` |
+| Sources and citations as lines of text: read, written, compared, replaced | `citations.py` (new), `freetext.py` (new) |
+| The Sources section, and the invariants | `document.py`, `grammar.py`, `report.py`, `check.py`, `templates/idea.md` |
+| Reading a source: what the agent gives, the refusals, the hash of each citation | `importing.py` (new), `bin/idea` |
+| Matching a staged source with one of the idea | `matching.py` (new), `apply.py` |
+| The staging file and its Effects; the warnings for a changed passage | `staging.py`, `stagingfile.py`, `readings.py` (new) |
+| Finding a passage, its hash, the states, the copies of texts | `sources.py` (new) |
+| `idea sources` and `idea passages` | `store.py`, `bin/idea` |
+| Bundles, the merge record, withdraw, hostile reviews | `passages.py` (new), `review.py`, `staging.py`, `merged.py` |
 | Addresses: read as given, written as stored, compared; the address and branch of a file in a clone | `addresses.py` (new), `gitutil.py` |
-| Migration | `migrate.py`, `store.py` |
+| Migration | `oldform.py` (new: citations from before release 5), `migrate.py`, `store.py` |
 | Session start, status | `hooks.py`, `status.py`, `state.py` |
 | The review with passages; drafting from Team Mind | `skills/idea/SKILL.md` |
 
@@ -276,7 +280,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 
 *   **The section** `## Sources` comes after `## Discarded` and before `## Resolution`, and holds the sources in number order, or `*(none yet)*`.
 *   **The number** is per idea. A source is never removed or renumbered, even when nothing cites it any more; only a quick undo, which puts the whole file back, takes one out. No change to a source writes a History row.
-*   **The title** is free text (G§9).
+*   **The title** is free text that does not end in `*`, as a headline is (G§9).
 *   **`address`**: where the source was last read, on one line. It names the whole document; which part is meant is in the citation, so that one document cited in ten places is one source. It is one of four, told apart by their form:
 
     | The source | Its address |
@@ -367,7 +371,7 @@ A new citation is one more, and the earlier ones are still compared. When it is 
 
 It can be of another passage, for lines that moved or a heading that was renamed, and of another source, for a document that is now found elsewhere or an entry that now rests on something else. For a citation from before release 5 there is no hash to name: `in place of S-1, Limits`.
 
-**It takes the place of the citations above it that have that source, that passage and that hash**, and from then on those are no longer compared. When the entry cites the passage for two reasons, both are taken, so it gets **a new citation for each reason that still holds**, each `in place of` the same one. The review shows, with such an item, the reason of every citation it takes the place of, so that none is lost unseen.
+**It takes the place of the citations above it that have that source, that passage and that hash**, and from then on those are no longer compared. When the entry cites the passage for two reasons, both are taken, so it gets **a new citation for each reason that still holds**, each `in place of` the same one. A citation that the same import adds is never taken, in whatever order the report has them. The review shows, with such an item, the reason of every citation it takes the place of, so that none is lost unseen.
 
 An earlier citation stays in the file as a record of what was read then. The entry it stands in keeps it; when citations go to another entry, because two entries are merged or a correcting entry repeats them, only those that are still compared go, and they leave out their `in place of`. So nothing a person has not looked at is taken for settled.
 
@@ -406,7 +410,7 @@ A text file is one that is valid UTF-8. An HTML file or a notebook is read as th
 idea stage IDEA-001 --source S-new1 .ideas/.scratch/retry-page.md
 ```
 
-The writer refuses the report, naming every problem at once, when:
+The writer refuses the report, each message after `report line N: `, when one of these holds. Those of all its sources and citations are named at once; other problems, such as a line that is not in the grammar, are named as they are today:
 
 *   an option is missing, or given where the table refuses it, or names no staged source;
 *   the text is not UTF-8, or is empty;
@@ -420,11 +424,13 @@ The writer refuses the report, naming every problem at once, when:
 *   a `cite` names a staged entry: `add an *also in:* line to I-new1`;
 *   `S-newN` is written anywhere but in a source's heading and a citation.
 
-**A staged source is read once.** The writer keeps a copy of its text ("Keeping the text"), and `record`, `replace`, the bundle, the view and the merge use the copy, also when the file has been edited since. When a passage is refused and the file has changed, the refusal says so: the file as it is now is staged as another source with the same address, and both become one source at the merge. If the copy is gone, `record` and `replace` say to stage the source again.
+**A staged source is read once.** The writer keeps a copy of its text ("Keeping the text"), and `record`, `replace`, the bundle, the view and the merge use the copy, also when the file has been edited since. When a passage is refused and a file of this repository has changed, the refusal says so: the file as it is now is staged as another source with the same address, and both become one source at the merge. If the copy is gone, `record` and `replace` say to stage the source again.
 
 So a staged citation always points at a passage that is in the text that was read. Whether the entry, and the reason, say what the passage says is the reviewer's question, and the person's.
 
-A staged entry that corrects one the idea has may also **repeat a citation of the target**, as its provenance or an `also in` line: word for word but for an `in place of`, which it leaves out, also one from before release 5 with no hash and no reason. It is the one citation in a report that names an `S-n`.
+A staged entry that corrects one the idea has may also **repeat a citation of the target**, as its provenance or an `also in` line: word for word but for an `in place of`, which it leaves out, also one from before release 5 with no hash and no reason. It has to be one that still counts ("Citing again"). It is the one citation in a report that names an `S-n`. The merge looks for it again, and refuses the item when no entry of the target has it any more: another import may have taken its place, or the idea may be that of another branch, where S-1 is another document.
+
+The day in a reported citation, like a hash, is only there for the form: the writer puts the day of the reading in its place.
 
 **Changing a staged source.** `idea replace IMPORT-NNN --item S-new1` changes its title, address, type or `same as`; its text and number stay, and no item counts as changed by it. An address that is changed to a file the writer can open is accepted only when that file has the text, or the hash, that was read. `idea drop` refuses a source: one that no item cites is simply not merged.
 
@@ -509,7 +515,7 @@ Other tools with one place for any kind of source do it with one string too, and
     *   On the four **known hosts**, `github.com`, `gitlab.com`, `bitbucket.org` and `codeberg.org`, which have each repository at one path however it is reached, every form becomes `https://<host>/<owner>/<repository>`, with no `.git`; on `gitlab.com` there can be several groups in place of the owner. The names those hosts have for SSH through port 443, `ssh.github.com`, `altssh.gitlab.com` and `altssh.bitbucket.org`, count as the host itself. The page is made from it on the first two; the other two get `git+https://`.
     *   On any other host the remote is kept as it is, SSH and port included, because nothing in it says under which web address, if any, a person finds the repository. The short form `git@host:path` is read as `ssh://git@host/path`, with one `/` also when the path has its own. A user name and a password are dropped from `http` and `https`, and never printed.
     *   Some remotes name nothing a teammate could use: none at all, several and no `origin`, a folder, a host with no dot in it or whose last part is not letters only (a short name from someone's SSH settings such as `github.com-work`, an IP address, a proxy; `xn--…` counts as letters), another protocol than SSH, HTTPS and HTTP, or, on a host that is not known, an SSH user other than `git`. Then the source is `none · the file limits.md`, and the result says why. The agent finds out, and gives the address itself.
-*   **The branch** is the one that the clone's branch follows, when that is on the remote whose URL is used; otherwise the one with the clone's own branch name. When it is the remote's default, the default is stored. A clone notes that when it is made (`refs/remotes/<remote>/HEAD`), and a later fetch need not update it, so Effects say ``default branch taken to be `main` ``, also when the report named that branch, unless it said that it is the default one, and the agent makes sure where it can. When the clone does not have it, which is common, the branch is stored by its name, Effects say `default branch not known`, and the agent finds out and corrects it if it is the default. A clone that is on no branch, as a submodule usually is, does not say which branch its files are on: when the file is as on the default branch, that one is stored; otherwise the report is refused, and the agent names the branch beside the `file://` URI. A branch that is named there is used in place of the clone's own in every case, and ``default branch `main` `` settles what the clone does not know.
+*   **The branch** is the one that the clone's branch follows, when that is on the remote whose URL is used; otherwise the one with the clone's own branch name. When it is the remote's default, the default is stored. A clone notes that when it is made (`refs/remotes/<remote>/HEAD`), and a later fetch need not update it, so Effects say ``default branch taken to be `main` ``, also when the report named that branch, unless it said that it is the default one, and the agent makes sure where it can. When the clone does not have it, which is common, the branch is stored by its name, Effects say `default branch not known`, unless the report named the branch, and the agent finds out and corrects it if it is the default. A clone that is on no branch, as a submodule usually is, does not say which branch its files are on: when the file is as on the default branch, that one is stored; otherwise the report is refused, and the agent names the branch beside the `file://` URI. A branch that is named there is used in place of the clone's own in every case, and ``default branch `main` `` settles what the clone does not know.
 *   **Is that text on the branch?** A teammate who looks there should find it. The writer compares the file with that branch as the clone last saw it on the remote: `git rev-parse --verify refs/remotes/<remote>/<branch>:<path>` and `git hash-object <file>` give the same name when they are equal. When they do not, or there is no such file or branch, Effects say `not as on the remote branch`: it was edited, not pushed, or the clone is behind. The person decides whether to go on.
 
 **The rest holds however it was given:**
@@ -545,7 +551,7 @@ Each staged source that a staged item cites becomes a source of the target. They
 
 A `file://` URI that the writer turns into another address may be what a source from before the upgrade has. The writer looks for it once, when it reads the source. When it is there, and the address it worked out is no other source's, it writes the `same as` line itself.
 
-With 1 or 2 it is a **known** source. The staged address becomes the `address`, and the old one an `also at`, so the `address` is always where the source was last read. When the two are the same but for their spelling, the staged one is kept alone. An address that comes back leaves the `also at` lines. One that starts with `none` never takes the place of another, and `none · not recorded` and a type `unknown` are simply replaced. Titles and known types are kept, and a staged ` · generated` is added to a type that lacks it.
+With 1 or 2 it is a **known** source. The staged address becomes the `address`, and the old one an `also at`, so the `address` is always where the source was last read. An import that is merged late, after a citation of the source from a later day, leaves the `address` and adds its own as an `also at`. When the two are the same but for their spelling, the staged one is kept alone. An address that comes back leaves the `also at` lines. One that starts with `none` never takes the place of another, and `none · not recorded` and a type `unknown`, with a media type or without, are simply replaced. Titles and known types are kept, and a staged ` · generated` is added to a type that lacks it.
 
 A staged source no item cites is not merged. The writer recomputes the match, and checks `same as` again, at every staging command and at the merge, so an import merged in between is taken into account.
 
@@ -555,13 +561,14 @@ Effects have one line for each, after `New entries`:
 - Source: S-new1 → S-3 (known) · https://wiki.example.com/x/Retry-solutioning
 - Source: S-new2 → S-4 (new) · https://github.com/acme/platform/blob/release%2F2/docs/limits.md · not as on the remote branch
 - Source: S-new3 → S-5 (new, same file name as S-1) · `docs/archive/retries.md`
+- Source: S-new4 → S-2 (known as Callbacks) · https://wiki.example.com/x/New-callbacks
 ```
 
-The marks after an address are kept with the staged source, so later commands show them too; `default branch not known` goes when the agent changes the address. The address is there because the writer may have worked it out, and because it will be committed. `same file name` names a source whose path or URL, or whose title when that is one, ends in the same file name: the file may have been moved, be the one a migrated link used to name, or be reached another way, over SSH where the other is HTTPS. `same title` stands in its place for a source with that title: two pages can both be called "Meeting notes", so the writer only points at it. The agent looks, and adds `same as` if so. Nothing is joined by guessing.
+`known as` gives the title of the source that `same as` names, when it had another address until now: two documents that are joined by mistake cannot be told apart again, so the person sees which one it is. The marks after an address are kept with the staged source, so later commands show them too; `default branch not known` goes when the agent changes the address. The address is there because the writer may have worked it out, and because it will be committed. `same file name` names a source whose path or URL, or whose title when that is one, ends in the same file name: the file may have been moved, be the one a migrated link used to name, or be reached another way, over SSH where the other is HTTPS. `same title` stands in its place for a source with that title: two pages can both be called "Meeting notes", so the writer only points at it. The agent looks, and adds `same as` if so. Nothing is joined by guessing.
 
-**What the merge compares.** The merge is refused when the Effects have changed since the person saw them, apart from numbers. For these lines, what counts is the address, `known` or `new`, and, for a known one, which source it is. The number of a new source may change like an entry's number.
+**What the merge compares.** The merge is refused when the Effects have changed since the person saw them, apart from numbers. For these lines, what counts is the address, `known` or `new`, and, for a known one, which source it is, with the title after `known as`. On another branch S-1 can be another document, and then the title differs. The number of a new source may change like an entry's number.
 
-**What a new reading changes.** For each source of the idea that the import reads again, the writer takes the last staged text of it and looks at the target as it would be after the merge. Each citation of a standing entry that is `changed` or `passage gone` there gives a warning in the Effects, with its reason: `S-new1: what I-4 rests on (Limits) has changed · The section sets the number of attempts, which the cost estimate uses.` An entry the import withdraws or supersedes gives none, because after the merge it no longer stands, and neither does a citation the import takes the place of. The warning gives the day the text was read and, when a citation of the source is from a later day, that day too, because an older import can be merged late. One more warning for each such source names the standing entries that are `not pinned`.
+**What a new reading changes.** For each source of the idea that the import reads again, the writer takes the last staged text of it and looks at the target as it would be after the merge. Each citation of a standing entry that is `changed` or `passage gone` there gives a warning in the Effects, with its reason: `S-new1, read 2026-12-20: what I-4 rests on (Limits) has changed · The section sets the number of attempts, which the cost estimate uses.` An entry the import withdraws or supersedes gives none, because after the merge it no longer stands, and neither does a citation the import takes the place of. The warning gives the day the text was read and, when a citation of the source is from a later day, that day too, because an older import can be merged late. A citation pinned by a file is compared only when the import read the file, and not when it read only a text. One more warning for each such source names the standing entries that are `not pinned`.
 
 The passage view shows these entries after the staged items, each with the passage as it was and as this import read it ("The passage view"). The skill treats each as an item for the person's decision: it still holds, and the agent adds a `cite … in place of`; it does not, and the agent adds a change; or it is left as it is. None blocks.
 
@@ -589,9 +596,9 @@ A change that does not matter is raised too: a comma, a sentence added at the en
 
 ### Keeping the text
 
-At staging, the writer copies the text of each source to `.ideas/.sources/<64 digits>.txt`, named by the text's own SHA-256, whatever the session options. For a file that is not text, that is the extracted text, not the file. The staging file, and after the merge the merge record, say which copy each source was read from. The folder is git-ignored, by the same means as `.review/`. This replaces the copies release 2 keeps in the staging file's check record and release 4 keeps in the merge record: the bundle, the passage view and a quick undo all read this one folder.
+At staging, the writer copies the text of each source to `.ideas/.sources/<64 digits>.txt`, named by the text's own SHA-256, whatever the session options. For a file that is not text, that is the extracted text, not the file. The staging file, and after the merge the merge record, say which copy each source was read from. The folder is git-ignored, by the same means as `.review/`: each write that puts a file in one of the ignored folders looks whether `.ideas/.gitignore` has its line, because the branch may be another than last time. This replaces the copies release 2 keeps in the staging file's check record and release 4 keeps in the merge record: the bundle, the passage view and a quick undo all read this one folder.
 
-**One rule deletes them:** a copy goes when nothing local names it any more: no staging file, no merge record, and no undo copy of a staging file. Those stay in the checkout when the branch changes, as the copies do. The writer looks after a discard, when a merge's undo copies go (at the next write to the idea), and after `idea undo --forget`. If one of those files cannot be read, or was cut short, nothing is deleted.
+**One rule deletes them:** a copy goes when nothing local names it any more: no staging file, no merge record, and no undo copy of a staging file. Those stay in the checkout when the branch changes, as the copies do. The writer looks after a discard, when a merge's undo copies go (at the next write to the idea), and after `idea undo --forget`. If one of those files cannot be read, or was cut short, nothing is deleted. (A staging file ends with its Effects, so one without them was cut short.)
 
 So the text behind a merged import stays as long as its merge record does, a quick undo finds every text its staging file names, those of uncited sources too, and `idea undo IMPORT-NNN --forget` deletes the merge record and the texts only that record named.
 
@@ -603,7 +610,7 @@ A copy that is not there is never an error. What needs it says that the text is 
 
 *   **Bundles** show, for each citation in them, the source's title, address and type once, and each passage as today, now by the rules of "A citation", with its reason beside it. The check reviewer judges the entry against the passage, as today, and says when the passage does not bear out the reason.
 *   **A hostile review** takes `--source NAME PATH` as today, where the name is now one of the idea's sources, by number, title or address, or, for a document the idea does not cite, any other name. Its texts stay in its own check record, `.review/IMPORT-NNN/sources/`, and go with it, as today; they are not put in `.sources/`. The bundle lists the idea's sources in place of document names, each `not given` or `given`, and names the entries whose passages are `changed` or `passage gone` in the text given; `given (new)`, as today, is for a document the idea does not cite. `idea sources` gives the path of a copy when there is one, so the agent can pass it without reading the page again.
-*   **`idea stage IDEA-NNN --withdraw-from S-2`** withdraws every entry whose provenance names S-2, or, when that citation is no longer compared, whose citations in its place do ("Citing again"); any other entry that names S-2 in an `also in` note is listed as skipped, as today. A title or an address is accepted when exactly one source has it. The source stays in the section. The reason written to History is `taken back: Retry design review, 10 Dec (S-2)`, so that it can be read without the Sources section.
+*   **`idea stage IDEA-NNN --withdraw-from S-2`** withdraws every entry whose provenance names S-2, or, when that citation is no longer compared, one of whose citations in its place does ("Citing again"); any other entry that names S-2 in an `also in` note is listed as skipped, as today. A title or an address is accepted when exactly one source has it. The source stays in the section. The reason written to History is `taken back: Retry design review, 10 Dec (S-2)`, so that it can be read without the Sources section.
 *   **The merge record** names each source as `{"source": "S-2", "title": …, "text": <64 digits>, "file": <64 digits, when it is not text>}`, and its directives have `S-newN` replaced as entry placeholders are. Records written by release 4, with `name` and `sha256`, are still read. The receipt lists the sources with or without a session.
 *   **A fork** starts with an empty Sources section, because it copies no entries.
 
@@ -653,11 +660,11 @@ A copy that is not there is never an error. What needs it says that the text is 
 
     A report to an idea can hold neither, as today (it refuses imported claims).
 5.  **G§11, invariant 1** covers the new section. **Invariant 15** *(new)*: sources are numbered from 1 with no number missing or used twice; no address, `also at` lines and branch included, is the same as another source's ("Addresses"). **Invariant 16** *(new)*: every citation of a source names one in the file, and an `in place of` names the source, passage and hash of a citation above it in the entry.
-6.  **G§13, staging files.** After the sections of entries and before `## Changes`, `## Sources` holds the staged sources, each with its address in the stored form and a last line the writer adds: `*read:* 2026-12-17 · text sha256:<64 digits>`, then ` · file sha256:<64 digits>` for a file that is not text, and ` · given` when the agent gave the text. The writer adds the hash to each citation. The section is absent when nothing is staged there, so a staging file from release 4 with no imported claim still parses. The header's `sources` lists the titles of the sources the items cite, in order of first use. When they apply, the marks of "A file in another repository" follow. Effects gain one kind of line, after `New entries`:
+6.  **G§13, staging files.** After the sections of entries and before `## Changes`, `## Sources` holds the staged sources, each with its address in the stored form and a last line the writer adds: `*read:* 2026-12-17 · text sha256:<64 digits>`, then ` · file sha256:<64 digits>` for a file that is not text, and ` · given` when the agent gave the text. The writer adds the hash to each citation. The section is absent when nothing is staged there, so a staging file from release 4 with no imported claim still parses. The header's `sources` lists the titles of the staged sources the items cite, in order of first use. When they apply, the marks of "A file in another repository" follow. Effects gain one kind of line, after `New entries`:
 
     ```ebnf
     source-effect  = "- Source: S-new" number " → S-" number
-                     " (" ( "known" | "new" [ ", same " ( "file name" | "title" ) " as S-" number ] ) ") · "
+                     " (" ( "known" [ " as " title ] | "new" [ ", same " ( "file name" | "title" ) " as S-" number ] ) ") · "
                      source-address { " · " mark } ;
     mark           = "not as on the remote branch" | "default branch not known"
                    | "default branch taken to be " path-name ;
@@ -675,7 +682,7 @@ The migration runs where release 3's does: at the start of the first writing com
 
 For each idea:
 
-1.  Take the document names of its old citations, in file order. A name that is the title, the address or an `also at` of one of the idea's sources is that source (the lowest number, when it is several). Each other name becomes the next `S-n`, with the name as its title, and type `unknown`. Its address is:
+1.  Take the document names of its old citations, in file order. A name that is the title, the address or an `also at` of one of the idea's sources is that source (the lowest number, when it is several). In an idea with no Sources section, that holds for a name that looks like a number, such as `S-1`, too: it is a document's. Each other name becomes the next `S-n`, with the name as its title (in backticks when it ends in `*`), and type `unknown`. Its address is:
     *   the path, in its normal form and in backticks, when the name is the path of a file in the repository, or a `file://` URI of one. Two names for one path are one source, titled with the first;
     *   the name, when it is a URI with `://`, no space, no user name or password, and no signature, with what "Any other address" takes off taken off. Two names for one address, as "Addresses" compares them, are one source too. A `file://` URI stays as it is, because nobody is there to say what it should be;
     *   `none · not recorded` otherwise, and for a link to a file on a host for repositories, because nobody is there to say where its branch ends. The link stays as the title, where a person can still tap it.
@@ -684,7 +691,7 @@ For each idea:
 2.  Rewrite each old citation's document name to `S-n`. The passage and the date stay. No hash and no reason are added, because neither is known.
 3.  Leave History alone. Its notes are prose, and a name there is still found as the source's title.
 
-An idea with no imported entry gains an empty section. A migrated idea that would break an invariant is not saved; it is listed with the reason. The result names every idea rewritten and how many sources and Flaws each gained.
+An idea with no imported entry gains an empty section. A migrated idea that would break an invariant, or that the writer could not read back, is not saved; it is listed with the reason. The result names every idea rewritten and how many sources and Flaws each gained.
 
 **What the rewrite must not disturb:**
 
@@ -692,7 +699,7 @@ An idea with no imported entry gains an empty section. A migrated idea that woul
 *   **Waiting imports.** A staging file with a citation in the old form is not rewritten. It can be shown and discarded, and nothing else; every other command says so: `IMPORT-007 was staged before sources were pinned. Import docs/x.md again, with this file's items as a draft, then discard it.` The agent stages them again, with reasons. Session start says the same of it, not that it is ready. A staging file without such citations, such as a hostile review, carries on, and its record's target digest is carried over, as in release 3. The upgrade guide says to merge or discard waiting imports first.
 *   **Quick undo.** The migration is a write to the idea, so a merge made before the upgrade can no longer be quickly undone. The migration deletes the undo copies of the ideas it rewrites, so that the refusal names the right reason; a correcting import still works. The upgrade guide says to undo first.
 
-For commands that only read, the writer migrates an idea in memory and writes nothing. An idea counts as `not yet migrated`, at session start and in `idea status`, by the same test of its form.
+For `idea sources` and `idea passages`, which only read, the writer migrates an idea in memory and writes nothing (Phase 3). Other commands that only read show it as it is. An idea counts as `not yet migrated`, at session start and in `idea status`, by the same test of its form.
 
 --------------------------------------------------------------------------------
 
@@ -836,11 +843,11 @@ The agent calls only those two tools. It never calls `ingest_documents`, `provid
 | `idea passages IDEA-NNN ENTRY… [--source S-n PATH]…` | Print the passages behind entries, a changed one as it was and as it is |
 | `idea stage`, `idea record IMPORT-NNN` | `--source S-new1 PATH` now names a staged source and gives its text; `--file S-new1 PATH` gives the document itself. When each is needed is in the table under "Reading a source" |
 | `idea replace IMPORT-NNN --item S-new1` | Replace a staged source's title, address, type or `same as`; its text stays |
-| `idea stage IDEA-NNN --hostile --source S-n PATH` | Give a hostile review the text of a source; a name that is no source's number, title or address is a new document, as today |
+| `idea stage IDEA-NNN --hostile --source S-n PATH` | Give a hostile review the text of a source; a name that is no source's title or address is a new document, as today. A number that the idea does not have, and a title that two sources have, are refused |
 | `idea stage IDEA-NNN --withdraw-from S-n` | Withdraw what was imported from a source |
 | `idea adopt`, `idea check IDEA-NNN` | The first also lists each address of a file in another repository, with its branch and path; the second also warns of an address that is not in the stored form, and of a citation whose passage has changed |
 
-The results of `stage`, `record`, `replace` and `merge` gain `sources`: one `{"staged": "S-new1", "source": "S-3", "how": "known", "address": …}` per cited staged source. Giving a second text for a source already staged is refused, because entries were already compared with the first. A newer text is staged as another source with the same address.
+The results of `stage`, `record`, `replace`, `drop` and `merge` gain `sources`: one `{"staged": "S-new1", "source": "S-3", "how": "known", "address": …}` per cited staged source. When they apply it also has `title` (what Effects say after `known as`), `like` (`same file name as S-1`), `marks` (the list after the address) and, but for `merge`, `why` (why there is no address a teammate could use). `idea replace` takes the whole block of a source, so a `same as` line that is left out is taken off. Giving a second text for a source already staged is refused, because entries were already compared with the first. A newer text is staged as another source with the same address.
 
 ## Data
 
@@ -1008,7 +1015,7 @@ Devon chose the string (2026-12-26). The parts are safer only against a mistake 
 *   `idea passages` under 200 ms for a page of ten items.
 *   The migration of a folder of 50 ideas of 500 lines takes under 5 seconds.
 *   Session start's text stays within its present limit.
-*   The new `sources.py` (texts, passages, copies) and `addresses.py` are under 600 lines each.
+*   The new modules are under 700 lines each; the longest is `addresses.py`, and `sources.py` (texts, passages, copies) is under 500.
 
 ## Future Improvements
 

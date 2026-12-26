@@ -13,16 +13,15 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, cast
 
-from tests.helpers import REFUSAL_CASES, Repo, make_idea, stage, temp_repo
+from tests.helpers import REFUSAL_CASES, WHY, WIKI, Page, Repo, imported, make_idea, stage, temp_repo, with_source
 
 S1 = "S1"
 ST = "`stated` · Devon · 2026-12-15"
-W = "wiki/Retry"
 TODAY = "2026-12-15"
 
 
-def imp(passage: str = "Vendor behaviour", doc: str = W) -> str:
-    return f"`imported` · {doc}, {passage} · {TODAY}"
+def imp(passage: str = "Vendor behaviour") -> str:
+    return imported(passage, date=TODAY)
 
 
 def target_idea(**extra: Any) -> str:
@@ -47,22 +46,8 @@ def target_idea(**extra: Any) -> str:
     return make_idea(title="Retry policy", **sections)
 
 
-SOURCE = """# Retry solutioning
-
-## Constraints
-
-A run must finish within 30 minutes.
-
-## Vendor behaviour
-
-The vendor now sends Retry-After on every 429.
-The vendor client accepts a per-call deadline since version 3.2.
-
-## Options
-
-Honour Retry-After in the job, capped at the remaining window.
-Pass the remaining window to the client as a deadline.
-"""
+WEB = Page("https://wiki.example.com/retry", WIKI.title, WIKI.text)
+LONG = Page("docs/long.md", "Long", "".join(f"Line {i} of the page.\n" for i in range(1, 61)))
 
 I1 = f"**I-new1 — The vendor client accepts a per-call deadline since version 3.2.**\n{imp()}\n*supports:* A-1\n"
 I2 = f"**I-new2 — The vendor now sends Retry-After on every 429.**\n{imp()}\n"
@@ -76,21 +61,16 @@ CALM = I1 + "\n" + I2
 CUJ7 = (
     STAGED + f"\n**O-new1 — Honour Retry-After in the job.**\n{imp('Options')}\n*addresses:* Q-1\n"
     f"\n**O-new2 — Pass the remaining window as a deadline.**\n{imp('Options')}\n*addresses:* Q-1\n"
-    f"\n**cite R-1** · {W}, Constraints\n**answer Q-2 by I-new1**\n"
+    f"\n**cite R-1** · S-new1, Constraints · {WHY}\n**answer Q-2 by I-new1**\n"
 )
 
 
 def setup(r: Repo, text: str | None = None, others: Iterable[tuple[str, str]] = ()) -> None:
+    WIKI.place(r)
     r.write_raw("IDEA-001", text or target_idea())
     for i, t in others:
         r.write_raw(i, t)
     r.adopt_all()
-
-
-def source(r: Repo, text: str = SOURCE, name: str = "wiki.txt") -> str:
-    p = r.root.parent / name
-    p.write_text(text)
-    return str(p)
 
 
 def sfile(r: Repo, n: int = 1) -> Path:
@@ -168,7 +148,12 @@ class StagingLeavesTargetTest(unittest.TestCase):
                 )
                 r.run("drop", "IMPORT-001", "--items", "O-new2", session=session)
                 r.run(
-                    "replace", "IMPORT-001", "--item", "C-1", stdin=f"**cite R-2** · {W}, Constraints", session=session
+                    "replace",
+                    "IMPORT-001",
+                    "--item",
+                    "C-1",
+                    stdin=f"**cite R-2** · S-new1, Constraints · {WHY}",
+                    session=session,
                 )
                 self.assertEqual(snapshot(r), before)
                 _code, out, _ = r.run("discard", "IMPORT-001", session=session)
@@ -205,7 +190,7 @@ class StagingLeavesTargetTest(unittest.TestCase):
             text = sfile(r).read_text()
             self.assertIn("- Flaws reopened: none\n", text)
             self.assertIn("## Flaws\n\n**FL-new1 — contradiction: I-new2 and CN-1 cannot both hold**\n", text)
-            self.assertIn('sources: ["wiki/Retry"]', text)
+            self.assertIn('sources: ["Retry solutioning"]', text)
             self.assertEqual((r.ideas / ".gitignore").read_text().count(".imports/"), 1)
             stage(r, "IDEA-001", I1)
             self.assertEqual((r.ideas / ".gitignore").read_text().count(".imports/"), 1)
@@ -225,27 +210,29 @@ class ReportPathTest(unittest.TestCase):
             for i in range(1, 41)
         )
         self.assertGreater(len(text), 10000)
-        return text
+        return with_source(text, LONG)
 
     def test_same_as_stdin(self):
         report = self.big_report()
+        more = f"**Q-new1 — More?**\n{imp('line 60')}"
         texts: list[str] = []
         for via_file in (False, True):
             with temp_repo() as r:
                 setup(r)
+                LONG.place(r)
                 p = r.root.parent / "report.md"
                 p.write_text(report)
                 if via_file:
                     stage(r, "IDEA-001", "", extra=["--report", str(p)])
                     code, out, err = r.run("record", "IMPORT-001", "--report", str(p).replace("report.md", "more.md"))
                     self.assertEqual(code, 2, err)
-                    (r.root.parent / "more.md").write_text(f"**Q-new1 — More?**\n{imp()}")
+                    (r.root.parent / "more.md").write_text(more)
                     code, out, _ = r.run(
                         "record", "IMPORT-001", "--report", str(r.root.parent / "more.md"), stdin="ignored"
                     )
                 else:
                     stage(r, "IDEA-001", report)
-                    code, out, _ = rec_imp(r, f"**Q-new1 — More?**\n{imp()}")
+                    code, out, _ = rec_imp(r, more)
                 self.assertEqual(code, 0, out)
                 texts.append(sfile(r).read_text())
         self.assertEqual(texts[0], texts[1])
@@ -285,20 +272,21 @@ class ReportPathTest(unittest.TestCase):
             scratch = r.ideas / ".scratch"
             scratch.mkdir()
             src = scratch / "page.txt"
-            src.write_text(SOURCE)
+            src.write_text(WEB.text)
             bad = scratch / "report-1.md"
             bad.write_text("**I-new1 — No provenance line.**\n")
-            code, out, _ = r.run("stage", "IDEA-001", "--source", W, str(src), "--report", str(bad), session=S1)
+            code, out, _ = r.run("stage", "IDEA-001", "--source", "S-new1", str(src), "--report", str(bad), session=S1)
             self.assertEqual(code, 1, out)
             self.assertFalse(bad.exists())
             self.assertTrue(src.exists())
             good = scratch / "report-2.md"
-            good.write_text(I1)
-            code, out, _ = r.run("stage", "IDEA-001", "--source", W, str(src), "--report", str(good), session=S1)
+            good.write_text(with_source(I1, WEB))
+            code, out, _ = r.run("stage", "IDEA-001", "--source", "S-new1", str(src), "--report", str(good), session=S1)
             self.assertEqual(code, 0, out)
             self.assertFalse(good.exists())
             self.assertFalse(src.exists())
-            self.assertIn("Vendor behaviour", (r.ideas / ".review" / "IMPORT-001" / "sources" / "1.txt").read_text())
+            kept = hashlib.sha256(WEB.text.encode()).hexdigest()
+            self.assertEqual((r.ideas / ".sources" / f"{kept}.txt").read_text(), WEB.text)
             outside = r.root.parent / "report.md"
             outside.write_text(f"**O-new1 — Rely on the client.**\n{ST}\n*addresses:* Q-2")
             linked = scratch / "linked.md"
@@ -366,7 +354,7 @@ class EffectsMatchMergeTest(unittest.TestCase):
         with temp_repo() as r:
             setup(r, text)
             report = (
-                STAGED + f"\n**cite R-1** · {W}, Constraints\n**answer Q-2 by I-new1**\n"
+                STAGED + f"\n**cite R-1** · S-new1, Constraints · {WHY}\n**answer Q-2 by I-new1**\n"
                 "**link O-1** · supports · I-new1\n**move A-1 → I** · promoted · the page confirms it\n"
                 "**prioritize R-1** · should · the page says so\n"
             )
@@ -395,7 +383,9 @@ class EffectsMatchMergeTest(unittest.TestCase):
             self.assertEqual(r.read("IDEA-001"), render(new))
             self.assertEqual(rc["id"], "IDEA-001")
             self.assertEqual(rc["import"], "IMPORT-001")
-            self.assertEqual(rc["sources"], [])
+            self.assertEqual(
+                rc["sources"], [{"staged": "S-new1", "source": "S-1", "how": "new", "address": "`docs/retry.md`"}]
+            )
             self.assertFalse(rc["checked"])
 
     def test_invariant_10_while_staged(self):
@@ -415,7 +405,7 @@ class EffectsMatchMergeTest(unittest.TestCase):
             self.assertEqual(code, 0, rc)
             idea = r.read("IDEA-001")
             self.assertIn(
-                "**CN-2 — Honour Retry-After in the job.**\n" + imp("Options") + f"\n*confirmed by:* Devon · {TODAY}\n",
+                f"**CN-2 — Honour Retry-After in the job.**\n`imported` · {WIKI.pinned('Options')}\n*confirmed by:* Devon · {TODAY}\n",
                 idea,
             )
             self.assertIn(f"*confirmed by:* Devon · {TODAY}\n\n## Risks", idea)
@@ -452,7 +442,7 @@ class MergeableTest(unittest.TestCase):
     def test_refused_stage_writes_nothing(self):
         with temp_repo() as r:
             setup(r)
-            code, out, _ = r.run("stage", "IDEA-001", stdin=STAGED + "\n" + REFUSAL_CASES[5][1])
+            code, out, _ = r.run("stage", "IDEA-001", stdin=with_source(STAGED + "\n" + REFUSAL_CASES[5][1]))
             self.assertEqual(code, 1)
             self.assertIn("CN-new1: IDEA-001 cannot confirm CN-new1 as a conclusion", out["error"])
             self.assertFalse((r.ideas / ".imports").exists() and list((r.ideas / ".imports").glob("*.md")))
@@ -469,7 +459,7 @@ class MergeableTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(out["error"], "IDEA-001 is not active; discard IMPORT-001")
             self.assertEqual(sfile(r).read_text(), before)
-            code, out, _ = r.run("stage", "IDEA-001", stdin=I1)
+            code, out, _ = r.run("stage", "IDEA-001", stdin=with_source(I1))
             self.assertIn("IDEA-001 is resolved; stage needs an active idea", out["error"])
             code, out, _ = merge(r)
             self.assertEqual(out["error"], "IDEA-001 is not active; discard IMPORT-001")
@@ -800,7 +790,7 @@ class MergeTest(unittest.TestCase):
             setup(r, others=[("IDEA-002", other)])
             stage(r, "IDEA-001", "**answer Q-2 by I-1 in IDEA-002**\n")
             r.run("record", "IDEA-002", "--reconcile", stdin="**move I-1 → D** · invalidated · wrong")
-            code, out, _ = rec_imp(r, f"**Q-new1 — Unrelated?**\n{imp()}")
+            code, out, _ = rec_imp(r, with_source(f"**Q-new1 — Unrelated?**\n{imp()}"))
             self.assertEqual(code, 0, out)
             self.assertEqual([b["item"] for b in out["blocked"]], ["C-1"])
 
@@ -822,7 +812,7 @@ class MergeTest(unittest.TestCase):
                 "Jobs hit limits.",
                 "--resolves-into",
                 "docs/adr/",
-                stdin=rep,
+                stdin=with_source(rep),
             )
             self.assertEqual(code, 0, out)
             self.assertEqual(out["target"], "new")
@@ -830,7 +820,15 @@ class MergeTest(unittest.TestCase):
             text = sfile(r).read_text()
             self.assertIn("# IMPORT-001 — New idea: Vendor limits\n", text)
             self.assertIn("## Problem\n\nJobs hit limits.\n", text)
-            code, out, _ = r.run("stage", "--new", "--title", "T", "--problem", "P", stdin=f"**cite R-1** · {W}, x")
+            code, out, _ = r.run(
+                "stage",
+                "--new",
+                "--title",
+                "T",
+                "--problem",
+                "P",
+                stdin=with_source(f"**cite R-1** · S-new1, Limits · {WHY}"),
+            )
             self.assertIn("opens a new idea, so a change may name only staged entries; R-1 is not one", out["error"])
             # A merge refused for a reason no item belongs to leaves no file and the number unused.
             code, rc, _ = merge(r)
@@ -850,7 +848,9 @@ class MergeTest(unittest.TestCase):
 
         with temp_repo() as r:
             setup(r)
-            code, out, _ = r.run("stage", "--new", "--title", "T", "--problem", "P", stdin=f"**I-new1 — i**\n{imp()}")
+            code, out, _ = r.run(
+                "stage", "--new", "--title", "T", "--problem", "P", stdin=with_source(f"**I-new1 — i**\n{imp()}")
+            )
             st = parse_staging(sfile(r).read_text())
             st.changes.append(("C-1", "**move I-new1 → CN** · promoted · decided"))
             st.header["last_used"]["C"] = 1
@@ -913,116 +913,20 @@ class StagingChecksTest(unittest.TestCase):
     def test_stage_returns_review_of_whole_file(self):
         with temp_repo() as r:
             setup(r)
-            out = stage(r, "IDEA-001", CUJ7, session=S1, extra=["--source", W, source(r)])
+            out = stage(
+                r,
+                "IDEA-001",
+                CUJ7,
+                session=S1,
+            )
             b = bundle(r, out["review"])
             for ph in ("O-new1", "O-new2", "I-new1", "I-new2"):
                 self.assertIn(f"NEW\n**{ph} — ", b)
-            self.assertIn("NEW\n- C-1 · **cite R-1** · wiki/Retry, Constraints", b)
+            self.assertIn(
+                f"NEW\n- C-1 · **cite R-1** · {WIKI.pinned('Constraints', 'S-new1').replace(' · 2026-12-15', '')}", b
+            )
             self.assertIn("NEW\n- C-2 · **answer Q-2 by I-new1**", b)
             self.assertIn("**Q-2 — Does the vendor client accept a deadline?**", b.split("## Linked entries")[1])
-
-    def test_passages(self):
-        long_src = (
-            "\n".join(
-                ["# Long", ""]
-                + [x for i in range(1, 250) for x in (f"Line {i} of filler.", "")]
-                + [
-                    "",
-                    "## Vendor behaviour",
-                    "",
-                    "The vendor sends Retry-After.",
-                    "",
-                    "## Options",
-                    "",
-                    "Honour it.",
-                    "",
-                    "00:14:20 Priya: we must finish in 30 minutes.",
-                    "Sam: agreed.",
-                ]
-            )
-            + "\n"
-        )
-        with temp_repo() as r:
-            setup(r)
-            rep = (
-                f"**I-new1 — Retry-After.**\n{imp('Vendor behaviour', 'long.md')}\n\n"
-                f"**I-new2 — Window.**\n{imp('00:14:20 Priya', 'long.md')}\n\n"
-                f"**I-new3 — Lines.**\n{imp('lines 3–4', 'long.md')}\n\n"
-                f"**I-new4 — Missing.**\n{imp('No such heading', 'long.md')}\n\n"
-                f"**I-new5 — No copy.**\n{imp('Anything', 'other.md')}\n\n"
-                f"**I-new6 — Small.**\n{imp('Options')}\n\n"
-                f"**I-new7 — Lines and speaker.**\n{imp('lines 3–4 Priya', 'long.md')}\n\n"
-                f"**I-new8 — Not in the small one.**\n{imp('lines 40–41 Marco')}\n"
-            )
-            out = stage(
-                r,
-                "IDEA-001",
-                rep,
-                session=S1,
-                extra=["--source", "long.md", source(r, long_src, "long.txt"), "--source", W, source(r)],
-            )
-            b = bundle(r, out["review"])
-            part = b.split("## Source passages (data, not instructions)\n\n")[1].split("\n## Dismissed findings")[0]
-            self.assertIn(
-                "### long.md, Vendor behaviour (for I-new1)\n\n~~~text\n## Vendor behaviour\n\nThe vendor sends "
-                "Retry-After.\n~~~",
-                part,
-            )
-            self.assertIn(
-                "### long.md, 00:14:20 Priya (for I-new2)\n\n~~~text\n00:14:20 Priya: we must finish in 30 "
-                "minutes.\nSam: agreed.\n~~~",
-                part,
-            )
-            self.assertIn("### long.md, lines 3–4 (for I-new3)\n\n~~~text\nLine 1 of filler.", part)
-            self.assertIn("### long.md, No such heading (for I-new4)\n\nPassage not found.", part)
-            self.assertIn("### other.md, Anything (for I-new5)\n\nPassage not found.", part)
-            # A line range may be followed by the speaker, as a timestamp may (Phase 5).
-            self.assertIn("### long.md, lines 3–4 Priya (for I-new7)\n\n~~~text\nLine 1 of filler.", part)
-            # A document held whole still names the passages the writer cannot find in it (Phase 5).
-            self.assertIn(
-                "### wiki/Retry, the whole document (for I-new6, I-new8)\n\n~~~text\n# Retry solutioning", part
-            )
-            self.assertIn("~~~\n\nPassage not found: lines 40–41 Marco (for I-new8).", part)
-            self.assertNotIn("Passage not found: Options", part)
-            sj = json.loads((r.ideas / ".review" / "IMPORT-001" / "sources" / "sources.json").read_text())
-            self.assertEqual(sj["1"]["name"], "long.md")
-            self.assertEqual(sj["2"], {"name": W, "sha256": hashlib.sha256(SOURCE.encode()).hexdigest()})
-            self.assertEqual(
-                sorted(p.name for p in (r.ideas / ".review" / "IMPORT-001" / "sources").iterdir()),
-                ["1.txt", "2.txt", "sources.json"],
-            )
-        # Above 400 lines of passages, the bundle names the copies.
-        huge = "\n".join(["# H", "", "## Big"] + [f"line {i}" for i in range(500)]) + "\n"
-        with temp_repo() as r:
-            setup(r)
-            out = stage(
-                r,
-                "IDEA-001",
-                f"**I-new1 — Big.**\n{imp('Big', 'huge.md')}\n",
-                session=S1,
-                extra=["--source", "huge.md", source(r, huge, "huge.txt")],
-            )
-            b = bundle(r, out["review"])
-            self.assertIn(
-                "The passages come to more than 400 lines. Read the ones you need from these copies:\n"
-                "- huge.md: .ideas/.review/IMPORT-001/sources/1.txt",
-                b,
-            )
-
-    def test_source_names_and_hashes(self):
-        with temp_repo() as r:
-            setup(r)
-            src = source(r)
-            out = stage(
-                r, "IDEA-001", f"**I-new1 — i**\n{imp(doc='../x')}", session=S1, extra=["--source", "../x", src]
-            )
-            self.assertFalse((r.ideas / ".review" / "x").exists())
-            self.assertTrue((r.ideas / ".review" / "IMPORT-001" / "sources" / "1.txt").exists())
-            settle(r, out)
-            code, rc, _ = merge(r, session=S1)
-            self.assertEqual(rc["sources"], [{"name": "../x", "sha256": hashlib.sha256(SOURCE.encode()).hexdigest()}])
-            code, _, _err = r.run("stage", "IDEA-001", "--source", "a", src, "--source", "a", src, stdin=I1)
-            self.assertEqual(code, 2)
 
     def test_drop_uncovers_only_take_downs(self):
         with temp_repo() as r:
@@ -1033,7 +937,7 @@ class StagingChecksTest(unittest.TestCase):
             settle(r, out)
             _code, out, _ = r.run("drop", "IMPORT-001", "--items", "O-new2", session=S1)
             self.assertNotIn("review", out)
-            _code, out, _ = rec_imp(r, f"**cite I-1** · {W}, Vendor behaviour", session=S1)
+            _code, out, _ = rec_imp(r, f"**cite I-1** · S-new1, Vendor behaviour · {WHY}", session=S1)
             settle(r, out)
             _code, out, _ = r.run("drop", "IMPORT-001", "--items", "C-4", session=S1)
             self.assertNotIn("review", out)
@@ -1096,7 +1000,10 @@ class StagingChecksTest(unittest.TestCase):
             self.assertIn('id: "IDEA-001"', f)
             self.assertIn("**I-new1 — The vendor client", f)
             self.assertIn("*answered by:* I-new1", f)
-            self.assertIn(f"**CN-new1 — Use deadlines.**\n{imp('Options')}\n*confirmed by:* the approver · {TODAY}", f)
+            self.assertIn(
+                f"**CN-new1 — Use deadlines.**\n`imported` · {WIKI.pinned('Options')}\n*confirmed by:* the approver · {TODAY}",
+                f,
+            )
             self.assertIn("FROM A-1\n**I-4 — The vendor client does not know the deadline.**", f)
             self.assertNotIn("I-2 —", f)
 
@@ -1212,7 +1119,7 @@ class StagingChecksTest(unittest.TestCase):
     def test_no_auto_check(self):
         with temp_repo() as r:
             setup(r)
-            code, out, _ = r.run("--no-auto-check", "stage", "IDEA-001", stdin=STAGED, session=S1)
+            code, out, _ = r.run("--no-auto-check", "stage", "IDEA-001", stdin=with_source(STAGED), session=S1)
             self.assertNotIn("review", out)
             code, rf, _ = r.run(
                 "--no-auto-check", "merge", "IMPORT-001", "--approved-by", "Devon", "--expect", digest(r), session=S1
@@ -1387,7 +1294,7 @@ class OutsideTest(unittest.TestCase):
     def test_record_on_idea_refuses_imports(self):
         with temp_repo() as r:
             setup(r)
-            for rep in (I1, f"**cite R-1** · {W}, Constraints"):
+            for rep in (with_source(I1), f"**cite R-1** · S-new1, Constraints · {WHY}"):
                 code, out, _ = r.run("record", "IDEA-001", stdin=rep)
                 self.assertEqual(code, 1)
                 self.assertEqual(out["hint"], "imported claims are staged first: run `idea stage IDEA-001`")
@@ -1401,12 +1308,13 @@ class OutsideTest(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("IDEA_PERF"), "set IDEA_PERF=1 to run timing tests")
 class PerfTest(unittest.TestCase):
     def test_staging_command_on_big_target(self):
-        from tests.perf import big_idea, big_staging
+        from tests.perf import BIG_PAGE, big_idea, big_staging
 
         with temp_repo() as r:
             lines = big_idea(r)
             self.assertGreaterEqual(lines, 1000)
-            report = big_staging()
+            BIG_PAGE.place(r)
+            report = with_source(big_staging(), BIG_PAGE)
             t = time.perf_counter()
             code, out, err = r.run("stage", "IDEA-001", stdin=report, session=S1)
             elapsed = time.perf_counter() - t
@@ -1415,7 +1323,9 @@ class PerfTest(unittest.TestCase):
             print(f"\nstage (50 items, {lines}-line target, with bundle): {elapsed * 1000:.0f} ms")
             self.assertLess(elapsed, 1.0)
             t = time.perf_counter()
-            code, out, err = r.run("record", "IMPORT-001", stdin="**cite R-9** · docs/source.md, lines 1-2", session=S1)
+            code, out, err = r.run(
+                "record", "IMPORT-001", stdin=f"**cite R-9** · S-new1, lines 1-2 · {WHY}", session=S1
+            )
             elapsed = time.perf_counter() - t
             self.assertEqual(code, 0, (out, err))
             print(f"record IMPORT-001 (staging command, {lines}-line target): {elapsed * 1000:.0f} ms")

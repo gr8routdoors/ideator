@@ -141,6 +141,8 @@ def _import_line(m: Mapping[str, Any]) -> str:
     `- IMPORT-016 → IDEA-014, hostile review, 7 Flaws`."""
     if m.get("invalid"):
         return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
+    if m.get("before_pinning"):
+        return f"- {m['before_pinning']}"
     if m.get("hostile"):
         # "1 staged import: IMPORT-016, hostile review of IDEA-014, 7 Flaws" (release 3)
         if not m["items"]:

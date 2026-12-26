@@ -13,18 +13,21 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from tests.helpers import Repo, make_idea, set_now, stage, temp_repo
+from tests.helpers import WHY, WIKI, Page, Repo, imported, make_idea, set_now, stage, temp_repo
 
 S1 = "S1"
 TODAY = "2026-12-15"
-W = "wiki/Retry"
 ST = f"`stated` · Devon · {TODAY}"
 REV = f"`reviewed` · hostile reviewer · {TODAY}"
 REVIEWED = f"`reviewed` · import · {TODAY}"
 
 
 def imp(passage: str = "Vendor behaviour") -> str:
-    return f"`imported` · {W}, {passage} · {TODAY}"
+    return imported(passage, date=TODAY)
+
+
+# What a merge record and `idea status` say of WIKI.
+WIKI_RECORDED = {"source": "S-1", "title": WIKI.title, "text": hashlib.sha256(WIKI.text.encode()).hexdigest()}
 
 
 def target_idea(**extra: Any) -> str:
@@ -77,7 +80,7 @@ ADDS = (
     f"**I-new1 — The vendor accepts a deadline since version 3.2.**\n{imp()}\n*supports:* A-1\n\n"
     f"**RK-new1 — The log grows too large.**\n{imp()}\n*threatens:* O-new1\n\n"
     f"**FL-new1 — gap: No log retention is given**\n{REVIEWED}\n\n"
-    f"**cite R-1** · {W}, Constraints\n"
+    f"**cite R-1** · S-new1, Constraints · {WHY}\n"
     "**link O-2** · supports · I-new1\n"
     "**answer Q-2 by I-new1**\n"
     "**prioritize R-2** · must · Priya said so\n"
@@ -192,8 +195,8 @@ def setup(r: Repo, text: str | None = None, others: Iterable[tuple[str, str]] = 
         ok(r.run("--no-auto-check", "adopt", p.stem, session=S1))
 
 
-def staged(r: Repo, report: str, target: str = "IDEA-001", extra: Iterable[str] = ()) -> Any:
-    out = stage(r, target, report, session=S1, extra=extra)
+def staged(r: Repo, report: str, target: str = "IDEA-001", pages: Iterable[Page] = (WIKI,)) -> Any:
+    out = stage(r, target, report, session=S1, pages=pages)
     settle(r, out, out["id"])
     return out
 
@@ -318,7 +321,7 @@ class RoundTripTest(unittest.TestCase):
             rc = ok(merge(r, session=None))
             self.assertIs(rc["undo"], True)
             record = json.loads((record_dir(r) / "record.json").read_text())
-            self.assertEqual(record["sources"], [{"name": W}])
+            self.assertEqual(record["sources"], [WIKI_RECORDED])
             ok(undo(r, 1, "--approved-by", "Priya"))
             self.assertEqual(files(r), before)
 
@@ -435,7 +438,7 @@ class RefusalTest(unittest.TestCase):
                 "IMPORT-007 can no longer be quickly undone here: there is no record of it in this checkout "
                 "(merged in another checkout, before release 4, or forgotten)",
             )
-            self.assertIn("--withdraw-from <document>", out["hint"])
+            self.assertIn("--withdraw-from S-n", out["hint"])
 
     def test_outside_change(self):
         with temp_repo() as r:
@@ -585,7 +588,7 @@ class RecordTest(unittest.TestCase):
     def test_record_and_receipt(self):
         with temp_repo() as r:
             setup(r)
-            out = stage(r, "IDEA-001", ADDS, session=S1, extra=["--source", W, str(source(r))])
+            out = stage(r, "IDEA-001", ADDS, session=S1)
             settle(r, out)
             before = r.read("IDEA-001")
             set_now("2026-12-15T10:00:00Z")
@@ -594,7 +597,6 @@ class RecordTest(unittest.TestCase):
             self.assertIs(rc["undo"], True)
             folder = record_dir(r)
             record = json.loads((folder / "record.json").read_text())
-            sha = hashlib.sha256(SOURCE.encode()).hexdigest()
             self.assertEqual(
                 record,
                 {
@@ -602,10 +604,10 @@ class RecordTest(unittest.TestCase):
                     "target": "IDEA-001",
                     "new": False,
                     "merged": "2026-12-15T10:00:00Z",
-                    "sources": [{"name": W, "sha256": sha}],
+                    "sources": [WIKI_RECORDED],
                     "created": ["R-3", "A-2", "Q-10", "O-3", "I-6", "RK-6", "FL-6"],
                     "changes": [
-                        f"C-1 · cite R-1 · {W}, Constraints",
+                        f"C-1 · cite R-1 · {WIKI.pinned('Constraints').replace(' · 2026-12-15', '')}",
                         "C-2 · link O-2 · supports · I-6",
                         "C-3 · answer Q-2 by I-6",
                         "C-4 · prioritize R-2 · must · Priya said so",
@@ -618,7 +620,6 @@ class RecordTest(unittest.TestCase):
             )
             self.assertEqual((folder / "undo" / "before.md").read_text(), before)
             self.assertIn("**I-new1 — The vendor accepts", (folder / "undo" / "staging.md").read_text())
-            self.assertTrue((folder / "undo" / "staging-record" / "sources" / "sources.json").is_file())
             self.assertTrue((folder / "undo" / "target-record" / "check.json").is_file())
             self.assertIn(".imports/", (r.ideas / ".gitignore").read_text())
             status = ok(r.run("status"))
@@ -629,7 +630,7 @@ class RecordTest(unittest.TestCase):
                         "id": "IDEA-001",
                         "import": "IMPORT-001",
                         "merged": "2026-12-15T10:00:00Z",
-                        "sources": [{"name": W, "sha256": sha}],
+                        "sources": [WIKI_RECORDED],
                     }
                 ],
             )
@@ -682,17 +683,6 @@ class RecordTest(unittest.TestCase):
             self.assertEqual([f["id"] for f in fj["findings"]], [])
             out = refused(r.run("findings", "IDEA-001", "--record", str(late), stdin="No findings.", session=S1))
             self.assertIn(f"check {late}", out["error"])
-
-
-SOURCE = (
-    "# Retry\n\n## Constraints\n\nA run must report its retries.\n\n## Vendor behaviour\n\nThe vendor keeps limits.\n"
-)
-
-
-def source(r: Repo) -> Path:
-    p = r.root.parent / "wiki.txt"
-    p.write_text(SOURCE)
-    return p
 
 
 # ------------------------------------------------------------------ cut short, finished by the next writing session
@@ -777,14 +767,14 @@ class CutShortTest(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("IDEA_PERF"), "set IDEA_PERF=1 to run timing tests")
 class PerfTest(unittest.TestCase):
     def test_undo_on_big_target(self):
-        from tests.perf import big_idea, big_staging
+        from tests.perf import BIG_PAGE, big_idea, big_staging
 
         with temp_repo() as r:
             lines = big_idea(r)
             for n in range(2, 32):
                 r.write_raw(f"IDEA-{n:03d}", make_idea(id=f"IDEA-{n:03d}", I=["I-1 — x\n*supports:* I-1 in IDEA-001"]))
             r.adopt_all()
-            stage(r, "IDEA-001", big_staging())
+            stage(r, "IDEA-001", big_staging(), pages=(BIG_PAGE,))
             t = time.perf_counter()
             ok(merge(r, session=None))
             merge_time = time.perf_counter() - t
