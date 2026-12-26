@@ -16,7 +16,9 @@
 *   **Fourth round**, of the changed sections at commit `b2f3e1d`, after Devon settled what a pin is. No Blocker, 19 findings:
     *   [Changed sections](round4/changed_sections_report.md): 7 Major, 12 Minor (N4), and what became of each finding of the third round
 
-The fixes made after the fourth round were checked against the text by the author, and not by another review.
+*   **Fifth round**, of the changed sections at commit `016efa4`, after a reason took the place of the quote. No Blocker, 13 findings:
+    *   [Changed sections](round5/changed_sections_report.md): 7 Major, 6 Minor (N5)
+*   **The form of an address**, on its own, before Devon decides on it: [what was asked and what came back](address/). See "The form of an address" below.
 
 ## Fixed after the first round
 
@@ -67,14 +69,36 @@ The design that round read, with a commit on each pin, numbered versions of a so
 | Three open questions gave the old design's costs (N4-7) | Reworded; OQ1 is said to be new |
 | Smaller gaps (N4-9 to N4-19) and what was left of H3-12, H3-13, RC3-1, RC3-5, RC3-9 and RC3-15 | Each corrected where it stood: a merged branch, raw links, user names, grammar for the new Effects lines, showing a moved passage, keeping `.scratch/` text, given text, repeated citations, a worked example of the hash, `--forget` by title, submodules, a source given only its text or only its file |
 
+## Fixed after the fifth round
+
+| Problem | Fix in the spec |
+|---|---|
+| When a new reason may be recorded had three answers (N5-1) | Any time, as one more citation; `in place of` only when an earlier one is out of date |
+| Which citations a new one takes the place of was worked out from the passage's name and the date, so it could take the place of another new one, of the other entry's in a merge, or of none (N5-2, N5-3, N5-4) | `in place of` names the exact citation: source, passage and hash. It is refused when the entry no longer has it as one that is compared, so a late merge is stopped. Citations that go to another entry leave their `in place of` behind |
+| Two ordinary answers to a change could not be written down (N5-5) | `in place of` can name another passage or another source, and there is a fourth answer, "it holds, but on something else" |
+| How a staged entry carries a second citation had two answers (N5-6) | As `also in` lines of its own; `cite` is for entries the target has |
+| A changed line counted as moved when its text was also elsewhere (N5-7) | Lines whose text is in the document twice are refused at staging |
+| Smaller gaps (N5-8 to N5-13) | Each corrected where it stood: a note that the passage may have moved, a correcting entry's citations, what session start remembers, enough documents for Phase 0's measures, a leftover of the quote, the missing tests |
+
+## The form of an address
+
+The spec had `git+https://<host>/<repository>//<path>`, with the branch beside it. Devon asked for one more hostile look with fresh readers, covering every kind of source and with real alternatives (2026-12-26). The four readers got [the requirements](address/requirements.md) and [28 sources](address/sources.md), and were not told which form the spec had.
+
+*   [A comparison](address/comparison.md) of nine forms against their published specifications, with their parsers run where they could be.
+*   [A hostile review](address/hostile.md) of the two forms left, [written as rules](address/rules.md).
+*   Two writers who wrote the 28 addresses from the rules alone ([one](address/writer1.json), [two](address/writer2.json)). They agreed on 28 of 28 with the plain URL, and on 27 of 28 with the other.
+
+**Result:** both critics put an ordinary URL first, with the path and the branch beside it, and gave the same reason against the spec's form: other tools accept it and misread it. The spec now has the plain URL. What the reviews found missing in both forms is in "Addresses": tokens that git's own settings put into a remote's URL, private SSH names, parameters that matter, addresses whose page is after the `#`, a clone on no branch, and comparing addresses by a rule that is never stored. Alternative P has the table of forms.
+
+**The new sections were then checked once more**, with the rules for `in place of`: no Blocker, 9 Major, 3 Minor, all fixed. The ones that would have hurt: matching a migrated source by its title alone joined two pages called "Meeting notes" (now only pointed at); a token after the `#` was kept; an SSH alias such as `github.com-work` passed for a host; and a clone's outdated idea of the default branch went unsaid.
+
 ## Answered, not changed
 
-*   **A teammate who did not run the import sees only the quote** (ZO 4, H 1). For a repository file git holds the old text; finding it is under "Future Improvements".
-*   **Two sources that turn out to be one page stay two** (H 12). Joining them needs a new command and rewrites citations; entries can be cited again from the one that is kept.
-*   **A quote can stay while the claim stops being true** (H 16, DC 1). Stated as a residual. The state says what happened to the words, never that an entry is right.
+*   **A teammate who did not run the import does not see the passage as it was** (ZO 4, H 1). They have the reason, and the passage as it is now. For a repository file git holds the old text; finding it is under "Future Improvements".
+*   **Two sources that turn out to be one page stay two in the list** (H 12). Entries can be cited again from the one that is kept, in place of the other.
 *   **Two branches that each migrate an idea can conflict** (H2-14). Git shows it, and either side is valid. The upgrade guide has one person migrate.
 *   **A headless session can use up the one notice at session start.** Stated as a residual; the agent compares sources again before a confirmation or resolving.
 
 ## For Devon
 
-OQ2 and OQ3 in the spec: whether the Team Mind package and publishing come later, and whether quotes from meetings and chats may be committed. How a pin should look (the first OQ1) is settled. OQ4, that Part C waits for Team Mind's search, became a pick to overrule once real embeddings were in Team Mind's approved plan.
+OQ1 in the spec: the form of a source's address. The other questions of these reports were settled on 2026-12-26.
