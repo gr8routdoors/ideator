@@ -111,20 +111,9 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def ensure_ignored(ideas_dir: PathLike, line: str) -> None:
-    """Append `line` to the ideas folder's .gitignore when it is missing."""
-    gi = Path(ideas_dir) / ".gitignore"
-    text = gi.read_text(encoding="utf-8") if gi.exists() else ""
-    if line in text.splitlines():
-        return
-    if text and not text.endswith("\n"):
-        text += "\n"
-    gi.write_text(text + line + "\n", encoding="utf-8")
-
-
 def make_record_dir(store: Store, file_id: str) -> Path:
     if not review_dir(store).is_dir():
-        ensure_ignored(store.ideas_dir, ".review/")
+        gitutil.ensure_ignored(store.ideas_dir, ".review/")
     d = record_dir(store, file_id)
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -693,7 +682,7 @@ def copy_reviewer_files(store: Store) -> ReviewerFiles:
     written again when its source's or its copy's SHA-256 differs from `reviewer.json`'s
     ("Reviewer files"). Release 3's copies and its `persona` and `brief` entries go."""
     if not review_dir(store).is_dir():
-        ensure_ignored(store.ideas_dir, ".review/")
+        gitutil.ensure_ignored(store.ideas_dir, ".review/")
     d = review_dir(store) / "reviewer"
     d.mkdir(parents=True, exist_ok=True)
     for old in RELEASE_3_COPIES:

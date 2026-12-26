@@ -17,7 +17,7 @@ from collections.abc import Callable, Container, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, Optional, cast, overload
 
-from . import clock, closure, flaws, grammar, index, review, state
+from . import clock, closure, flaws, gitutil, grammar, index, review, state
 from .apply import Refused, Result, apply_report, withdraw_refusal
 from .check import Problem, check_idea
 from .document import (
@@ -96,7 +96,7 @@ def _next_import(store: Store) -> int:
 def _make_imports_dir(store: Store) -> Path:
     d = imports_dir(store)
     if not d.is_dir():
-        review.ensure_ignored(store.ideas_dir, ".imports/")
+        gitutil.ensure_ignored(store.ideas_dir, ".imports/")
         d.mkdir(parents=True, exist_ok=True)
     return d
 

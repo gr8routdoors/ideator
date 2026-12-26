@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after release 0.2 (v0.2.0), its code-quality release 0.2.1 (v0.2.1), release 3 (built, to be released as v0.3.0), release 4 (built, to be released as v0.4.0), and release 5 (specified, not built). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.2 (v0.2.0), its code-quality release 0.2.1 (v0.2.1), release 3 (built, to be released as v0.3.0), release 4 (built, to be released as v0.4.0), and release 5 (specified; its first phase is built, on its own branch). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2 (released in v0.2.0)
 
