@@ -46,7 +46,7 @@ Specified in [`designs/idea-sources.md`](designs/idea-sources.md) (brief: [`desi
 
 *   **Sources with their own identifiers, pinned to the version that was read.** This part goes first (Devon, 2026-12-22). Each idea gets a Sources section where a source has an ID (`S-1`), an address, a type and one pin per version read (a SHA-256 of its text). Imported entries and `also in` notes cite `S-1 v2`, a passage and a short quote. When a source changes, the entries whose quoted words are no longer there are named; nothing is rewritten or blocked. Existing ideas are migrated.
 *   **In import review, each staged item beside the source passage it came from** (Devon, 2026-12-24), for every import, wherever its source came from.
-*   **An import drafted from Team Mind when the person asks for one in Claude Code** (Devon, 2026-12-26). It is staged locally and goes through the review that exists today. It needs a Team Mind whose search finds documents by meaning, which the public one does not do yet; the spec proposes that this part follows when it does ([`designs/idea-sources.md`](designs/idea-sources.md), OQ4).
+*   **An import drafted from Team Mind when the person asks for one in Claude Code** (Devon, 2026-12-26). It is staged locally and goes through the review that exists today. It needs a Team Mind whose search finds documents by meaning, which it does not do yet. That is a step of Team Mind's fix milestone (approved by Devon, 2026-12-26), and the spec proposes that this part follows it ([`designs/idea-sources.md`](designs/idea-sources.md), OQ4).
 
 ## Later: Team Mind deliverables
 

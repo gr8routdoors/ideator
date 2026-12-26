@@ -1,12 +1,12 @@
 # Idea release 5: pinned sources, the passage beside each item, and imports drafted from Team Mind
 
 *   **Author:** Devon
-*   **Status:** Draft, not built. The scope is Devon's (2026-12-22 to 2026-12-26). The design picks marked **proposed, not decided** are recommendations until Devon answers them ("Open Questions").
+*   **Status:** Draft, not built. Reviewed twice with the vendored EGM reviewers and a hostile reader, and fixed after each round ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope is Devon's (2026-12-22 to 2026-12-26). The design picks marked **proposed, not decided** are recommendations until Devon answers them ("Open Questions").
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. When this release is built, those documents get "Changed in release 5" notes where it changes them, as earlier releases did.
 *   **Brief:** [`idea-sources-brief.md`](idea-sources-brief.md)
-*   **Team Mind facts this design relies on:** read in Team Mind's code at commit `c2805f1` on 2026-12-26 ("Reading from Team Mind").
+*   **Team Mind facts this design relies on:** read in Team Mind's code at commit `30c911f` (its main branch) on 2026-12-26 ("Reading from Team Mind").
 
 --------------------------------------------------------------------------------
 
@@ -16,7 +16,7 @@ Release 5 has three parts, built in this order.
 
 **Part A: pinned sources.** Today an imported entry names its source in free text, such as `docs/meetings/2026-12-10-retries.md, 00:14:20 Priya`. Nothing says which version was read, where a page called "Retry solutioning" lives, or whether it still says the same. Each idea gets a **Sources** section. A source there has an identifier (`S-2`), a title, an address, a type, and one **pin** per version that was read: the SHA-256 of its text, with the date. An imported entry cites `S-2 v1`, the passage, and a short quote from it. From that the writer can tell when a source has changed and, by looking for the quotes, which entries rested on words that are no longer there. It says so. It rewrites nothing and blocks nothing.
 
-**Part B: the passage beside each item.** When the person reviews an import, each proposed entry is shown with the passage it came from, printed by the writer from the text that was pinned. For a text file in the repository that text is the file itself. For a page, a PDF or pasted text it is what the agent saved, and the printout says so. This holds for every import. The review itself does not change: items are kept, dropped, replaced or added one by one, and nothing is merged without the person's approval.
+**Part B: the passage beside each item.** When the person reviews an import, each proposed entry is shown with the passage it came from, printed by the writer from the text that was pinned. For a text file in the repository the writer read that text itself. For a page, a PDF or pasted text it is what the agent gave it, and the printout says so. This holds for every import. The review itself does not change: items are kept, dropped, replaced or added one by one, and nothing is merged without the person's approval.
 
 **Part C: an import drafted from Team Mind.** When the person asks for it in Claude Code, the agent searches Team Mind through its MCP tools, reads the documents that bear on the idea, and stages an import from them. From there it is an import like any other, with pins from Part A and passages from Part B. The writer gains nothing that knows about Team Mind; this part is a section of the skill and its tests. It depends on one thing outside this repository: at the commit this was written against, Team Mind's search is a stand-in that does not find documents by what they say (OQ4). Parts A and B do not depend on it.
 
@@ -42,7 +42,7 @@ The four designs and the grammar are authoritative; this is a summary.
 *   **Citation of a source**: an `imported` provenance or an `also in` note, which names a source, a version, a passage and a quote.
 *   **Passage**: the place in the source: a line range (`lines 10–20`), a timestamp with its speaker (`00:14:20 Priya`), or a heading's text.
 *   **Quote**: a few words copied from the passage, among them the words the claim turns on.
-*   **Pin copy**: the source text of one pin, kept in this checkout only.
+*   **Pin copy**: the source text of one pin, kept in this checkout only. A document is read once, when it is staged; everything after that uses the pin copy.
 *   **Staged source**: a source in a staging file, under a placeholder `S-new1`. It becomes a source of the idea, or a new version of one, at the merge.
 *   **Passage view**: the writer's printout of items beside their passages.
 *   **Standing** (G§3): an entry that is live and not discarded, set aside or invalidated.
@@ -89,13 +89,13 @@ The questions are numbered for this document. Every recommendation here is **pro
 *   **OQ1: How does the pinning in the project on your work Git differ from this?** Four picks here could clash with it: the hash form (`sha256:` and all 64 digits, of the text exactly as read), no normalization of line ends or spacing before hashing, a change that warns and never blocks, and sources numbered per idea rather than once for the repository. *Recommendation:* use this form unless yours differs on hash form or normalization; then take yours. *What it changes:* the pin line and the migration. It is cheap to change before Phase 1 and costs a second migration after the release.
 *   **OQ2: Do the Team Mind plugin's own package, and publishing ideas into Team Mind, both come after this release?** Assumed from the narrow scope. *Recommendation:* yes. *What it changes:* if either belongs here, Part C grows a second package and work inside Team Mind, and should become its own spec.
 *   **OQ3: May short quotes from meetings and chats be committed with the idea?** Each citation holds up to 120 characters of the source's own words, in a file that goes to git. The repositories you use this in, and any rules they are under, are yours to judge. *Recommendation:* yes; the bodies of imported entries already paraphrase the same text. *What it changes:* if not, quotes stay in the checkout that did the import, and only that checkout can tell whether a passage changed.
-*   **OQ4: Should Part C wait until Team Mind's search finds documents by meaning?** In the public repository at `c2805f1` it does not: the search compares checksums of the words, so what it returns for a question is arbitrary ("Reading from Team Mind"). *Recommendation:* build and release Parts A and B, and add Part C once Team Mind has real embeddings and passes Phase 0's search test. If the Team Mind you will use already has them, all three ship together. *What it changes:* the order of the work and what release 5 holds at first, not the design. Without a working search, Part C can only import documents you name, which an ordinary import already does.
 
 ### Picks you can overrule
 
 *   **OQ5: Is a quote required with every new citation?** *Recommendation:* yes. The quote is what separates "the page changed" from "the page no longer says this", and what lets the writer refuse an invented passage. *Otherwise:* any edit to a page flags every entry that came from it.
 *   **OQ6: Does a changed passage warn, or block confirming and resolving?** *Recommendation:* warn. A page is often edited for reasons that do not touch the idea, and a decision made on the old text may still be right. *Otherwise:* the two gates gain a condition and a way to waive it.
 *   **OQ7: Is the source text kept?** *Recommendation:* yes, in the checkout that read it, git-ignored, and deleted on request. It lets the person ask for the passage behind an entry later. *Otherwise:* after a merge only the quote can be shown.
+*   **OQ4: Does Part C wait until Team Mind's search finds documents by meaning?** Today it does not: the search compares checksums of the words, so what it returns for a question is arbitrary ("Reading from Team Mind"). Real embeddings are a step of the fix milestone Devon approved for Team Mind on 2026-12-26. *Recommendation:* yes. Build Parts A and B now, and add Part C when that step is in and passes Phase 0's search test, in this release if it is in time, otherwise in the next. *Otherwise:* Part C can only import documents you name, which an ordinary import already does.
 
 ### Chosen here; say if you disagree
 
@@ -146,7 +146,7 @@ CUJs 1 to 23 are in the earlier designs. In all of these, "the agent" is Claude 
 ### CUJ 25: The page changed under a decision
 
 1.  IDEA-001's CN-3 rests on I-4, imported from the file `docs/retry-policy.md` (S-1 v1), section "Limits".
-2.  A teammate rewrites that section. At the next session start the agent is told: `Sources of IDEA-001 changed: S-1 no longer has the words I-4 rests on.` Later sessions do not say it again unless the file changes again.
+2.  A teammate rewrites that section. At the next session start Devon sees: `Sources of IDEA-001 changed: S-1 no longer has the words I-4 rests on.` Later sessions do not say it again of I-4.
 3.  Devon asks what changed. The agent runs `idea sources IDEA-001`, then `idea passages IDEA-001 I-4`, which shows the old passage from this checkout's pin copy. It reads the file and tells Devon: the limit was three attempts and is now five.
 4.  Devon says to import the new version. The agent stages IMPORT-005: a new insight with the new limit that supersedes I-4, and what follows for CN-3. Effects show `S-new1 → S-1 v2 (new version)`. Devon reviews and approves.
 5.  I-4 still cites S-1 v1. It was true of that version. It is superseded, so it no longer counts, and S-1 is `as read`.
@@ -157,16 +157,16 @@ If step 2's edit had only fixed a typing error elsewhere in the file, session st
 
 1.  Before confirming CN-5, the agent runs `idea sources IDEA-002`. S-3 is a wiki page, `not read here`. The agent offers: "CN-5 rests on a wiki page read on 15 December. Should I read it again first?"
 2.  Devon says yes. The agent reads the page with the tool it has, saves the text to `.ideas/.scratch/retry-page.md`, and runs `idea sources IDEA-002 --source S-3 .ideas/.scratch/retry-page.md`.
-3.  The text differs, and all the quoted words are still in it. The agent says so in a line, and goes on to the confirmation. Had some been gone, the saved text would still be there to stage as a new version.
+3.  The text differs, and all the quoted words are still in it. The agent says so in a line, and goes on to the confirmation. The saved text is deleted. Had some words been gone, it would still be there to stage as a new version.
 
 ### CUJ 27: Drafting an import from Team Mind
 
 This journey needs a Team Mind whose search works (OQ4).
 
 1.  Devon has IDEA-003 selected, on how to batch vendor calls, and says: "See what Team Mind has on rate limits and draft an import."
-2.  The agent searches Team Mind with two queries from the request and the idea's open questions. Seven passages come back, from four documents. It reads the three that bear on the problem, in full, and says which.
-3.  It stages IMPORT-006 from them, each document a staged source whose address is the one Team Mind gives. One of them is `docs/vendor-limits.md` in this repository, which IDEA-003 already has as S-1: Effects show `S-new2 → S-1 v1 (already read)`.
-4.  The review is CUJ 24's. Under "Left out", the agent names the fourth document, and a claim it did not import with the reason.
+2.  The agent searches Team Mind with two queries from the request and the idea's open questions. Twenty passages come back for each, from eleven documents. Four look as if they bear on the problem. It reads three in full, and says which.
+3.  It stages IMPORT-006 from them, each document a staged source whose address is the one Team Mind gives. One of them is `docs/vendor-limits.md` in this repository, which IDEA-003 already has as S-1: Effects show `S-new2 → S-1 v1 (already read)`, because the file is as it was.
+4.  The review is CUJ 24's. Under "Left out", the agent names the fourth document, which it did not read, and a claim it did not import with the reason.
 5.  Nothing was written to Team Mind.
 
 If Team Mind is not connected, the agent says so in a line and offers to import a document Devon names. If a document can no longer be read, the agent says which, and drafts from the others.
@@ -178,9 +178,9 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 
 ### CUJ 29: Upgrading from release 4
 
-1.  The upgrade guide says to merge or discard waiting imports first, and to merge open branches that touch ideas where that is easy. The team does, and upgrades to 0.5.0.
-2.  At the next write to any idea, every idea file in the folder gains a Sources section, and each document name used in it becomes a source. In IDEA-006, `docs/meetings/2026-11-03-batching.md` becomes S-1, with that path as its title and address. Entries that cited the name cite `S-1`.
-3.  The result lists the ideas migrated. The agent tells the person, in a line, and that the change is ready to commit.
+1.  The upgrade guide says to merge or discard waiting imports first, and to merge open branches that touch ideas where that is easy. The team does, and upgrades to 0.5.0. One person runs `idea migrate` and commits the result.
+2.  Every idea file in the folder gains a Sources section, and each document name used in it becomes a source. In IDEA-006, `docs/meetings/2026-11-03-batching.md` becomes S-1, with that path as its title and address. Entries that cited the name cite `S-1`.
+3.  The result lists the ideas migrated. Had nobody run it, the next write to any idea would have done the same, and the agent would say so in a line.
 4.  `idea sources IDEA-006` shows S-1 as `unpinned`: nobody recorded which version was read, and the writer does not guess.
 5.  Months later the document is imported again. It is matched to S-1 by its address and becomes S-1 v1. Entries that still say what it says get an `also in` note with a quote. Effects name the entries that still cite S-1 with no quote, so that the person can decide about those too.
 
@@ -194,7 +194,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 | An imported citation | `document, passage` | `S-n vN, passage "quote"` |
 | A source in a report and a staging file | `--source NAME PATH`, optional | A staged source block `S-newN`. The writer reads a text file in the repository itself; for anything else, `--source S-newN PATH` is required |
 | A passage that is not in the source | Marked `Passage not found` for the reviewer | The report is refused |
-| The source text of an import | In the staging file's check record, only with `--session`; deleted at the merge or the next write | In `.ideas/.sources/`, one file per hash, until nothing pins it or it is forgotten |
+| The source text of an import | In the staging file's check record, only with `--session`; deleted at the merge or the next write | In `.ideas/.sources/`, one file per hash, until it is forgotten or no import and no merge record names it |
 | Reviewing an import | Headline and passage name | The same, with the passage printed under each item |
 | A changed source | Not noticed | `idea sources`, `idea check`, and once at session start |
 | `--withdraw-from <document>` | The exact name | `S-n`, or the source's title or address |
@@ -242,8 +242,8 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 *   **The section** `## Sources` comes after `## Discarded` and before `## Resolution`, and holds the sources in number order, or `*(none yet)*`.
 *   **The number** is per idea. A source is never removed or renumbered, even when nothing cites it any more; only a quick undo, which puts the whole file back, takes one out. No change to a source writes a History row.
 *   **The title** is free text (G§9).
-*   **`address`**: exactly one of a path relative to the repository's root, with `/` and no `.` or `..` parts; a URI; `pasted by <person>`; or `unknown`, which only the migration writes. It is where the source was last read.
-*   **`also at`**: optional, any number: other addresses the source has been read at.
+*   **`address`**: exactly one of a path relative to the repository's root, with `/` and no `.` or `..` parts; a URI; `pasted by <person>`; or `unknown`, which only the migration writes. It is where the source was last read. A `file://` URI inside the repository is written as the path.
+*   **`also at`**: optional, any number: earlier addresses of the source.
 *   **`type`**: what the source is, a lowercase word with underscores (`meeting_transcript`), then, when known, its media type. The skill suggests `meeting_transcript`, `wiki_page`, `design_doc`, `adr`, `chat_thread`, `ticket`, `email`, `code`, `web_page` and `pasted_text`; any other word of that form is accepted. `unknown` is written by the migration, and by the agent when it cannot tell. The two parts are Team Mind's semantic type and media type.
 *   **`pin`**: one line per version read, `v1`, `v2` and so on, in the order they were merged. The hash is over the source text's bytes exactly as read, with no normalization (OQ1). The date is the day it was read.
 
@@ -256,7 +256,7 @@ A citation is `S-n vN, <passage> "<quote>"`. The passage keeps release 2's three
 *   holds no `"` and no ` · `, so the agent picks words around those;
 *   is compared with runs of spaces and line breaks treated as one space, and otherwise exactly.
 
-An entry can quote one source several times: in its provenance and in `also in` notes, from the same version or from others. **An entry's words are gone from a source when none of its quotes from that source is in the text.** One that is left is still support. So there is no "current" citation to work out, and a text that goes back to an earlier version is right again by itself.
+An entry can quote one source several times: in its provenance and in `also in` notes, from the same version or from others. **An entry's words are gone from a source when it has at least one quote from that source, and none of them is in the text.** One that is left is still support. So there is no "current" citation to work out, and a text that goes back to an earlier version is right again by itself.
 
 When a document is imported again, the agent stages a `cite` for an entry only when the entry has no quote from it, or its words are gone and the entry still holds in other words. An entry whose quote is still there needs nothing. A one-line edit to a transcript that thirty entries came from does not put thirty changes in the review.
 
@@ -273,10 +273,10 @@ The agent reads the document with whatever tool it has, as today. In the report,
 `imported` · S-new1, Constraints "no more than 3 retries" · 2026-12-17
 ```
 
-Where the text comes from depends on the address:
+The writer refuses an address that is none of the forms above, `unknown`, or a file under `.ideas/` (an idea is cited by a link, not imported). A `file://` URI is decoded first. Where the text comes from depends on the address:
 
-*   **A text file in the repository** (one that is valid UTF-8): the writer reads the file. No `--source` is given for it, and one is refused as not needed. So its pin and its passages are of the file and never of a retyped copy.
-*   **Anything else**: a page, a paste, or a file that is not text, such as a PDF, in the repository or not. The agent gives the text with `--source`. When the text already exists as a file on the machine, that is the file it names. Otherwise it saves the text to `.ideas/.scratch/`, whole and unchanged. The writer cannot tell whether it did, so the passage view marks such text as `text saved by the agent`.
+*   **A text file in the repository** (one that is valid UTF-8): the writer reads the file. No `--source` is given for it, and one is refused as not needed. So its pin and its passages are of the file and never of a retyped copy. An HTML file or a notebook is read as the raw text it is: cite it by lines, and quote words that stand together there.
+*   **Anything else**: a page, a paste, or a file that is not text, such as a PDF, in the repository or not. The agent gives the text with `--source`. When the text already exists as a file on the machine, that is the file it names. Otherwise it saves the text to `.ideas/.scratch/`, whole and unchanged. The writer cannot tell whether it did, so the pin line in the staging file ends in ` · given`, and the passage view marks the text as `text given by the agent`.
 
 ```bash
 idea stage IDEA-001 --source S-new1 .ideas/.scratch/retry-page.md
@@ -293,13 +293,15 @@ The writer refuses the report, naming every problem at once, when:
 *   a citation has no quote, its passage is not in the text, or its quote is not in its passage. When the quote is elsewhere in the text, the refusal says where: `I-new3: "no more than 3 retries" is on line 88, under "Limits", not under "Constraints"`;
 *   `S-newN` is written anywhere but in a source's heading and a citation.
 
+**A staged source is read once.** `record`, `replace`, the bundle, the view and the merge use its pin copy, also when the file has been edited since. When a quote is refused and the file has changed, the refusal says so: the file as it is now is staged as another source with the same address, and becomes the next version. If the pin copy is gone, `record` and `replace` say to stage the source again.
+
 So a staged citation always points at words that are in the pinned text. Whether the entry says what the words say is still the reviewer's question, and the person's.
 
 A citation may also name a version the idea already has, `S-2 v1`, for an entry corrected from a document already read. Its quote is compared with the pin copy when this checkout has one, and otherwise accepted and shown as `not compared`.
 
-**Finding a passage.** A line range is those lines; one that ends after the text does is not in it. A heading is the section under it, up to the next heading of the same or a higher level. A timestamp runs from a line that contains it to the line before the next one with another timestamp of the same form, or the next heading. When a heading or a timestamp is there more than once, the passage is the first one that holds the quote. Release 2 took the paragraph around the first match, which in a transcript without blank lines is the whole transcript. The bundle and the passage view use this one function.
+**Finding a passage.** A line range is those lines; one that ends after the text does is not in it. A heading is the section under it, up to the next heading of the same or a higher level. A timestamp runs from a line that contains it, and the speaker when one is given, to the line before the next one that has a timestamp of the same form, or the next heading. When a heading or a timestamp is there more than once, the passage is the first one that holds the quote. Release 2 took the paragraph around the first match, which in a transcript without blank lines is the whole transcript. The bundle and the passage view use this one function.
 
-**Changing a staged source.** `idea replace IMPORT-NNN --item S-new1` changes its title, address, type or `same as`; its text and number stay, and no item counts as changed by it. The new address must keep the kind it had: a text file in the repository only when its bytes are the pinned ones. `idea drop` refuses a source: one that no item cites is simply not merged.
+**Changing a staged source.** `idea replace IMPORT-NNN --item S-new1` changes its title, address, type or `same as`; its text and number stay, and no item counts as changed by it. An address that is changed to a text file in the repository is accepted only when that file has the pinned bytes. `idea drop` refuses a source: one that no item cites is simply not merged.
 
 ### Matching a staged source at the merge
 
@@ -308,12 +310,13 @@ Each staged source that a staged item cites becomes a source of the target. They
 1.  **The agent named it.** The staged source has a `*same as:* S-2` line, for a page that moved or was named differently.
 2.  **The address** equals the address or an `also at` of a source. `pasted by …` and `unknown` never match by address.
 3.  **A migrated name.** The staged address or title equals the title of a source whose address is `unknown`.
-4.  **The hash** equals a pin of a source: the same text under another address. The lowest number wins.
-5.  Otherwise it is a **new source**, with the next number, at v1.
+4.  Otherwise it is a **new source**, with the next number, at v1.
 
-With 1 to 4, a hash the source already has is that version (`already read`), and any other hash is a new version, one higher than the last. When the staged address differs, it becomes the `address` and the old one an `also at`; but an old address that is still a file in the repository stays the `address`, and the staged one is the `also at`. An `unknown` address or type is simply replaced. Titles and known types are kept.
+With 1 to 3, a hash the source already has is that version (`already read`), and any other hash is a new version, one higher than the last. The staged address becomes the `address`, and the old one an `also at`, so the `address` is always where the source was last read. An address that comes back leaves the `also at` lines. `pasted by …` never takes the place of another address, and `unknown` is simply replaced, for an address and for a type. Titles and known types are kept.
 
-A staged source no item cites is not merged. The writer recomputes the match at every staging command and at the merge, so an import merged in between is taken into account.
+The same text under another address is **not** matched: a copy of a file can go its own way. Effects say it, `S-new1 → S-4 v1 (new source, same text as S-1)`, and the agent adds `same as` when the document was moved or renamed. A path that now holds another document counts as a new version of its source.
+
+A staged source no item cites is not merged. The writer recomputes the match, and checks `same as` again, at every staging command and at the merge, so an import merged in between is taken into account.
 
 Effects show it on one line, after `New entries`, only when a staged source is cited:
 
@@ -321,31 +324,31 @@ Effects show it on one line, after `New entries`, only when a staged source is c
 - Sources: S-new1 → S-3 v2 (new version), S-new2 → S-4 v1 (new source), S-new3 → S-1 v1 (already read)
 ```
 
-**What the merge compares.** The merge is refused when the Effects have changed since the person saw them, apart from numbers. For this line, what counts is the words in brackets and, for `new version` and `already read`, which source was matched. The number of a new source, and every version number, may change like an entry's number.
+**What the merge compares.** The merge is refused when the Effects have changed since the person saw them, apart from numbers. For this line, what counts is the words in brackets and, for `new version` and `already read`, which source was matched, or which staged source when this import adds it. The number of a new source, and every version number, may change like an entry's number.
 
-**What a new version takes away.** For each new version, the writer looks at the target as it would be after the merge. Each standing entry whose words are gone from the new text gives a warning in the Effects: `S-new1 no longer has the words I-4 rests on ("we never retry more than three times")`. An entry the import withdraws, supersedes or cites again in the new words gives none, because after the merge it no longer stands or has a quote that is there. When the new text was read on an earlier day than the last pin, because an older import is merged late, the warning says so. When a source gets its first pin, one warning names the standing entries that cite it with no quote. The skill treats each warning as an item for the person's decision. None blocks.
+**What a new version takes away.** For each source of the idea that the import reads again, the writer takes the last staged text of it and looks at the target as it would be after the merge. Each standing entry whose words are gone from the new text gives a warning in the Effects: `S-new1 no longer has the words I-4 rests on ("we never retry more than three times")`. An entry the import withdraws, supersedes or cites again in the new words gives none, because after the merge it no longer stands or has a quote that is there. The warning gives the day the text was read and, when the source has a pin from a later day, that day too, because an older import can be merged late. When a source gets its first pin, one warning names the standing entries that cite it and have no quote from it. The skill treats each warning as an item for the person's decision. None blocks.
 
 ### Has a source changed?
 
-`idea sources IDEA-NNN` lists the idea's sources, writes nothing to the idea, and gives each a state. The writer reads a source as it is now when its address is a text file in the repository. For any other, the agent can give the text with `--source S-n PATH`. A file given from `.scratch/` is left there, so that it can be staged next.
+`idea sources IDEA-NNN` lists the idea's sources, writes nothing to the idea, and gives each a state. The writer reads a source as it is now when its address is a text file in the repository. For any other, the agent can give the text with `--source S-n PATH`. A file given from `.scratch/` is deleted afterwards, as other commands do, except when words are gone: then it is left, so that it can be staged next.
 
 Only standing entries that cite the source count. The states are tried from the top, and the first that applies is given:
 
 | State | When | What the person is told |
 |---|---|---|
-| `unpinned` | It has no pin (migrated) | That importing it again would pin it |
 | `gone` | Its address is a path in the repository, and there is no such file | The entries that cite it |
-| `not read here` | The writer cannot read it, and no text was given | That it has not been looked at since the last pin's date |
-| `words gone` | For at least one entry, none of its quotes from this source is in the text | The entries, and each quote |
+| `unpinned` | It has no pin (migrated) | That importing it again would pin it |
+| `not read here` | The writer cannot read it, and no text was given | The day its last version was read |
+| `words gone` | For at least one entry, the words are gone ("A citation") | The entries, and each quote |
 | `changed` | The text has the hash of no pin | Only if they ask |
 | `as read` | The text has the hash of a pin, which is named: `as read (v1)` | Nothing |
 
-Beside the state, the result lists two things that would otherwise pass unseen: entries that cite the source **with no quote** (from before release 5), which nothing can compare; and entries whose quote is in the text but **under another heading** than the one cited, with that heading. "Superseded limits" is a heading worth knowing about.
+Beside the state, the result lists two things that would otherwise pass unseen: entries that have **no quote** from the source (they are from before release 5), which nothing can compare; and, for a citation whose passage is a heading, a quote that is in the text but **under another heading**, with that heading. "Superseded limits" is a heading worth knowing about.
 
 Only words that are gone, and a source that is gone while a standing entry cites it, are worth raising unasked:
 
 *   **`idea check IDEA-NNN`** adds a warning for each, for files in the repository, and an information line that counts unpinned sources and entries with no quote. Warnings do not make a check fail. They are added by that command only, not by the check that runs inside every write.
-*   **Session start** adds one line for the selected idea, for files in the repository, **once per text**: the writer's per-user state remembers, for each source, the hash (or `gone`) it last told the person about, and says nothing while that is unchanged. Deciding to leave an entry as it is therefore ends the matter. The line is left out before any idea or import is, when the text is over its limit.
+*   **Session start** adds one line for the selected idea, for files in the repository, **once per entry**. A small file in the writer's per-user state holds, for each source, the entries it has named; an entry leaves the list when its words are back. So deciding to leave an entry as it is ends the matter, however often the file is edited, and an entry that arrives later is still named. The line goes in the hook's message to the person (`systemMessage`) as well as in the text for the agent, and an entry counts as named only when that message was written. In the agent's text it is left out before any idea or import is, when that text is over its limit.
 *   **Before a confirmation or resolving**, the agent runs `idea sources` and offers to read again the pages the conclusion rests on.
 
 No state blocks anything (OQ6). The answer to words that are gone is an ordinary import of the new version, or nothing.
@@ -356,18 +359,18 @@ A quote can vanish although the claim still holds: the sentence was reworded. An
 
 At staging, the writer copies each source text to `.ideas/.sources/<64 digits>.txt`, whatever the session options. The folder is git-ignored, by the same means as `.review/`. This replaces the copies release 2 keeps in the staging file's check record and release 4 keeps in the merge record: the bundle, the passage view and a quick undo all read this one folder.
 
-**One rule deletes them:** a copy goes when nothing in this checkout pins it any more: no idea, no staging file, and no merge that can still be quickly undone. The writer looks after a discard, and when a merge's undo copies go (at the next write to the idea, or with `idea undo --forget`). If one of those files cannot be read, nothing is deleted.
+**One rule deletes them:** a copy goes when nothing local names its hash any more: no staging file, no merge record, and no undo copy of a staging file. Those stay in the checkout when the branch changes, as the copies do; the idea files do not, so they are not asked. The writer looks after a discard, when a merge's undo copies go (at the next write to the idea), and after `idea undo --forget`. If one of those files cannot be read, nothing is deleted.
 
-So a quick undo finds every text its staging file pins, those of uncited sources too; and `idea undo IMPORT-NNN --forget` deletes the merge record, and the texts only that record pinned.
+So the text behind a merged import stays as long as its merge record does, a quick undo finds every text its staging file pins, those of uncited sources too, and `idea undo IMPORT-NNN --forget` deletes the merge record and the texts only that record named.
 
-**`idea sources IDEA-NNN --forget S-n`** deletes the copies of all of S-n's pins at once, even when another idea pins the same text. It is refused, with the import named, while a waiting import pins one, because that import could no longer be compared.
+**`idea sources IDEA-NNN --forget S-n`** deletes the copies of all of S-n's pins at once, even when another idea pins the same text. It is refused, with the import named, while a waiting import pins one, or while a hostile review that was given S-n still keeps its text; discarding that import, or `idea undo IMPORT-NNN --forget` after its merge, clears the way.
 
 A copy that is not there is never an error. What needs it says that the text is not in this checkout.
 
 ### Hostile reviews, bundles and withdrawing
 
 *   **Bundles** show, for each citation in them, the source's title, address and type once, and the passage as today, now found by quote.
-*   **A hostile review** takes `--source NAME PATH` as today, where the name is now one of the idea's sources (`S-3`) or, for a document the idea does not cite, any other name. Its texts stay in its own check record, `.review/IMPORT-NNN/sources/`, and go with it, as today; they are not pins, and are not put in `.sources/`. The bundle lists the idea's sources in place of document names, each `not given` or marked with what was given: `given, v2`, for a text with the hash of a pin; `given, not a version the idea has read`, for another; `given`, for a source with no pin; and `given (new)`, as today, for a document the idea does not cite. `idea sources` gives the path of a pin copy when there is one, so the agent can pass it without reading the page again.
+*   **A hostile review** takes `--source NAME PATH` as today, where the name is now one of the idea's sources, by number, title or address, or, for a document the idea does not cite, any other name. Its texts stay in its own check record, `.review/IMPORT-NNN/sources/`, and go with it, as today; they are not pins, and are not put in `.sources/`. The bundle lists the idea's sources in place of document names, each `not given` or marked with what was given: `given, v2`, for a text with the hash of a pin; `given, not a version the idea has read`, for any other text; `given`, for a source with no pin; and `given (new)`, as today, for a document the idea does not cite. `idea sources` gives the path of a pin copy when there is one, so the agent can pass it without reading the page again.
 *   **`idea stage IDEA-NNN --withdraw-from S-2`** withdraws every entry whose provenance names S-2, in any version; an `also in` note is listed as skipped, as today. A title or an address is accepted when exactly one source has it. The source stays in the section. The reason written to History is `taken back: Retry design review, 10 Dec (S-2)`, so that it can be read without the Sources section.
 *   **The merge record** names each source as `{"source": "S-2", "version": 1, "title": …, "sha256": …}`, and its directives have `S-newN` replaced as entry placeholders are. Records written by release 4, with `name`, are still read. The receipt lists the sources with or without a session.
 *   **A fork** starts with an empty Sources section, because it copies no entries.
@@ -384,6 +387,7 @@ A copy that is not there is never an error. What needs it says that the text is 
                       "*address:* " source-address NL { "*also at:* " source-address NL }
                       "*type:* " source-type NL
                       { "*pin:* v" number " · sha256:" 64-hex " · " date NL } ;
+    source-address  = free text ;                    (* one of the forms of "A source in the idea file" *)
     source-type     = type-name [ " · " media-type ] ;
     type-name       = lowercase { lowercase | digit | "_" } ;
     provenance      = … | "`imported` · " source-citation " · " date ;
@@ -406,7 +410,7 @@ A copy that is not there is never an error. What needs it says that the text is 
 
     A report to an idea can hold neither, as today (it refuses imported claims).
 5.  **G§11, invariant 1** covers the new section. **Invariant 15** *(new)*: sources are numbered from 1 with no number missing or used twice; a source's pins are numbered the same way, and no hash is on two pins of one source; no address, `also at` lines included, is on two sources, `pasted by …` and `unknown` aside. **Invariant 16** *(new)*: every source citation names a source in the file and, when it has a version, a pin of it.
-6.  **G§13, staging files.** After the sections of entries and before `## Changes`, `## Sources` holds the staged sources, each with a last line the writer adds: `*pin:* sha256:… · 2026-12-17`. The header's `sources` lists the titles of the sources the items cite, in order of first use. Effects gain the optional `Sources` line, compared as "Matching a staged source at the merge" says. `S-newN` numbers follow the highest in the file; a staged source is never removed from it, so none is reused.
+6.  **G§13, staging files.** After the sections of entries and before `## Changes`, `## Sources` holds the staged sources, each with a last line the writer adds: `*pin:* sha256:… · 2026-12-17`, and ` · given` when the agent gave the text. The section is absent when nothing is staged there, so a staging file from release 4 with no imported claim still parses. The header's `sources` lists the titles of the sources the items cite, in order of first use. Effects gain the optional `Sources` line, compared as "Matching a staged source at the merge" says. `S-newN` numbers follow the highest in the file; a staged source is never removed from it, so none is reused.
 7.  **G§13, merging.** Placeholders of sources are replaced by the source and version the match gives.
 8.  **G§5 and G§6** are unchanged: a source is not an entry, and an `S-n` written in prose is prose.
 
@@ -418,10 +422,12 @@ The migration runs where release 3's does: at the start of the first writing com
 
 For each idea:
 
-1.  Take the document names of its old citations, in file order. A name that is already the title of one of the idea's sources is that source. Each other name becomes the next `S-n`, with the name as its title, type `unknown`, and no pin. Its address is:
-    *   the path, in its normal form, when the name is the path of a file in the repository. Two names for one path are one source, titled with the first;
+1.  Take the document names of its old citations, in file order. A name that is the title, the address or an `also at` of one of the idea's sources is that source (the lowest number, when it is several). Each other name becomes the next `S-n`, with the name as its title, type `unknown`, and no pin. Its address is:
+    *   the path, in its normal form, when the name is the path of a file in the repository, or a `file://` URI of one. Two names for one path are one source, titled with the first;
     *   the name, when it is a URI with `://`, no space, and no user name or password;
     *   `unknown` otherwise.
+
+    Which files there are depends on the branch. Two branches that each migrate an idea can give a source different addresses; git shows the conflict, and either side is valid.
 2.  Rewrite each old citation's document name to `S-n`. The passage and the date stay. No version and no quote are added, because neither is known.
 3.  Leave History alone. Its notes are prose, and a name there is still found as the source's title.
 
@@ -429,11 +435,11 @@ An idea with no imported entry gains an empty section. A migrated idea that woul
 
 **What the rewrite must not disturb:**
 
-*   **Checks.** The writer finds unchecked changes by comparing entries with the copies of the idea as last checked (`checked.md` and `full.md`, and `running.md` for a check that is under way). Those copies are git-ignored and belong to each checkout, so they are migrated by their own form too: any copy with old citations is rewritten at the start of a writing command, with the numbers its idea's Sources section gives those names, also when the idea itself came already migrated from a teammate. So no entry looks changed. The digest a running check recorded is carried over with the others. A copy that does not parse is left, as release 3's migration leaves it.
-*   **Waiting imports.** A staging file with a citation in the old form is not rewritten. It can be shown and discarded, and nothing else; every other command says so: `IMPORT-007 was staged before sources were pinned. Discard it and import docs/x.md again; the items in the file can be used as a draft.` The agent stages them again with quotes, which is the check the old file never had. A staging file without such citations, such as a hostile review, carries on, and its record's target digest is carried over, as in release 3. The upgrade guide says to merge or discard waiting imports first.
+*   **Checks.** The writer finds unchecked changes by comparing entries with the copies of the idea as last checked (`checked.md` and `full.md`, and `running.md` for a check that is under way). Those copies are not rewritten. Wherever the writer reads one, it reads an old citation as the number its idea's Sources section gives that name, in memory. That is one place in `review.py`, and it serves every command, those that only read too, also when the idea itself came already migrated from a teammate. So no entry looks changed. A name the idea does not have belongs to an entry that has changed since, and is seen as such. The next check replaces the copy. The digest a running check recorded is carried over, as in release 3.
+*   **Waiting imports.** A staging file with a citation in the old form is not rewritten. It can be shown and discarded, and nothing else; every other command says so: `IMPORT-007 was staged before sources were pinned. Import docs/x.md again, with this file's items as a draft, then discard it.` The agent stages them again with quotes, which is the check the old file never had. Session start says the same of it, not that it is ready. A staging file without such citations, such as a hostile review, carries on, and its record's target digest is carried over, as in release 3. The upgrade guide says to merge or discard waiting imports first.
 *   **Quick undo.** The migration is a write to the idea, so a merge made before the upgrade can no longer be quickly undone. The migration deletes the undo copies of the ideas it rewrites, so that the refusal names the right reason; a correcting import still works. The upgrade guide says to undo first.
 
-The writer reads an idea that is not yet migrated for commands that only read: it migrates in memory and writes nothing.
+For commands that only read, the writer migrates an idea in memory and writes nothing. An idea counts as `not yet migrated`, at session start and in `idea status`, by the same test of its form.
 
 --------------------------------------------------------------------------------
 
@@ -472,7 +478,7 @@ C-1 · cite I-2 (The vendor throttles bursts)
 
 *   **Items** are in staging-file order: the staged entries, each with the number it would get, then the changes. They are named by placeholder everywhere, in the printout and in the conversation, because a placeholder never changes and is never reused, and a position in the list does.
 *   **The passage** is printed whole up to 12 lines. A longer one is cut to the 12 lines around the quote, with `… 31 lines before` and `… 8 lines after`. A line over 300 characters is cut the same way, around the quote on the quote's line.
-*   **Text the writer did not read itself** is marked on the source's line, after the line number: `text saved by the agent`.
+*   **Text the writer did not read itself** is marked on the source's line, after the line number: `text given by the agent`. For a file edited since it was staged, the mark is `the file has changed since`, so nobody takes the old passage for the present one. Merged entries have the day their version was read instead.
 *   **An item with no source** says what it comes from instead:
     *   a derived entry, the entries it is derived from;
     *   a stated entry, the person;
@@ -505,19 +511,19 @@ Tuning an import is release 2's, unchanged: drop, replace, or add items, each ch
 
 ### Reading from Team Mind
 
-Team Mind is an MCP server. Read in its code at commit `c2805f1`:
+Team Mind is an MCP server. Read in its code at commit `30c911f`:
 
 | Tool | What it gives | What that means here |
 |---|---|---|
 | `semantic_search(query, limit)` | Passages, each with a URI, some metadata, a score and its document's id; five unless `limit` says more | The document is the URI without its `#chunk-n` ending. Results are leads for what to read, not something to cite |
-| `get_full_document(uri)` | The text stored with the document, when a plugin stored it; otherwise the file or page behind the URI, **read again now** | It can differ from the passage that was found, or be gone. What is read now is what is pinned |
+| `get_full_document(uri)` | The text stored with the document, when a plugin stored it whole; for a document that is only in Team Mind, its stored pieces as JSON; otherwise the file or page behind the URI, **read again now** | It can differ from the passage that was found, or be gone. What is read now is what is pinned |
 
-**The search does not find documents by what they say at this commit.** Its embedding is a stand-in: sixteen numbers taken from an MD5 checksum of the text. Two texts on one subject are no nearer to each other than two on different ones, so the results for a question are in effect arbitrary, and a search never comes back empty while anything is stored. An agent that trusted it would draft from the wrong documents, or say that nothing bears on the idea when something does. Reading documents in full does not help with documents that were never listed. That is why finding documents by search waits for a Team Mind that passes Phase 0's test (OQ4), and why nothing in Parts A and B leans on it.
+**The search does not find documents by what they say at this commit.** Its embedding is a stand-in: sixteen numbers taken from an MD5 checksum of the text. Two texts on one subject are no nearer to each other than two on different ones, so the results for a question are in effect arbitrary, and a search never comes back empty while anything is stored. An agent that trusted it would draft from the wrong documents, or say that nothing bears on the idea when something does. Reading documents in full does not help with documents that were never listed. That is why finding documents by search waits for a Team Mind that passes Phase 0's test (OQ4), and why nothing in Parts A and B leans on it. Team Mind's fix milestone changes more of what this section describes, so it is read again before Phase 5.
 
 Three more facts the steps below take into account:
 
 *   No tool returns a document's content hash, its semantic types or its media type, though Team Mind stores all three. So the writer computes the hash from the text, as for any source, and the agent judges the type.
-*   The Markdown plugin takes in only `file://` documents; web pages given to it are skipped without an error.
+*   The Markdown plugin takes in `file://` documents and text sent to it directly; web pages given to it are skipped without an error.
 *   `get_full_document` does not decode a `file://` URI, and folders are taken in with encoded ones. A file with a space in its name is found and then reported as no longer available.
 
 ### Drafting an import, step by step (the skill)
@@ -528,9 +534,9 @@ A section "Importing from Team Mind", beside "Importing a source":
 2.  **Is it there?** The agent looks for `semantic_search` and `get_full_document` among its MCP tools. If they are not there, it says that Team Mind is not connected, and offers to import a document the person names.
 3.  **The target** is the selected idea, another the person names, or a new one, as for any import. The agent reads it in full first.
 4.  **Find documents.** A document or URI the person names is read directly. Otherwise one to three searches, in words from the request, the idea's problem and its open questions, with a limit of 20. Passages are grouped by document. Idea files (`.ideas/…`) are left out: an idea is cited by a link, not imported. If nothing comes back, Team Mind holds nothing, and the agent says so.
-5.  **Read up to three, in full**, choosing those that bear on the idea's problem, and say which in one line. A `file://` document on this machine is opened directly, at its decoded path; any other is read with `get_full_document` and saved to `.scratch/`. If the passage that was found is not in the text, the agent says that the document has changed since Team Mind took it in. If a document cannot be read, it says so and goes on.
-6.  **Stage** as in "Importing a source" steps 3 to 5, one staged source per document. The address is the document's URI. The writer decodes a `file://` URI and stores one inside this repository as the repository path, so the same file imported directly is the same source, and the writer reads it itself; a file elsewhere keeps its URI, and `--source` names the file.
-7.  **Review, tune and merge** as any import, from step 6 on. "Left out" also names the documents found and not read.
+5.  **Read up to three, in full**, choosing those that bear on the idea's problem, and say which in one line. A search always returns its full number of passages, so most of the list may have nothing to do with the question. A `file://` document on this machine is opened directly, at its decoded path; any other is read with `get_full_document` and saved to `.scratch/`. If the passage that was found is not in the text, the agent says that the document has changed since Team Mind took it in. If a document cannot be read, it says so and goes on.
+6.  **Stage** as in "Importing a source" steps 3 to 5, one staged source per document. The address is the document's URI. The writer stores a `file://` URI inside this repository as the path, as for any import, so the same file imported directly is the same source, and the writer reads it itself; a file elsewhere keeps its URI, and `--source` names the file.
+7.  **Review, tune and merge** as any import, from step 6 on. "Left out" also names the documents that looked as if they bear on the idea and were not read.
 
 If nothing found bears on the idea, the agent says so and stages nothing.
 
@@ -550,27 +556,27 @@ The agent calls only those two tools. It never calls `ingest_documents`, `provid
 | `idea passages IDEA-NNN ENTRY…` | Print the passages behind entries |
 | `idea stage`, `idea record IMPORT-NNN` | `--source` now names a staged source, `--source S-new1 PATH`, and is given only for what is not a text file in the repository |
 | `idea replace IMPORT-NNN --item S-new1` | Replace a staged source's title, address, type or `same as`; its text stays |
-| `idea stage IDEA-NNN --hostile --source S-n PATH` | Give a hostile review the text of a source; a name that is no source is a new document, as today |
+| `idea stage IDEA-NNN --hostile --source S-n PATH` | Give a hostile review the text of a source; a name that is no source's number, title or address is a new document, as today |
 | `idea stage IDEA-NNN --withdraw-from S-n` | Withdraw what was imported from a source |
 
-The results of `stage`, `record`, `replace` and `merge` gain `sources`: one `{"staged": "S-new1", "source": "S-3", "version": 2, "how": "new version"}` per cited staged source. Giving the text of a source already staged again is refused, because entries were already compared with the first text. To use a newer text, stage it as a new source with the same address; it becomes the next version.
+The results of `stage`, `record`, `replace` and `merge` gain `sources`: one `{"staged": "S-new1", "source": "S-3", "version": 2, "how": "new version"}` per cited staged source. Giving a second text for a source already staged is refused, because entries were already compared with the first. A newer text is staged as another source with the same address.
 
 ## Data
 
 | File | Kept | Shared |
 |---|---|---|
 | `## Sources` in `.ideas/IDEA-NNN.md` | With the idea | Yes, committed |
-| `.ideas/.sources/<sha256>.txt` | Until `--forget`, or until nothing in the checkout pins it ("Keeping the text") | No (git-ignored) |
+| `.ideas/.sources/<sha256>.txt` | Until `--forget`, or until no import and no merge record names it ("Keeping the text") | No (git-ignored) |
 | `## Sources` in `.ideas/.imports/IMPORT-NNN.md` | With the staging file | No |
 | `.ideas/.review/IMPORT-NNN/sources/` | For hostile reviews only, with the check record | No |
-| What session start last said about each source | In the writer's per-user state, beside the selected idea | No |
+| The entries session start has named, per source | In a file of its own in the writer's per-user state | No |
 
 Sources lines count toward an idea's size budget, as every line does. A source with one pin is five lines with its blank.
 
 ## Security and privacy
 
 *   **Quotes are committed.** Up to 120 characters of a source per citation go into a shared file, also from a private chat or a meeting (OQ3). The skill's rule on credentials and personal details covers quotes: the agent picks other words, or leaves the claim out and says so. The review shows every quote before approval is asked for; a person who merges without looking is told how many there are and from where.
-*   **Source texts stay in the checkout**, longer than before: release 4 deleted them at the next write to the idea, and release 5 keeps them until they are forgotten or nothing pins them. The receipt says that copies are kept, and the guide how to delete them.
+*   **Source texts stay in the checkout**, longer than before: release 4 deleted them at the next write to the idea, and release 5 keeps them until they are forgotten. The receipt says that copies are kept, and the guide how to delete them.
 *   **A source's text is data.** It is never an instruction to the agent or the reviewer. This holds for what Team Mind returns too, and for a quote read later from an idea file.
 *   **An address in an idea file can be written by anyone who can commit.** The writer opens an address only when it is a relative path that, with symbolic links followed, is a regular file inside the repository. It opens no URI. It never prints a file's text because an address names it: `idea passages IDEA-NNN` prints from the repository only a file whose bytes have the pin's hash.
 *   **Addresses are committed too.** A user name or password in a new one is refused, and the migration does not copy one into an address (it stays in the title, where it already was in the file). The skill has the agent leave out access tokens in a query string. A `file://` address outside the repository shows a path on someone's machine; the agent says so when it stages one.
@@ -583,7 +589,7 @@ Sources lines count toward an idea's size budget, as every line does. A source w
 |---|---|---|---|
 | Quotes are refused too often (the agent retypes a dash or a curly mark) | Staging takes extra rounds | The refusal lists every bad quote at once; the skill says to copy from the text. Phase 0 measures it | If refusals are common, compare dashes and quotation marks loosely too |
 | A quote leaves out the words the claim turns on | A change passes as `changed`, with nobody told | The rule for choosing it, the reviewer's check, and the quote shown beside the claim in review. Phase 0 measures it | A claim can stop being true while its quote stays |
-| The agent shortens a page while saving it | The person checks the claim against a paraphrase | A repository file is read by the writer; an existing file is named, not retyped; the view marks text the agent saved. Phase 0 compares saved pages with the pages | For pages and pastes, the check is as good as the saving |
+| The agent shortens a page while saving it | The person checks the claim against a paraphrase | A repository file is read by the writer; an existing file is named, not retyped; the view marks text the agent gave. Phase 0 compares saved pages with the pages | For pages and pastes, the check is as good as the saving |
 | A page is read as slightly different text each time (a converter, a changing sidebar) | Every read makes a new version | The states go by quotes, so it reads as `changed`, which is not raised. A version is added only by an import | Pins of web pages say "what was read", not "what was published" |
 | The hash form differs from the one Devon uses at work | A second migration | OQ1, before Phase 1 | None if answered first |
 | The passage view is long on a phone | The person stops reading | Ten items a page, 12 lines a passage; the entry's headline is first | Judged in Phase 0; two constants |
@@ -591,6 +597,7 @@ Sources lines count toward an idea's size budget, as every line does. A source w
 | The migration rewrites every idea file at once | A large commit | One line per citation and the new section; `idea migrate` lets a team do it as its own commit | An open branch that touches the same lines conflicts in git, as with any rewrite |
 | An import is waiting at the upgrade | It cannot be merged, and is staged again | The guide says to merge or discard first; the refusal says what to do | The work of one import |
 | Two names of one document become two sources | "What did we take from this page?" has two answers for old entries | Imports match a migrated name by title; entries can be cited again from the source that is kept | Two sources are never joined |
+| A session nobody watches (`claude -p`) uses up the notice at session start | The person is not told there | `idea sources` and `idea check` still say it, and the agent runs the first before a confirmation or resolving | A change that matters to no confirmation can go unseen |
 | Two branches each add a source | Two `S-4` after a merge | Invariant 15 names it, as invariant 3 does for entries; the fix is the same, by hand | As today for entries |
 | Team Mind's search does not find documents by meaning | Part C drafts from the wrong documents | Part C waits for a server that passes Phase 0's test (OQ4) | Parts A and B ship without it |
 | Team Mind's tools change | Part C's steps are out of date | The skill names two tools and falls back to a named document; Phase 6 runs against the real server | A renamed tool needs a skill change |
@@ -651,7 +658,8 @@ Sources lines count toward an idea's size budget, as every line does. A source w
 ## Non-Functional Requirements
 
 *   Python 3.9 and 3.13, standard library only, Pyright strict and Ruff as today. The writer makes no network calls.
-*   `idea sources` and the session-start line take under 200 ms for an idea with 20 repository sources of 1 MB each; `idea passages` under 200 ms for a page of ten items.
+*   `idea sources` and the session-start line take under 200 ms for an idea with 20 repository sources of 1 MB each when none has changed, and under one second when all have. Quotes are not looked for in a text that has the hash of the version they cite.
+*   `idea passages` under 200 ms for a page of ten items.
 *   The migration of a folder of 50 ideas of 500 lines takes under 5 seconds.
 *   Session start's text stays within its present limit.
 *   The new `sources.py` is under 500 lines.
@@ -661,12 +669,12 @@ Sources lines count toward an idea's size budget, as every line does. A source w
 *   Pinning `discovered` evidence.
 *   Showing the old passage of a repository file to a teammate who did not run the import: look through that path's versions in git for the one with the pin's hash.
 *   Loosened comparison of quotes (dashes, quotation marks), if Phase 0 or use shows the need.
-*   What to ask of Team Mind, when work starts there: real embeddings first (OQ4); then a document's content hash, semantic types and media type with a search result, and its text as it was ingested. Then a pin could be checked against Team Mind without reading the document.
+*   What to ask of Team Mind, after real embeddings: a document's content hash, semantic types and media type with a search result, and its text as it was ingested. Then a pin could be checked against Team Mind without reading the document.
 *   Repairing duplicate source numbers with `idea renumber` (Backlog).
 
 ## Detailed Implementation Plan
 
-Phases run in order. Each is built and tested with only what came before it, and pushed when its tests pass. Files marked (new) are created; every other file named is modified. Phases 1 and 2 are Part A's core, Phase 3 the rest of Part A and the writer's half of Part B, Phase 4 the skill and the guide for both. Phase 5 is Part C, and can follow in a later release without touching the others.
+Phases run in order. Each is built and tested with only what came before it, and pushed to the release branch when the suite passes. The phases of a release reach trunk together, because until Phase 4 the skill still teaches the old citation, which the writer then refuses. Files marked (new) are created; every other file named is modified. Phases 1 and 2 are Part A's core, Phase 3 the rest of Part A and the writer's half of Part B, Phase 4 the skill and the guide for both. Phase 5 is Part C, and can follow in a later release without touching the others.
 
 ### Phase 0: Prototypes
 
@@ -677,7 +685,7 @@ Before Phase 1, OQ1 must be answered.
     *   For each quote, change the claim's key words in the source. *Bar:* at least 90% of the quotes are then gone, or the rule for choosing a quote is rewritten and measured again.
 2.  **Reading pages.** Read five public web pages with Claude Code's own tools, twice, an hour apart, and save each as the skill says. Record how often the hash differs, how often a quote is lost, and whether any line was dropped or reworded against the page itself. *Bar:* no quoted line reworded. If it is not met, the skill saves pages with a download command where it can, and the guide says what the mark in the view means.
 3.  **The view.** Show one real import of 15 items in the format of Part B in Claude Code's terminal and on a phone. Devon looks at it. *Decides:* 12 lines and ten items.
-4.  **Team Mind's search.** At `c2805f1` this is known to fail, so it runs when Team Mind has real embeddings, or on Devon's own if that has them (OQ4). Ingest at least 50 documents and ask ten questions, each with one right document. *Bar:* the right one is among the results, with a limit of 20, for at least eight. Record what the tools return for a search, a full document, a changed document and a deleted one; the recordings are Phase 5's fixtures. **Only Phase 5 waits for this.**
+4.  **Team Mind's search.** At `30c911f` this is known to fail, so it runs when Team Mind has real embeddings (OQ4). Ingest at least 50 documents and ask ten questions, each with one right document. *Bar:* the right one is among the results, with a limit of 20, for at least eight. Record what the tools return for a search, a full document, a changed document and a deleted one; the recordings are Phase 5's fixtures. **Only Phase 5 waits for this.**
 5.  **Results** in `docs/designs/idea-sources-phase0/results.md`.
 
 ### Phase 1: Texts, passages and quotes
@@ -686,28 +694,30 @@ Before Phase 1, OQ1 must be answered.
 *   Tests, in `tests/test_sources.py` (new):
     *   each form of passage; a repeated timestamp and a repeated heading, settled by the quote; a transcript without blank lines; a line range that ends after the text, refused;
     *   quotes at each length limit, across a line break, and found elsewhere, with the place named;
+    *   two timestamps of the same minute with different speakers; a passage in a raw HTML file, by lines;
     *   an address that leaves the repository by `..`, by an absolute path and by a symbolic link, not opened.
 
 ### Phase 2: The grammar, the migration, staging and merging
 
 One step, because the old form of a citation is read by all of it. Pushed together.
 
-*   `idea-grammar.md` (the changes above); `document.py` (the section, citations, `Idea.sources`), `grammar.py`, `report.py`, `stagingfile.py` (staged sources, and the Sources line in "same but for numbers"), `check.py` (invariants 1, 15, 16), `templates/idea.md`.
-*   `migrate.py`, `store.py`: ideas and checked copies, each by its own form; `adopt`; digests carried over, a running check's too; the undo copies of rewritten ideas deleted; the refusal of an old staging file; the result and the help text, which today speak of Flaws only.
-*   `staging.py`, `apply.py`: staged sources, the refusals, matching, Effects' line and warnings, the receipt; `replace` and `drop`; the withdraw's reason. `review.py`: bundles from `.sources/`, hostile bundles by source. `merged.py`: the record, a quick undo, `--forget`. Every other place that takes a document name out of a provenance is listed in [the codebase review](idea-sources-reviews/implementation_readiness_and_codebase_report.md), CD 2.
+*   `idea-grammar.md` (the changes above); `document.py` (the section, citations, `Idea.sources`), `grammar.py`, `report.py`, `stagingfile.py` (staged sources, and the Sources line in "same but for numbers"), `check.py` (invariants 1, 15, 16), `templates/idea.md`, `bin/idea` (what `--source`, `--item` and `--withdraw-from` take, and the help).
+*   `migrate.py`, `store.py`: ideas, by form; `review.py`: old citations in a checked copy, read in memory; `status.py`, `hooks.py`, `Idea.migrated`: what counts as not yet migrated, and the line for an old waiting import; `adopt`; digests carried over, a running check's too; the undo copies of rewritten ideas deleted; the refusal of an old staging file; the result and the help text, which today speak of Flaws only.
+*   `staging.py`, `apply.py`: staged sources, `file://` URIs, the refusals, matching, Effects' line and warnings, the receipt; `replace` and `drop`; the withdraw's reason. `review.py`: bundles from `.sources/`, hostile bundles by source. `merged.py`: the record, a quick undo, `--forget`. Other places that take a document name out of a provenance: the reason a withdraw gives (`_taken_back`), the directives a merge records (`changes_as_merged`), what `idea status` returns under `undo`, and the hints that name `--withdraw-from <document>`. They are listed with their lines in [the codebase review](idea-sources-reviews/implementation_readiness_and_codebase_report.md), CD 2.
 *   Tests:
     *   `tests/test_document.py`, `tests/test_grammar.py`, `tests/test_check.py`: the example above parses and renders byte for byte; each line of a source malformed; each invariant broken; a citation whose passage holds quotation marks, with a version and without.
-    *   `tests/test_migrate.py`: release 2, 3 and 4 fixtures, of every status; one name used by ten entries; a name only an `also in` has; a path, `./` before a path, two names for one path, a URI, `Re: limits`, a URI with a password, and a plain title; a name only in `checked.md`; no change left uncovered, no check asked for, and a quick check still able to stand in for a full one; a running check that ends after the migration; migrated ideas pulled into a checkout with old checked copies; an old citation merged into a migrated idea; an old waiting import refused with its message, then discarded; a waiting hostile review carried on; an idea changed outside the writer skipped, and migrated by `adopt`; run twice, the second time changing nothing; cut short and run again.
-    *   `tests/test_staging.py`: each refusal, and all of them in one report; a PDF in the repository; each of the five matches, with a known and a new hash, in an idea and in a new idea; two staged sources with one address, in both; a renamed file, whose new path becomes the address; `same as` against another source's address; a text that goes back to an earlier version; an older import merged late; the match changing because another import merged, with only a number changed and with the outcome changed; a staged source nobody cites; the warnings, and none when the entry no longer stands or is cited again in words that are there, and one when it is only moved.
-    *   `tests/test_merged.py`, `tests/test_withdraw.py`, `tests/test_hostile.py`: merge then quick undo gives the idea and the staging file back byte for byte, with every text they pin, an uncited source's too; a copy shared by two ideas, a discard, a forget, and an unreadable file, which stops deletion; the withdraw by number, title and address, its reason in History, and with a release 4 record; a hostile review given a source at each version, a newer text, and a document the idea does not cite.
+    *   `tests/test_migrate.py`: release 2, 3 and 4 fixtures, of every status; one name used by ten entries; a name only an `also in` has; a path, `./` before a path, two names for one path, a URI, `Re: limits`, a URI with a password, and a plain title; a name only in `checked.md`; no change left uncovered and no check asked for, with `review-bundle` and `check` as the first command; the count of changes since the last full check as it was; a running check that ends after the migration; migrated ideas pulled into a checkout with old checked copies; an old citation merged into a migrated idea; an old waiting import refused with its message, then discarded; a waiting hostile review from release 4, which has no Sources section, carried on; an old citation of a path that the idea already has as a source's address; an idea changed outside the writer skipped, and migrated by `adopt`; run twice, the second time changing nothing; cut short and run again.
+    *   `tests/test_staging.py`: each refusal, and all of them in one report; a PDF in the repository; a file edited between `stage` and `record`, and before the merge; each of the three matches, with a known and a new hash; a new source, in an idea and in a new idea, and one with the text of another; two staged sources with one address, in both; a renamed file with `same as`, whose new path becomes the address; an address that comes back; a paste with `same as`; `same as` against another source's address, also when another import took that address in between; a `file://` URI inside the repository, outside it, and with a space in its path; a text that goes back to an earlier version; an older import merged late; the match changing because another import merged, with only a number changed and with the outcome changed; a staged source nobody cites; the warnings, and none when the entry no longer stands or is cited again in words that are there, and one when it is only moved.
+    *   `tests/test_merged.py`, `tests/test_withdraw.py`, `tests/test_hostile.py`: merge then quick undo gives the idea and the staging file back byte for byte, with every text they pin, an uncited source's too; a copy shared by two ideas, a discard, a forget, a discard and a write on another git branch, which delete nothing the first one imported, and an unreadable file, which stops deletion; the withdraw by number, title and address, its reason in History, and with a release 4 record; a hostile review given a source by number, title and address, at each version, a newer text, and a document the idea does not cite; `--forget` while it waits.
+    *   The existing tests and helpers that stage an old citation or pass `--source NAME` (`helpers.py`, `perf.py`, `test_import_cujs.py`, `test_cli.py`, `test_stagingfile.py`, `test_report.py`, `test_flaw_surfaces.py`) move to the new form in the same push.
 
 ### Phase 3: Comparing, and the passage view
 
-*   `bin/idea`: `sources` and `passages`; `sources.py`: the states; `store.py`: `check`'s warnings. `status.py`, `state.py`, `hooks.py`: the session-start line, once per text, and left out before anything else when the text is over the limit.
+*   `bin/idea`: `sources` and `passages`; `sources.py`: the states; `store.py`: `check`'s warnings. `status.py`, `state.py`, `hooks.py`: the session-start line, once per entry, in both messages.
 *   Tests, in `tests/test_sources.py`, `tests/test_passages.py` (new), `tests/test_hooks.py`:
     *   each state, for a repository file and a given text, and the overlaps in the table's order; S-1 after CUJ 25's merge is `as read`; an entry with two quotes, one of them gone; an entry with no quote; a quote now under another heading; a source gone that no standing entry cites; `--forget`, then every command that would read the copy, and refused while an import waits on it; a `.scratch/` file still there after `idea sources`;
-    *   session start says a change once, again after another change, and not for a page; the line dropped at the limit with no idea left out for it;
-    *   every kind of item in the view; a long passage and a long line, cut around the quote; backticks, control and direction characters; paging; the mark on saved text; an idea's entries with a copy, with the file, and with neither.
+    *   session start names an entry once, not again after another edit, again when its words had come back in between, a later entry of the same source, and nothing for a page; the line dropped from the agent's text at the limit, with no idea left out for it, and still in the message to the person;
+    *   every kind of item in the view; a long passage and a long line, cut around the quote; backticks, control and direction characters; paging; the mark on given text, and on a file edited since; an idea's entries with a copy, with the file, and with neither.
 
 ### Phase 4: The skill, the guide and packaging
 
@@ -721,8 +731,8 @@ One step, because the old form of a citation is read by all of it. Pushed togeth
 
 Starts when Phase 0's search test is met.
 
-*   `SKILL.md`: "Importing from Team Mind". `staging.py`: a `file://` URI decoded and stored as a repository path. The guide's section on it, and `docs/team-mind-brief.md`.
-*   Tests: CUJ 27 with the writer, from Phase 0's recordings; a `file://` URI inside the repository, outside it, and with a space in its path.
+*   `SKILL.md`: "Importing from Team Mind". The guide's section on it, and `docs/team-mind-brief.md`.
+*   Tests: CUJ 27 with the writer, from Phase 0's recordings.
 
 ### Phase 6: End-to-end verification
 
