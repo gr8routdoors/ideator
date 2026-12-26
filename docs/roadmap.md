@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the `idea` plugin is going after release 0.2 (v0.2.0), its code-quality release 0.2.1 (v0.2.1), release 3 (built, to be released as v0.3.0), and release 4 (built, to be released as v0.4.0). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
+Where the `idea` plugin is going after release 0.2 (v0.2.0), its code-quality release 0.2.1 (v0.2.1), release 3 (built, to be released as v0.3.0), release 4 (built, to be released as v0.4.0), and release 5 (specified, not built). The specs each release was built from are kept in [`spec-history/`](spec-history/). Release notes are in [`releases/`](releases/). How the plugin fits the larger plan (Team Mind) is in [`team-mind-brief.md`](team-mind-brief.md). The v1 design is [`designs/idea-plugin.md`](designs/idea-plugin.md); its grammar is [`designs/idea-grammar.md`](designs/idea-grammar.md).
 
 ## Release 2 (released in v0.2.0)
 
@@ -40,23 +40,22 @@ Designed in [`designs/idea-undo-and-reviewers.md`](designs/idea-undo-and-reviewe
 *   **Taking back a merged import** (done; moved from release 3, redesigned by Devon, 2026-12-21). A quick local undo that puts the idea back exactly as it was before its latest merge and hands the staging file back to fix, with no History row; and correcting imports, staged and approved like any import, with a new `withdraw` directive that keeps withdrawn entries in History. `idea stage --withdraw-from` stages one that withdraws everything an import created. The full rewind undo and the "as if undone" revise are dropped.
 *   **Two hostile reviewers per review, their Flaws merged.** Dropped (Devon, 2026-12-18): one better reviewer instead, which round 4d is. Release 3's Phase 0 found that combining two independent reviews catches more of a hard real draft's problems (10–12 against 8–10 for one), at twice the cost and about twice the false Flaws; release 3 runs one ([`designs/idea-hostile-review.md`](designs/idea-hostile-review.md), OQ12).
 
-## Needs design with Devon
+## Release 5 (specified, not built): pinned sources, and imports drafted from Team Mind
 
-Not in any release until Devon and the lead design it together.
+Specified in [`designs/idea-sources.md`](designs/idea-sources.md) (brief: [`designs/idea-sources-brief.md`](designs/idea-sources-brief.md)). Devon settled the scope on 2026-12-26 and keeps it narrow for this plugin: nothing in it is built in Team Mind. The spec's design picks are proposals until Devon answers its open questions.
 
-*   **Sources with their own identifiers** (pinned source IDs). A Sources section in each idea, where each source gets an ID (`S-1`) and imported entries and `also in` notes cite `S-1, <passage>` instead of repeating a free-text name. Ideas to explore:
-    *   a URL or other address that identifies the source;
-    *   the kind of source (meeting transcript, wiki page, local file, pasted text) and the type of information it holds;
-    *   binding a citation to a specific version of the source, since pages and files change after they are read;
-    *   borrowing from Devon's existing work in this area.
+*   **Sources with their own identifiers, pinned to the version that was read.** This part goes first (Devon, 2026-12-22). Each idea gets a Sources section where a source has an ID (`S-1`), an address, a type and one pin per version read (a SHA-256 of its text). Imported entries and `also in` notes cite `S-1 v2`, a passage and a short quote. When a source changes, the entries that rest on a passage that is no longer there are named; nothing is rewritten or blocked. Existing ideas are migrated.
+*   **In import review, each staged item beside the source passage it came from** (Devon, 2026-12-24), for every import, wherever its source came from.
+*   **An import drafted from Team Mind when the person asks for one in Claude Code** (Devon, 2026-12-26). It is staged locally and goes through the review that exists today.
 
-    Release 2 names sources in free text instead (a path, an address or a title, one name per source). It hashes each source copy it is given while an import is staged and returns the SHA-256 in the receipt, but stores no hash in the idea.
+## Later: Team Mind deliverables
 
-## Release 5 (planned): Team Mind integration
+Separate from this plugin's releases, each designed when it is about to be used. How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md).
 
-How the plugin fits Team Mind is in [`team-mind-brief.md`](team-mind-brief.md); which release integrates it is still to be decided.
-
-*   **A review queue in Team Mind for approvals that need a person** (merging an import, confirming a conclusion) when the plugin runs headless (`claude -p`). Release 2's checks run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions").
+*   **A review queue in Team Mind** (Devon, 2026-12-26: a function to build on Team Mind, as a separate deliverable). Approvals that need a person (merging an import, confirming a conclusion) wait there when nobody is at the session, for example when the plugin runs headless (`claude -p`). Checks already run complete in headless sessions, but these approvals wait for a person ([`designs/idea-import.md`](designs/idea-import.md), "Headless sessions"). Team Mind has nothing for review yet; its own roadmap plans it with the Curator.
+*   **An `ideator` plugin for Team Mind, in its own package** (Devon, 2026-12-23: its own package), which stages imports from new documents and answers questions about ideas from inside Team Mind.
+*   **Publishing ideas into Team Mind**, so that an idea's entries can be found there. That this and the package come after release 5 is assumed from its narrow scope; Devon has not said so in words ([`designs/idea-sources.md`](designs/idea-sources.md), OQ2).
+*   **ADRs as their own unit of functionality** (Devon, 2026-12-22): turning conclusions into architecture decision records, apart from the Team Mind work and from release 5.
 
 ## Backlog
 
@@ -75,7 +74,7 @@ Not prioritized.
 *   Auto-approval of imports: an import the person approves before it is staged, merged without showing it. Possibly a later release, once staged imports work well.
 *   Review context tailored to each kind of entry for the quick consistency check, built by the writer from links: for an option, the question it addresses and the requirements it meets or fails; for a conclusion, its question, the options and the insights it rests on; for a risk, what it threatens. Revisit once use shows where the general check misses contradictions or wastes tokens.
 *   Choosing whether a change waits for its consistency check or is checked in the background, by kind of entry or change, and a setting for it. Goes with tailored review context above. Release 2 checks every change in the background, unless the person turns that off with the `auto_check` setting.
-*   **Stay compatible with Team Mind.** Source identity (address, content hash, meaning type) and consistency findings should keep a shape Team Mind can use: its documents' URI, content hash, semantic and media types, and its Curator's mark-for-review model. Ideas are to be published into Team Mind, and Team Mind is to become an import source. See [`team-mind-brief.md`](team-mind-brief.md).
+*   **Stay compatible with Team Mind.** Consistency findings should keep a shape Team Mind can use: its Curator's mark-for-review model. Source identity (address, content hash, semantic and media types) is release 5's. See [`team-mind-brief.md`](team-mind-brief.md).
 *   A pointer for the index, such as "overturned in IDEA-012", on a resolved idea whose entry was taken down from another idea. Release 2 records it in the old idea's Resolution section only ([`designs/idea-import.md`](designs/idea-import.md), OQ9).
 *   Remembering what the person left out of an import, so a later import of the same source does not propose it again.
 *   Several reviewer personas in one hostile review, each named as the Flaw's reviewer.
