@@ -25,9 +25,10 @@ It then uses that in two places. In an import's review, each proposed item is sh
 *   **2026-12-26:** the review queue is a function to build on Team Mind, as a separate deliverable, when it is about to be used.
 *   **2026-12-26:** for ideas, no sidecar files: the idea holds the references, so it is the sidecar.
 *   **2026-12-26:** a pin is an optional branch and a content hash, with no commit, because commits can land without touching the file. With no branch it means the other repository's default branch. The hash covers what the pin points at: the file, or only the range.
+*   **2026-12-26:** no quotes. Each citation carries a short reason why the entry rests on the source instead. A quote short enough to keep loses something of a complex source, and makes a change look harmless when a detail beside the quoted words has changed. The reason is on the citation because one source can be used by several entries, for different reasons.
 *   **2026-12-26:** Devon also raised binary files, generated documents and the address of a file in another repository. The spec's answers are **proposed, not decided**.
 
-The other design picks for pinning (identifiers per idea, SHA-256, a quote with each citation, a change that warns and never blocks) come from the design of 2026-12-17. Devon has not answered that design's questions one by one, so the spec carries them as **proposed, not decided**.
+The other design picks for pinning (identifiers per idea, SHA-256, a change that warns and never blocks) come from the design of 2026-12-17. Devon has not answered that design's questions one by one, so the spec carries them as **proposed, not decided**.
 
 ## Out of scope
 
