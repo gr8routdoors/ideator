@@ -42,6 +42,6 @@ Devon's direction (2026-12-15):
 ## Open
 
 *   **When the rest of the integration comes.** Release 5 covers sources and drafting an import from Team Mind on request. The review queue, the `ideator` plugin's own package, publishing ideas, and ADRs come later, each on its own ([`roadmap.md`](roadmap.md)).
-*   **What Team Mind's tools would have to return** for a pin to come from Team Mind itself: the document's content hash, semantic types and media type, and the text as it was ingested ([`designs/idea-sources.md`](designs/idea-sources.md), "Reading from Team Mind").
+*   **What Team Mind's tools would have to return** for a pin to come from Team Mind itself: the text as it was ingested, from which a passage's hash is worked out, and the document's semantic types and media type. Its content hash would tell at once that nothing in it changed ([`designs/idea-sources.md`](designs/idea-sources.md), "Reading from Team Mind").
 *   **Devon's architecture tool.** It is to be added to this repository's view, and fitted into the roadmap and this brief.
 *   **Team Mind's specs** beyond the ones listed at the top are still to be read, especially SPEC-012 and the Curator's design when it exists.

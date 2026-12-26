@@ -10,7 +10,13 @@
     *   [Hostile reader](round2/hostile_report.md): 6 medium, 13 low (H2)
     *   [Implementation readiness and comprehension](round2/readiness_and_comprehension_report.md): 6 Major, 12 Minor (RC)
 
-The fixes made after the second round were checked against the text by the author, and not by a third review.
+*   **Third round**, of commit `775acae`, after Devon raised parts of documents, binary files, generated documents and other repositories. Nothing blocking, 35 findings:
+    *   [Hostile reader](round3/hostile_report.md): 10 medium, 9 low (H3)
+    *   [Implementation readiness and comprehension](round3/readiness_and_comprehension_report.md): 8 Major, 8 Minor (RC3)
+*   **Fourth round**, of the changed sections at commit `b2f3e1d`, after Devon settled what a pin is. No Blocker, 19 findings:
+    *   [Changed sections](round4/changed_sections_report.md): 7 Major, 12 Minor (N4), and what became of each finding of the third round
+
+The fixes made after the fourth round were checked against the text by the author, and not by another review.
 
 ## Fixed after the first round
 
@@ -44,6 +50,23 @@ The fixes made after the second round were checked against the text by the autho
 | Warnings when versions come out of order (H2-8) | Computed on the last staged text, with both dates |
 | Smaller gaps (H2-9 to H2-13, H2-15 to H2-19, RC 7, RC 9 to RC 11, RC 13 to RC 18) | Each corrected where it stood: the mark for given text, the message for an old waiting import, `same as` checked again, `file://` addresses in Phase 2, naming a source by title, raw HTML files, an absent Sources section, timestamps of one minute, the files and tests of Phase 2, the time limits |
 
+## Fixed after the third round
+
+The design that round read, with a commit on each pin, numbered versions of a source and two hashes, was replaced the same day: a pin is an optional branch and one hash of what is cited (Devon, 2026-12-26). Most findings went with it. The rest were fixed in the new text: an address has one normal form and is shown before the merge, what is hashed is stated exactly, the options have a table, and files that are not text are pinned by their bytes alone. The last table of the fourth round's report lists each one.
+
+## Fixed after the fourth round
+
+| Problem | Fix in the spec |
+|---|---|
+| What the writer learned from a clone was lost at the next command (N4-1) | The marks are kept with the staged source, and a match by the old `file://` address is written down as `same as` |
+| The comparison with the remote branch passed files that were never committed, and could fetch (N4-2) | Object names are compared, with git's transports switched off |
+| The branch taken from a clone was not what a teammate would write (N4-3, N4-8) | The branch on the remote that the clone's branch follows; `default branch not known` is said; no branch means the default; one fallback when there is no address |
+| A deleted branch still read as unchanged in an old clone (N4-4) | `git fetch --prune` first, or the age of the clone is said |
+| Where a passage ends was not defined (N4-5) | Headings and timestamps are defined; an element with no end tag is refused |
+| One address had two rows in the table of options (N4-6) | One row each |
+| Three open questions gave the old design's costs (N4-7) | Reworded; OQ1 is said to be new |
+| Smaller gaps (N4-9 to N4-19) and what was left of H3-12, H3-13, RC3-1, RC3-5, RC3-9 and RC3-15 | Each corrected where it stood: a merged branch, raw links, user names, grammar for the new Effects lines, showing a moved passage, keeping `.scratch/` text, given text, repeated citations, a worked example of the hash, `--forget` by title, submodules, a source given only its text or only its file |
+
 ## Answered, not changed
 
 *   **A teammate who did not run the import sees only the quote** (ZO 4, H 1). For a repository file git holds the old text; finding it is under "Future Improvements".
@@ -54,4 +77,4 @@ The fixes made after the second round were checked against the text by the autho
 
 ## For Devon
 
-OQ1 to OQ3 in the spec: how the pinning at work differs, whether the Team Mind package and publishing come later, and whether quotes from meetings and chats may be committed. OQ4, that Part C waits for Team Mind's search, became a pick to overrule once real embeddings were in Team Mind's approved plan.
+OQ2 and OQ3 in the spec: whether the Team Mind package and publishing come later, and whether quotes from meetings and chats may be committed. How a pin should look (the first OQ1) is settled. OQ4, that Part C waits for Team Mind's search, became a pick to overrule once real embeddings were in Team Mind's approved plan.

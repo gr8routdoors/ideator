@@ -6,7 +6,7 @@
 
 ## What release 5 is for
 
-An imported entry is only as good as the document it came from, and today the idea does not say which document that was, only what someone called it. Release 5 gives a source an identifier, an address and a pin to the version that was read, so that anyone can go back to it and see whether it still says what the idea says it says.
+An imported entry is only as good as the document it came from, and today the idea does not say which document that was, only what someone called it. Release 5 gives a source an identifier, an address, and a pin on the passage that was read, so that anyone can go back to it and see whether it still says what the idea says it says.
 
 It then uses that in two places. In an import's review, each proposed item is shown beside the passage it came from, so the person checks the claim against the source and not against the agent's retelling. And Team Mind becomes a place to import from: the person asks for an import in Claude Code, the agent reads what Team Mind holds, and drafts one.
 
