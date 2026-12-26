@@ -92,10 +92,10 @@ The questions are numbered for this document. Every recommendation here is **pro
 
 ### Picks you can overrule
 
+*   **OQ4: Does Part C wait until Team Mind's search finds documents by meaning?** Today it does not: the search compares checksums of the words, so what it returns for a question is arbitrary ("Reading from Team Mind"). Real embeddings are a step of the fix milestone Devon approved for Team Mind on 2026-12-26. *Recommendation:* yes. Build Parts A and B now, and add Part C when that step is in and passes Phase 0's search test, in this release if it is in time, otherwise in the next. *Otherwise:* Part C can only import documents you name, which an ordinary import already does.
 *   **OQ5: Is a quote required with every new citation?** *Recommendation:* yes. The quote is what separates "the page changed" from "the page no longer says this", and what lets the writer refuse an invented passage. *Otherwise:* any edit to a page flags every entry that came from it.
 *   **OQ6: Does a changed passage warn, or block confirming and resolving?** *Recommendation:* warn. A page is often edited for reasons that do not touch the idea, and a decision made on the old text may still be right. *Otherwise:* the two gates gain a condition and a way to waive it.
 *   **OQ7: Is the source text kept?** *Recommendation:* yes, in the checkout that read it, git-ignored, and deleted on request. It lets the person ask for the passage behind an entry later. *Otherwise:* after a merge only the quote can be shown.
-*   **OQ4: Does Part C wait until Team Mind's search finds documents by meaning?** Today it does not: the search compares checksums of the words, so what it returns for a question is arbitrary ("Reading from Team Mind"). Real embeddings are a step of the fix milestone Devon approved for Team Mind on 2026-12-26. *Recommendation:* yes. Build Parts A and B now, and add Part C when that step is in and passes Phase 0's search test, in this release if it is in time, otherwise in the next. *Otherwise:* Part C can only import documents you name, which an ordinary import already does.
 
 ### Chosen here; say if you disagree
 
