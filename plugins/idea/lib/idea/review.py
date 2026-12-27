@@ -19,7 +19,7 @@ import re
 from collections.abc import Container, Generator, Iterable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union, cast
 
 from . import addresses, clock, digests, gitutil, grammar, index, oldform
 from .apply import Refused
@@ -728,7 +728,7 @@ def copy_sources(store: Store, import_id: str, sources: Iterable[tuple[str, Path
     `sources.json` ({"<n>": {"name", "sha256"}}). No path is built from a name."""
     d = make_record_dir(store, import_id) / "sources"
     d.mkdir(exist_ok=True)
-    sj: dict[str, Any] = read_json(d / "sources.json") or {}
+    sj = source_names(d)
     by_name: dict[str, str] = {v["name"]: k for k, v in sj.items()}
     for name, path in sources:
         data = Path(path).read_bytes()
@@ -742,6 +742,31 @@ def copy_sources(store: Store, import_id: str, sources: Iterable[tuple[str, Path
         sj[n] = {"name": name, "sha256": hashlib.sha256(data).hexdigest()}
     _write_json(d / "sources.json", dict(sorted(sj.items(), key=lambda kv: int(kv[0]))))
     return sj
+
+
+def source_names(folder: Path) -> dict[str, dict[str, str]]:
+    """What `sources.json` says of the texts that a hostile review was given."""
+    file = folder / "sources.json"
+    if not file.exists():
+        return {}
+    value: Any = read_json(file)
+    if not _is_names(value):
+        raise Refused(
+            f"{file} is damaged, so which texts the hostile review was given cannot be told",
+            "discard the review and start another; after its merge, delete its record with `idea undo IMPORT-NNN "
+            "--forget`",
+        )
+    return value
+
+
+def _is_names(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    rows = cast("dict[str, Any]", value)
+    return all(
+        n.isdecimal() and isinstance(row, dict) and isinstance(cast("Any", row).get("name"), str)
+        for n, row in rows.items()
+    )
 
 
 # ------------------------------------------------------------------ preparing a check

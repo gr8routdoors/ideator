@@ -9,9 +9,11 @@ reaches the network, and no message repeats a secret.
 
 from __future__ import annotations
 
+import errno
 import os
 import posixpath
 import re
+import stat
 import unicodedata
 from pathlib import Path
 from typing import NamedTuple
@@ -171,11 +173,11 @@ def of_name(name: str, root: Path) -> str | None:
     file on a host for repositories, because nobody is there to say where its branch ends."""
     is_uri = name.lower().startswith("file:")
     try:
-        if not is_uri and "://" not in name and not _is_file(root / name):
+        if not is_uri and "://" not in name and not is_file(root / name):
             return None
         if is_uri or "://" not in name:
             here = _stored_on_this_machine(name, None, root) if is_uri else _stored_file(root / name, None, root)
-            if PATH_NAME_RE.match(here.address) and _is_file(root / here.address.strip("`")):
+            if PATH_NAME_RE.match(here.address) and is_file(root / here.address.strip("`")):
                 return here.address
             return name if is_uri and URL_RE.match(name) else None
         return None if _link(name) else store(name, root).address
@@ -398,7 +400,7 @@ def _stored_here(written: str, root: Path) -> Stored:
     file = root / path
     if posixpath.isabs(path) or path.split("/")[0] == ".." or not _within(file, root):
         raise BadAddress(f"`{written}` leads out of this repository: give a file in another one as a file:// URI")
-    if not _is_file(file):
+    if not is_file(file):
         raise BadAddress(f"there is no file `{written}` in this repository")
     return _stored_file(file, None, root)
 
@@ -418,7 +420,7 @@ def file_named(given: str, root: Path) -> Path | None:
         file = named
     else:
         return None
-    return file if _is_file(file) else None
+    return file if is_file(file) else None
 
 
 def _file_of_uri(uri: str) -> Path | None:
@@ -433,7 +435,7 @@ def _file_of_uri(uri: str) -> Path | None:
 
 def _stored_on_this_machine(uri: str, said: Branch | None, root: Path) -> Stored:
     file = _file_of_uri(uri)
-    if file is None or not _is_file(file):
+    if file is None or not is_file(file):
         return _no_address(file or Path(unquote(uri)), "there is no such file on this machine")
     return _stored_file(file, said, root)
 
@@ -487,7 +489,17 @@ def _no_address(file: Path, reason: str) -> Stored:
     return Stored(f"{NONE}the file {name}", reason=reason)
 
 
-def _is_file(file: Path) -> bool:
+def is_there(file: Path) -> bool:
+    """Whether a file is there, also when the system does not let the writer see it."""
+    try:
+        return stat.S_ISREG(file.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError, ValueError):
+        return False
+    except OSError as ex:
+        return ex.errno != errno.ENAMETOOLONG
+
+
+def is_file(file: Path) -> bool:
     try:
         return file.is_file()
     except (OSError, ValueError):  # a name too long for the file system, or one it cannot hold
@@ -495,11 +507,21 @@ def _is_file(file: Path) -> bool:
 
 
 def _within(file: Path, root: Path) -> bool:
-    resolved, top = file.resolve(), root.resolve()
+    resolved, top = gitutil.real_path(file), gitutil.real_path(root)
     return top == resolved or top in resolved.parents
 
 
 # ------------------------------------------------------------------ a stored address, read and compared
+
+
+def file_at(address: str, root: Path) -> Path | None:
+    """Where a stored address says a file of this repository is, whether there is one or not. None for any
+    other address, and for one that leads out of the repository."""
+    path = PATH_NAME_RE.match(address)
+    if path is None or not as_stored(address):
+        return None
+    file = root / path[1]
+    return file if _within(file, root) else None
 
 
 def path_here(address: str, root: Path) -> str | None:

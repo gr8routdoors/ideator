@@ -146,6 +146,18 @@ def name_in_git(root: str | Path, path: str) -> str:
     return same[0] if len(same) == 1 else path
 
 
+def is_tracked(root: Path, file: Path) -> bool:
+    """Whether the repository at `root` tracks this file: the one that a symbolic link leads to, not the link.
+    A file of another repository inside it is not tracked."""
+    real, top = real_path(file), real_path(root)
+    return top in real.parents and _answer(top, "ls-files", "--", f":(literal){real.relative_to(top)}") is not None
+
+
+def real_path(path: Path) -> Path:
+    """The path without symbolic links. `Path.resolve` raises for a link that leads to itself, before Python 3.13."""
+    return Path(os.path.realpath(path))
+
+
 def ensure_ignored(ideas_dir: str | Path, line: str) -> None:
     """Append `line` to the ideas folder's .gitignore when it is missing."""
     gi = Path(ideas_dir) / ".gitignore"

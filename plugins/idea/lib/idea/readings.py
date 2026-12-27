@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import citations, sources
-from .citations import Citation, StagedSource
+from .citations import Citation, Reading, StagedSource
 from .document import Entry, Idea
 from .matching import SourceMatch
 from .sources import State, Text
@@ -54,9 +54,15 @@ def reread(idea: Idea, st: Staging, matches: Iterable[SourceMatch], ideas: Path)
             if staged is None or staged.reading is None:
                 continue
             text = texts[citation.cited.source]
-            state = sources.state(citation.cited.passage, citation.cited.pin, text, staged.reading.file)
+            state = sources.state(citation.cited.passage, citation.cited.pin, text, _file_of(staged.reading))
             if state is not None:
                 yield Reread(entry, citation, staged, state)
+
+
+def _file_of(reading: Reading) -> str | None:
+    """The digits of the file that was read: none that a hash of a file has when the file was text, and None
+    when the agent gave a text and there was no file to look at."""
+    return reading.file or (None if reading.given else "")
 
 
 def differing(idea: Idea, source: str, text: Text) -> list[str]:

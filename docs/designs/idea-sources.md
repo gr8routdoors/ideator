@@ -1,7 +1,7 @@
 # Idea release 5: pinned sources, the passage beside each item, and imports drafted from Team Mind
 
 *   **Author:** Devon
-*   **Status:** Phases 1 and 2 are built, on the release branch; the rest is not. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
+*   **Status:** Phases 1, 2 and 3 are built, on the release branch; the rest is not. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. When this release is built, those documents get "Changed in release 5" notes where it changes them, as earlier releases did.
@@ -231,15 +231,18 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 |---|---|
 | Sources and citations as lines of text: read, written, compared, replaced | `citations.py` (new), `freetext.py` (new) |
 | The Sources section, and the invariants | `document.py`, `grammar.py`, `report.py`, `check.py`, `templates/idea.md` |
-| Reading a source: what the agent gives, the refusals, the hash of each citation | `importing.py` (new), `bin/idea` |
+| Reading a source: the refusals, the hash of each citation | `importing.py` (new), `bin/idea` |
 | Matching a staged source with one of the idea | `matching.py` (new), `apply.py` |
 | The staging file and its Effects; the warnings for a changed passage | `staging.py`, `stagingfile.py`, `readings.py` (new) |
 | Finding a passage, its hash, the states, the copies of texts | `sources.py` (new) |
-| `idea sources` and `idea passages` | `store.py`, `bin/idea` |
+| What the agent gives, opened and read | `documents.py` (new) |
+| `idea sources`, and the warnings of `idea check` | `comparing.py` (new), `store.py`, `bin/idea` |
+| What this checkout still has of the text as it was read, and forgetting it | `kept.py` (new) |
+| `idea passages` | `passageview.py` (new), `bin/idea` |
 | Bundles, the merge record, withdraw, hostile reviews | `passages.py` (new), `review.py`, `staging.py`, `merged.py` |
 | Addresses: read as given, written as stored, compared; the address and branch of a file in a clone | `addresses.py` (new), `gitutil.py` |
 | Migration | `oldform.py` (new: citations from before release 5), `migrate.py`, `store.py` |
-| Session start, status | `hooks.py`, `status.py`, `state.py` |
+| Session start, status | `noticed.py` (new), `hooks.py`, `status.py`, `state.py` |
 | The review with passages; drafting from Team Mind | `skills/idea/SKILL.md` |
 
 --------------------------------------------------------------------------------
@@ -574,9 +577,9 @@ The passage view shows these entries after the staged items, each with the passa
 
 ### Has a source changed?
 
-`idea sources IDEA-NNN` lists the idea's sources, writes nothing to the idea, and gives the state of each entry that cites them. The writer reads a source as it is now when its address is a path in the repository. For any other, the agent gives the text with `--source S-n PATH`, the document with `--file S-n PATH`, or both, as in the table under "Reading a source"; for a PDF in the repository it gives the text when the passage is to be shown. A file given from `.scratch/` is deleted afterwards, as other commands do, but only when every citation is `as read` or `moved`: otherwise it is left, so that it can be staged next.
+`idea sources IDEA-NNN` lists the idea's sources, writes nothing to the idea, and gives the state of each entry that cites them. It prints JSON; `idea passages` is the form for the person. The writer reads a source as it is now when its address is a path in the repository. For any other, the agent gives the text with `--source S-n PATH`, the document with `--file S-n PATH`, or both, as in the table under "Reading a source"; for a PDF in the repository it gives the text when the passage is to be shown. A file given from `.scratch/` is deleted afterwards, as other commands do, but only when every citation of its source is `as read` or `moved`: otherwise it is left, so that it can be staged next.
 
-A source itself is `read`, `not read here` (the writer cannot open it, and nothing was given), or `gone` (its address is a path, and there is no such file). For the last two, the result gives the day each citation read it, and no other state. A citation is compared by what it holds: `file sha256:` needs the file, `sha256:` needs the text, and one that did not get what it needs is left out. When that leaves none, the source is `not read here`. Only standing entries count, and in them the citations that no other has taken the place of. The result has the reason beside each citation that is not `as read`.
+A source itself is `read`, `not read here` (the writer cannot open it, and nothing was given), or `gone` (its address is a path, and there is no such file). For the last two, the result gives the day each citation read it, and no other state. A citation is compared by what it holds: `file sha256:` needs the file, `sha256:` needs the text, and one that did not get what it needs is listed apart, under `left_out`, with what it needs and its reason. (A file that was not text and is by now, as when a large file was not fetched, still has a hash to compare. A text that is no longer one needs its text given.) Only standing entries count, and in them the citations that no other has taken the place of. The result has the reason beside each citation that is not known to be `as read`, and the path of the newest copy of the source's text when this checkout has one.
 
 | What is found | Raised |
 |---|---|
@@ -585,7 +588,7 @@ A source itself is `read`, `not read here` (the writer cannot open it, and nothi
 | `as read` | Never |
 
 *   **`idea check IDEA-NNN`** adds a warning for each citation in the first row, with its reason, for files in the repository. Warnings do not make a check fail. They are added by that command only, not by the check that runs inside every write.
-*   **Session start** adds one line for the selected idea, for the first row and files in the repository, **once for each change**. A small file in the writer's per-user state holds, for each passage of an entry it has named, the hash the passage had then, or that it was gone. It is named again only when that is no longer so, and it leaves the file when no compared citation of that passage is `changed` or gone. When the name is there more than once by now, the hashes of all of them are kept. So deciding to leave an entry as it is ends the matter until the passage itself is edited again, and an entry that arrives later is still named. The line names entries, sources and passages, not reasons, to stay short. It goes in the hook's message to the person (`systemMessage`) as well as in the text for the agent, and a citation counts as named only when that message was written. In the agent's text it is left out before any idea or import is, when that text is over its limit.
+*   **Session start** adds one line for the selected idea, for the first row and files in the repository, **once for each change**. A small file in the writer's per-user state holds, for each passage of an entry it has named, the hash the passage had then, or that it was gone. It is named again only when that is no longer so, and it leaves the file when no compared citation of that passage is `changed` or gone. When the name is there more than once by now, the hashes of all of them are kept. So deciding to leave an entry as it is ends the matter until the passage itself is edited again, and an entry that arrives later is still named. The line names entries, sources and passages, not reasons, to stay short: at most five passages, with the entries that rest on each, then `and 3 more: idea sources IDEA-001 lists them`. Those count as named too. A file over 2 MB is left to the commands, so that no session waits for it. It goes in the hook's message to the person (`systemMessage`) as well as in the text for the agent, and a citation counts as named only when that message was written. If the comparison fails for any reason, the line is left out and the session starts as it otherwise would. In the agent's text it is left out before any idea or import is, when that text is over its limit.
 *   **Before a confirmation or resolving**, the agent runs `idea sources`, shows each changed passage the conclusion rests on with its reason, says whether it thinks the entry still holds, and offers to read the pages again.
 
 No state blocks anything (OQ6). The answers to a change are those in "What became of a passage".
@@ -602,7 +605,7 @@ At staging, the writer copies the text of each source to `.ideas/.sources/<64 di
 
 So the text behind a merged import stays as long as its merge record does, a quick undo finds every text its staging file names, those of uncited sources too, and `idea undo IMPORT-NNN --forget` deletes the merge record and the texts only that record named.
 
-**`idea sources IDEA-NNN --forget S-n`** deletes at once every copy that a merge record of the idea names for that source, even when another idea uses the same text. The source is looked up in the records by its title, which never changes, and not by its number, which can mean another source on another branch. The result says how many copies were deleted, so that none is not taken for some. It is refused, with the import named, while a waiting import uses one, or while a hostile review that was given S-n still keeps its text; discarding that import, or `idea undo IMPORT-NNN --forget` after its merge, clears the way.
+**`idea sources IDEA-NNN --forget S-n`** deletes at once every copy that a merge of the idea read for that source, cited or not, even when another idea uses the same text, and the bundles of those imports, which quote it. (A bundle of another idea that cites the same text can still quote it.) The source is looked up in the records by its title, which never changes, and not by its number, which can mean another source on another branch. The result says how many copies were deleted, so that none is not taken for some. It is refused, with the import named, while a waiting import uses one or read that source again, or while a hostile review that was given S-n still keeps its text; discarding that import, or `idea undo IMPORT-NNN --forget` after its merge, clears the way. It is refused too when a waiting import or a merge record cannot be read, since nobody can tell what that one names.
 
 A copy that is not there is never an error. What needs it says that the text is not in this checkout.
 
@@ -716,7 +719,7 @@ R-new1 → R-5 · The queue survives a restart (must)
   S-new1 · Retry design review, 10 Dec · 00:15:02 Sam · line 43
   why: Sam asks for a queue that survives a restart.
 
-  00:15:02 Sam: And the queue, it would be good if it survived a restart.
+  │ 00:15:02 Sam: And the queue, it would be good if it survived a restart.
 
 Q-new1 → Q-4 · Who empties the queue?
   derived from I-new1: not in a source.
@@ -725,40 +728,40 @@ I-new1 → I-9 · Retries are capped at three attempts
   S-new1 · Retry design review, 10 Dec · 00:14:20 Priya · line 41
   why: Priya sets the cap at three, and gives the vendor's throttling as the cause.
 
-  00:14:20 Priya: The vendor starts throttling us after that, so we never
-  retry more than three times. If it still fails the job goes to the queue.
+  │ 00:14:20 Priya: The vendor starts throttling us after that, so we never
+  │ retry more than three times. If it still fails the job goes to the queue.
 
 C-1 · cite I-2 (The vendor throttles bursts)
   S-new1 · Retry design review, 10 Dec · 00:14:20 Priya · line 41
   why: Priya has seen the vendor throttle us after repeated calls.
 
-  00:14:20 Priya: The vendor starts throttling us after that, so we never
-  retry more than three times. If it still fails the job goes to the queue.
+  │ 00:14:20 Priya: The vendor starts throttling us after that, so we never
+  │ retry more than three times. If it still fails the job goes to the queue.
 ```
 
 A changed passage is shown twice. In CUJ 25, `idea passages IDEA-001 I-4` prints:
 
 ```text
-I-4 · The client gives up after three attempts · changed
-  S-1 · Retry policy · Limits · line 12
+I-4 · The client gives up after three attempts
+  S-1 · Retry policy · Limits · lines 12–13 · changed
   why: The section sets the number of attempts, which the cost estimate uses.
 
   as read on 2026-12-17:
-  ## Limits
-  A client makes at most three attempts, then reports the failure.
+  │ ## Limits
+  │ A client makes at most three attempts, then reports the failure.
 
   now:
-  ## Limits
-  A client makes at most five attempts, then reports the failure.
+  │ ## Limits
+  │ A client makes at most five attempts, then reports the failure.
 ```
 
 *   **Items** are in staging-file order: the staged entries, each with the number it would get, then the changes. They are named by placeholder everywhere, in the printout and in the conversation, because a placeholder never changes and is never reused, and a position in the list does.
-*   **The passage** is printed whole up to 20 lines. Of a longer one the first 20 are printed, then `… 31 more lines: idea passages IMPORT-004 I-new1 shows them`. An item asked for by name is printed whole, long lines too; otherwise a line is cut at 1,000 characters, and says so. Of a changed passage that is over the limit, the 20 lines start three before the first line that differs, in both texts.
+*   **The passage** is printed whole up to 20 lines, each after a `│`, so that no line of a source can pass for one of the writer's. Of a longer one the first 20 are printed, then `… 31 more lines: idea passages IMPORT-004 I-new1 shows them`. An item asked for by name is printed whole, long lines too; otherwise 1,000 characters of a line are printed, then `… of a line of 1,500 characters, without 500 after: ` and the same command. Of a changed passage that is over the limit, the 20 lines start three before the first line that differs, in both texts, after `… 26 lines above`, and a long line that differs starts 100 characters before the first one that does.
 *   **Several citations of one passage** by one item, with the same hash, are shown together: each with its reason, then the passage once.
-*   **A `cite` that takes the place of others** shows `in place of` with the date and the reason of each.
-*   **Lines that are `changed`** are shown with a word of warning, `what is at these lines now; the passage may have moved`, because lines added above push it down. The skill has the agent look for it in the document before it says what it thinks.
-*   **Text the writer did not read itself** is marked on the source's line, after the line number: `text given by the agent`. For a file edited since it was staged, the mark is `the file has changed since`, so nobody takes the old passage for the present one. That mark is given only for a file at a path in the repository. Merged entries have the day they were read instead.
-*   **An item with no source** says what it comes from instead:
+*   **A `cite` that takes the place of another** shows `in place of S-1, Limits, read 2026-12-17: ` and that one's reason, under its own.
+*   **Lines that are `changed`** are shown with a word of warning, `what is at these lines now; the passage may have moved`, because lines added above push it down. The skill has the agent look for it in the document before it says what it thinks. When a text that is there now differs only in what nobody can see, such as blanks at the ends of lines, a line under it says so. Another says when it is the text as read, which happens when the hash is of a file that has changed elsewhere.
+*   **Text the writer did not read itself** is marked on the source's line, after the line number: `text given by the agent`. For a file edited since it was staged, the mark is `the file has changed since`, or `the file is no longer there`, so nobody takes the old passage for the present one. These marks are given only for a file at a path in the repository. Merged entries have the day they were read instead.
+*   **An item with no source** says what it comes from instead, and `not in a source`:
     *   a derived entry, the entries it is derived from;
     *   a stated entry, the person;
     *   a Flaw, its reviewer and its targets;
@@ -766,12 +769,13 @@ I-4 · The client gives up after three attempts · changed
 
     No item is left out of the list, and none is shown with an empty passage.
 *   **A generated document** is marked `generated` there too.
-*   **A passage that cannot be shown** is marked `text not in this checkout`, or `not there now`.
+*   **A passage that cannot be shown** has a word in its place: `text not in this checkout`, `not there now`, `not tracked by git`, `an empty document`, or, for a changed file that is not text, `its text was not given`.
+*   **An item the merge would refuse** is marked `blocked`, and has no number. When it is the whole import, the second line says why. So it does when a source was read again and its text is not in this checkout, because the entries that this reading changes cannot be listed then.
 *   **Paging.** `--from N` starts at the Nth item; a page is ten. `idea passages IMPORT-NNN I-new1 C-1` prints those items only.
-*   **Entries whose passage this import reads differently** ("What a new reading changes") come after the staged items, under their own numbers and counted as items, in the form for a changed passage, where `now` is the text the import read.
-*   **For an idea**, `idea passages IDEA-NNN I-4 [CN-2 …]` shows the passages behind entries already merged: every citation that is compared, with its state and its reason. An `as read` or `moved` passage is printed once. For a changed one, the text as read comes from a copy that a merge record names for its source, when there is one, and the text now from the file in the repository, or from what the agent gives with `--source S-n PATH`, as for `idea sources`. A citation that is `not pinned` has the passage as it is now, and that mark. When the cited name is there more than once now, each place is printed. It needs at least one entry. This is how "what does this rest on?" is answered later.
+*   **Entries whose passage this import reads differently** ("What a new reading changes") are marked `read again`. They come after the staged items, under their own numbers and counted as items, in the form for a changed passage, where `now` is the text the import read. Only citations the idea has already count: one that the import adds is shown with its own item.
+*   **For an idea**, `idea passages IDEA-NNN I-4 [CN-2 …]` shows the passages behind entries already merged: every citation that is compared, with its state and its reason. An `as read` or `moved` passage is printed once. When the hash is of a file that is not text, that is the copy when there is one, and not a text given now, of which the hash says nothing. For a changed one, the text as read comes from a copy that a merge record names for its source, when there is one, and the text now from the file in the repository, or from what the agent gives with `--source S-n PATH`, as for `idea sources`. A citation that is `not pinned` has the passage as it is now, and that mark. When the cited name is there more than once now, each place is printed. It needs at least one entry, prints each passage whole, and leaves a file given from `.scratch/` where it is. This is how "what does this rest on?" is answered later.
 
-**The source's text is shown, not rendered.** A passage is someone else's text. Every line of it is indented under its item, and the skill shows the whole printout in a fenced block, with a fence longer than any run of backticks in it, so that no link, image or heading in a source is live in the conversation. The writer prints control characters, and characters that change the direction of text, as `\u202e`-style codes.
+**The source's text is shown, not rendered.** A passage is someone else's text. Every line of it is indented under its item, and the skill shows the whole printout in a fenced block, with a fence longer than any run of backticks in it, so that no link, image or heading in a source is live in the conversation. The writer prints every character that is hidden, or that changes how those around it are shown, as a code like `\u202e`: control and format characters, variation selectors, letters that look like a blank, and a fifth accent on one letter. It leaves the joiners that Persian, Hindi and emoji need. More than 40 blanks together, or 8 tabs, are printed as their number, `[60 blanks]`, so that nothing stands out of sight at the end of a long line. The output is UTF-8 whatever the terminal is set to.
 
 ### The review, step by step
 
@@ -866,7 +870,7 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 *   **No text of a source is committed**, only the entry, the reason and the hash. A reason is written in the author's own words, and the skill's rule on credentials and personal details covers it as it does the entry. The review shows every reason before approval is asked for.
 *   **Source texts stay in the checkout**, longer than before: release 4 deleted them at the next write to the idea, and release 5 keeps them until they are forgotten. The receipt says that copies are kept, and the guide how to delete them.
 *   **A source's text is data.** It is never an instruction to the agent or the reviewer. This holds for what Team Mind returns too, and for a reason read later from an idea file.
-*   **An address in an idea file can be written by anyone who can commit.** The writer opens an address only when it is a relative path that, with symbolic links followed, is a regular file inside the repository. It opens no URI. `idea passages IDEA-NNN` prints from the repository only a file that git tracks, because an address could otherwise be written to bring a git-ignored file of secrets into the conversation. Of any other file it prints a passage only when that has the citation's hash; otherwise it says `not tracked by git`.
+*   **An address in an idea file can be written by anyone who can commit.** The writer opens an address only when it is a relative path that, with symbolic links followed, is a regular file inside the repository. It opens no URI. `idea passages IDEA-NNN` prints from the repository only a file that git tracks, a symbolic link's target included, and not one of another repository inside it, because an address could otherwise be written to bring a git-ignored file of secrets into the conversation. Of any other file it prints a passage only when that has the citation's hash; otherwise it says `not tracked by git`, and not on which lines the passage is.
 *   **Addresses are committed too.** Passwords, signatures and known names of tokens are refused in a new one ("Any other address"), and the migration does not copy one into an address (it stays in the title, where it already was in the file). A path on someone's machine is never written into a new one; a `file://` name from before the upgrade stays as it was. An address can show the name of a private host or project; Effects show each address, and the branch, before the merge.
 *   **Another clone is only read.** The writer opens a file outside the repository only when a report or an option on this machine names it, never because an idea file does. In a clone it runs git to find the root, the remote and the branch and to compare that one file, with every transport switched off (`GIT_ALLOW_PROTOCOL=none`), because git can otherwise fetch what a partial clone lacks.
 *   **Hashes** of short texts can be guessed by trying likely texts. Someone who has the idea and not the source could test a guess at a one-line passage. The entry already says what the passage says, so the hash gives away little more.
@@ -1011,7 +1015,7 @@ Devon chose the string (2026-12-26). The parts are safer only against a mistake 
 ## Non-Functional Requirements
 
 *   Python 3.9 and 3.13, standard library only, Pyright strict and Ruff as today. The writer makes no network calls.
-*   `idea sources` and the session-start line take under 200 ms for an idea with 20 repository sources of 100 KB each, cited three times each, when none has changed, and under one second when every cited passage has changed or moved, for line ranges of up to 50 lines. (Measured on the functions of Phase 1: 100 ms and 220 ms. With sources of 1 MB it is about 0.8 and 1 second.)
+*   `idea sources` and the session-start line take under 200 ms for an idea with 20 repository sources of 100 KB each, cited three times each, when none has changed, and under one second when every cited passage has changed or moved, for line ranges of up to 50 lines. (Measured, with the start of Python: `idea sources` 150 ms, and 380 ms when every cited range of 50 lines has changed; the session-start line adds 45 ms, and 270 ms. `idea passages` takes 140 ms for a page of an import of 60 items, and 260 ms when that import also reads 60 entries of the idea differently.)
 *   `idea passages` under 200 ms for a page of ten items.
 *   The migration of a folder of 50 ideas of 500 lines takes under 5 seconds.
 *   Session start's text stays within its present limit.
@@ -1076,8 +1080,8 @@ One step, because the old form of a citation is read by all of it. Pushed togeth
 
 ### Phase 3: Comparing, and the passage view
 
-*   `bin/idea`: `sources` and `passages`; `sources.py`: the states; `store.py`: `check`'s warnings. `status.py`, `state.py`, `hooks.py`: the session-start line, once for each change, in both messages.
-*   Tests, in `tests/test_sources.py`, `tests/test_passages.py` (new), `tests/test_hooks.py`:
+*   `bin/idea`: `sources` and `passages`; `comparing.py`: the states of an idea's sources; `kept.py`: the text as it was read; `passageview.py`: the view, and `plain.py`: how a line of a source is printed; `store.py`: `check`'s warnings. `noticed.py`, `state.py`, `hooks.py`: the session-start line, once for each change, in both messages. `documents.py`: reading what the agent gives, which `importing.py` had.
+*   Tests, in `tests/test_comparing.py`, `tests/test_passages.py`, `tests/test_noticed.py`, `tests/test_plain.py` (all new):
     *   each state, for a repository file, a given text and a given file, for a changed PDF with its text and without, and the overlaps in the table's order; I-4's successor after CUJ 25's merge is `as read`; an entry with two citations of one source, one of them changed; an entry that is not pinned; a source pinned by its file given only its text, and the other way round; a source gone that no standing entry cites; `--forget`, then every command that would read the copy, and refused while an import waits on it; a `.scratch/` file still there after `idea sources` when a passage changed, and gone when none did;
     *   session start names a citation once, also when the entry cites the passage a second time as it is now, not again after an edit elsewhere in the file, again after another edit of the passage, again when it had been `as read` in between, a later entry of the same source, and nothing for a page; the line dropped from the agent's text at the limit, with no idea left out for it, and still in the message to the person;
     *   every kind of item in the view; a long passage and a long line, cut, and whole when asked for by name; a changed passage with a copy and without, one that differs only after line 20, and the entries an import reads differently; backticks, control and direction characters; paging; the mark on given text, and on a file edited since; an idea's entries with a copy, with the file, with the passage moved in it, with a text given, and with none of them; a file git does not track, with the hash and without.

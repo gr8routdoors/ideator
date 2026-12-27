@@ -45,6 +45,7 @@ FENCE = r"^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<fence>`{3,}(?=[^`\n]*$)|~{
 RAW = r"<!--|<(?P<raw>pre|script|style)\b[^<>]*>"
 HIDING_RE = re.compile(rf"{FENCE}|(?P<code>(?<!`)`[^`\n]+`)|{RAW}", re.IGNORECASE | re.MULTILINE)
 HIDING_IN_HTML_RE = re.compile(rf"(?P<fence>(?!))|(?P<code>(?!))|{RAW}", re.IGNORECASE)
+MARK_RE = re.compile(r"[`~<]")
 # The byte order mark that some editors put first in a file can stand before a heading.
 MARKDOWN_HEADING_RE = re.compile(r"[\n\ufeff](#{1,6})(?![^ \t\n])([^\n]*)")
 # It ends at the next heading's tag, whatever that is, so that one left open takes no other with it.
@@ -266,7 +267,7 @@ class Text:
         openings = HIDING_IN_HTML_RE if self._is_html else HIDING_RE
         never_closed: set[str] = set()
         at = 0
-        while m := openings.search(self.text, at):
+        while m := openings.search(self.text, self._line_with_a_mark(at)):
             at = m.end()
             if m["code"]:
                 tags.put(m.start(), at, m[0].replace("<", "_"))
@@ -281,6 +282,12 @@ class Text:
                 pieces.put(at, until, _cover(self.text[at:until], " " if kind == "comment" else "_"))
             at = end.end() if end else until
         return out.joined(), tags.joined()
+
+    def _line_with_a_mark(self, at: int) -> int:
+        """Where to look on from for what hides a part: every one has a mark in its first line, and the
+        lines before have none. Looking for the mark alone is much faster in a long text."""
+        mark = MARK_RE.search(self.text, at)
+        return max(at, self.text.rfind("\n", 0, mark.start()) + 1) if mark else len(self.text)
 
     @cached_property
     def _starts(self) -> list[int]:
@@ -427,7 +434,7 @@ def state(passage: str, pin: str | None, text: Text | None, file: str | None) ->
 # ------------------------------------------------------------------ the copies of the texts
 
 
-def _copy(ideas_dir: index.PathLike, name: str) -> Path:
+def copy_path(ideas_dir: index.PathLike, name: str) -> Path:
     return Path(ideas_dir) / FOLDER / f"{name}.txt"
 
 
@@ -436,7 +443,7 @@ def keep(ideas_dir: index.PathLike, text: str) -> str:
     name = digest(text)
     gitutil.ensure_ignored(ideas_dir, f"{FOLDER}/")  # each time: another branch's .gitignore may lack it
     if find(ideas_dir, name) is None:
-        copy = _copy(ideas_dir, name)
+        copy = copy_path(ideas_dir, name)
         copy.parent.mkdir(parents=True, exist_ok=True)
         index.atomic_write(copy, text)
     return name
@@ -445,7 +452,7 @@ def keep(ideas_dir: index.PathLike, text: str) -> str:
 def find(ideas_dir: index.PathLike, name: str) -> str | None:
     """The text of a copy, or None when this checkout does not have it whole."""
     try:
-        text = _copy(ideas_dir, name).read_bytes().decode("utf-8")
+        text = copy_path(ideas_dir, name).read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return None
     return text if digest(text) == name else None
@@ -453,7 +460,7 @@ def find(ideas_dir: index.PathLike, name: str) -> str | None:
 
 def forget(ideas_dir: index.PathLike, names: Iterable[str]) -> int:
     """Delete these copies, and return how many there were."""
-    copies = [c for c in (_copy(ideas_dir, name) for name in set(names)) if c.exists()]
+    copies = [c for c in (copy_path(ideas_dir, name) for name in set(names)) if c.exists()]
     for copy in copies:
         copy.unlink()
     return len(copies)

@@ -92,8 +92,34 @@ def record_numbers(store: Store) -> list[int]:
 
 
 def _read(folder: Path) -> Record | None:
+    """The record, or None when there is none or it is not as the writer wrote it."""
     value: Any = review.read_json(folder / RECORD)
-    return cast("Record", value) if isinstance(value, dict) else None
+    return cast("Record", value) if _is_record(value) else None
+
+
+def _is_record(value: Any) -> bool:
+    record = cast("Record", value) if isinstance(value, dict) else {}
+    if not {"target", "new", "merged", "sources", "after_sha256"} <= record.keys():
+        return False
+    rows = record["sources"]
+    return isinstance(rows, list) and all(_is_source_row(row) for row in cast("list[Any]", rows))
+
+
+def _is_source_row(row: Any) -> bool:
+    """Release 4's rows name no text."""
+    if not isinstance(row, dict):
+        return False
+    said = cast("Record", row)
+    if "text" not in said:
+        return True
+    # The text's name is that of a file, which `--forget` deletes.
+    is_named = all(isinstance(said.get(key), str) for key in ("source", "title", "text"))
+    return is_named and sources.COPY_RE.fullmatch(said["text"]) is not None
+
+
+def unreadable(store: Store) -> list[str]:
+    """The imports whose record is there and cannot be read."""
+    return [import_id for import_id, folder in folders(store) if (folder / RECORD).exists() and _read(folder) is None]
 
 
 def read_record(store: Store, import_id: str) -> Record | None:
@@ -234,7 +260,8 @@ def _recover_one(s: Session, import_id: str, folder: Path) -> None:
     store = s.store
     record = _read(folder)
     if record is None:
-        _delete(folder)  # cut short while the merge wrote its copies: the idea was never written
+        if not (folder / RECORD).exists():
+            _delete(folder)  # cut short while the merge wrote its copies: the idea was never written
         return
     if record.get("undoing"):
         restore(s, import_id, record)

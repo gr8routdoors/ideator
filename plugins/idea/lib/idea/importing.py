@@ -10,23 +10,14 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
 
-from . import addresses, citations, clock, matching, report, sources
+from . import addresses, citations, clock, documents, matching, report, sources
 from .apply import Refused
 from .citations import Citation, Cited, Reading, StagedSource
 from .document import PLACEHOLDER_RE, Idea, Note, Provenance
+from .documents import CannotRead, Document, Documents, Workplace
 from .report import Directive, NewEntry, Report, ReportedCitation, ReportedSource, ReportItem
 from .sources import CannotCite, Text
 from .stagingfile import Staging
-
-SCRATCH = ".scratch"
-
-
-class Documents(NamedTuple):
-    """What the agent gives with a report, as (source, path): the text of a source (`--source`) or
-    the document itself (`--file`)."""
-
-    texts: Sequence[tuple[str, str]] = ()
-    files: Sequence[tuple[str, str]] = ()
 
 
 class Taken(NamedTuple):
@@ -37,37 +28,11 @@ class Taken(NamedTuple):
     reasons: dict[str, str]  # {staged source: why it has no address that a teammate could use}
 
 
-class Place(NamedTuple):
-    """Where the writer reads and compares: the repository, or the folder around the ideas folder,
-    and the ideas folder."""
-
-    root: Path
-    ideas: Path
-
-    def is_scratch(self, file: Path) -> bool:
-        return self._holds(self.ideas / SCRATCH, file)
-
-    def is_ideas(self, file: Path) -> bool:
-        return self._holds(self.ideas, file)
-
-    @staticmethod
-    def _holds(folder: Path, file: Path) -> bool:
-        return folder.resolve() in file.resolve().parents
-
-
-class _Problem(Exception):
+class _Problem(CannotRead):
     """Why one source or one citation cannot be taken."""
 
 
-class _Document(NamedTuple):
-    """What was read of a document."""
-
-    text: str
-    given: bool  # by the agent, and the writer cannot tell where it is from
-    file: str | None = None  # the 64 digits of the file, when it is not text
-
-
-def take(rep: Report, written: str, documents: Documents, target: Idea, st: Staging, place: Place) -> Taken:
+def take(rep: Report, written: str, documents: Documents, target: Idea, st: Staging, place: Workplace) -> Taken:
     """Read the sources of `rep`, whose text is `written`, and pin its citations. Raise Refused with
     every problem there is."""
     taking = _Taking(documents, target, st, place)
@@ -90,12 +55,11 @@ def _with_citations(rep: Report) -> list[tuple[ReportItem, list[ReportedCitation
 
 
 class _Taking:
-    def __init__(self, documents: Documents, target: Idea, st: Staging, place: Place) -> None:
+    def __init__(self, documents: Documents, target: Idea, st: Staging, place: Workplace) -> None:
         self.target = target
         self.st = st
         self.place = place
-        self.texts_given = dict(documents.texts)
-        self.files_given = dict(documents.files)
+        self.documents = documents
         self.problems: list[tuple[int, str]] = []
         self.kept: list[str] = []
         self.reasons: dict[str, str] = {}
@@ -104,7 +68,7 @@ class _Taking:
         self.texts: dict[str, Text | None] = {}
 
     def check_options(self, reported: set[str]) -> None:
-        for name in sorted({*self.texts_given, *self.files_given} - reported):
+        for name in sorted(self.documents.names() - reported):
             why = f"the report has no source {name}, for which a file is given"
             if name in self.staged:
                 why = (
@@ -125,7 +89,7 @@ class _Taking:
         try:
             text = self._read(source)
             matching.match_sources(deepcopy(self.target.sources), [source])
-        except (_Problem, addresses.BadAddress, matching.BadMatch) as ex:
+        except (CannotRead, addresses.BadAddress, matching.BadMatch) as ex:
             self.unread.add(source.id)
             message = str(ex) if str(ex).startswith(source.id) else f"{source.id}: {ex}"
             self.problems.append((reported.line, message))
@@ -138,79 +102,41 @@ class _Taking:
         named = source.address
         stored = addresses.store(named, self.place.root)
         file = addresses.file_named(named, self.place.root)
-        document = self._file_here(source.id, file) if file is not None else self._given(source, named)
+        document, text = self._document(source, file)
         path = addresses.path_here(stored.address, self.place.root)
         if path is not None:
-            document = self._as_here(document, path)
+            self._check_here(document, text, path)
+            document = document._replace(given=document.file is not None)
             stored = addresses.store(f"`{path}`", self.place.root)
         source.address = stored.address
         if stored.reason:
             self.reasons[source.id] = stored.reason
         if source.same_as is None:
             source.same_as = _known_by(self.target, named, stored.address)
-        text = document.text.replace("\r\n", "\n")
         source.reading = Reading(clock.today(), sources.digest(text), document.file, document.given, stored.marks)
         return text
 
-    def _file_here(self, name: str, file: Path) -> _Document:
-        """A document that the writer opens itself."""
-        if self.place.is_ideas(file):
+    def _document(self, source: StagedSource, file: Path | None) -> tuple[Document, str]:
+        """What was read of a source, and its text, which an import always needs."""
+        if file is not None and self.place.is_ideas(file):
             raise _Problem("a file in the ideas folder is not imported: link to an idea, and give a text with --source")
-        data = _bytes(file)
-        text = _decoded(data)
-        if text is not None and (name in self.texts_given or name in self.files_given):
-            raise _Problem("the writer reads this file itself: leave --source and --file out")
-        if name in self.files_given:
-            raise _Problem("the writer opens this file itself: leave --file out, and give its text with --source")
-        if text is not None:
-            return _Document(_not_empty(text), given=False)
-        return _Document(self._text_given(name, "it is not a text file"), given=True, file=sources.digest_of_file(data))
+        document = documents.read(source, file, self.documents, self.place)
+        if document is None or document.text is None:
+            why = "the writer cannot open it" if document is None else "it is not a text file"
+            raise _Problem(f"{why}: give its text, --source {source.id} PATH")
+        return document, documents.not_empty(document.text)
 
-    def _given(self, source: StagedSource, named: str) -> _Document:
-        """A document that the writer cannot open: what the agent gives of it."""
-        name = source.id
-        if name not in self.files_given:
-            return _Document(self._text_given(name, "the writer cannot open it"), given=True)
-        if named.startswith(addresses.NONE):
-            raise _Problem("a text with no address has no file: give it with --source alone")
-        file = Path(self.files_given[name])
-        data = _bytes(file)
-        text = _decoded(data)
-        if text is None:
-            return _Document(
-                self._text_given(name, "it is not a text file"), given=True, file=sources.digest_of_file(data)
-            )
-        if name in self.texts_given:
-            raise _Problem("--file gives a text file, which is its text: leave --source out")
-        return _Document(_not_empty(text), given=self.place.is_scratch(file))
-
-    def _text_given(self, name: str, why: str) -> str:
-        if name not in self.texts_given:
-            raise _Problem(f"{why}: give its text, --source {name} PATH")
-        text = _decoded(_bytes(Path(self.texts_given[name])))
-        if text is None:
-            raise _Problem("the file that --source gives is not text in UTF-8")
-        return _not_empty(text)
-
-    def _as_here(self, document: _Document, path: str) -> _Document:
-        """A file of this repository that was named by the repository's URL: what was read has to be
-        what the file here holds."""
+    def _check_here(self, document: Document, text: str, path: str) -> None:
+        """Refuse a file of this repository that was named by the repository's URL, when what was read
+        is not what the file here holds."""
         file = self.place.root / path
-        data = _bytes(file) if file.is_file() else None
-        if data is not None and self.place.is_ideas(file):
+        if file.is_file() and self.place.is_ideas(file):
             raise _Problem("a file in the ideas folder is not imported: link to the idea")
-        text = _decoded(data) if data is not None else None
-        same = (
-            sources.digest(text) == sources.digest(document.text)
-            if text is not None
-            else data is not None and document.file == sources.digest_of_file(data)
-        )
-        if not same:
+        if not file.is_file() or not documents.holds(documents.read_bytes(file), sources.digest(text), document.file):
             raise _Problem(
                 f"it is `{path}` of this repository, and what was read is not what the file here holds: "
                 "import it from a checkout that has that text"
             )
-        return document._replace(given=text is None)
 
     # -------------------------------------------------------------- citations
 
@@ -290,8 +216,7 @@ class _Taking:
 
     def _changed_since(self, source: StagedSource, reading: Reading) -> str:
         file = addresses.file_named(source.address, self.place.root)
-        text = _decoded(_bytes(file)) if file is not None and reading.file is None else None
-        if text is None or sources.digest(text) == reading.text:
+        if file is None or documents.holds(documents.read_bytes(file), reading.text, reading.file):
             return ""
         return (
             f". {source.address} has changed since it was read: to cite it as it is now, "
@@ -309,7 +234,7 @@ def _known_by(target: Idea, named: str, address: str) -> str | None:
     return known.id if known is not None and matching.at(target.sources, address) in (None, known) else None
 
 
-def corrected(new: StagedSource, old: StagedSource, target: Idea, place: Place) -> tuple[StagedSource, str]:
+def corrected(new: StagedSource, old: StagedSource, target: Idea, place: Workplace) -> tuple[StagedSource, str]:
     """A staged source with another title, address, type or `same as`, and why it has no address that a
     teammate could use. Its text and number stay (idea-sources.md, "Changing a staged source")."""
     if new.id != old.id:
@@ -335,26 +260,19 @@ def corrected(new: StagedSource, old: StagedSource, target: Idea, place: Place) 
                 new.same_as = _known_by(target, named, new.address)
         new.reading = reading
         matching.match_sources(deepcopy(target.sources), [new])
-    except (_Problem, addresses.BadAddress, matching.BadMatch) as ex:
+    except (CannotRead, addresses.BadAddress, matching.BadMatch) as ex:
         message = str(ex)
         raise Refused(message if message.startswith(new.id) else f"{new.id}: {message}") from ex
     return new, why
 
 
-def _still_read(file: Path, reading: Reading, place: Place) -> bool:
+def _still_read(file: Path, reading: Reading, place: Workplace) -> bool:
     """Whether the text stays one that the agent gave, now that the source is this file. The file must be what was read."""
     if place.is_ideas(file):
         raise _Problem("a file in the ideas folder is not imported: link to the idea")
-    data = _bytes(file)
-    text = _decoded(data)
-    is_same = (
-        sources.digest_of_file(data) == reading.file
-        if reading.file
-        else text is not None and sources.digest(text) == reading.text
-    )
-    if not is_same:
+    if not documents.holds(documents.read_bytes(file), reading.text, reading.file):
         raise _Problem("the file at that address does not hold what was read: stage it as another source")
-    return text is None
+    return reading.file is not None
 
 
 def _with(item: ReportItem, cited: Mapping[int, Citation]) -> ReportItem:
@@ -365,23 +283,3 @@ def _with(item: ReportItem, cited: Mapping[int, Citation]) -> ReportItem:
         provenance = Provenance.imported(first)
     tail = [(line, Note.also_in(cited[line]) if line in cited else t) for line, t in item.tail]
     return NewEntry(item.line, item.placeholder, item.headline, provenance, item.body, tail, flaw_type=item.flaw_type)
-
-
-def _bytes(file: Path) -> bytes:
-    try:
-        return file.read_bytes()
-    except (OSError, ValueError):
-        raise _Problem(f"the file {file} cannot be read") from None
-
-
-def _decoded(data: bytes) -> str | None:
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-
-def _not_empty(text: str) -> str:
-    if not text.strip():
-        raise _Problem("its text is empty")
-    return text

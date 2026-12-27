@@ -1,4 +1,5 @@
-"""The active idea, per user per repository (keyed by the ideas folder's absolute path)."""
+"""What the writer keeps for each user of each repository (keyed by the ideas folder's absolute path): the
+active idea, and the changed sources that the person has been told of."""
 
 from __future__ import annotations
 
@@ -12,20 +13,28 @@ from typing import Any, cast
 from .frontmatter import SchemaError, read_header
 from .index import PathLike, atomic_write, find
 
+ACTIVE = "active.json"
+TOLD = "told-sources.json"
+
 
 def _key(ideas_dir: PathLike) -> str:
     return str(Path(ideas_dir).resolve())
 
 
-def _read(state_dir: PathLike) -> dict[str, Any]:
+def _read(state_dir: PathLike, name: str = ACTIVE) -> dict[str, Any]:
     try:
-        return cast("dict[str, Any]", json.loads((Path(state_dir) / "active.json").read_text(encoding="utf-8")))
+        return _as_dict(json.loads((Path(state_dir) / name).read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return {}
 
 
-def _write(state_dir: PathLike, data: dict[str, Any]) -> None:
-    atomic_write(Path(state_dir) / "active.json", json.dumps(data, indent=1, sort_keys=True) + "\n")
+def _as_dict(value: Any) -> dict[str, Any]:
+    """What a file holds there, or nothing when it is damaged."""
+    return cast("dict[str, Any]", value) if isinstance(value, dict) else {}
+
+
+def _write(state_dir: PathLike, data: dict[str, Any], name: str = ACTIVE) -> None:
+    atomic_write(Path(state_dir) / name, json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
 @contextmanager
@@ -76,3 +85,21 @@ def get_active(state_dir: PathLike, ideas_dir: PathLike) -> tuple[str, str, Path
                     _write(state_dir, d)
         return None
     return idea_id, header["title"], p
+
+
+def told(state_dir: PathLike, ideas_dir: PathLike, idea_id: str) -> dict[str, list[str]]:
+    """{a passage that an entry of the idea rests on: what it was when the person was told that it changed}."""
+    return _as_dict(_as_dict(_read(state_dir, TOLD).get(_key(ideas_dir))).get(idea_id))
+
+
+def set_told(state_dir: PathLike, ideas_dir: PathLike, idea_id: str, passages: dict[str, list[str]]) -> None:
+    with _locked(state_dir):
+        d = _read(state_dir, TOLD)
+        ideas = _as_dict(d.get(_key(ideas_dir)))
+        ideas.pop(idea_id, None)
+        if passages:
+            ideas[idea_id] = passages
+        d[_key(ideas_dir)] = ideas
+        if not ideas:
+            del d[_key(ideas_dir)]
+        _write(state_dir, d, TOLD)

@@ -1270,6 +1270,17 @@ def _index_problems(store: Store, ids: Iterable[str]) -> list[Problem]:
     return problems
 
 
+def _source_problems(store: Store, idea: Idea) -> list[Problem]:
+    """What an entry rests on and a file of the repository has no longer as it was read. The entry can
+    still hold, so it is never a failure."""
+    from . import comparing
+
+    return [
+        Problem(idea.id, entry, "warning", "source-changed", message)
+        for entry, message in comparing.changed(store, idea)
+    ]
+
+
 def check(store: Store, idea_id: str | None = None) -> list[Problem]:
     """Failures, warnings and information for one idea or staging file, or for every idea,
     every staging file and the index."""
@@ -1298,6 +1309,8 @@ def check(store: Store, idea_id: str | None = None) -> list[Problem]:
         problems += check_idea(idea, reader, path=paths[0])
         problems += _problems_between(idea, ideas.values(), reader)
         problems += _record_problems(store, idea)
+        if idea_id is not None:
+            problems += _source_problems(store, idea)
     if idea_id is None:
         problems += _index_problems(store, by_id)
         problems += staging.check_problems(store)

@@ -9,7 +9,7 @@ import os
 import re
 import select
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, cast
 
@@ -43,6 +43,7 @@ def build_parser() -> Parser:
     sub.required = True
     _add_report_commands(sub.add_parser)
     _add_idea_commands(sub.add_parser)
+    _add_source_commands(sub.add_parser)
     _add_check_commands(sub.add_parser)
     return p
 
@@ -56,23 +57,27 @@ def _add_writer_options(p: Parser) -> None:
     p.add_argument("--no-auto-check", action="store_true", help="prepare no check after ordinary changes")
 
 
-def _add_document_options(p: Parser) -> None:
+def _add_document_options(p: Parser, source: str, file: str) -> None:
+    """--source and --file, with what each is for in this command."""
     p.add_argument(
         "--source",
         nargs=2,
         action="append",
         default=[],
         metavar=("NAME", "PATH"),
-        help="the text of a source: S-newN of the report, or, with --hostile, a source of the idea or a new document",
+        help=source,
     )
     p.add_argument(
         "--file",
         nargs=2,
         action="append",
         default=[],
-        metavar=("S-newN", "PATH"),
-        help="the document of a source itself, when the writer cannot open it and you have the file",
+        metavar=("NAME", "PATH"),
+        help=file,
     )
+
+
+THE_FILE = "the document of a source itself, when the writer cannot open it and you have the file"
 
 
 def _add_report_commands(add_parser: AddParser) -> None:
@@ -86,7 +91,7 @@ def _add_report_commands(add_parser: AddParser) -> None:
     r.add_argument("idea", nargs="?")
     r.add_argument("--reconcile", action="store_true")
     r.add_argument("--repair", metavar="IDEA", help="add the link a take-down cut short left missing")
-    _add_document_options(r)
+    _add_document_options(r, "the text of a source of the report, S-newN", THE_FILE)
     r.add_argument("--report", metavar="PATH", help="read the report from PATH instead of stdin")
 
     sg = add_parser("stage", help="stage an import (report on stdin or in --report)")
@@ -96,7 +101,11 @@ def _add_report_commands(add_parser: AddParser) -> None:
     sg.add_argument("--problem")
     sg.add_argument("--resolves-into", action="append", default=[])
     sg.add_argument("--budget", type=int)
-    _add_document_options(sg)
+    _add_document_options(
+        sg,
+        "the text of a source: S-newN of the report, or, with --hostile, a source of the idea or a new document",
+        THE_FILE,
+    )
     sg.add_argument("--report", metavar="PATH")
     sg.add_argument("--for-review", action="store_true", help="stage decisions as options, to review them (OQ8)")
     sg.add_argument("--hostile", action="store_true", help="stage a hostile review of the idea (no report is read)")
@@ -174,6 +183,19 @@ def _add_idea_commands(add_parser: AddParser) -> None:
     se.add_argument("--none", action="store_true")
 
 
+def _add_source_commands(add_parser: AddParser) -> None:
+    so = add_parser("sources", help="the sources of an idea, and what became of each passage that it cites")
+    so.add_argument("idea")
+    so.add_argument("--forget", metavar="S-n", help="delete the copies of a source's text in this checkout")
+    _add_document_options(so, "the text of a source of the idea, S-n, as it is now", THE_FILE)
+
+    pa = add_parser("passages", help="print entries beside the passages they rest on")
+    pa.add_argument("idea", help="IMPORT-NNN, or IDEA-NNN with at least one entry")
+    pa.add_argument("items", nargs="*", metavar="ITEM", help="a staged entry or a change (I-new1, C-1), or an entry")
+    pa.add_argument("--from", dest="start", type=int, metavar="N", help="start at the Nth item of an import")
+    _add_document_options(pa, "the text of a source of the idea, S-n, as it is now", THE_FILE)
+
+
 def _add_check_commands(add_parser: AddParser) -> None:
     add_parser("status", help="active ideas, stalled ranking, outside changes")
     c = add_parser("check", help="failures, warnings and information")
@@ -203,28 +225,32 @@ def _add_check_commands(add_parser: AddParser) -> None:
 
 
 def emit(obj: Any, code: int = 0) -> NoReturn:
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    """Write a result: text as it is, anything else as JSON."""
+    text = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False) + "\n"
+    sys.stdout.buffer.write(text.encode("utf-8", "backslashreplace"))  # whatever the terminal is set to
     sys.exit(code)
 
 
-SCRATCH = ".scratch"
-
-
-def clear_scratch(args: argparse.Namespace, *, succeeded: bool) -> None:
+def clear_scratch(args: argparse.Namespace, *, succeeded: bool, needed: Container[str]) -> None:
     """Delete the agent's temporary files in `<ideas folder>/.scratch/` (idea-import.md,
     "`--report PATH`"): a `--report` file once the command has run, whatever its result, and a
     `--source` or `--file` file once the command has succeeded, so that a refused command can be sent again
-    with the same source. Files anywhere else are never touched."""
+    with the same source, and unless the source is one of those still `needed`. Files anywhere else are never
+    touched."""
+    from idea.index import SCRATCH
+
     if not args.dir:
         return
     scratch = Path(os.path.realpath(Path(args.dir) / SCRATCH))
-    paths: list[str] = [args.report] if getattr(args, "report", None) else []
+    done: set[str] = {args.report} if getattr(args, "report", None) else set()
+    given: list[list[str]] = [*(getattr(args, "source", None) or []), *(getattr(args, "file", None) or [])]
     if succeeded:
-        given: list[list[str]] = [*(getattr(args, "source", None) or []), *(getattr(args, "file", None) or [])]
-        paths += [path for _name, path in given]
-    for raw in paths:
+        done |= {path for name, path in given if name not in needed}
+    # One file can be given for two sources, of which one is still needed.
+    kept = {os.path.realpath(path) for name, path in given if name in needed}
+    for path in {os.path.realpath(raw) for raw in done} - kept:
         try:
-            f = Path(os.path.realpath(raw))
+            f = Path(path)
             if scratch in f.parents and f.is_file():
                 f.unlink()
         except OSError:
@@ -260,6 +286,7 @@ class Run(NamedTuple):
 
     args: argparse.Namespace
     store: Store
+    needed: set[str]  # the sources whose given files stay in `.scratch/`
 
     @property
     def writer_options(self) -> dict[str, Any]:
@@ -279,7 +306,7 @@ class Run(NamedTuple):
 
     def documents(self) -> Any:
         """What `--source` and `--file` give for the sources of a report."""
-        from idea.importing import Documents
+        from idea.documents import Documents
 
         return Documents(self.texts(), self._documents("file"))
 
@@ -613,6 +640,39 @@ def migrate_command(run: Run) -> Any:
     return store.migrate_ideas(run.store)
 
 
+def sources_command(run: Run) -> Any:
+    from idea import comparing, kept
+
+    a = run.args
+    documents = run.documents()
+    if a.forget is not None:
+        if documents.names():
+            usage_exit("--forget deletes the copies of a text; it goes without --source and --file")
+        return kept.forget(run.store, a.idea, a.forget)
+    out, needed = comparing.report(run.store, a.idea, documents)
+    run.needed.update(needed)
+    return out
+
+
+def passages_command(run: Run) -> Any:
+    from idea import passageview
+
+    a = run.args
+    documents = run.documents()
+    run.needed.update(documents.names())  # the person is still looking at what was given
+    if not re.match(r"^(IMPORT|IDEA)-\d{3,}$", a.idea):
+        usage_exit("passages needs IMPORT-NNN or IDEA-NNN")
+    if a.idea.startswith("IMPORT-"):
+        if documents.names():
+            usage_exit("an import keeps the texts it read: --source and --file go only with IDEA-NNN")
+        if a.start is not None and (a.items or a.start < 1):
+            usage_exit("--from takes a number from 1, and goes without items")
+        return passageview.of_import(run.store, a.idea, a.items, a.start or 1)
+    if not a.items or a.start is not None:
+        usage_exit("passages IDEA-NNN needs at least one entry, and takes no --from")
+    return passageview.of_idea(run.store, a.idea, a.items, documents)
+
+
 COMMANDS: dict[str, Callable[[Run], Any]] = {
     "open": open_command,
     "record": record_command,
@@ -634,6 +694,8 @@ COMMANDS: dict[str, Callable[[Run], Any]] = {
     "select": select_command,
     "status": status_command,
     "check": check_command,
+    "sources": sources_command,
+    "passages": passages_command,
     "review-bundle": review_bundle_command,
     "findings": findings_command,
     "reindex": reindex_command,
@@ -661,7 +723,7 @@ def main(argv: list[str]) -> None:
     from idea import store
     from idea.apply import Refused
 
-    run = Run(args, store.Store(args.dir, args.state))
+    run = Run(args, store.Store(args.dir, args.state), set())
     command = COMMANDS[args.command]
     succeeded = False
     try:
@@ -673,7 +735,7 @@ def main(argv: list[str]) -> None:
             )
         succeeded = True
     finally:
-        clear_scratch(args, succeeded=succeeded)
+        clear_scratch(args, succeeded=succeeded, needed=run.needed)
     emit(with_migration(out, run.store.migration.fields()), 0)
 
 

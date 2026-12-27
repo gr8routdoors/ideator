@@ -17,7 +17,21 @@ from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, cast, overload
 
-from . import citations, clock, closure, flaws, gitutil, grammar, importing, index, readings, review, sources, state
+from . import (
+    citations,
+    clock,
+    closure,
+    digests,
+    flaws,
+    gitutil,
+    grammar,
+    importing,
+    index,
+    readings,
+    review,
+    sources,
+    state,
+)
 from .apply import Refused, Result, apply_report, withdraw_refusal
 from .check import Problem, check_idea
 from .citations import Source
@@ -33,9 +47,9 @@ from .document import (
     new_idea,
     render,
 )
+from .documents import Documents, Workplace
 from .freetext import SEP
 from .frontmatter import LAST_USED_KEYS
-from .importing import Documents
 from .passages import SOURCE_LIMIT, Bundled, Wanted, bundle_part, fence, wanted
 from .report import SOURCE_LINE_RE, Directive, Report, ReportedSource, ReportError, parse_directive, parse_report
 from .sources import Text
@@ -379,11 +393,11 @@ def effects(store: Store, reader: Reader, st: Staging, target: Idea) -> dict[str
 # ------------------------------------------------------------------ loading
 
 
-def _load_staging(s: Session, store: Store, import_id: str) -> tuple[Staging, Path]:
+def load_staging(checker: digests.OutsideChecker, store: Store, import_id: str) -> tuple[Staging, Path]:
     path = staging_path(store, import_id)
     if not path.is_file():
         raise Refused(f"{import_id} does not exist")
-    if s.checker.changed(path):
+    if checker.changed(path):
         raise Refused(f"{import_id} was changed outside the writer", DISCARD_HINT.format(id=import_id))
     try:
         st = parse_staging(path.read_text(encoding="utf-8"))
@@ -531,7 +545,7 @@ def _check_report(rep: Report, st: Staging) -> None:
 def _take(store: Store, st: Staging, rep: Report, text: str, documents: Documents, target: Idea) -> importing.Taken:
     """Check a report and read its sources; the staging file has their texts until they are kept."""
     _check_report(rep, st)
-    taken = importing.take(rep, text, documents, target, st, importing.Place(store.base, store.ideas_dir))
+    taken = importing.take(rep, text, documents, target, st, Workplace(store.base, store.ideas_dir))
     st.texts.update((sources.digest(t), t) for t in taken.texts)
     return taken
 
@@ -1154,11 +1168,11 @@ def hostile_files(store: Store, import_id: str, target: Idea) -> dict[str, str]:
     return {"bundle": store.rel(bundle), "standard": store.rel(standard), "persona": store.rel(persona)}
 
 
-def _source_copies(store: Store, import_id: str) -> dict[str, Path]:
-    """{document name: its copy} in the check record, in the order they were given."""
-    sdir = review.record_dir(store, import_id) / "sources"
-    sj: dict[str, Any] = review.read_json(sdir / "sources.json") or {}
-    return {sj[k]["name"]: sdir / f"{k}.txt" for k in sorted(sj, key=int)}
+def source_copies(record: Path) -> dict[str, Path]:
+    """{document name: its copy} in a hostile review's check record, in the order they were given."""
+    sdir = record / "sources"
+    names = review.source_names(sdir)
+    return {names[n]["name"]: sdir / f"{n}.txt" for n in sorted(names, key=int)}
 
 
 def _source_texts(copies: dict[str, Path]) -> dict[str, Text]:
@@ -1203,7 +1217,7 @@ def build_hostile_bundle(store: Store, import_id: str, target: Idea) -> Path:
     """`.review/IMPORT-NNN/hostile.md`, its five parts in order ("The hostile bundle")."""
     p = index.find(store.ideas_dir, target.id)
     text = p.read_text(encoding="utf-8") if p is not None else render(target)
-    copies = _source_copies(store, import_id)
+    copies = source_copies(review.record_dir(store, import_id))
     texts = _source_texts(copies)
     lines = [
         f"# Hostile review of {target.id}",
@@ -1234,7 +1248,7 @@ def hostile_bundle(store: Store, import_id: str) -> dict[str, Any]:
     from .store import writing
 
     with writing(store) as s:
-        st, _path = _load_staging(s, store, import_id)
+        st, _path = load_staging(s.checker, store, import_id)
         if not is_hostile(st):
             raise Refused(f"{import_id} is not a hostile review", "`--hostile` goes only with a hostile review's file")
         target, _ = _load_target(s, store, st, import_id)
@@ -1260,7 +1274,7 @@ def _open_lenient(
 ) -> tuple[Staging, Path, Idea | None, Refused | None]:
     """(staging file, path, target, None), or, for drop, a target that cannot be used as None
     with the refusal as the fourth value."""
-    st, path = _load_staging(s, store, import_id)
+    st, path = load_staging(s.checker, store, import_id)
     if session is not None:
         review.bring_up_to_date(store, import_id)
     try:
@@ -1379,7 +1393,7 @@ def _replace_source(store: Store, st: Staging, rep: Report, item: str, target: I
         raise Refused(f"{item} is not a source of {st.id}")
     if rep.items or len(rep.sources) != 1:
         raise Refused(f"replace --item {item} takes one source")
-    place = importing.Place(store.base, store.ideas_dir)
+    place = Workplace(store.base, store.ideas_dir)
     source, why = importing.corrected(rep.sources[0].source, old, target, place)
     st.sources[st.sources.index(old)] = source
     return {item: why} if why else {}
@@ -1828,7 +1842,7 @@ def merge(
 
     checked_text(approved_by, "the approver's name", comma=False)
     with writing(store, create=True) as s:
-        st, path = _load_staging(s, store, import_id)
+        st, path = load_staging(s.checker, store, import_id)
         text = _shown_text(path, import_id, expect)
         refuse_retired(st)
         target, tpath = _load_target(s, store, st, import_id)
@@ -2048,8 +2062,8 @@ def uncovered(store: Store, import_id: str, st: Staging | None = None) -> Stagin
 # ------------------------------------------------------------------ the bundle of a staging file
 
 
-def _view_for_check(store: Store, reader: Reader, st: Staging) -> View | None:
-    """The application the bundle and findings read; None when the target cannot be loaded."""
+def view_of(store: Store, reader: Reader, st: Staging) -> View | None:
+    """The application that the bundle, the findings and the passage view read; None when the target cannot be loaded."""
     if st.is_new:
         target = new_target(store, st)
     else:
@@ -2448,7 +2462,7 @@ def prepare(
     if reader is None:
         reader = store.reader()
     if view is None:
-        view = _view_for_check(store, reader, st)
+        view = view_of(store, reader, st)
     gate = gated_of(store, reader, st, view)
     n = cj.get("next", 1)
     kind, lines, read = build_bundle(store, st, view, n, d, reader, full=full, gated=gate["local"] if gate else None)
@@ -2652,7 +2666,7 @@ def classify_findings(
     if st is None:
         raise Refused(f"{import_id} is not a valid staging file", DISCARD_HINT.format(id=import_id))
     reader = reader or store.reader()
-    view = _view_for_check(store, reader, st)
+    view = view_of(store, reader, st)
     staged = {e.id for e in st.entries()}
     cids = {c for c, _ in st.changes}
     target = None if st.is_new else reader.load(st.target)
