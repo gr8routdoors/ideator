@@ -18,7 +18,9 @@ from tests.test_importing import PAGE, cite, insight, source
 LIMITS_CHANGED = "Sources of IDEA-001 changed: what I-2 rests on in S-1 (Limits)."
 
 
-class SessionStartTest(Looking):
+class Starting(Looking):
+    """An idea that rests on a file, selected, and sessions that start."""
+
     def setUp(self) -> None:
         super().setUp()
         self.add_limits()
@@ -37,6 +39,8 @@ class SessionStartTest(Looking):
         self.assertEqual([line for line in context.splitlines() if line.startswith("Sources of")], lines)
         return "\n".join(lines)
 
+
+class SessionStartTest(Starting):
     def test_once_for_each_change(self) -> None:
         self.assertEqual(self.told(), "")
         self.edit("three", "five")

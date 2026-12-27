@@ -53,7 +53,6 @@ def _add_writer_options(p: Parser) -> None:
     p.add_argument("--state", help="the plugin data folder (absolute)")
     p.add_argument("--default-budget", type=int, help="size budget for new ideas")
     p.add_argument("--session", help="the session ID: keep check records and apply their gates")
-    p.add_argument("--persona", help="ignored; kept so sessions started before 0.4.0 keep working")
     p.add_argument("--no-auto-check", action="store_true", help="prepare no check after ordinary changes")
 
 
@@ -290,8 +289,7 @@ class Run(NamedTuple):
 
     @property
     def writer_options(self) -> dict[str, Any]:
-        """What --session and --no-auto-check change (idea-import.md, "What the writer keeps").
-        --persona is parsed and ignored (release 4)."""
+        """What --session and --no-auto-check change (idea-import.md, "What the writer keeps")."""
         a = self.args
         return {"session": a.session, "auto_check": not a.no_auto_check}
 

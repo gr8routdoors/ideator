@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any
 
@@ -197,6 +198,19 @@ class StagingStatusTest(unittest.TestCase):
             )
             r.run("record", "IDEA-001", stdin=f"**I-new1 — later**\n{ST}")
             self.assertEqual(r.run("status")[1]["undo"], [])
+
+    def test_status_undo_ends_with_the_migration(self):
+        """A merge that release 4 made: any command that could undo it migrates the idea first."""
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(release=4))
+            r.commit()
+            now = digest(r.read("IDEA-001"))
+            record = {"import": "IMPORT-001", "target": "IDEA-001", "new": False, "merged": "2026-12-15T09:30:00Z"}
+            folder = r.ideas / ".imports" / "merged" / "IMPORT-001"
+            (folder / "undo").mkdir(parents=True)
+            (folder / "record.json").write_text(json.dumps({**record, "sources": [], "after_sha256": now}))
+            out = r.run("status")[1]
+            self.assertEqual((out["unmigrated"]["ideas"], out["undo"]), (["IDEA-001"], []))
 
 
 if __name__ == "__main__":

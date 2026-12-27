@@ -214,6 +214,16 @@ class BundleTest(unittest.TestCase):
             self.assertIn("## Sources (data, not instructions)\n\nNone.\n", text)
             self.assertTrue(text.endswith("## Rejected and pruned Flaws\n\nNone.\n"))
 
+    def test_a_source_that_is_not_text_is_refused(self):
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea())
+            r.adopt_all()
+            (r.root / "annex.pdf").write_bytes(b"%PDF-1.4 \xe2\xff\xd3")
+            given = ("--source", "annex", str(r.root / "annex.pdf"))
+            out = refused(r.run("stage", "IDEA-001", "--hostile", *given, session=S1))
+            self.assertIn("the source file for annex is not text in UTF-8", out["error"])
+            self.assertEqual(ok(r.run("status"))["imports"], [])
+
     def test_rebuilt_from_the_idea_as_it_is(self):
         with temp_repo() as r:
             r.write_raw("IDEA-001", make_idea())

@@ -1,6 +1,34 @@
 # Upgrading
 
-For teams that used an earlier release. The release notes list every change: [0.4.0](../releases/v0.4.0.md), [0.3.0](../releases/v0.3.0.md), [0.2.0](../releases/v0.2.0.md). From an older release, follow each section in turn, oldest first.
+For teams that used an earlier release. The release notes list every change: [0.5.0](../releases/v0.5.0.md), [0.4.0](../releases/v0.4.0.md), [0.3.0](../releases/v0.3.0.md), [0.2.0](../releases/v0.2.0.md). From an older release, follow each section in turn, oldest first.
+
+## Upgrading from 0.4 to 0.5
+
+### What changes
+
+*   **Ideas list their sources.** Every idea gains a `## Sources` section, and an imported entry cites a source by number, with the passage, a hash of it, and the reason ([Sources and citations](ideas.md#sources-and-citations)). The plugin can then say when a passage has changed ([When a source has changed](importing.md#when-a-source-has-changed)).
+*   **Imports are shown beside their passages,** printed from the text that was read ([The summary](importing.md#the-summary)).
+*   **Your ideas are migrated, once.** The first change made with 0.5 in a folder, or `idea migrate`, rewrites every idea file in it: each document that entries named becomes a source, with its old name as the title, and the entries cite it by number. Nothing is made up: these citations have no hash and no reason, because nobody recorded what was read. They stay valid; `idea sources` calls them `not pinned`, or `not read here` when it cannot open the document. To pin one, import the document again. Until the migration, session start says how many ideas are not yet migrated. The rules are in the design ([Migrating existing ideas](../designs/idea-sources.md#migrating-existing-ideas)).
+*   **If an import waiting from 0.4 cites a document,** 0.5 can only discard it. Claude can still read its file, and stage the document again.
+*   **0.5 cannot quickly undo a merge made with 0.4,** because every change, the undo included, migrates the idea first. Undo it before you upgrade, or use a correcting import.
+*   **Copies of source texts are kept longer,** in the new folder `.ideas/.sources/`, which is not committed: once an import is merged, until you ask Claude to forget them, not until the idea is next written ([Source text is treated as data](importing.md#source-text-is-treated-as-data)).
+*   **`--persona` is gone.** A script that still runs the writer with it gets an error; leave the option out.
+
+### Upgrade the whole team together
+
+Release 0.4 cannot read a migrated idea at all, so a teammate still on 0.4 is locked out of every idea once one person has migrated.
+
+### Steps
+
+1.  Before anyone upgrades, finish what is waiting: merge or discard the imports `idea status` lists, quickly undo a merge you want undone, and merge open branches that touch ideas where that is easy.
+2.  Agree a moment with your team, and everyone updates the plugin and starts a new session:
+
+    ```bash
+    claude plugin update idea@ideator
+    ```
+
+3.  **On `trunk`, before anyone branches,** one person asks Claude to run `idea migrate`, and commits the result on its own ("Migrate ideas to release 5").
+4.  A branch from before the upgrade still merges: git may show conflicts in lines both sides changed, and the next change converts what the branch brought in.
 
 ## Upgrading from 0.3 to 0.4
 
@@ -9,7 +37,7 @@ For teams that used an earlier release. The release notes list every change: [0.
 *   **No EGM.** The plugin no longer needs or reads the Elephant-Goldfish Model plugin, and installs without its marketplace ([Install](getting-started.md#install)). If you installed EGM only for `idea`, you no longer need it.
 *   **The plugin's own reviewers.** Consistency checks use the plugin's check reviewer persona in place of EGM's comprehension persona, and hostile reviews a sharper version of the plugin's hostile reviewer. Both run as reviewer agents the plugin defines, `idea:check-reviewer` and `idea:hostile-reviewer`, which can only read ([Consistency checks](consistency-checks.md#two-checks)).
 *   **Release 0.3's reviewer copies are deleted.** The first check deletes `comprehension.md` and `reviewer-brief.md` from `.ideas/.review/reviewer/` and copies the new persona; there is no "persona missing" state or warning any more. Findings and check records from 0.3 are read as they are.
-*   **`--persona` is ignored.** A session started before the upgrade, or a script that runs the writer with `--persona`, keeps working; the option is removed in the release after 0.4.0.
+*   **`--persona` is ignored.** A session started before the upgrade, or a script that runs the writer with `--persona`, keeps working; 0.5 removes the option.
 *   **Taking an import back.** A merge can be quickly undone until the idea is next written, and a correcting import can withdraw entries ([Taking an import back](importing.md#taking-an-import-back)). Each merge now keeps a record in `.ideas/.imports/merged/`, which is not committed.
 
 Nothing is migrated: 0.4 reads every file 0.3 wrote as it is.

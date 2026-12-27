@@ -729,20 +729,12 @@ class ReviewerFilesTest(unittest.TestCase):
             self.assertEqual((rv / "check-reviewer.md").read_bytes(), review.CHECK_PERSONA.read_bytes())
             self.assertEqual(json.loads((rv / "reviewer.json").read_text()), self.expected_json())
 
-    def test_persona_ignored(self):
-        """`--persona` is parsed and ignored (release 4), even naming a file that exists."""
+    def test_persona_removed(self):
+        """Release 4 ignored `--persona`; release 5 has no such option."""
         with temp_repo() as r:
             setup(r)
-            persona = r.root.parent / "egm-comprehension.md"
-            persona.write_text("# Persona\n")
-            for extra in (["--persona", str(persona)], ["--persona", str(r.root.parent / "missing.md")]):
-                _code, out, _ = r.run("--session", S1, *extra, "review-bundle", "IDEA-001", "--full")
-                self.assertEqual(out["review"]["persona"], ".ideas/.review/reviewer/check-reviewer.md")
-                self.assertNotIn("persona_missing", out["review"])
-                self.assertNotIn("brief", out["review"])
-                record_check(r, out["review"]["check"])
-            self.assertFalse((reviewer_dir(r) / "comprehension.md").exists())
-            self.assertEqual(json.loads((reviewer_dir(r) / "reviewer.json").read_text()), self.expected_json())
+            code, _out, _err = r.run("--session", S1, "--persona", "x.md", "review-bundle", "IDEA-001", "--full")
+            self.assertEqual(code, 2)
 
     def test_release_3_copies_deleted(self):
         """CUJ 23: release 3's `comprehension.md`, `reviewer-brief.md` and their entries go the
@@ -795,13 +787,22 @@ class StandardExtractTest(unittest.TestCase):
 
 
 class CheckPersonaTest(unittest.TestCase):
-    """`standards/check-reviewer.md` is Phase 0's persona byte for byte (results.md)."""
+    """`standards/check-reviewer.md` is the persona Phase 0 of release 4 measured (results.md),
+    and one line of release 5's."""
 
-    def test_equals_phase0_persona(self):
+    REASON = (
+        '    *   Does the passage bear out the reason given for each citation (after `why:` in "Source passages")?'
+        " A reason that claims what its passage does not say is a finding on the entry, or on the `C-n` of a `cite`."
+    )
+
+    def test_equals_phase0_persona_and_one_line(self):
         from idea import review
 
         phase0 = ROOT / "docs" / "designs" / "idea-undo-and-reviewers-phase0" / "personas" / "check-v1.md"
-        self.assertEqual(review.CHECK_PERSONA.read_bytes(), phase0.read_bytes())
+        lines = review.CHECK_PERSONA.read_text(encoding="utf-8").split("\n")
+        self.assertEqual(lines.count(self.REASON), 1)
+        lines.remove(self.REASON)
+        self.assertEqual("\n".join(lines), phase0.read_text(encoding="utf-8"))
 
 
 class ReviewerRulesTest(unittest.TestCase):
@@ -818,7 +819,7 @@ class ReviewerRulesTest(unittest.TestCase):
             self.assertIn(rule, section)
         persona = " ".join(review.CHECK_PERSONA.read_text(encoding="utf-8").split())
         self.assertIn(rule, persona)
-        self.assertIn("Passage not found: <passage> (for <items>).", quick)
+        self.assertIn("you cannot check that passage: that is not a finding", quick)
 
     def test_gate_findings_the_confirmation_settles(self):
         from idea import review
@@ -849,7 +850,7 @@ class SkillStaysInsideTheProjectTest(unittest.TestCase):
             self.assertNotIn(outside, skill)
         self.assertIn("## Judging what you write", skill)
         self.assertIn("`.scratch/`", skill)
-        self.assertIn("never delete them", skill)
+        self.assertIn("never delete them yourself", skill)
 
 
 class Release3RecordsTest(unittest.TestCase):

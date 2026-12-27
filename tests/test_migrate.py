@@ -452,6 +452,13 @@ class WhenTest(unittest.TestCase):
             self.assertNotIn("not_migrated", out)
             self.assertEqual(migrate(r), {"ok": True, "migrated": []})
 
+    def test_an_idea_of_release_4_that_does_not_parse_is_named(self):
+        with temp_repo(TODAY) as r:
+            text = release2(CN=["CN-1 — c"]).replace("## History", "## Flaws\n\n## Hist")
+            self.assertIn("## Flaws", text)
+            committed(r, ("IDEA-001", text))
+            self.assertEqual([n["id"] for n in migrate(r)["not_migrated"]], ["IDEA-001"])
+
     def test_same_text_from_two_checkouts(self):
         texts: list[str] = []
         for _ in range(2):

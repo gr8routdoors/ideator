@@ -587,12 +587,16 @@ def _titles(st: Staging) -> list[str]:
 
 
 def _read_sources(sources: Sequence[tuple[str, str]]) -> None:
-    """Check that each --source file can be read before anything is written."""
+    """Check that each --source file can be read, and is text, before anything is written."""
     for name, p in sources:
         try:
-            Path(p).read_bytes()
+            Path(p).read_text(encoding="utf-8")
         except OSError:
             raise Refused(f"the source file for {name} cannot be read: {p}") from None
+        except UnicodeDecodeError:
+            raise Refused(
+                f"the source file for {name} is not text in UTF-8: {p}", "give the text extracted from it"
+            ) from None
 
 
 # ------------------------------------------------------------------ the staging result

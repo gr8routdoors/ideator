@@ -70,7 +70,7 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.4.0")
+        self.assertEqual(manifest["version"], "0.5.0")
         config = manifest["userConfig"]
         defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
@@ -240,6 +240,15 @@ class HooksTest(unittest.TestCase):
                 self.env(r, CLAUDE_PLUGIN_OPTION_IDEAS_DIR="notes/ideas"),
             )
             self.assertEqual(other["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_session_start_ignores_scratch(self):
+        """A download saved there by a command does not come through the guard."""
+        with temp_repo() as r:
+            hook("session-start", {"cwd": str(r.root), "session_id": "s"}, self.env(r))
+            self.assertFalse(r.ideas.exists())
+            r.ideas.mkdir(exist_ok=True)
+            hook("session-start", {"cwd": str(r.root), "session_id": "s"}, self.env(r))
+            self.assertEqual((r.ideas / ".scratch" / ".gitignore").read_text(), "*\n")
 
     def test_pre_tool_scratch(self):
         """The guard lets the agent write its temporary files in the ideas folder's `.scratch/`,

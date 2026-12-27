@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 REVIEWER = "release 2 contradicts link"
 FOLLOWED = ("active", "resolved")
-_MIGRATED_RE = re.compile(r"^## Flaws$", re.MULTILINE)
+_MIGRATED_RE = re.compile(r"^## Sources$", re.MULTILINE)
 
 # Where a `contradicts` link line is: (idea number, entry's place in the file, link, ref).
 Place = tuple[int, int, int, int]

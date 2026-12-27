@@ -155,6 +155,7 @@ def status(store: Store) -> dict[str, Any]:
     sel = state.get_active(store.state_dir, store.ideas_dir)
     from .staging import summaries
 
+    old = unmigrated(loaded, reader)
     return {
         "ok": True,
         "ideas": ideas,
@@ -163,6 +164,7 @@ def status(store: Store) -> dict[str, Any]:
         "selected": sel[0] if sel else None,
         "index_differs": bool(files) and index.differs(store.ideas_dir),
         "imports": summaries(store),
-        "undo": merged.undoable(store),
-        "unmigrated": unmigrated(loaded, reader),
+        # The migration is a write, so it ends the quick undo of an earlier merge.
+        "undo": [merge for merge in merged.undoable(store) if merge["id"] not in old["ideas"]],
+        "unmigrated": old,
     }

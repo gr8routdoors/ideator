@@ -98,6 +98,10 @@ Killed: Would retry on top of the client (RK-1).
 *addresses:* Q-1
 *meets:* R-1
 
+## Sources
+
+*(none yet)*
+
 ## Resolution
 
 *(none yet)*
@@ -120,7 +124,7 @@ Reading it from the top:
 *   **O-1 was rejected.** It was killed into Discarded with its reason, and kept its links.
 *   **History** records both changes. Because History maps O-2 to CN-1, I-1's `supports: O-2` link still works: it is read as pointing at CN-1.
 *   **RK-1** threatens only an option that was dropped. `idea check`, the writer's structural check, points this out so someone can decide whether the risk still matters.
-*   **Every section is always there.** *(none yet)* means it is empty now. `## Flaws` holds the problems reviewers found, and `### Fixed` those settled.
+*   **Every section is always there.** *(none yet)* means it is empty now. `## Flaws` holds the problems reviewers found, and `### Fixed` those settled. `## Sources` lists the documents that imported entries came from.
 *   **The header** is kept by the writer; never edit it.
 
 Claude changes an idea by sending the writer a **report**. On day 2 it sent two. First the decision, on its own, after a full consistency check ([What waits for a check](consistency-checks.md#what-waits-for-a-check)):
@@ -174,10 +178,43 @@ Each prefix is numbered separately (`Q-1`, `Q-2`, …). Numbers are never reused
 | `discovered` | Found by looking: code, a command's output, a page |
 | `derived` | Reasoned from other entries, which are listed |
 | `assumed` | Taken as true for now |
-| `imported` | Taken from a document, with the passage: `docs/meetings/retries.md, 00:14:20 Priya` |
+| `imported` | Taken from a document: the source, the passage in it, when it was read, and why the entry rests on it |
 | `reviewed` | Raised by a reviewer, named; only on Flaws |
 
 `stated` covers only what the person said. Someone speaking in a recorded meeting is `imported`, with the speaker in the passage. Imported entries arrive through an import you approve ([Importing sources](importing.md)).
+
+### Sources and citations
+
+Each document an idea draws on is listed once, under `## Sources`:
+
+```text
+**S-1 — Retry design review, 10 Dec**
+*address:* `docs/meetings/2026-12-10-retries.md`
+*type:* meeting_transcript · text/markdown
+
+**S-2 — Client limits**
+*address:* https://github.com/acme/platform/blob/release%2F2/docs/limits.md
+*type:* design_doc · text/markdown
+```
+
+A **source** has a title, an address and a type. It is not a claim, so it is not an entry. Its address is a path in this repository, a link that a teammate can open, or `none` with what is known, such as `none · pasted by Sam`. In a link to a file in another repository, the branch is part of the address: a `/` in its name is written `%2F`, and `HEAD` stands for the default branch. You never write one yourself: the writer turns what you or Claude give into this form.
+
+Entries **cite** a source. This one rests on two passages, the second in an `also in` note:
+
+```text
+**I-4 — A client makes at most three attempts.**
+`imported` · S-1, 00:14:20 Priya · sha256:8888630012b156cb · 2026-12-15 · Priya sets the cap at three, and gives the vendor's throttling as the cause.
+*also in:* S-2, lines 12–14 · sha256:c81f60a3972e04bd · 2026-12-15 · The page makes the same cap a rule for every client.
+```
+
+A citation gives, in order:
+
+*   **the source and the passage:** a heading, an HTML ID, lines, a timestamp and speaker, a page or cells of a file that is not text, or `whole document`;
+*   **a hash** of the passage as it was read, so that a later change to it is noticed ([When a source has changed](importing.md#when-a-source-has-changed)). A file that is not text, such as a PDF, is hashed whole;
+*   **the day** it was read;
+*   **the reason:** what in the passage the entry depends on. After a change, it is what lets you judge whether the entry still holds.
+
+The same passage can be cited many times, by one entry or by several, each with its own reason.
 
 ## Links and notes
 
@@ -190,7 +227,7 @@ A set-aside entry stays where it is, with a `set aside` note naming the entry th
 
 Links are only ever added, never edited or removed.
 
-**Notes** are dated facts appended to an entry: who confirmed a conclusion, a requirement's priority, a risk's state, a question being reopened, or another source that says the same thing (`also in`).
+**Notes** are dated facts appended to an entry: who confirmed a conclusion, a requirement's priority, a risk's state, a question being reopened, or another passage it rests on (`also in`).
 
 The full tables of links and notes, with what each may point to, are in the grammar ([§3–§4](../designs/idea-grammar.md#3-entries)).
 

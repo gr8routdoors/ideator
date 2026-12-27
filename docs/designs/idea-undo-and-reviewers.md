@@ -280,6 +280,8 @@ The check persona's attribution is round 4d's, which already names the EGM revie
 
 `--persona` is removed in the release after 0.4.0, which the release notes say.
 
+*Changed in release 5:* it is removed.
+
 ## Part B: taking back a merged import
 
 ### Two tools
@@ -316,6 +318,8 @@ After a successful merge, with or without `--session`, the writer keeps `<ideas 
 
 *   **`record.json`**: `import`, `target`, `new` (true when the import opened the idea), `merged` (date and time), `sources` (a list of `{"name", "sha256"}`, from the staging file's check record; without `--session`, when there is no check record, `{"name"}` for each document named by the created entries' `imported` provenance), `created` (the identifiers of the entries the merge created, in staging-file order), `changes` (each staged change as merged, with final numbers, for example `C-2 · answer Q-2 by I-8`), `before_sha256` and `after_sha256` (the digests of the idea file before and after the merge; `before_sha256` null for a new idea), `counts_for` (the other ideas whose `counts.json` the merge rewrote), and `closed_contradictions` (a list of `{"flaw", "how", "names"}`, one for each contradiction Flaw the merge fixed or rejected that names an entry of another idea), and, while a quick undo is being applied, `undoing: true`.
 *   **`undo/`**, the copies a quick undo restores: `before.md` (the idea file just before the merge; absent for a new idea), `staging.md` (the staging file's text as the merge applied it, after the merge's own Effects refresh: the text the person approved, with its target digest equal to `before_sha256`), `staging-record/` (a copy of the staging file's check record, source copies included), and `target-record/` (a copy of the target's check record as it was just before the target write, after the merge brought it up to date; absent when it had none).
+
+*Changed in release 5* ([`idea-sources.md`](idea-sources.md), "Keeping the text"): a record names each source as `{"source", "title", "text"}`, with `file` for one that is not text; `text` and `file` are digests; records of release 4 are still read. The texts are in `.sources/`, not in `undo/`, and stay after `undo/` goes, until the record is forgotten or `idea sources IDEA-NNN --forget S-n` deletes them.
 
 **When the copies go.** The writer deletes a record's `undo/` at the next successful write to its idea by any writing command (report, prune, fork, retitle, budget, `resolves_into`, resolve, archive, restore, adopt, another merge into it), when a quick undo of it is applied, and on `idea undo IMPORT-NNN --forget`. The writing session does this as it ends: for every idea file it wrote or removed, it deletes the `undo/` of each record whose `target` is that idea, except the record the session itself wrote (`Session` gains a field naming it). So at most one merge per idea can be quickly undone, the latest, and only until something comes after it. `record.json` stays: it is a few kilobytes at most, and `--withdraw-from IMPORT-NNN` reads it ("Generated correcting imports"). `--forget` deletes the whole folder, for a person who wants a pasted transcript gone; `--withdraw-from` can then still use the source document. The writer cannot tell a forgotten record from one that never existed, and its messages do not try.
 
@@ -407,6 +411,8 @@ A question reopened this way gains `*reopened:* <date> · answer now -`, and a F
 
 **`idea stage IDEA-NNN --withdraw-from <document>`** does the same for every live entry, other than a Flaw, whose provenance is `imported` from that document (the document exactly as the provenance gives it), however many times it was imported. It works in any checkout, since provenance is in the file.
 
+*Changed in release 5* ([`idea-sources.md`](idea-sources.md), "Hostile reviews, bundles and withdrawing"): `<document>` is a source of the idea, given by number (`S-2`), title or address.
+
 In each staged change the name is a placeholder the merge replaces with the approver's, as for every staged decision, and the reason is `taken back: <sources>` (just `taken back` when the record names no sources), which the person can change with `replace`. The placeholder is `<approver>`. The reason names sources, not the import number, since import numbers belong to one checkout and the History row is committed. Both forms skip, and list in the result rather than stage:
 
 *   entries that are no longer live (followed forward, they end at `-` or a `pruned` row);
@@ -471,6 +477,7 @@ A release 3 writer reading a release 4 file with a `withdrawn` row refuses it as
 ### Security and privacy
 
 *   **Source copies are kept a little longer.** Release 2 deletes a staging file's source copies at merge. Release 4 keeps them in the record's `undo/` until the next write to the idea, so that a staging file handed back still has them. They hold what the person gave (a transcript, a page), possibly with names. `idea undo --forget` removes them at once; the guide says so, and the receipt's `undo` field tells the agent copies were kept.
+    *Changed in release 5* ([`idea-sources.md`](idea-sources.md), "Keeping the text"): source texts are in `.ideas/.sources/` and stay after `undo/` goes, until they are forgotten.
 *   **The record holds nothing the idea and its staging file did not**: the idea's text before the merge, the staging file, the approver's name (which the merge already wrote into confirmations), the source names and digests, and the source copies.
 *   **A withdrawn entry's headline stays in History**, in a file that is committed. A withdraw is for claims that should not stand, not for removing secrets: text that must leave the repository has to be removed from git as well, which this design does not do, and the guide says so.
 *   **Reviewer agents** have only `Read`, and their prompts name only files inside the project, as release 2's reviewer did; nothing in a bundle is followed.

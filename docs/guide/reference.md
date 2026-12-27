@@ -18,8 +18,11 @@ You work with ideas by asking Claude in your own words. Some everyday requests:
 | "show me the open findings" | [Findings](consistency-checks.md#findings) |
 | "import this page into IDEA-001" | [Importing sources](importing.md) |
 | "drop Q-new4" | [Keep, drop, change](importing.md#keep-drop-change) |
+| "what changed under I-4?" | [When a source has changed](importing.md#when-a-source-has-changed) |
+| "are the sources of IDEA-001 still as they were?" | [When a source has changed](importing.md#when-a-source-has-changed) |
 | "undo that import" | [Right after the merge: a quick undo](importing.md#right-after-the-merge-a-quick-undo) |
 | "take out everything from the vendor SLA draft" | [Later: a correcting import](importing.md#later-a-correcting-import) |
+| "forget the pasted chat" | [Copies of sources](importing.md#source-text-is-treated-as-data) |
 | "resolve the idea" | [Closing an idea](working-with-ideas.md#closing-an-idea) |
 | "show me the idea writer's command prefix" | [Running the writer yourself](#running-the-writer-yourself) |
 
@@ -48,8 +51,9 @@ Everything the plugin writes into your repository is in the ideas folder, `.idea
 | `index.yml` | One line per idea, rebuilt by the writer. It never needs a hand edit, even after a merge conflict: the next write, or `idea reindex`, replaces it | yes |
 | `.gitignore` | Written by the writer | yes |
 | `.lock` | Held while the writer writes | no |
-| `.imports/` | Imports waiting for approval; in `merged/`, a record of each merge, and until the idea is next written the copies a [quick undo](importing.md#right-after-the-merge-a-quick-undo) restores, source copies included | no |
-| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard (and the extract of it quick checks read), the check reviewer's persona and the hostile reviewer's persona; the writer's copies of import sources | no |
+| `.imports/` | Imports waiting for approval; in `merged/`, a record of each merge, and until the idea is next written the copies a [quick undo](importing.md#right-after-the-merge-a-quick-undo) restores | no |
+| `.review/` | Check records, findings and bundles; the reviewer's copies of the idea standard (and the extract of it quick checks read), the check reviewer's persona and the hostile reviewer's persona; the texts a hostile review was given | no |
+| `.sources/` | The text of each imported source as it was read, kept until you [forget it](importing.md#source-text-is-treated-as-data), or discard the only import that read it | no |
 | `.scratch/` | Claude's temporary files, deleted once used | no |
 
 Outside the repository, in **the plugin's data folder** (Claude Code's per-user folder for the plugin), the plugin keeps the selected idea for each checkout, and a hash of each file as the writer last wrote it, to notice changes made outside the writer. A plugin loaded with `--plugin-dir` uses a different data folder from an installed copy.
@@ -64,7 +68,8 @@ At the start of each session, and after Claude Code compacts a conversation, you
 *   idea files [changed outside the writer](working-with-ideas.md#direct-edits-are-refused);
 *   imports waiting for your approval;
 *   each idea's open findings and open Flaws;
-*   ideas not yet [migrated](upgrading.md#upgrading-from-02-to-03) from release 2, if any.
+*   passages that the selected idea rests on and that have [changed](importing.md#when-a-source-has-changed) in a file of the repository, each change once;
+*   ideas not yet [migrated](upgrading.md#upgrading-from-04-to-05) from an earlier release, if any.
 
 Long lists are shortened to fit. The exact contents are in the plugin design ([Hooks](../designs/idea-plugin.md#hooks)).
 
@@ -74,7 +79,7 @@ Numbers are allocated within one checkout, and an idea is meant to be worked by 
 
 ## Running the writer yourself
 
-Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, ask Claude to show you the command prefix it was given at session start ("show me the idea writer's command prefix"), and use it exactly: with another data folder, ideas look changed outside the writer. Every command prints one JSON object; the plugin design specifies each command's arguments, results, refusals and exit codes ([The writer](../designs/idea-plugin.md#the-writer-binidea), and for imports and checks [The commands](../designs/idea-import.md#the-commands)).
+Claude runs the writer for you. To run it yourself, for a script or to look at your ideas, ask Claude to show you the command prefix it was given at session start ("show me the idea writer's command prefix"), and use it exactly: with another data folder, ideas look changed outside the writer. Every command prints one JSON object, except `passages`, which prints text to read. The designs specify each command's arguments, results, refusals and exit codes ([The writer](../designs/idea-plugin.md#the-writer-binidea); for imports and checks, [The commands](../designs/idea-import.md#the-commands); for sources, [The commands](../designs/idea-sources.md#the-commands)).
 
 The commands you are most likely to want:
 
@@ -83,10 +88,13 @@ The commands you are most likely to want:
 | `status` | Active ideas, stalled ideas, imports waiting, open findings and Flaws, and merges that can be quickly undone. Writes nothing |
 | `check [IDEA-NNN or IMPORT-NNN]` | Failures, warnings and information. Exits 1 on any failure. Writes nothing |
 | `findings IDEA-NNN` | The idea's findings, open first |
+| `sources IDEA-NNN` | The idea's sources, and whether each passage it cites is still as it was read. Writes nothing |
+| `passages IDEA-NNN I-4` / `passages IMPORT-NNN` | Prints entries, or the items of a waiting import, beside the passages they rest on. Writes nothing |
 | `adopt IDEA-NNN` | Accepts a file changed outside the writer, if it still follows the grammar |
 | `reindex` | Rebuilds `index.yml` |
-| `migrate` | Upgrades a release 2 folder now; any change does it anyway |
-| `undo IMPORT-NNN --forget` | Deletes a merge's record and its copies, source copies included |
+| `migrate` | Brings every idea into this release's form now; any change does it anyway |
+| `undo IMPORT-NNN --forget` | Deletes a merge's record and its copies |
+| `sources IDEA-NNN --forget S-n` | Deletes this checkout's copies of a source's text |
 | `select IDEA-NNN` / `select --none` | Sets or clears the selected idea |
 
 The others open, record, fork, close and restore ideas, and stage, change, merge, discard and undo imports.
@@ -97,6 +105,9 @@ The others open, record, fork, close and restore ideas, and stage, change, merge
 *   **One selected idea per checkout,** shared by every session in it.
 *   **Findings, dismissals and waiting imports are per checkout,** because `.imports/` and `.review/` are not committed. A teammate's checkout runs its own checks, and may raise a finding you dismissed.
 *   **Headless runs cannot approve:** in `claude -p`, checks and hostile reviews run to the end, but Claude stops before confirming a conclusion, merging an import or settling a Flaw, and says what waits.
+*   **Only files of the repository are watched.** A page, or a file in another repository, is compared when Claude reads it again, not before. Files over 2 MB are left out at session start; `idea check` compares them.
+*   **A changed passage is any changed text,** a comma too. You judge whether it matters.
+*   **Copies of sources are per checkout.** A teammate sees that a passage changed, but not always what it said before.
 *   **Numbers can collide across branches** ([Branches and merges](#branches-and-merges)).
 *   **A quick undo works only in the checkout that merged,** for the latest merge into an idea, until the idea is next written; anything else is taken back by a correcting import ([Taking an import back](importing.md#taking-an-import-back)).
 *   **Checks cost tokens** ([What checks cost](consistency-checks.md#what-checks-cost)), and a hostile review more ([A hostile review](hostile-reviews.md#a-hostile-review)).

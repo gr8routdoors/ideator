@@ -232,6 +232,8 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
     if not ideas.is_dir():
         ctx = "\n".join([*head, "No ideas yet."])
         return Answer({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}})
+    if not (ideas / SCRATCH).is_symlink():
+        ignore_scratch(ideas / SCRATCH)
 
     from .status import status
     from .store import Store
@@ -417,7 +419,7 @@ def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None
     if p == ideas or ideas in p.parents:
         scratch = ideas / SCRATCH
         if scratch in p.parents and Path(os.path.realpath(scratch)) == scratch:
-            _ignore_scratch(scratch)
+            ignore_scratch(scratch)
             return None
         return Answer(
             {
@@ -431,9 +433,10 @@ def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None
     return None
 
 
-def _ignore_scratch(scratch: Path) -> None:
+def ignore_scratch(scratch: Path) -> None:
     """The scratch folder ignores itself, so the agent's temporary files are never committed
-    (idea-import.md, "Data"). Done before the agent's first write there."""
+    (idea-import.md, "Data"). Done at session start, because a file that a command saves there does
+    not come through the guard, and before the agent's first write there."""
     try:
         scratch.mkdir(parents=True, exist_ok=True)
         gi = scratch / ".gitignore"

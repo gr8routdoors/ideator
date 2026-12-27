@@ -6,7 +6,7 @@ Messages you may see, and what to do about each. A heading in code is a message,
 
 ### Claude Code lists `idea` as failed to load
 
-Release 0.3 and earlier needed EGM's marketplace; 0.4 needs no other plugin. Update the plugin (`claude plugin update idea@ideator`) and start a new session ([Upgrading from 0.3 to 0.4](upgrading.md#upgrading-from-03-to-04)).
+Release 0.3 and earlier needed EGM's marketplace; since 0.4 no other plugin is needed. Update the plugin (`claude plugin update idea@ideator`) and start a new session ([Upgrading from 0.3 to 0.4](upgrading.md#upgrading-from-03-to-04)).
 
 ### `idea plugin inactive: python3 3.9 or later not found`
 
@@ -70,7 +70,7 @@ A staging file from release 2 records a contradiction the old way. Claude drops 
 
 ### `… not yet migrated …; the next change migrates the folder, or run idea migrate`
 
-Session start found idea files from release 2. Nothing is wrong: the next change upgrades the whole folder ([Upgrading from 0.2 to 0.3](upgrading.md#upgrading-from-02-to-03)).
+Session start found idea files from release 0.4 or earlier. Nothing is wrong: the next change upgrades the whole folder ([Upgrading from 0.4 to 0.5](upgrading.md#upgrading-from-04-to-05)).
 
 ### Claude says checks cost more until the plugin is reinstalled
 
@@ -86,7 +86,7 @@ A take-down wrote the resolved idea but not the active one. Claude repairs it (`
 
 ## Imports
 
-### `an imported claim cannot be recorded`
+### `an imported claim cannot be recorded in … directly`
 
 Claims from a document are staged for your approval ([Importing sources](importing.md)). Claude stages them instead.
 
@@ -104,17 +104,63 @@ The import's target idea was closed. Discard the import, or restore the idea and
 
 ### Claude cannot open the source
 
-The plugin fetches nothing. Paste the text, save it to a file, or connect the tool that reaches it.
+The plugin fetches nothing. Paste the text, save it to a file, or connect the tool that reaches it. If Claude can reach the page but the writer says `the writer cannot open it: give its text`, nothing is wrong: Claude saves the text to a file and stages the import again.
+
+### `… has no "…". Cite a heading by its text, or lines`
+
+Claude named a passage that is not in the source as it wrote it, for example a heading it shortened. It looks again and stages the import with the right name. The same goes for `… is there again on …. Cite more lines, or the heading`: the lines it chose appear twice in the document, so they would not say which place was meant.
+
+### `… cites … with no reason: say why it rests on this passage`
+
+Every new citation carries a reason. Claude adds it and stages the import again.
+
+### `… was staged before sources were pinned. Import …`
+
+The import was waiting when you upgraded from release 0.4. It can only be read, in its file, and discarded. Ask Claude to import the document again with this file's items as a draft, then to discard the old one ([Upgrading from 0.4 to 0.5](upgrading.md#upgrading-from-04-to-05)).
 
 ### A `claude -p` run stops before a merge or a confirmation
 
 Both need a person ([Known limits](reference.md#known-limits)).
 
+## Sources
+
+### `Sources of … changed: …`
+
+A passage in a file of the repository differs from what was imported. Nothing is blocked. Ask Claude what changed under the entry, and say whether the entry still holds ([When a source has changed](importing.md#when-a-source-has-changed)). Each change is said once; `idea check` keeps listing it.
+
+### `text not in this checkout`
+
+Claude cannot show what a changed passage said before, because this checkout has no copy: a teammate made the import, or the copy was forgotten ([Copies of sources](importing.md#source-text-is-treated-as-data)). The passage as it is now, the reason and the hash are still there. For a file in git, its history has the old text.
+
+### `the address has a password in it`, or `the address has a signature or a token in it (…): give the plain address`
+
+Ideas are committed, so the writer refuses an address that would let a reader in. Give the address without it. If a password was real, change it.
+
+### `a link does not say where its branch ends`
+
+A link to a file in another repository does not show where the branch's name stops and the path begins. Tell Claude the branch.
+
+### `the clone is on no branch, and nothing shows that the file is as on the default one`
+
+The file came from your own clone of another repository, with a single commit checked out, so the writer cannot say on which branch a teammate would find it. Tell Claude the branch, or check it out in that clone.
+
+### `there is no file … in this repository`
+
+The path is wrong, or the file is not in this checkout, for example because it is on another branch.
+
+### `the writer reads this file itself: leave --source and --file out`
+
+For a file in the repository the writer needs nothing but its path. Claude runs the command again without the text.
+
+### `… is waiting and uses the text of …`
+
+You asked to forget a source's text while an import that uses it is still waiting. Merge or discard that import, then ask again.
+
 ## Taking an import back
 
 ### `… can no longer be quickly undone here: …`
 
-The merge cannot be quickly undone in this checkout: either the idea was written after it, or this checkout has no record of it (it was merged in another checkout, before release 0.4, or forgotten). Take it back with a correcting import; the message's hint gives the command Claude runs ([Later: a correcting import](importing.md#later-a-correcting-import)).
+The merge cannot be quickly undone in this checkout: either the idea was written after it (the upgrade to 0.5 counts), or this checkout has no record of it (it was merged in another checkout, before release 0.4, or forgotten). Take it back with a correcting import; the message's hint gives the command Claude runs ([Later: a correcting import](importing.md#later-a-correcting-import)).
 
 ### `… was changed outside the writer since the merge`
 
@@ -142,11 +188,11 @@ Flaws are not withdrawn. Reject the Flaw, with your reason ([Flaws](hostile-revi
 
 ### `nothing in … to withdraw from …`
 
-Nothing the import created, or nothing imported from that document, is still in the idea to withdraw. Claude shows you what it found and why each is not staged. For a document, check that its name is the one the entries' sources give.
+Nothing the import created, or nothing imported from that source, is still in the idea to withdraw. Claude shows you what it found and why each is not staged. For a source, check that its number (`S-2`) or name is one that the idea's `## Sources` lists.
 
-### A teammate's Claude Code cannot read an idea after a correcting import
+### A teammate's Claude Code cannot read an idea
 
-Release 0.3 refuses a file with a `withdrawn` History row (`line …: '| I-8 | - | withdrawn | …' is not a History row`). The team upgrades together ([Upgrading from 0.3 to 0.4](upgrading.md#upgrading-from-03-to-04)).
+The teammate is on an earlier release. Release 0.4 cannot read a file with a `## Sources` section, which every idea has since 0.5; the team upgrades together ([Upgrading from 0.4 to 0.5](upgrading.md#upgrading-from-04-to-05)). Release 0.3 also refuses a file with a `withdrawn` History row (`line …: '| I-8 | - | withdrawn | …' is not a History row`).
 
 ## The index, branches and size
 
