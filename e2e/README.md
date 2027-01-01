@@ -97,8 +97,9 @@ spend no tokens. It checks out the whole history (`fetch-depth: 0`), so `upgrade
 
 It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token from `claude setup-token`. Until the
 secret exists, the step is skipped, the run's summary says so, and the release goes on. Only the
-release workflow reads the secret, and that runs only on `trunk`, never for a pull request. The run's
-summary shows `summary.md`. The event logs are not kept, because anyone can read a public repository's runs.
+release workflow reads the secret, and only on `trunk`; a pull request from a fork never gets it.
+Someone who can push to this repository could still write a workflow that reads it. The run's summary
+shows `summary.md`. The event logs are not kept, because anyone can read a public repository's runs.
 
 **What one release costs.** A full run starts one session for each of the 11 scenarios, and
 `--max-budget-usd` caps each session, not the run. At the default of $2 that bounds a run at about $22

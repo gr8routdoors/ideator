@@ -24,7 +24,7 @@ title: idea X.Y.Z
 | `commit` | The full 40-character hash of the commit on `trunk` to tag. A draft may leave it empty. |
 | `title` | The title of the GitHub release. |
 
-Everything below the header is the text of the release. Links in it are relative to this folder; the workflow turns them into links to the files as they stand at the tag.
+Everything below the header is the text of the release. Plain links in it, `[text](path)`, are relative to this folder; the workflow turns them into links to the files as they stand at the tag.
 
 ### Steps
 
@@ -55,7 +55,7 @@ Everything below the header is the text of the release. Links in it are relative
 
 ### What the workflow does
 
-It starts when a push to `trunk` changes a notes file, the workflow or its script, and can be started by hand from the Actions tab. For every release that is `ready` and has no GitHub release yet, it:
+It starts when a push to `trunk` changes a notes file, a workflow or the release script, and can be started by hand from the Actions tab. For every release that is `ready` and has no GitHub release yet, it:
 
 1.  **Checks the commit:** it is on `trunk`, its `plugin.json` has the release's version, and every file the notes link to exists at it. A notes file with a wrong header stops the run.
 2.  **Runs the checks on that commit:** everything `checks.yml` runs, the load check in real Claude Code included when the commit has it.

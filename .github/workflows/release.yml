@@ -11,12 +11,13 @@ on:
       - docs/releases/v*.md
       - tools/release.py
       - .github/workflows/release.yml
+      - .github/workflows/checks.yml
   workflow_dispatch:  # only to try again after a failure outside the repository
 
 permissions: {}
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -111,7 +112,9 @@ jobs:
         # The summary only. The session logs stay on the runner: the repository is public, and GitHub
         # hides a secret in a summary but not in an uploaded file.
         if: always() && steps.decide.outputs.run
-        run: cat "$RUNNER_TEMP/full-suite/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          summary="$RUNNER_TEMP/full-suite/summary.md"
+          if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
 
   publish:
     name: Tag and publish
@@ -122,6 +125,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
+          ref: trunk  # the notes as they are now, so a re-run never publishes what was withdrawn since
           fetch-depth: 0
           persist-credentials: false
       - run: python3 tools/release.py publish --checked "$CHECKED"

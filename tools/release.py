@@ -42,6 +42,7 @@ DRAFT, READY, SKIPPED = STATUSES = ("draft", "ready", "skipped")
 TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 HEADER = re.compile(r"\A<!-- release\n(?P<fields>(?:[a-z]+:[^\n]*\n)+)-->\n\s*\n-{3,}\n(?P<body>.*)\Z", re.DOTALL)
+# Plain links only, [text](path) or [text](path#anchor), which is how this repository writes them.
 RELATIVE_LINK = re.compile(r"(?<=\]\()(?![a-z][a-z0-9+.-]*:|[#/])(?P<path>[^)\s#]+)(?P<anchor>#[^)\s]*)?(?=\))")
 
 
@@ -80,7 +81,7 @@ def parse_notes(tag: str, text: str) -> Notes:
     if not match:
         raise ReleaseError(f"{tag}.md: it must open with the release header, then a line of dashes (see README.md)")
     fields: dict[str, str] = {}
-    for line in match["fields"].splitlines():
+    for line in match["fields"].rstrip("\n").split("\n"):
         name, _, value = line.partition(":")
         if name in fields or name not in ("status", "commit", "title"):
             raise ReleaseError(f"{tag}.md: its header has an unknown or repeated field, {name!r}")
@@ -193,8 +194,9 @@ class GhCli:
         return done.stdout
 
     def releases(self) -> list[Release]:
-        rows = self._api("list the releases", "releases?per_page=100", "--paginate", "--jq", ".[] | tojson")
-        return [_release(json.loads(row)) for row in rows.splitlines() if row]
+        fields = ".[] | {tag_name, draft, html_url} | tojson"
+        rows = self._api("list the releases", "releases?per_page=100", "--paginate", "--jq", fields)
+        return [_release(json.loads(row)) for row in rows.split("\n") if row]
 
     def create_tag(self, tag: str, commit: str) -> None:
         self._api(f"create the tag {tag}", "git/refs", payload={"ref": f"refs/tags/{tag}", "sha": commit})
