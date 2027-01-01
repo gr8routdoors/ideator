@@ -4,21 +4,41 @@ Release notes for every release of the `idea` plugin, one file per tag (`v0.1.0.
 
 ## Release process
 
-Every release gets its notes written here, in the repository, before it is tagged. The notes are the text of the GitHub release.
+Every release gets its notes written here, in the repository. The notes are the text of the GitHub release, and setting them to `ready` on `trunk` publishes it: the workflow [`release.yml`](../../.github/workflows/release.yml) makes the tag and the release. Nobody tags by hand.
 
-1.  **Write the notes** in `docs/releases/vX.Y.Z.md`, following the earlier files. Cover:
+### The header
+
+Each notes file starts with a header, which says whether and how the release is published. The tag is the file's name.
+
+```
+<!-- release
+status: draft
+commit:
+title: idea X.Y.Z
+-->
+```
+
+| Field | What it is |
+|---|---|
+| `status` | `draft`: not published yet. `ready`: publish it, or it is already published. `skipped`: never published, on purpose. |
+| `commit` | The full 40-character hash of the commit on `trunk` to tag. A draft may leave it empty. |
+| `title` | The title of the GitHub release. |
+
+Everything below the header is the text of the release. Plain links in it, `[text](path)`, are relative to this folder; the workflow turns them into links to the files as they stand at the tag.
+
+### Steps
+
+1.  **Write the notes** in `docs/releases/vX.Y.Z.md`, with `status: draft`, following the earlier files. Cover:
     *   what the plugin does, in a sentence or two;
     *   what is new or changed, by feature, in the user's terms;
     *   install or upgrade steps, including anything a team must do together;
     *   known limits;
     *   how it was tested;
     *   links to the specs.
-
-    A comment at the top names the tag, the target commit and the release title.
 2.  **Bump** `plugins/idea/.claude-plugin/plugin.json` to the same version.
 3.  **Update the user guide** in `docs/guide/` (see "Keeping the user guide current" below). `tests/test_guide.py` must pass. The tag then holds the guide for that release.
 4.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
-5.  **Run the checks** on the release commit, as CI does ([`.github/workflows/checks.yml`](../../.github/workflows/checks.yml)), and confirm the workflow is green on `trunk` for Python 3.9 and 3.13:
+5.  **Run the checks,** as CI does ([`checks.yml`](../../.github/workflows/checks.yml)):
 
     ```bash
     python3 -m pip install -r requirements-dev.txt
@@ -29,20 +49,24 @@ Every release gets its notes written here, in the repository, before it is tagge
     ```
 
     Record the test count in the notes' "how it was tested".
-6.  **Land everything on `trunk`.**
-7.  **Publish the release on GitHub.** Use Releases → Draft a new release:
-    *   choose the tag `vX.Y.Z` and the commit on `trunk`, creating the tag in the same step;
-    *   give the title from the notes' comment;
-    *   paste the notes below the comment's line.
+6.  **Land everything on `trunk`.** Nothing is published while the notes say `draft`.
+7.  **Publish:** in a second commit on `trunk`, set `status: ready` and put the hash of step 6's commit in `commit`. Pushing it starts the release workflow.
+8.  **Look at the run** in the repository's Actions tab, and at the release it made.
 
-    This creates the tag and the release together. Claude's cloud sessions cannot create tags or releases, so a maintainer does this step.
+### What the workflow does
 
-| Release | Tag | Target | Notes |
-|---|---|---|---|
-| 0.1.0 | `v0.1.0` | `trunk` at `b375894` | [`v0.1.0.md`](v0.1.0.md) |
-| 0.2.0 | `v0.2.0` | `trunk` at `3ae7ba4` (same code as `c6ac247`) | [`v0.2.0.md`](v0.2.0.md) |
-| 0.2.1 | `v0.2.1` | `trunk` at `191b207` (same code as `70c7618`) | [`v0.2.1.md`](v0.2.1.md) |
-| 0.3.0 | `v0.3.0` | `trunk` at `d6f1bd6` | [`v0.3.0.md`](v0.3.0.md) |
+It starts when a push to `trunk` changes a notes file, a workflow or the release script, and can be started by hand from the Actions tab. For every release that is `ready` and has no GitHub release yet, it:
+
+1.  **Checks the commit:** it is on `trunk`, its `plugin.json` has the release's version, and every file the notes link to exists at it. A notes file with a wrong header stops the run.
+2.  **Runs the checks on that commit:** everything `checks.yml` runs, the load check in real Claude Code included when the commit has it.
+3.  **Runs the full suite in real Claude Code** ([`e2e/phase5.py`](../../e2e/README.md)) on that commit, when the commit has it and the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. Without either, the step is skipped and the run says so. This step spends tokens; see [`e2e/README.md`](../../e2e/README.md).
+4.  **Publishes:** creates the tag at that commit, then the release with the notes' title and text. The highest version is marked as GitHub's latest, whatever order releases are published in.
+
+Every release waiting in a run must pass before any is published. Once published, a release is left alone: the workflow never moves or overwrites a tag, and never edits a release, so a later change to its notes file does not reach GitHub.
+
+*   **If a run fails,** nothing was published, or only part of it if the last job failed. Fix the cause and push, or re-run the failed jobs; a release that has its tag and not its text is completed.
+*   **To withdraw a release,** set its notes to `skipped` on `trunk` first, then delete it on GitHub. One that still says `ready` would be published again.
+*   **A release that is not meant to be published** keeps its notes with `skipped`. 0.1.0 is one: 0.2.0 was the first release on GitHub.
 
 ## Keeping the user guide current
 

@@ -90,8 +90,18 @@ on the files. Its `events.jsonl` shows what happened.
 The workflow `checks.yml` has a job named "Plugin loads in Claude Code". It installs Claude Code
 and runs `load_check.py`, with no secret.
 
-The full run is not in CI yet. It could be added as its own workflow that someone starts by hand
-(`workflow_dispatch`). That workflow would check out the whole history (`fetch-depth: 0`, so `upgrade_r3` finds release 3), install Claude Code the same way, set
-`CLAUDE_CODE_OAUTH_TOKEN` from a repository secret holding a `claude setup-token` token, run
-`python3 e2e/phase5.py --out phase5-report`, and upload that folder as an artifact. Starting it
-by hand keeps it from spending tokens on every push.
+The full run is part of each release. The release workflow, `release.yml`, runs `phase5.py` by itself
+on the commit to be released, before it is tagged, and a failed required check stops the release
+([`docs/releases/README.md`](../docs/releases/README.md)). It does not run on ordinary pushes, so they
+spend no tokens. It checks out the whole history (`fetch-depth: 0`), so `upgrade_r3` finds release 3.
+
+It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token from `claude setup-token`. Until the
+secret exists, the step is skipped, the run's summary says so, and the release goes on. Only the
+release workflow reads the secret, and only on `trunk`; a pull request from a fork never gets it.
+Someone who can push to this repository could still write a workflow that reads it. The run's summary
+shows `summary.md`. The event logs are not kept, because anyone can read a public repository's runs.
+
+**What one release costs.** A full run starts one session for each of the 11 scenarios, and
+`--max-budget-usd` caps each session, not the run. At the default of $2 that bounds a run at about $22
+of usage. The costs measured in release 3's Phase 5 suggest $5 to $10. With a `claude setup-token`
+token it counts against the Claude plan's usage.

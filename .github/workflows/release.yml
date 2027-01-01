@@ -1,0 +1,134 @@
+name: release
+
+# Publishes each release whose notes in docs/releases/ say `status: ready` and that GitHub does not
+# have yet: checks the commit the notes name, tags it, and publishes the notes as a GitHub release.
+# docs/releases/README.md says how to make a release; tools/release.py does the work.
+
+on:
+  push:
+    branches: [trunk]
+    paths:
+      - docs/releases/v*.md
+      - tools/release.py
+      - .github/workflows/release.yml
+      - .github/workflows/checks.yml
+  workflow_dispatch:  # only to try again after a failure outside the repository
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Find the releases to publish
+    if: github.ref == 'refs/heads/trunk'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0  # the commits the notes name, and the tags
+          persist-credentials: false
+      - id: plan
+        run: python3 tools/release.py plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  checks:
+    name: ${{ matrix.release.tag }}
+    needs: plan
+    if: needs.plan.outputs.releases != '[]'
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.releases) }}
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ matrix.release.commit }}
+      skip-load-check: ${{ !matrix.release.has_e2e }}
+
+  full-suite:
+    name: ${{ matrix.release.tag }} / Full suite in Claude Code
+    # e2e/phase5.py: the plugin in real, signed-in Claude Code sessions. It spends tokens, so it runs
+    # only for a release, and only after the free checks pass. Without the secret it is skipped, and
+    # the run says so; with it, a failed required check stops the release.
+    needs: [plan, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      max-parallel: 1
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.releases) }}
+    steps:
+      - name: Decide whether it can run
+        id: decide
+        env:
+          TAG: ${{ matrix.release.tag }}
+          HAS_SUITE: ${{ matrix.release.has_e2e }}
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          skip() {
+            echo "::warning title=Full suite not run for $TAG::$1"
+            echo "**The full suite did not run for $TAG.** $1" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [ "$HAS_SUITE" != true ]; then
+            skip "The release's commit is from before the suite (e2e/phase5.py) was added."
+          elif [ "$HAS_TOKEN" != true ]; then
+            skip "The repository has no secret named CLAUDE_CODE_OAUTH_TOKEN (see e2e/README.md)."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        if: steps.decide.outputs.run
+        with:
+          ref: ${{ matrix.release.commit }}
+          fetch-depth: 0  # the scenario `upgrade_r3` takes release 3's writer from the history
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        if: steps.decide.outputs.run
+        with:
+          node-version: 22
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        if: steps.decide.outputs.run
+        with:
+          python-version: "3.13"
+      - name: Install Claude Code
+        if: steps.decide.outputs.run
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Full suite
+        if: steps.decide.outputs.run
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python3 e2e/phase5.py --out "$RUNNER_TEMP/full-suite"
+      - name: Show the results
+        # The summary only. The session logs stay on the runner: the repository is public, and GitHub
+        # hides a secret in a summary but not in an uploaded file.
+        if: always() && steps.decide.outputs.run
+        run: |
+          summary="$RUNNER_TEMP/full-suite/summary.md"
+          if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  publish:
+    name: Tag and publish
+    needs: [plan, checks, full-suite]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # the only job that can write; it runs nothing from the release's commit
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: trunk  # the notes as they are now, so a re-run never publishes what was withdrawn since
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 tools/release.py publish --checked "$CHECKED"
+        env:
+          CHECKED: ${{ needs.plan.outputs.releases }}
+          GH_TOKEN: ${{ github.token }}
