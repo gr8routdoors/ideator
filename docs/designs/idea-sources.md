@@ -1,7 +1,7 @@
 # Idea release 5: pinned sources, and the passage beside each item
 
 *   **Author:** Devon
-*   **Status:** Built: Parts A and B, with the skill, the guide, packaging and the end-to-end scenarios. The scenarios are part of the automated suite, which the release workflow runs in real Claude Code; they have not run there yet. Two Phase 0 measurements are open: the second reading of the web pages, and Devon's look at the passage view on a real import, which may change its two constants, the lines and the items it prints. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
+*   **Status:** Built: Parts A and B, with the skill, the guide, packaging and the end-to-end scenarios. The scenarios are part of the automated suite, which Claude runs in real Claude Code before the release. The full run passed on 2027-01-02, all 19 scenarios at `6d81fa9` ([`docs/releases/v0.5.0.md`](../releases/v0.5.0.md), "Quality"). Two Phase 0 measurements are open: the second reading of the web pages, and Devon's look at the passage view on a real import, which may change its two constants, the lines and the items it prints. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. Those documents have "Changed in release 5" notes where it changes them, as earlier releases did; `idea-grammar.md` marks its changes *(release 5)*.
@@ -1023,7 +1023,7 @@ One step, because the old form of a citation is read by all of it. Pushed togeth
 
 ### Phase 5: End-to-end runs
 
-In real Claude Code, in scratch repositories, as part of the automated suite ([`e2e/`](../../e2e/README.md)). The release workflow runs the whole suite before it publishes, and nobody has to take a step. Each scenario checks what Claude did and what is in the files afterwards.
+In real Claude Code, in scratch repositories, as part of the automated suite ([`e2e/`](../../e2e/README.md)). Claude runs the whole suite from a signed-in session before each release, and Devon takes no step. Each scenario checks what Claude did and what is in the files afterwards.
 
 | Scenario | What it runs |
 |---|---|
@@ -1035,7 +1035,9 @@ In real Claude Code, in scratch repositories, as part of the automated suite ([`
 | `upgrade_r4` | CUJ 29, from ideas written by release 4's writer |
 | `other_repository` | CUJ 30 |
 
-When the consistency check finds something after the person's approval, the session asks again, and the scenario's person answers. Each scenario is set up in the unit tests, with today's writer but for the ideas of an earlier release, and the same tests play it without Claude, once as it should go and at least once in a way it should not (`tests/test_e2e_scenarios.py`). So a change that breaks a scenario, or a check that lets a wrong run pass, shows on every push. Release 4's scenarios stay in the suite. The runs in real Claude Code need the repository's Claude token; until it is there the workflow skips them and says so.
+**As run (2027-01-02).** The full suite passed at `6d81fa9` with Claude Code 2.1.358: these eight and release 4's eleven, none skipped. Two kinds of target were missed, and neither led to a change: a quick check of the 1,000-line idea read 25,320 tokens against the goal of 25,000, and in five scenarios the session tried a shell command that the suite does not allow, then went on another way ([`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md), "Phase 5").
+
+When the consistency check finds something after the person's approval, the session asks again, and the scenario's person answers. Each scenario is set up in the unit tests, with today's writer but for the ideas of an earlier release, and the same tests play it without Claude, once as it should go and at least once in a way it should not (`tests/test_e2e_scenarios.py`). So a change that breaks a scenario, or a check that lets a wrong run pass, shows on every push. Release 4's scenarios stay in the suite. The result of the runs in real Claude Code is in the release notes.
 
 ### Verification Plan
 

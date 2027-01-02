@@ -39,9 +39,10 @@ A blank line, a line of 80 dashes and another blank line follow the header. Ever
 3.  **Update the user guide** in `docs/guide/` (see "Keeping the user guide current" below). `tests/test_guide.py` must pass. The tag then holds the guide for that release.
 4.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
 5.  **Let the checks pass.** They run by themselves on every push ([`checks.yml`](../../.github/workflows/checks.yml)); nobody runs them by hand. Take the test count for the notes' "how it was tested" from that run's log.
-6.  **Land everything on `trunk`.** Nothing is published while the notes say `draft`.
-7.  **Publish:** in a second commit on `trunk`, set `status: ready` and put the hash of step 6's commit in `commit`. Pushing it starts the release workflow.
-8.  **Look at the run** in the repository's Actions tab, and at the release it made.
+6.  **Run the full suite in real Claude Code.** Claude runs [`e2e/phase5.py`](../../e2e/README.md) from a signed-in Claude Code session, on the commit that is to be released, with `--fail-on-skip`. Every required check must pass. If one fails, fix the cause, and run its scenario and every other one that the fix could change again. Write the result in the notes, under how it was tested: the commit, the date, the Claude Code version, how many scenarios passed, and every target that was missed. After the run, only documents may change before the release.
+7.  **Land everything on `trunk`.** Nothing is published while the notes say `draft`.
+8.  **Publish:** in a second commit on `trunk`, set `status: ready` and put the hash of step 7's commit in `commit`. Pushing it starts the release workflow.
+9.  **Look at the run** in the repository's Actions tab, and at the release it made.
 
 ### What the workflow does
 
@@ -49,7 +50,7 @@ It starts when a push to `trunk` changes a notes file, a workflow or the release
 
 1.  **Checks the commit:** it is on `trunk`, its `plugin.json` has the release's version, and every file the notes link to exists at it. A notes file with a wrong header stops the run.
 2.  **Runs the checks on that commit:** everything `checks.yml` runs, the load check in real Claude Code included when the commit has it.
-3.  **Runs the full suite in real Claude Code** ([`e2e/phase5.py`](../../e2e/README.md)) on that commit, when the commit has it and the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. Without either, the step is skipped and the run says so. This step spends tokens; see [`e2e/README.md`](../../e2e/README.md).
+3.  **Can run the full suite again, which is optional.** When the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`, it runs [`e2e/phase5.py`](../../e2e/README.md) on that commit, and a failed check stops the release. The repository has no such secret (Devon, 2027-01-01), so the step is skipped and the run says so; step 6 of "Steps" is where the suite runs.
 4.  **Publishes:** creates the tag at that commit, then the release with the notes' title and text. The highest version is marked as GitHub's latest, whatever order releases are published in.
 
 Every release waiting in a run must pass before any is published. Once published, a release is left alone: the workflow never moves or overwrites a tag, and never edits a release, so a later change to its notes file does not reach GitHub.

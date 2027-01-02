@@ -11,7 +11,7 @@ installed or configured is used.
 |---|---|
 | `harness.py` | What the scripts share: scratch repositories, the writer run directly for setup, one `claude -p` run or a conversation of several turns (`--input-format stream-json`), every event logged as time-stamped JSONL, and reading the events and the subagent transcripts for tokens, time and cost. Tested by `tests/test_e2e.py` with no `claude` call. |
 | `load_check.py` | The free check. CI runs it on every push. |
-| `phase5.py` | The full run, with release 4's scenarios. It spends tokens. The release workflow runs it. |
+| `phase5.py` | The full run, with release 4's scenarios. It spends tokens. Claude runs it before each release. |
 | `source_scenarios.py` | Release 5's scenarios, on the sources of imports. |
 | `scenario.py` | What the scenarios share: a scenario, the idea and the imports it starts from, and what a session's writer commands show. |
 
@@ -43,8 +43,10 @@ is not installed.
 
 ## The full run
 
-The release workflow runs it ("In GitHub Actions", below); nobody has to. These commands are for working
-on a scenario:
+Claude runs it from a signed-in Claude Code session before each release is set to `ready`, and writes the
+result in the release notes ([`docs/releases/README.md`](../docs/releases/README.md), step 6). Devon takes no
+step. The command for a release is `python3 e2e/phase5.py --fail-on-skip --out DIR`. The others are for
+working on a scenario:
 
 ```sh
 python3 e2e/phase5.py --out /tmp/p5                     # every scenario
@@ -59,8 +61,8 @@ and `summary.md` into `--out` (default `/tmp/idea-phase5-<time>`). Each scenario
 repository and its `events.jsonl` are kept there too. Both reports are written after every scenario, and
 an error in one is a failed check of that scenario, so the others still run. It exits 0 when every required
 check passes, 1 when one fails, 2 when `claude` is not installed, and 3 when the sessions would not be
-signed in. A scenario that cannot be set up is skipped and named; with `--fail-on-skip`, as in the
-release workflow, that fails the run.
+signed in. A scenario that cannot be set up is skipped and named; with `--fail-on-skip`, as for a
+release, that fails the run.
 
 **It spends tokens.** Each session uses a fresh configuration folder, so a sign-in kept in
 `~/.claude` is not used. Set one of these in the environment first:
@@ -112,19 +114,19 @@ on the files. Its `events.jsonl` shows what happened.
 The workflow `checks.yml` has a job named "Plugin loads in Claude Code". It installs Claude Code
 and runs `load_check.py`, with no secret.
 
-The full run is part of each release. The release workflow, `release.yml`, runs `phase5.py` by itself
-on the commit to be released, before it is tagged, and a failed required check stops the release
-([`docs/releases/README.md`](../docs/releases/README.md)). It does not run on ordinary pushes, so they
-spend no tokens. It checks out the whole history (`fetch-depth: 0`), so `upgrade_r3` and `upgrade_r4` find releases 3
-and 4.
+The full run does not happen here by default. The release workflow, `release.yml`, has a step for it that
+runs only when the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`, a token from `claude setup-token`.
+The repository has none: Devon decided on 2027-01-01 that the suite is run from a signed-in session
+instead. Without the secret the step is skipped, the run's summary says so, and the release goes on. The step never runs on ordinary pushes.
 
-It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token from `claude setup-token`. Until the
-secret exists, the step is skipped, the run's summary says so, and the release goes on. Only the
-release workflow reads the secret, and only on `trunk`; a pull request from a fork never gets it.
-Someone who can push to this repository could still write a workflow that reads it. The run's summary
-shows `summary.md`. The event logs are not kept, because anyone can read a public repository's runs.
+If the secret is ever added, the step runs `phase5.py` on the commit to be released, before it is tagged, and
+a failed required check stops the release. It checks out the whole history (`fetch-depth: 0`), so
+`upgrade_r3` and `upgrade_r4` find releases 3 and 4. Only the release workflow reads the secret, and only on
+`trunk`; a pull request from a fork never gets it. Someone who can push to this repository could still
+write a workflow that reads it. The run's summary shows `summary.md`. The event logs are not kept, because
+anyone can read a public repository's runs.
 
 **What one release costs.** A full run starts one session for each of the 19 scenarios, and
 `--max-budget-usd` caps each session, not the run. At the default of $2 that bounds a run at about $38
-of usage. The costs measured in release 3's Phase 5 suggest $10 to $20. With a `claude setup-token`
-token it counts against the Claude plan's usage.
+of usage. The costs measured in release 3's Phase 5 suggested $10 to $20;
+the run for 0.5.0 came to about $6.
