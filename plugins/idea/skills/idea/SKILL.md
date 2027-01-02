@@ -379,7 +379,7 @@ Tell the person the full check takes a short wait (up to a few minutes).
 
 ### Headless sessions
 
-In print mode (`claude -p`) checks and hostile reviews run as usual. But merging an import (a hostile review's included), confirming a conclusion, and fixing, accepting or rejecting a Flaw need a person: stop before them and say what waits for one.
+In print mode (`claude -p`) checks and hostile reviews run as usual. But, unless a person is answering you in this session, merging an import (a hostile review's included), confirming a conclusion, and fixing, accepting or rejecting a Flaw need a person: stop before them and say what waits for one.
 
 ## Working with Flaws
 

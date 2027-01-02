@@ -1,9 +1,8 @@
 """The end-to-end harness: real `claude -p` sessions with the idea plugin, and what they did.
 
-Release 4's Phase 5 (docs/designs/idea-undo-and-reviewers.md, "Phase 5: End-to-end verification")
-drives Claude Code in scratch repositories and measures its reviewer agents. This module holds what
-`load_check.py` and `phase5.py` share, written after release 3's Phase 5 scripts
-(docs/designs/idea-hostile-review-phase5/scripts/):
+The suite drives Claude Code in scratch repositories and measures its reviewer agents (README.md).
+This module holds what `load_check.py`, `phase5.py` and the scenarios share, written after release
+3's scripts (docs/designs/idea-hostile-review-phase5/scripts/):
 
 *   scratch repositories, each with its own `CLAUDE_CONFIG_DIR`, and the writer run directly to set
     them up;
@@ -20,6 +19,8 @@ tests (tests/test_e2e.py) cover it without Claude Code.
 
 from __future__ import annotations
 
+import contextlib
+import itertools
 import json
 import os
 import re
@@ -303,6 +304,11 @@ def events_of(records: Iterable[Mapping[str, Any]]) -> list[Event]:
     return [as_dict(record["ev"]) for record in records if "ev" in record]
 
 
+def events_before(records: Iterable[Mapping[str, Any]], message: str) -> list[Event]:
+    """The events before the person's `message` was first sent; all of them when it never was."""
+    return events_of(itertools.takewhile(lambda record: record.get("sent") != message, records))
+
+
 def decode_line(line: str) -> Event | None:
     """A stdout line as an event, None for a token delta (`stream_event`)."""
     event = parse_json(line)
@@ -333,6 +339,9 @@ def _finish(process: subprocess.Popen[str], log: EventLog, reader: threading.Thr
         process.wait()
     reader.join(timeout=10)
     stderr = process.stderr.read()[-4000:] if process.stderr else ""
+    for stream in (process.stdout, process.stderr):
+        if stream is not None and not reader.is_alive():
+            stream.close()
     log.write({"exit": process.returncode, "stderr": stderr})
     log.close()
     return SessionRun(log.records, process.returncode, stderr, log.elapsed(), log.path)
@@ -362,12 +371,14 @@ def run_once(cwd: Path, config_dir: Path, prompt: str, options: SessionOptions, 
 
 @dataclass(frozen=True)
 class Turn:
-    """A message from the person, sent `after_reply` seconds after the session answered the one
-    before. `before` runs first: something that happens outside the conversation."""
+    """A message from the person, sent once the session has answered the one before, its background
+    tasks have ended and it has been quiet for `after_reply` seconds. `before` runs first: something that
+    happens outside the conversation. With `only_if`, it is sent only when that holds by then."""
 
     text: str
     after_reply: float = 3.0
     before: Callable[[], None] | None = None
+    only_if: Callable[[], bool] | None = None
 
 
 class TurnTracker:
@@ -398,7 +409,7 @@ class TurnTracker:
                 self.replied = True
         elif kind == "user" and self._is_replay(event):
             self.began = True
-        elif kind in ("assistant", "user"):
+        elif kind in ("assistant", "user") or subtype == "init":  # every turn begins with an init event
             self.busy = True
         if subtype == "task_started":
             self.background.add(str(event.get("tool_use_id") or event.get("task_id")))
@@ -417,13 +428,34 @@ class TurnTracker:
         return self.replied and not self.busy and self.running_tasks() == 0 and quiet
 
 
+TASKS_END = 600.0  # seconds to wait for background tasks before the person's next message is sent anyway
+
+
 def _wait(condition: Callable[[], bool], process: subprocess.Popen[str], deadline: float) -> None:
     while not condition() and process.poll() is None and time.monotonic() < deadline:
         time.sleep(0.5)
 
 
+def _settle_before(turn: Turn, tracker: TurnTracker, process: subprocess.Popen[str], deadline: float) -> None:
+    _wait(lambda: tracker.replied, process, deadline)
+    _wait(lambda: tracker.settled(turn.after_reply), process, min(deadline, time.monotonic() + TASKS_END))
+
+
+def _send(text: str, process: subprocess.Popen[str]) -> bool:
+    """Send the person's message; false when the session has ended."""
+    message = {"type": "user", "message": {"role": "user", "content": text}}
+    if process.stdin is None or process.poll() is not None:
+        return False
+    try:
+        process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+    except OSError:
+        return False
+    return True
+
+
 def drive(cwd: Path, config_dir: Path, turns: Sequence[Turn], options: SessionOptions, log_path: Path) -> SessionRun:
-    """A conversation (release 3's drive.py): each turn is sent once the session has answered the
+    """A conversation (release 3's drive.py): each turn is sent once the session has settled after the
     one before, and the session is closed once the last is answered and it has been idle."""
     log = EventLog(log_path)
     log.write({"command": claude_command(options, None)})
@@ -443,26 +475,26 @@ def drive(cwd: Path, config_dir: Path, turns: Sequence[Turn], options: SessionOp
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
     deadline = time.monotonic() + options.timeout
-    assert process.stdin is not None
     for index, turn in enumerate(turns):
         if index:
-            _wait(lambda: tracker.replied, process, deadline)
-            time.sleep(turn.after_reply)
-        if process.poll() is not None:
-            log.write({"ended_early": True, "unsent": turn.text})
-            break
+            _settle_before(turn, tracker, process, deadline)
+        if turn.only_if is not None and not turn.only_if():
+            log.write({"not_needed": turn.text})
+            continue
         if turn.before is not None:
             log.write({"before": turn.text})
             turn.before()
-        message = {"type": "user", "message": {"role": "user", "content": turn.text}}
         with lock:
             tracker.sent(turn.text)
-        process.stdin.write(json.dumps(message) + "\n")
-        process.stdin.flush()
+        if not _send(turn.text, process):
+            log.write({"ended_early": True, "unsent": turn.text})
+            break
         log.write({"sent": turn.text})
     _wait(lambda: tracker.settled(options.idle), process, deadline)
     log.write({"closing_stdin": True, "timed_out": time.monotonic() >= deadline})
-    process.stdin.close()
+    if process.stdin is not None:
+        with contextlib.suppress(OSError):
+            process.stdin.close()
     return _finish(process, log, reader)
 
 
@@ -548,7 +580,8 @@ class ToolCall:
 
     @property
     def command(self) -> str:
-        return str(self.input.get("command", ""))
+        """A shell command, with one broken over several lines by a backslash put back on one."""
+        return re.sub(r"\\\n\s*", " ", str(self.input.get("command", "")))
 
 
 def tool_calls(events: Iterable[Event]) -> list[ToolCall]:
@@ -615,6 +648,17 @@ def writer_calls(events: Iterable[Event], subcommand: str) -> list[ToolCall]:
     """The main session's writer calls of one subcommand (`undo`, `stage`, `merge`)."""
     pattern = re.compile(r"bin/idea\b.*?\s" + re.escape(subcommand) + r"(\s|$)")
     return [call for call in bash_commands(events) if pattern.search(call.command)]
+
+
+def assistant_text(events: Iterable[Event]) -> str:
+    """What the main session wrote to the person."""
+    written: list[str] = []
+    for event in events:
+        if event.get("type") != "assistant" or event.get("parent_tool_use_id"):
+            continue
+        blocks = map(as_dict, as_list(as_dict(event.get("message")).get("content")))
+        written += [str(block.get("text", "")) for block in blocks if block.get("type") == "text"]
+    return "\n".join(written)
 
 
 BUNDLE = re.compile(r"\.review/([A-Z]+-\d+)/bundle-(\d+)\.md")

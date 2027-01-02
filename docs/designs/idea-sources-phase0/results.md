@@ -4,7 +4,7 @@ Run on 2026-12-26, from 17:15 UTC. This is the record of steps 1 and 2 of "Phase
 
 **Two tests of step 1.** The first missed the bar for judging. The rules were rewritten, and a second test on 150 new entries met it ("Step 1 again").
 
-**Not done yet:** the second reading of the five pages (step 2), step 3 (the view) and step 4 (Team Mind's search). Nothing here reads, stores or compares a source's address: sources have plain labels.
+**Not done yet:** the second reading of the five pages (step 2) and step 3 (the view). What was step 4 until 2027-01-01, a test of Team Mind's search, moved to the plugin that will draft imports from it ([`../team-mind-import.md`](../team-mind-import.md)). Nothing here reads, stores or compares a source's address: sources have plain labels.
 
 ## The bars
 

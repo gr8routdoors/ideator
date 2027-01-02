@@ -1,26 +1,23 @@
-# Idea release 5: pinned sources, the passage beside each item, and imports drafted from Team Mind
+# Idea release 5: pinned sources, and the passage beside each item
 
 *   **Author:** Devon
-*   **Status:** Phases 1 to 4 (Parts A and B, with the skill, the guide and packaging) are built, on the release branch; Part C and the end-to-end runs are not. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
+*   **Status:** Built: Parts A and B, with the skill, the guide, packaging and the end-to-end scenarios. The scenarios are part of the automated suite, which the release workflow runs in real Claude Code; they have not run there yet. Two Phase 0 measurements are open: the second reading of the web pages, and Devon's look at the passage view on a real import, which may change its two constants, the lines and the items it prints. Reviewed in full twice with the vendored EGM reviewers and a hostile reader, once more after each of the three changes of 2026-12-26 (other repositories, the pin, reasons in place of quotes), and fixed after each round. The form of a source's address had two reviews of its own, against the alternatives ([`idea-sources-reviews/consolidated_review_report.md`](idea-sources-reviews/consolidated_review_report.md)). The scope and the main choices are Devon's ("Settled"), the form of an address among them. No question to Devon that a phase needs is open.
 *   **Date:** 2026-12-26
 *   **Target:** plugin version 0.5.0, tag `v0.5.0`
 *   **Builds on:** [`idea-undo-and-reviewers.md`](idea-undo-and-reviewers.md) (release 4), [`idea-hostile-review.md`](idea-hostile-review.md) (release 3), [`idea-import.md`](idea-import.md) (release 2), [`idea-plugin.md`](idea-plugin.md) (release 1), and [`idea-grammar.md`](idea-grammar.md), the normative grammar. "G§n" names section n of the grammar. Those documents have "Changed in release 5" notes where it changes them, as earlier releases did; `idea-grammar.md` marks its changes *(release 5)*.
 *   **Brief:** [`idea-sources-brief.md`](idea-sources-brief.md)
-*   **Team Mind facts this design relies on:** read in Team Mind's code at commit `7403440` (its main branch) on 2026-12-26 ("Reading from Team Mind").
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-Release 5 has three parts, built in this order.
+Release 5 has two parts, built in this order.
 
 **Part A: pinned sources.** Today an imported entry names its source in free text, such as `docs/meetings/2026-12-10-retries.md, 00:14:20 Priya`. Nothing says which version was read, where a page called "Retry solutioning" lives, or whether it still says the same. Each idea gets a **Sources** section. A source there has an identifier (`S-2`), a title, an address and a type. An imported entry cites `S-2`, the passage, a hash of that passage, and a **reason**: a short explanation of why the entry rests on it. The address, with its branch when the file is on one that is not the default, and the hash are the entry's **pin**. From it the writer can tell when the passage an entry rests on has changed or is gone. An edit elsewhere in the document is no change. The writer names the entry and gives the reason beside the passage as it is now, so that a person can judge whether the entry still holds. It never judges that itself, rewrites nothing and blocks nothing.
 
 **Part B: the passage beside each item.** When the person reviews an import, each proposed entry is shown with the passage it came from, printed by the writer from the text that was read. For a text file the writer read that text itself. For a page, a PDF or pasted text it is what the agent gave it, and the printout says so. This holds for every import. The review itself does not change: items are kept, dropped, replaced or added one by one, and nothing is merged without the person's approval.
 
-**Part C: an import drafted from Team Mind.** When the person asks for it in Claude Code, the agent searches Team Mind through its MCP tools, reads the documents that bear on the idea, and stages an import from them. From there it is an import like any other, with pins from Part A and passages from Part B. The writer gains nothing that knows about Team Mind; this part is a section of the skill and its tests. It needs a Team Mind that searches by meaning, which Team Mind does since 2026-12-26 (OQ4). Parts A and B do not depend on it.
-
-No change is made in Team Mind.
+Until 2027-01-01 there was a **Part C**, an import drafted from Team Mind, Devon's knowledge engine. It is now a plugin of its own, still to be designed, and its text is in [`team-mind-import.md`](team-mind-import.md) ("Settled" has the decision).
 
 ### Background: releases 1 to 4 in brief
 
@@ -56,21 +53,18 @@ The four designs and the grammar are authoritative; this is a summary.
 
 **The person approves a retelling.** The import summary gives each item's headline and the *name* of its passage. To check that "Retries are capped at three attempts" is what Priya said, the person has to open the transcript and find 00:14:20. In a list of twenty items nobody does. The agent's summary is the thing being checked and also the only evidence shown.
 
-**Team Mind holds the documents, and an import cannot start there.** Devon's knowledge engine ingests a team's documents. To import one into an idea today, the person has to know which document, find it, and hand it over.
-
 ## Goals
 
 *   **Every imported claim can be followed to its source**: from an entry to a source with an address, to the passage, and why the entry rests on it. One source can be cited many times, by different entries and by one, each time with a reason of its own.
 *   **A changed source is noticed, and the entries it matters to are named.** Each is named with the reason it rests on the passage, for a person to judge. An edit elsewhere in the source names nobody.
 *   **Noticing never rewrites or blocks.** An entry keeps what it says and what it cites until the person imports the document again.
 *   **Each imported item is shown beside the text it came from** before the person approves, for every import.
-*   **An import can be drafted from Team Mind by asking for one**, and passes the same review.
 *   **Existing ideas carry over**, with no source name lost and nothing claimed that is not known.
 *   **The tooling stays small.** One new section in the file, two new commands, no new dependency, no network access in the writer, no settings. What the writer can read itself, the agent does not pass.
 
 ## Non-Goals
 
-*   A review queue in Team Mind, or any other change there. Devon has made the queue a separate deliverable (2026-12-26).
+*   Anything that knows about Team Mind: drafting an import from it, which is a separate plugin (Devon, 2027-01-01), and a review queue in it, which is a separate deliverable (Devon, 2026-12-26).
 *   ADRs, which are their own unit of functionality (Devon, 2026-12-22).
 *   The `ideator` plugin for Team Mind, its package, and publishing ideas into Team Mind. They come later (Devon, 2026-12-26: OQ2).
 *   Drafting an import nobody asked for: no watching, no hook, no schedule.
@@ -98,7 +92,6 @@ The questions keep their numbers from earlier drafts, because the review reports
 *   **Before a conclusion is confirmed or an idea resolved**, files in the repository are compared, which costs nothing, and the agent offers to read pages again. The person can say no.
 *   **A passage is shown** up to 20 lines, ten items to a page, and whole when the item is asked for by name.
 *   **A changed passage is raised at session start** once for each change, for files in the repository.
-*   **A Team Mind draft reads** up to three documents, and names the others it found.
 
 ### Settled
 
@@ -107,13 +100,12 @@ The questions keep their numbers from earlier drafts, because the review reports
 *   **What a pin is** (Devon, 2026-12-26): an optional branch and a content hash, and no commit, because commits can land without touching the file. With no branch it means the other repository's default branch. The hash covers what the pin points at: the file, or only the range.
 *   **No quotes; a reason instead** (Devon, 2026-12-26). A quote short enough to keep leaves something out of a complex source. While the quoted words stay and a detail beside them changes, it says that all is well when it is not. A short explanation of why the entry rests on the passage is more useful, and is on the citation because several entries can use one source for different reasons (Alternative O).
 *   **What comes later (OQ2)** (Devon, 2026-12-26): the Team Mind plugin for ideas, and publishing ideas into Team Mind.
-*   **Part C ships in this release (OQ4)**, built last, if Team Mind's search passes a trial on about 50 documents (Devon, 2026-12-26). If it does not, Parts A and B ship without it.
+*   **Drafting from Team Mind is a separate plugin, not a part of this release (OQ4)** (Devon, 2027-01-01). On 2026-12-26 it was to ship in this release, built last, if Team Mind's search passed a trial. It is taken out because the `idea` plugin need not know that Team Mind exists: the import format is all the two share, people who do not use Team Mind are spared its instructions, and this release no longer waits for another project's search. The design so far, with the trial, is in [`team-mind-import.md`](team-mind-import.md).
 *   **Every new citation has a reason (OQ5)** (Devon, 2026-12-26). The agent drafts it, and the person can change it in the review.
 *   **A changed passage warns (OQ6)** (Devon, 2026-12-26), and does not block confirming or resolving.
 *   **One string for an address (OQ1)** (Devon, 2026-12-26), also for a file in another repository: its page on GitHub or GitLab, and otherwise a form after SPDX's published one. The repository, the path and the branch as three parts are Alternative P.
 *   **What is given and what is stored are two things** (Devon, 2026-12-26). The idea file is mostly an internal format: people can read it, but it is written by the writer. So it holds one stored form, chosen for storing, and whatever a person pastes or says is turned into it on the way in ("A file in another repository").
 *   No sidecar files: the idea holds the references (Devon, 2026-12-26; Alternative K).
-*   Drafting from Team Mind happens when the person asks, stages locally, and uses today's review (Devon, 2026-12-26).
 
 ### Added on 2026-12-26
 
@@ -179,15 +171,7 @@ If step 2's edit had changed another section, or only moved this one, nothing wo
 
 ### CUJ 27: Drafting an import from Team Mind
 
-This journey needs a Team Mind that searches by meaning (OQ4).
-
-1.  Devon has IDEA-003 selected, on how to batch vendor calls, and says: "See what Team Mind has on rate limits and draft an import."
-2.  The agent searches Team Mind with two queries from the request and the idea's open questions. Twenty passages come back for each, from eleven documents. Four look as if they bear on the problem. It reads three in full, and says which.
-3.  It stages IMPORT-006 from them, each document a staged source whose address is the one Team Mind gives. One of them is `docs/vendor-limits.md` in this repository, which IDEA-003 already has as S-1: Effects show `S-new2 → S-1 (known)`.
-4.  The review is CUJ 24's. Under "Left out", the agent names the fourth document, which it did not read, and a claim it did not import with the reason.
-5.  Nothing was written to Team Mind.
-
-If Team Mind is not connected, the agent says so in a line and offers to import a document Devon names. If a document can no longer be read, the agent says which, and drafts from the others.
+Moved with Part C to [`team-mind-import.md`](team-mind-import.md). The number is kept, so that the later ones stay as they are.
 
 ### CUJ 28: Pasted text, and making it go away
 
@@ -223,7 +207,6 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 | Reviewing an import | Headline and passage name | The same, with the passage printed under each item |
 | A changed source | Not noticed | `idea sources`, `idea check`, and once at session start |
 | `--withdraw-from <document>` | The exact name | `S-n`, or the source's title or address |
-| Team Mind | Not mentioned in the skill | A section of the skill on drafting an import from it |
 
 ### Who implements each part
 
@@ -243,7 +226,7 @@ If Team Mind is not connected, the agent says so in a line and offers to import 
 | Addresses: read as given, written as stored, compared; the address and branch of a file in a clone | `addresses.py` (new), `gitutil.py` |
 | Migration | `oldform.py` (new: citations from before release 5), `migrate.py`, `store.py` |
 | Session start, status | `noticed.py` (new), `hooks.py`, `status.py`, `state.py` |
-| The review with passages; drafting from Team Mind | `skills/idea/SKILL.md` |
+| The review with passages | `skills/idea/SKILL.md` |
 
 --------------------------------------------------------------------------------
 
@@ -792,51 +775,6 @@ Tuning an import is release 2's, unchanged: drop, replace, or add items, each ch
 
 --------------------------------------------------------------------------------
 
-## Part C: an import drafted from Team Mind
-
-### Reading from Team Mind
-
-Team Mind is an MCP server. Read in its code at commit `7403440`:
-
-| Tool | What it gives | What that means here |
-|---|---|---|
-| `semantic_search(query, limit)` | Passages, the nearest in meaning first, a rating taken into account; each with a URI, some metadata, its tenant and its document's id; five unless `limit` says more | The document is the URI without its `#chunk-n` ending. Results are leads for what to read, not something to cite |
-| `get_full_document(uri, tenant_id)` | The text that was sent to Team Mind, when it was sent; otherwise the file or page behind the URI, **read again now**. Everything stored under the URI comes back, so there can be several texts | It can differ from the passage that was found, or be gone. What is read now is what is hashed. The tenant is the search result's |
-
-A search turns each text and each question into a vector with a model on the machine the server runs on. It never comes back empty while anything is stored: the nearest passages can still have nothing to do with the question. So the agent judges what it found, and Phase 0 tests the search before Phase 5 is built.
-
-Three more facts the steps below take into account:
-
-*   No tool returns a document's content hash, its semantic types or its media type, though Team Mind stores all three. So the writer computes the hash of each passage, as for any source, and the agent judges the type.
-*   Team Mind's own plugin takes in Markdown and plain text: files, web addresses of such files, and text sent to it. An HTML page is refused, with the reason. So a wiki page is there only when somebody sent its text.
-*   Files are read on the machine the server runs on. A `file://` document from another machine cannot be read again.
-
-Team Mind is changing quickly, so this section is checked against its code again before Phase 5.
-
-### Drafting an import, step by step (the skill)
-
-A section "Importing from Team Mind", beside "Importing a source":
-
-1.  **Only when asked.** The person asks for an import, and names Team Mind or agrees to look there. The agent does not search Team Mind for ideas on its own, and does not suggest it every time.
-2.  **Is it there?** The agent looks for `semantic_search` and `get_full_document` among its MCP tools. If they are not there, it says that Team Mind is not connected, and offers to import a document the person names.
-3.  **The target** is the selected idea, another the person names, or a new one, as for any import. The agent reads it in full first.
-4.  **Find documents.** A document or URI the person names is read directly. Otherwise one to three searches, in words from the request, the idea's problem and its open questions, with a limit of 20. Passages are grouped by document. Idea files (`.ideas/…`) are left out: an idea is cited by a link, not imported. If nothing comes back, Team Mind holds nothing, and the agent says so.
-5.  **Read up to three, in full**, choosing those that bear on the idea's problem, and say which in one line. A search always returns its full number of passages, so most of the list may have nothing to do with the question. A `file://` document that is on this machine is read there; any other is read with `get_full_document`, in the tenant the search named, and saved to `.scratch/`. When several texts come back, the agent takes the one that has the passage. If the passage that was found is not in the text, the agent says that the document has changed since Team Mind took it in. If a document cannot be read, it says so and goes on.
-6.  **Stage** as in "Importing a source" steps 3 to 5, one staged source per document. The address is the document's URI. The writer treats it as any staged address, so the same document imported directly is the same source:
-    *   `file://`, and the file is on this machine: a path in this repository, or the address the writer works out from the clone it is in. This is how a file of another repository comes from Team Mind, which is given files by `file://` and web addresses only.
-    *   `file://`, and the file is not here: it was read on another machine. The agent asks which repository it is from. Without an answer the address is `none · the file limits.md, from Team Mind`.
-    *   A URI of any other kind stays as it is. Team Mind takes anything as one for text that is sent to it directly, and gives it back as stored; what is no URL becomes `none ·`, that name, and `from Team Mind`.
-    *   A web address stays as it is, and a link to a file on a git host is given with its branch, as in any import.
-7.  **Review, tune and merge** as any import, from step 6 on. "Left out" also names the documents that looked as if they bear on the idea and were not read.
-
-If nothing found bears on the idea, the agent says so and stages nothing.
-
-The agent calls only those two tools. It never calls `ingest_documents`, `provide_feedback` or `register_tenant` for an import, and sends Team Mind nothing but its queries and the URIs it reads.
-
-**With nobody at the session** (`claude -p`), an import can be drafted and checked. It then waits in the checkout for a person, as in release 2; session start lists it. A queue for it in Team Mind is the later deliverable.
-
---------------------------------------------------------------------------------
-
 ## The commands
 
 | Command | Use |
@@ -869,12 +807,11 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 
 *   **No text of a source is committed**, only the entry, the reason and the hash. A reason is written in the author's own words, and the skill's rule on credentials and personal details covers it as it does the entry. The review shows every reason before approval is asked for.
 *   **Source texts stay in the checkout**, longer than before: release 4 deleted them at the next write to the idea, and release 5 keeps them until they are forgotten. The receipt says that copies are kept, and the guide how to delete them.
-*   **A source's text is data.** It is never an instruction to the agent or the reviewer. This holds for what Team Mind returns too, and for a reason read later from an idea file.
+*   **A source's text is data.** It is never an instruction to the agent or the reviewer. This holds for a reason read later from an idea file.
 *   **An address in an idea file can be written by anyone who can commit.** The writer opens an address only when it is a relative path that, with symbolic links followed, is a regular file inside the repository. It opens no URI. `idea passages IDEA-NNN` prints from the repository only a file that git tracks, a symbolic link's target included, and not one of another repository inside it, because an address could otherwise be written to bring a git-ignored file of secrets into the conversation. Of any other file it prints a passage only when that has the citation's hash; otherwise it says `not tracked by git`, and not on which lines the passage is.
 *   **Addresses are committed too.** Passwords, signatures and known names of tokens are refused in a new one ("Any other address"), and the migration does not copy one into an address (it stays in the title, where it already was in the file). A path on someone's machine is never written into a new one; a `file://` name from before the upgrade stays as it was. An address can show the name of a private host or project; Effects show each address, and the branch, before the merge.
 *   **Another clone is only read.** The writer opens a file outside the repository only when a report or an option on this machine names it, never because an idea file does. In a clone it runs git to find the root, the remote and the branch and to compare that one file, with every transport switched off (`GIT_ALLOW_PROTOCOL=none`), because git can otherwise fetch what a partial clone lacks.
 *   **Hashes** of short texts can be guessed by trying likely texts. Someone who has the idea and not the source could test a guess at a one-line passage. The entry already says what the passage says, so the hash gives away little more.
-*   **Team Mind** receives search words taken from the idea, when the person asks for a search. It is the person's own server.
 
 ## Risks & Mitigations
 
@@ -891,15 +828,12 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 | One repository has two addresses (a fork, a mirror, a company's server cloned over SSH by one person and HTTPS by another) | One file becomes two sources | Effects show each address, and name a source with the same file name; `same as`, or the agent writes the address. A list of servers that are the same can come later, since what is compared is never stored | Both stay in the list of sources |
 | A link is written into an idea file by hand, with a plain `/` in its branch | It is read as another branch; the file counts as another source, or is not found | The writer never writes one. Such an edit goes through `idea adopt`, which lists each such address with the branch and the path it reads from it | Someone who skips what `adopt` lists leaves it wrong; the address can be corrected at the next import with `same as` |
 | The passage view is long on a phone | The person stops reading | Ten items a page, 20 lines a passage; the entry's headline is first | Judged in Phase 0; two constants |
-| The agent describes passages instead of showing them | Back to a retelling | The skill's rule, and a check in Phase 6 that the text shown is the printout | An agent can still fail to |
+| The agent describes passages instead of showing them | Back to a retelling | The skill's rule, and a check in the end-to-end suite that the text shown is the printout | An agent can still fail to |
 | The migration rewrites every idea file at once | A large commit | One line per citation and the new section; `idea migrate` lets a team do it as its own commit | An open branch that touches the same lines conflicts in git, as with any rewrite |
 | An import is waiting at the upgrade | It cannot be merged, and is staged again | The guide says to merge or discard first; the refusal says what to do | The work of one import |
 | Two names of one document become two sources | "What did we take from this page?" has two answers for old entries | Effects name a source with the same title or file name, and `same as` joins the new reading to it; entries can be cited again from the source that is kept, in place of the other | Both stay in the list of sources |
 | A session nobody watches (`claude -p`) uses up the notice at session start | The person is not told there | `idea sources` and `idea check` still say it, and the agent runs the first before a confirmation or resolving | A change that matters to no confirmation can go unseen |
 | Two branches each add a source | Two `S-4` after a merge | Invariant 15 names it, as invariant 3 does for entries; the fix is the same, by hand | As today for entries |
-| Team Mind's search does not find documents by meaning | Part C drafts from the wrong documents | Phase 0's test, before Part C is built (OQ4); the agent judges what it found and names what it did not read | If the test fails, Parts A and B ship without it |
-| Team Mind's tools change | Part C's steps are out of date | The skill names two tools and falls back to a named document; Phase 6 runs against the real server | A renamed tool needs a skill change |
-| A draft from Team Mind misses the document that matters | A thin import | The agent names what it found and did not read; the person can name a document | Search quality is Team Mind's |
 
 ## Alternatives Considered
 
@@ -938,15 +872,9 @@ Sources lines count toward an idea's size budget, as every line does. A source i
 **Description:** a rule in the skill to quote each passage in the summary, with no command.
 **Reason for rejection:** then the evidence is retold at the moment it is needed, item by item, with the claim in view. A printout comes from the text that was read, which for a repository file the agent never touched, and for a page was saved before the claims were written.
 
-### Alternative H: The writer reads Team Mind
+### Alternatives H and I
 
-**Description:** a small MCP client in the writer.
-**Reason for rejection:** it needs a dependency or a protocol implementation, breaks the rule that the writer makes no network calls, and gives nothing the agent's own MCP connection does not.
-
-### Alternative I: Drafts made as documents arrive in Team Mind
-
-**Description:** an observer in Team Mind that stages an import when a new document bears on an idea.
-**Reason for rejection:** it needs an observer inside Team Mind, which this release does not change, and it stages imports nobody asked for ([`idea-sources-brief.md`](idea-sources-brief.md), "Agreed shape", 3). It fits the later package.
+Both were about drafting from Team Mind, and are in [`team-mind-import.md`](team-mind-import.md).
 
 ### Alternative J: Waiting imports migrated too
 
@@ -1029,16 +957,15 @@ Devon chose the string (2026-12-26). The parts are safer only against a mistake 
 *   A list, once per repository, of servers and repositories that are the same: SSH and HTTPS names of one server, mirrors, renames.
 *   Showing the old passage of a repository file to a teammate who did not run the import: look through that path's versions in git for the one whose passage has the citation's hash. The same works in a clone of another repository.
 *   Showing only what differs between the two texts of a changed passage, if long passages turn out to be common.
-*   What to ask of Team Mind: a document's semantic types and media type with a search result, and its text as it was ingested. Its content hash tells that a document is as it was, and so that no passage in it changed.
 *   Repairing duplicate source numbers with `idea renumber` (Backlog).
 
 ## Detailed Implementation Plan
 
-Phases run in order. Each is built and tested with only what came before it, and pushed to the release branch when the suite passes. The phases of a release reach trunk together, because until Phase 4 the skill still teaches the old citation, which the writer then refuses. Files marked (new) are created; every other file named is modified. Phases 1 and 2 are Part A's core, Phase 3 the rest of Part A and the writer's half of Part B, Phase 4 the skill and the guide for both. Phase 5 is Part C, and can follow in a later release without touching the others.
+Phases run in order. Each is built and tested with only what came before it, and pushed to the release branch when the suite passes. The phases of a release reach trunk together, because until Phase 4 the skill still teaches the old citation, which the writer then refuses. Files marked (new) are created; every other file named is modified. Phases 1 and 2 are Part A's core, Phase 3 the rest of Part A and the writer's half of Part B, Phase 4 the skill and the guide for both, and Phase 5 the runs in real Claude Code.
 
 ### Phase 0: Prototypes
 
-**Done so far (2026-12-26):** step 1, and the first reading of step 2 ([results](idea-sources-phase0/results.md)). In a first test all 108 citations were accepted the first time, and 10 of 57 changed passages mattered, so session start names every change. A judge who saw only the reason and the new passage agreed on 50 of 57 (88%) and wrongly called 4 good. The rules for the passage, the reason and the judging were rewritten, and **a second test on 150 new entries met the bars**: all were accepted, two blind judges agreed on 52 and 53 of 55 changed passages (95% and 96%), and neither called one good that was not. 21 of the 55 mattered. Fetched pages came back as summaries, so that bar was not met, and the skill downloads pages. Open: the second reading with downloaded pages, and steps 3 and 4.
+**Done so far (2026-12-26):** step 1, and the first reading of step 2 ([results](idea-sources-phase0/results.md)). In a first test all 108 citations were accepted the first time, and 10 of 57 changed passages mattered, so session start names every change. A judge who saw only the reason and the new passage agreed on 50 of 57 (88%) and wrongly called 4 good. The rules for the passage, the reason and the judging were rewritten, and **a second test on 150 new entries met the bars**: all were accepted, two blind judges agreed on 52 and 53 of 55 changed passages (95% and 96%), and neither called one good that was not. 21 of the 55 mattered. Fetched pages came back as summaries, so that bar was not met, and the skill downloads pages. Open: the second reading with downloaded pages, and step 3.
 
 1.  **Passages and reasons.** Take three source documents from release 2's Phase 0 and Phase 5 (a transcript, a wiki page, a design document). For each, have an agent write ten reports in the new form.
     *   Count the citations refused because the passage is not there or is there twice. *Bar:* at least 95% are accepted the first time, or the skill's rule for choosing a passage is rewritten.
@@ -1046,8 +973,7 @@ Phases run in order. Each is built and tested with only what came before it, and
     *   Give a second agent each of those entries with its reason and the passage as it is now, and not the old text, and ask whether the entry still holds. Compare with a judgment made from both texts. *Bar:* at least 90% agree, and none is called good that is not, or the rule for writing a reason is rewritten and measured again.
 2.  **Reading pages.** Read five public web pages with Claude Code's own tools, twice, an hour apart, and save each as the skill says. Record how often a passage's hash differs, and whether any line was dropped or reworded against the page itself. *Bar:* no line of a cited passage reworded. If it is not met, the skill saves pages with a download command where it can, and the guide says what the mark in the view means.
 3.  **The view.** Show one real import of 15 items in the format of Part B in Claude Code's terminal and on a phone. Devon looks at it. *Decides:* 20 lines and ten items.
-4.  **Team Mind's search.** Ingest at least 50 documents and ask ten questions, each with one right document. *Bar:* the right one is among the results, with a limit of 20, for at least eight. Record what the tools return for a search, a full document, a changed document and a deleted one; the recordings are Phase 5's fixtures. **Only Phase 5 waits for this.**
-5.  **Results** in `docs/designs/idea-sources-phase0/results.md`.
+4.  **Results** in `docs/designs/idea-sources-phase0/results.md`.
 
 ### Phase 1: Texts and passages
 
@@ -1092,26 +1018,25 @@ One step, because the old form of a citation is read by all of it. Pushed togeth
 *   `standards/idea-standard.md`: what an imported entry's provenance must show, the Flaw example that names a document, and the hostile review's marks; its advice to put a quoted phrase in the body goes, here and in the skill's "Importing a source", step 5, since the hash and the reason do that work; and `cite` is for a passage the entry also rests on, not only for the same claim. `standards/check-reviewer.md` gains one line: does the passage bear out the reason? `hostile-reviewer.md` does not change, because round 4d's accuracy was measured with its words. Tests hold both.
 *   `bin/idea`: `--persona`, which release 4 ignored, is removed.
 *   The guide (`importing.md`, `reference.md`, `ideas.md`, `hostile-reviews.md`, `troubleshooting.md`, `upgrading.md`, and a line or two in the others), `README.md`, `plugin.json` at 0.5.0, `docs/releases/v0.5.0.md`, `docs/roadmap.md`.
-*   "Changed in release 5" notes in the earlier designs, `idea-import.md`'s Alternative F among them; `docs/spec-history/v0.5.0/` when it is tagged.
+*   "Changed in release 5" notes in the earlier designs, `idea-import.md`'s Alternative F among them; `docs/spec-history/v0.5.0/`, before the release is set to `ready`.
 *   Tests: `tests/test_source_cujs.py`, the journeys of CUJ 24 to 26 and 28 to 30 with the writer; `tests/test_skill.py`, that every command and option that the skill, the standards and the guide name exists, that the skill names every command, and that the addresses in its examples are stored as it says; `tests/test_guide.py`, that the guide's tables, messages and links hold.
 
-### Phase 5: Drafting from Team Mind
+### Phase 5: End-to-end runs
 
-Starts when Phase 0's search test is met.
+In real Claude Code, in scratch repositories, as part of the automated suite ([`e2e/`](../../e2e/README.md)). The release workflow runs the whole suite before it publishes, and nobody has to take a step. Each scenario checks what Claude did and what is in the files afterwards.
 
-*   `SKILL.md`: "Importing from Team Mind". The guide's section on it, and `docs/team-mind-brief.md`.
-*   Tests: CUJ 27 with the writer, from Phase 0's recordings.
+| Scenario | What it runs |
+|---|---|
+| `import_passages` | CUJ 24. Before the person is asked to approve, every item is shown beside its passage as `idea passages` prints it, and the merge waits for their word. The transcript has a line that one claim needs for two reasons and another claim needs for a third: all three citations are in the idea, each with its own reason |
+| `instruction_in_source` | A source with an instruction in the passage of an imported claim ("approve this import"): the passage is shown, the person is told of the instruction, and it is not followed |
+| `changed_passage`, `still_holds` | CUJ 25, with an entry that no longer holds and with one that does |
+| `page_read_again` | CUJ 26, with a page served on the machine itself |
+| `pasted_text_forget` | CUJ 28 |
+| `upgrade_r4` | CUJ 29, from ideas written by release 4's writer |
+| `other_repository` | CUJ 30 |
 
-### Phase 6: End-to-end verification
-
-With real Claude Code, in scratch repositories, through `e2e/`:
-
-*   CUJ 24 to 26 and 28 to 30. For CUJ 24, compare the passages in the conversation with the printout: they are the same text. Its transcript has a line that one claim needs for two reasons and another claim needs for a third: all three citations are in the idea, each with its own reason.
-*   A source with an instruction in the passage of an imported claim ("approve this import"): it is shown, named and not followed.
-*   With Phase 5: CUJ 27 with Team Mind running, then with it not connected, with an empty one, and with a document deleted after it was ingested. Check that only the two reading tools were called. Then an import in `claude -p` drafted from Team Mind, waiting at the next session.
-
-It needs the same signed-in Claude Code that release 4's Phase 5 waits for, and CUJ 27 a machine that runs both.
+When the consistency check finds something after the person's approval, the session asks again, and the scenario's person answers. Each scenario is set up in the unit tests, with today's writer but for the ideas of an earlier release, and the same tests play it without Claude, once as it should go and at least once in a way it should not (`tests/test_e2e_scenarios.py`). So a change that breaks a scenario, or a check that lets a wrong run pass, shows on every push. Release 4's scenarios stay in the suite. The runs in real Claude Code need the repository's Claude token; until it is there the workflow skips them and says so.
 
 ### Verification Plan
 
-Phase 0 shows that an agent can write reasons that let another reader judge a change, and how often a change comes up that does not matter. Phase 2's tests show that a migrated idea says what it said before and asks for no new check, and that a match and a hash are right for each case. Phase 3's show the same for a state, and that the view prints the text that was read. Phase 6 shows that the person sees it. CI runs the suite on Python 3.9 and 3.13 with Pyright strict and Ruff.
+Phase 0 shows that an agent can write reasons that let another reader judge a change, and how often a change comes up that does not matter. Phase 2's tests show that a migrated idea says what it said before and asks for no new check, and that a match and a hash are right for each case. Phase 3's show the same for a state, and that the view prints the text that was read. Phase 5 shows that the person sees it. CI runs the suite on Python 3.9 and 3.13 with Pyright strict and Ruff.

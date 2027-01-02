@@ -5,6 +5,7 @@ runs Claude Code; e2e/load_check.py does, in its own CI job."""
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -183,6 +184,15 @@ class EventTest(unittest.TestCase):
         self.assertEqual([c.tool_use_id for c in undos], ["b2", "b3"])
         self.assertEqual([c.tool_use_id for c in harness.writer_calls(SESSION, "record")], ["b1"])
         self.assertEqual(harness.writer_calls(SESSION, "merge"), [])
+
+    def test_a_command_on_several_lines(self):
+        command = "python3 /p/bin/idea --dir /r/.ideas \\\n  --state /s \\\n  merge IMPORT-001 --approved-by Devon"
+        use = {"type": "tool_use", "id": "b9", "name": "Bash", "input": {"command": command}}
+        calls = harness.writer_calls([{"type": "assistant", "message": {"content": [use]}}], "merge")
+        self.assertEqual(
+            [" ".join(call.command.split()).split(" --state /s ")[1] for call in calls],
+            ["merge IMPORT-001 --approved-by Devon"],
+        )
 
     def test_review_kinds(self):
         kinds = harness.check_kinds(SESSION)
@@ -388,6 +398,73 @@ class TurnTrackerTest(unittest.TestCase):
         tracker.see({"type": "system", "subtype": "task_started", "tool_use_id": "a1"})
         tracker.see({"type": "system", "subtype": "background_tasks_changed", "tasks": []})
         self.assertEqual(tracker.running_tasks(), 0)
+
+    def test_a_turn_that_a_finished_task_starts(self):
+        """A task's end starts a turn of its own, with an `init` event; until its result the session is busy."""
+        tracker = harness.TurnTracker()
+        tracker.sent("Import it.")
+        tracker.see({"type": "user", "message": {"content": "Import it."}})
+        tracker.see({"type": "result"})
+        tracker.see({"type": "system", "subtype": "init"})
+        tracker.last_event -= 100
+        self.assertFalse(tracker.settled(0))
+        tracker.see({"type": "result"})
+        tracker.last_event -= 100
+        self.assertTrue(tracker.settled(0))
+
+
+STAND_IN = """#!/usr/bin/env python3
+# A stand-in for Claude Code: it answers each message, and the first also with a task that ends later.
+import json, sys, time
+
+def event(**fields):
+    print(json.dumps(fields), flush=True)
+
+for count, line in enumerate(sys.stdin):
+    text = json.loads(line)["message"]["content"]
+    event(type="system", subtype="init")
+    event(type="user", message={"content": text})
+    if count == 0:
+        event(type="system", subtype="task_started", tool_use_id="check")
+    event(type="result")
+    if count == 0:
+        time.sleep(1.2)
+        event(type="system", subtype="task_notification", tool_use_id="check")
+        event(type="system", subtype="init")
+        event(type="result", result="the check ended")
+    if text == "Stop.":
+        sys.exit(0)
+"""
+
+
+class DriveTest(unittest.TestCase):
+    """A conversation, with a stand-in for Claude Code."""
+
+    def drive(self, *turns: harness.Turn) -> harness.SessionRun:
+        base = Path(tempfile.mkdtemp(prefix="idea-e2e-test-"))
+        self.addCleanup(shutil.rmtree, base, True)
+        stand_in = base / "claude"
+        stand_in.write_text(STAND_IN, encoding="utf-8")
+        stand_in.chmod(0o755)
+        options = harness.SessionOptions(timeout=30, idle=0.1)
+        with mock.patch.dict("os.environ", {"PATH": f"{base}:{os.environ['PATH']}"}):
+            return harness.drive(base, base / "config", turns, options, base / "events.jsonl")
+
+    def test_a_message_waits_for_the_background_tasks(self):
+        run = self.drive(harness.Turn("Import it."), harness.Turn("Merge it.", after_reply=0.1))
+        before = harness.events_before(run.records, "Merge it.")
+        self.assertEqual([event.get("result") for event in harness.result_events(before)], [None, "the check ended"])
+        self.assertEqual(run.exit_code, 0)
+
+    def test_a_message_that_is_sent_only_if_needed(self):
+        turns = [harness.Turn(f"Turn {n}", after_reply=0.1, only_if=lambda n=n: n == 2) for n in (1, 2, 3)]
+        run = self.drive(harness.Turn("Import it."), *turns)
+        self.assertEqual([record["sent"] for record in run.records if "sent" in record], ["Import it.", "Turn 2"])
+        self.assertEqual([r["not_needed"] for r in run.records if "not_needed" in r], ["Turn 1", "Turn 3"])
+
+    def test_a_session_that_ends_early(self):
+        run = self.drive(harness.Turn("Stop."), harness.Turn("Merge it.", after_reply=0.1))
+        self.assertEqual([record["unsent"] for record in run.records if "unsent" in record], ["Merge it."])
 
 
 class CommandTest(unittest.TestCase):

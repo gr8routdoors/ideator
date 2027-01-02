@@ -24,7 +24,7 @@ title: idea X.Y.Z
 | `commit` | The full 40-character hash of the commit on `trunk` to tag. A draft may leave it empty. |
 | `title` | The title of the GitHub release. |
 
-Everything below the header is the text of the release. Plain links in it, `[text](path)`, are relative to this folder; the workflow turns them into links to the files as they stand at the tag.
+A blank line, a line of 80 dashes and another blank line follow the header. Everything below the header is the text of the release. Plain links in it, `[text](path)`, are relative to this folder; the workflow turns them into links to the files as they stand at the tag.
 
 ### Steps
 
@@ -38,17 +38,7 @@ Everything below the header is the text of the release. Plain links in it, `[tex
 2.  **Bump** `plugins/idea/.claude-plugin/plugin.json` to the same version.
 3.  **Update the user guide** in `docs/guide/` (see "Keeping the user guide current" below). `tests/test_guide.py` must pass. The tag then holds the guide for that release.
 4.  **Freeze the specs:** copy the release's specs and reviews into `docs/spec-history/vX.Y.Z/`, and add a row to `docs/spec-history/README.md`.
-5.  **Run the checks,** as CI does ([`checks.yml`](../../.github/workflows/checks.yml)):
-
-    ```bash
-    python3 -m pip install -r requirements-dev.txt
-    ruff check
-    ruff format --check
-    pyright
-    python3 -m unittest discover -s tests -t .
-    ```
-
-    Record the test count in the notes' "how it was tested".
+5.  **Let the checks pass.** They run by themselves on every push ([`checks.yml`](../../.github/workflows/checks.yml)); nobody runs them by hand. Take the test count for the notes' "how it was tested" from that run's log.
 6.  **Land everything on `trunk`.** Nothing is published while the notes say `draft`.
 7.  **Publish:** in a second commit on `trunk`, set `status: ready` and put the hash of step 6's commit in `commit`. Pushing it starts the release workflow.
 8.  **Look at the run** in the repository's Actions tab, and at the release it made.

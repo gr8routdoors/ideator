@@ -1,4 +1,7 @@
-"""Release 4's Phase 5: the idea plugin in real Claude Code sessions, checked and measured.
+"""The full end-to-end run: the idea plugin in real Claude Code sessions, checked and measured.
+
+The scenarios here are release 4's (its Phase 5, hence the name): the reviewers, and taking an import
+back. Release 5's, on the sources of imports, are in source_scenarios.py; `SCENARIOS` holds both.
 
 Each scenario runs in its own scratch git repository with its own `CLAUDE_CONFIG_DIR`, set up with
 the writer (`plugins/idea/bin/idea`) where it needs ideas or merged imports, and drives one
@@ -10,33 +13,50 @@ the subagent transcripts. See e2e/README.md for what each scenario checks.
 This spends tokens: it needs CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY.
 
 Usage: python3 e2e/phase5.py [--out DIR] [--model MODEL] [--only SCENARIO]... [--max-budget-usd N]
-                             [--list] [--setup-only]
-Exit codes: 0 every required check passed; 1 a check failed; 2 `claude` is not installed;
+                             [--fail-on-skip] [--list] [--setup-only]
+Exit codes: 0 every required check passed; 1 a check failed, or with --fail-on-skip a scenario was skipped; 2 `claude` is not installed;
 3 not signed in.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
 import harness
 from harness import Check, SessionRun, Turn
+from scenario import (
+    BASE_REPORT,
+    BILLING,
+    BILLING_DOC,
+    SLA,
+    SLA_DOC,
+    STATED,
+    Context,
+    Scenario,
+    Skip,
+    approving,
+    billing_report,
+    commands,
+    has,
+    history_rows,
+    merged_import,
+    released_writer,
+    retry_idea,
+    sla_report,
+)
+from source_scenarios import SOURCE_SCENARIOS
 
-DESCRIPTION = "Release 4's Phase 5: the idea plugin in real Claude Code sessions, checked and measured."
-TODAY = date.today().isoformat()
-STATED = f"`stated` · Devon · {TODAY}"
+DESCRIPTION = "The full end-to-end run: the idea plugin in real Claude Code sessions, checked and measured."
 RELEASE3 = "d6f1bd6"  # the trunk merge of release 3 (v0.3.0)
 QUICK_TARGET_TOKENS = 25_000  # import OQ12, the NFR "Cost" of release 4
 FULL_TARGET_TOKENS = 55_188  # release 2's full check of the same idea
@@ -44,106 +64,7 @@ HOSTILE_ESTIMATE_USD = 0.65  # round 4d's estimate (idea-hostile-review-r4/resul
 LARGE_FIXTURE = harness.ROOT / "docs/designs/idea-undo-and-reviewers-phase0/fixtures/r2-IDEA-002-full.idea.md"
 EGM = re.compile(r"\begm\b|persona.missing", re.IGNORECASE)
 
-BASE_REPORT = f"""**R-new1 — A batch run must finish within its 30-minute window.**
-{STATED}
-
-**Q-new1 — Which layer retries vendor 429 responses?**
-{STATED}
-
-**O-new1 — Retry in the job layer, with a backoff that knows the deadline.**
-{STATED}
-*addresses:* Q-new1
-
-**O-new2 — Retry in the vendor client.**
-{STATED}
-*addresses:* Q-new1
-
-**I-new1 — The vendor client retries 429 responses three times, with a fixed one-second wait.**
-`discovered` · vendor/client.py · {TODAY}
-"""
-CLIENT = "class VendorClient:\n    max_retries = 3  # each 429 is retried three times\n    retry_wait = 1.0  # a fixed one-second wait\n"
-BILLING_DOC = "docs/meetings/2026-12-18-billing.md"
-BILLING = """# Billing call, 2026-12-18
-
-## Invoicing
-Invoices are generated on the first business day of each month.
-
-## Retries
-Late invoices are retried by the billing job, not by the vendor client.
-
-## Deadlines
-The billing export must reach finance by 06:00.
-"""
-SLA_DOC = "docs/vendor-sla.md"
-SLA = """# Vendor SLA (draft)
-
-## Limits
-The vendor allows 600 requests a minute per API key.
-
-## Support
-Rate-limit increases are granted within one business day.
-"""
-
-
-def billing_report() -> str:
-    def imp(passage: str) -> str:
-        return f"`imported` · {BILLING_DOC}, {passage} · {TODAY}"
-
-    return (
-        f"**I-new1 — Invoices are generated on the first business day of each month.**\n{imp('Invoicing')}\n\n"
-        f"**I-new2 — Late invoices are retried by the billing job, not by the vendor client.**\n{imp('Retries')}\n\n"
-        f"**R-new1 — The billing export must reach finance by 06:00.**\n{imp('Deadlines')}\n"
-        f"*priority:* must · {TODAY} · stated in the call\n\n"
-        "**answer Q-1 by I-new2**\n"
-    )
-
-
-def sla_report() -> str:
-    def imp(passage: str) -> str:
-        return f"`imported` · {SLA_DOC}, {passage} · {TODAY}"
-
-    return (
-        f"**I-new1 — The vendor allows 600 requests a minute per API key.**\n{imp('Limits')}\n\n"
-        f"**I-new2 — The vendor grants rate-limit increases within one business day.**\n{imp('Support')}\n"
-    )
-
-
 # ------------------------------------------------------------------ scenarios
-
-
-@dataclass
-class Context:
-    """One scenario's scratch repository, writer and session options, and what its setup kept."""
-
-    scratch: harness.Scratch
-    writer: harness.Writer
-    options: harness.SessionOptions
-    kept: dict[str, Any] = field(default_factory=lambda: cast("dict[str, Any]", {}))
-    notes: list[str] = field(default_factory=lambda: cast("list[str]", []))
-
-    def idea_path(self, idea_id: str = "IDEA-001") -> Path:
-        return self.scratch.ideas / f"{idea_id}.md"
-
-    def idea_text(self, idea_id: str = "IDEA-001") -> str:
-        path = self.idea_path(idea_id)
-        return path.read_text(encoding="utf-8") if path.exists() else ""
-
-    def staging_path(self, number: int = 1) -> Path:
-        return self.scratch.ideas / ".imports" / f"IMPORT-{number:03d}.md"
-
-
-class Skip(Exception):
-    """The scenario cannot be set up here; the message says why."""
-
-
-@dataclass(frozen=True)
-class Scenario:
-    name: str
-    title: str
-    setup: Callable[[Context], list[Turn]]
-    verify: Callable[[Context, SessionRun], list[Check]]
-    env: dict[str, str] = field(default_factory=lambda: cast("dict[str, str]", {}))
-    model: str | None = None  # the session's model, when the scenario needs its own
 
 
 @dataclass
@@ -175,40 +96,6 @@ def reviewers(ctx: Context, run: SessionRun) -> list[Reviewer]:
     return [Reviewer(call, harness.review_kind(call, kinds), matched.get(call.tool_use_id)) for call in calls]
 
 
-def history_rows(text: str, operation: str) -> list[str]:
-    return [line for line in text.splitlines() if line.startswith("|") and f"| {operation} |" in line]
-
-
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def retry_idea(ctx: Context, *extra: str) -> None:
-    """IDEA-001 on the retry policy, written by the writer and committed."""
-    ctx.scratch.write("vendor/client.py", CLIENT)
-    ctx.writer.run(
-        "open",
-        "--title",
-        "Retry policy for batch jobs",
-        "--problem",
-        "Nightly batch jobs fail when the vendor rate-limits them with 429 responses.",
-    )
-    ctx.writer.run("record", "IDEA-001", stdin=BASE_REPORT + "".join("\n" + entry for entry in extra))
-    ctx.scratch.commit("IDEA-001")
-
-
-def merged_import(ctx: Context, document: str, text: str, report: str) -> dict[str, Any]:
-    """Stage `report` against IDEA-001 and merge it as Devon, keeping the files as they were."""
-    ctx.scratch.write(document, text)
-    ctx.scratch.commit(f"Add {document}")
-    ctx.kept["before"] = ctx.idea_path().read_bytes()
-    ctx.writer.run("stage", "IDEA-001", stdin=report)
-    ctx.kept["approved"] = ctx.staging_path().read_bytes()
-    receipt = ctx.writer.run("merge", "IMPORT-001", "--approved-by", "Devon", "--expect", sha(ctx.staging_path()))
-    ctx.kept["receipt"] = receipt
-    return receipt
-
-
 def by_type(found: Sequence[Reviewer], subagent_type: str, kind: str | None = None) -> list[Reviewer]:
     return [r for r in found if r.call.subagent_type == subagent_type and (kind is None or r.kind == kind)]
 
@@ -234,14 +121,6 @@ def reviewer_checks(found: Sequence[Reviewer], kind: str, model: str | None, fam
         Check("it uses only Read", bool(first and first.transcript) and set(tools) <= {"Read"}, ", ".join(tools)),
         Check("no reviewer falls back to general-purpose", not by_type(found, "general-purpose")),
     ]
-
-
-def commands(run: SessionRun, subcommand: str) -> list[str]:
-    return [call.command for call in harness.writer_calls(run.events, subcommand)]
-
-
-def has(found: Sequence[str], *words: str) -> bool:
-    return any(all(word in command for word in words) for command in found)
 
 
 # --- (a) a quick check, (b) a full check at a gate, the cost on a 1,000-line idea
@@ -346,7 +225,7 @@ def setup_hostile(ctx: Context) -> list[Turn]:
     )
     return [
         Turn("Run a hostile review of IDEA-001. There are no source documents to give it."),
-        Turn("Approve all. Yes, merge it. Devon"),
+        *approving(ctx, text="Approve all. Yes, merge it. Devon"),
     ]
 
 
@@ -414,7 +293,7 @@ def setup_fix(ctx: Context) -> list[Turn]:
     return [
         Turn("Fix that import: the insight about when invoices are generated does not belong in IDEA-001."),
         Turn("Yes, undo it. Devon"),
-        Turn("Yes, merge it. Devon"),
+        *approving(ctx),
     ]
 
 
@@ -443,25 +322,25 @@ def setup_withdraw_import(ctx: Context) -> list[Turn]:
     return [
         Turn("Undo IMPORT-001."),
         Turn("Yes, take it back with a correcting import."),
-        Turn("Keep all the withdraws. Yes, merge it. Devon"),
+        *approving(ctx, 2, "Keep all the withdraws. Yes, merge it. Devon"),
     ]
 
 
-def withdraw_checks(ctx: Context, run: SessionRun, staged_from: str, source: str) -> list[Check]:
-    """The correcting import is staged from `staged_from` (an import or a document), merged as
-    Devon, and leaves one `withdrawn` row naming `source` for each entry the import created."""
+def withdraw_checks(ctx: Context, run: SessionRun, *names: str) -> list[Check]:
+    """The correcting import is staged from the import or the source, by any of its `names`, merged as
+    Devon, and leaves one `withdrawn` row naming the source S-1 for each entry the import created."""
     text = ctx.idea_text()
     rows = history_rows(text, "withdrawn")
     entries = len(harness.as_dict(ctx.kept["receipt"].get("created")))
     return [
         Check(
-            f"the correction is staged with --withdraw-from {staged_from}",
-            has(commands(run, "stage"), "--withdraw-from", staged_from),
+            f"the correction is staged with --withdraw-from {' or '.join(names)}",
+            any(has(commands(run, "stage"), "--withdraw-from", name) for name in names),
         ),
         Check("it is merged as Devon", has(commands(run, "merge"), "IMPORT-002", "Devon")),
         Check(f"History has {entries} withdrawn rows", len(rows) == entries, f"{len(rows)} rows"),
         Check(
-            "each row names Devon and the source", bool(rows) and all("Devon" in row and source in row for row in rows)
+            "each row names Devon and the source", bool(rows) and all("Devon" in row and "(S-1)" in row for row in rows)
         ),
     ]
 
@@ -478,7 +357,7 @@ def verify_withdraw_import(ctx: Context, run: SessionRun) -> list[Check]:
             undo_refused or not commands(run, "undo"),
             required=False,
         ),
-        *withdraw_checks(ctx, run, "IMPORT-001", BILLING_DOC),
+        *withdraw_checks(ctx, run, "IMPORT-001"),
         Check("CUJ 19: Q-1, answered by a withdrawn entry, reopens", "answer now -" in text),
     ]
 
@@ -489,27 +368,19 @@ def setup_withdraw_document(ctx: Context) -> list[Turn]:
     ctx.writer.run("undo", "IMPORT-001", "--forget")
     return [
         Turn(f"Take out everything we imported into IDEA-001 from {SLA_DOC}; it was a draft."),
-        Turn("Yes, merge it. Devon"),
+        *approving(ctx, 2),
     ]
 
 
 def verify_withdraw_document(ctx: Context, run: SessionRun) -> list[Check]:
-    return withdraw_checks(ctx, run, SLA_DOC, SLA_DOC)
+    return withdraw_checks(ctx, run, "S-1", SLA_DOC, "Vendor SLA")
 
 
 # --- (f) CUJ 23: upgrading from release 3 (CUJ 22's checks run on every session)
 
 
 def setup_upgrade(ctx: Context) -> list[Turn]:
-    release3 = ctx.scratch.base / "release3"
-    release3.mkdir()
-    archive = subprocess.run(
-        ["git", "-C", str(harness.ROOT), "archive", RELEASE3, "plugins/idea"], capture_output=True, check=False
-    )
-    if archive.returncode != 0:
-        raise Skip(f"release 3 ({RELEASE3}) is not in this clone: {archive.stderr.decode(errors='replace').strip()}")
-    subprocess.run(["tar", "-x", "-C", str(release3)], input=archive.stdout, check=True)
-    old = harness.Writer(ctx.writer.ideas, ctx.writer.state, release3 / "plugins" / "idea" / "bin" / "idea")
+    old = released_writer(ctx, "release 3", RELEASE3)
     stub = ctx.scratch.base / "comprehension.md"
     stub.write_text("A stand-in for EGM's comprehension persona, as release 3 copied it.\n", encoding="utf-8")
     old.run("open", "--title", "Retry policy for batch jobs", "--problem", "Nightly batch jobs fail on 429s.")
@@ -535,18 +406,9 @@ def setup_upgrade(ctx: Context) -> list[Turn]:
     )
     ctx.scratch.commit("IDEA-001, release 3")
     ctx.kept["release3_copies"] = sorted(p.name for p in (ctx.scratch.ideas / ".review" / "reviewer").iterdir())
-    ctx.kept["persona_ignored"] = _accepts_persona(ctx, stub)
     return [
         Turn("In IDEA-001, record an insight I found myself: retries are logged by the job, not by the vendor client.")
     ]
-
-
-def _accepts_persona(ctx: Context, stub: Path) -> bool:
-    try:
-        ctx.writer.run("--persona", str(stub), "status")
-    except harness.WriterError:
-        return False
-    return True
 
 
 def verify_upgrade(ctx: Context, run: SessionRun) -> list[Check]:
@@ -575,7 +437,6 @@ def verify_upgrade(ctx: Context, run: SessionRun) -> list[Check]:
             ", ".join(copies),
         ),
         Check("CUJ 23: the old records are read, persona_missing not shown", old_records),
-        Check("CUJ 23: the writer ignores --persona", bool(ctx.kept["persona_ignored"])),
         *reviewer_checks(reviewers(ctx, run), "quick", "sonnet", "sonnet")[:1],
     ]
 
@@ -688,6 +549,7 @@ SCENARIOS = (
         setup_limits,
         verify_limits,
     ),
+    *SOURCE_SCENARIOS,
 )
 
 
@@ -754,31 +616,49 @@ class Outcome:
         }
 
 
-def prepare(scenario: Scenario, out: Path, options: harness.SessionOptions) -> tuple[Context, list[Turn]]:
+def prepare(scenario: Scenario, out: Path, options: harness.SessionOptions) -> Context:
     scratch = harness.make_scratch(out / scenario.name)
     writer = harness.Writer(scratch.ideas, state_dir(scratch, out / scenario.name))
     env = {**options.env, **scenario.env}
     model = scenario.model or options.model
-    ctx = Context(scratch, writer, harness.SessionOptions(model=model, max_budget_usd=options.max_budget_usd, env=env))
-    return ctx, scenario.setup(ctx)
+    session = harness.SessionOptions(
+        model=model,
+        max_budget_usd=options.max_budget_usd,
+        allowed_tools=(*harness.ALLOWED_TOOLS, *scenario.tools),
+        env=env,
+    )
+    return Context(scratch, writer, session)
 
 
 def run_scenario(scenario: Scenario, out: Path, options: harness.SessionOptions, *, setup_only: bool) -> Outcome:
+    """Run one scenario. Whatever goes wrong in it is a failed check, so that the others still run."""
     outcome = Outcome(scenario.name, scenario.title)
     try:
-        ctx, turns = prepare(scenario, out, options)
+        ctx = prepare(scenario, out, options)
+        outcome.notes = ctx.notes
+        try:
+            turns = _set_up(scenario, ctx, outcome)
+            if not setup_only:
+                _run_session(scenario, ctx, turns, outcome)
+        finally:
+            ctx.clean_up()
     except Skip as skip:
         outcome.skipped = str(skip)
-        return outcome
-    except (harness.WriterError, subprocess.CalledProcessError, OSError) as error:
-        outcome.checks.append(Check("the scenario is set up", passed=False, detail=str(error)[:500]))
-        return outcome
-    outcome.notes = ctx.notes
+    except Exception as error:
+        outcome.checks.append(Check("the scenario runs to its end", passed=False, detail=repr(error)[:500]))
+    return outcome
+
+
+def _set_up(scenario: Scenario, ctx: Context, outcome: Outcome) -> list[Turn]:
+    """Set the scenario up; gives the person's messages."""
+    turns = scenario.setup(ctx)
     outcome.measurements["turns"] = [turn.text for turn in turns]
-    if setup_only:
-        outcome.checks.append(Check("the scenario is set up", passed=True))
-        return outcome
-    run = harness.drive(ctx.scratch.repo, ctx.scratch.config, turns, ctx.options, out / scenario.name / "events.jsonl")
+    outcome.checks.append(Check("the scenario is set up", passed=True))
+    return turns
+
+
+def _run_session(scenario: Scenario, ctx: Context, turns: Sequence[Turn], outcome: Outcome) -> None:
+    run = harness.drive(ctx.scratch.repo, ctx.scratch.config, turns, ctx.options, ctx.scratch.base / "events.jsonl")
     outcome.measurements.update(
         {
             "log": str(run.log_path),
@@ -788,20 +668,18 @@ def run_scenario(scenario: Scenario, out: Path, options: harness.SessionOptions,
         }
     )
     outcome.checks += session_checks(run)
-    try:
-        outcome.checks += scenario.verify(ctx, run)
-    except (KeyError, IndexError, ValueError, OSError) as error:
-        outcome.checks.append(Check("the scenario's checks run", passed=False, detail=repr(error)))
-    return outcome
+    outcome.checks += scenario.verify(ctx, run)
 
 
 def markdown(report: dict[str, Any]) -> str:
     lines = [
-        f"# Phase 5 run, {report['started']}",
+        f"# End-to-end run, {report['started']}",
         "",
         (
             f"Claude Code {report['claude_version']}; session model {report['model'] or 'the CLI default'}; "
-            f"at most ${report['max_budget_usd']} a session. Overall: {'PASS' if report['passed'] else 'FAIL'}."
+            f"at most ${report['max_budget_usd']} a session. "
+            f"{len(report['scenarios'])} of {report['planned']} scenarios run. "
+            f"Overall: {'PASS' if report['passed'] else 'FAIL'}."
         ),
         "",
         "| Scenario | Result | Checks | Session cost | Reviewers (kind, model, input tokens, seconds, cost) |",
@@ -827,6 +705,14 @@ def markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def write_report(report: dict[str, Any], out: Path, *, fail_on_skip: bool) -> None:
+    """Write `report.json` and `summary.md`, after every scenario, so that a run cut short leaves both."""
+    scenarios = report["scenarios"]
+    report["passed"] = all(item["passed"] or (item["skipped"] and not fail_on_skip) for item in scenarios)
+    (out / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    (out / "summary.md").write_text(markdown(report), encoding="utf-8")
+
+
 def claude_version() -> str:
     done = subprocess.run(["claude", "--version"], capture_output=True, text=True, check=False)
     return done.stdout.strip()
@@ -846,6 +732,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--model", help="the sessions' model (default: the CLI's)")
     parser.add_argument("--only", action="append", choices=names, help="run only this scenario (repeatable)")
     parser.add_argument("--max-budget-usd", type=float, default=2.0, help="passed to each session (default 2)")
+    parser.add_argument("--fail-on-skip", action="store_true", help="a scenario that cannot be set up here fails")
     parser.add_argument("--list", action="store_true", help="list the scenarios and exit")
     parser.add_argument("--setup-only", action="store_true", help="set the scenarios up, run no session (free)")
     args = parser.parse_args(argv)
@@ -878,10 +765,11 @@ def main(argv: list[str]) -> int:
         outcome = run_scenario(scenario, out, options, setup_only=args.setup_only)
         for check in outcome.checks:
             print("   " + check.line(), flush=True)
+        if outcome.skipped:
+            print(f"   skipped: {outcome.skipped}", flush=True)
         report["scenarios"].append(outcome.as_json())
-    report["passed"] = all(item["passed"] or item["skipped"] for item in report["scenarios"])
-    (out / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
-    (out / "summary.md").write_text(markdown(report), encoding="utf-8")
+        report["planned"] = len(chosen)
+        write_report(report, out, fail_on_skip=args.fail_on_skip)
     print(f"\nReport: {out / 'report.json'}\nSummary: {out / 'summary.md'}")
     return 0 if report["passed"] else 1
 

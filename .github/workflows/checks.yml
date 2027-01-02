@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}  # empty for a push or a pull request: the commit that started the run
+          fetch-depth: 0  # two end-to-end scenarios are set up with old writers, from the history
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -47,7 +48,8 @@ jobs:
     name: Plugin loads in Claude Code
     # The free end-to-end check (e2e/load_check.py): Claude Code loads the plugin, its skill, its
     # agents and its SessionStart hook before any model call, so it needs no sign-in and no secret.
-    # The full run (e2e/phase5.py) spends tokens and is not run here.
+    # The full run (e2e/phase5.py) spends tokens and is not run here; the tests set its scenarios up
+    # and play them without Claude Code.
     # The steps are skipped, never the job: a skipped job would also skip the jobs in release.yml
     # that wait for these checks.
     runs-on: ubuntu-24.04

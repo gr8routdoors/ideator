@@ -60,7 +60,7 @@ jobs:
     # the run says so; with it, a failed required check stops the release.
     needs: [plan, checks]
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 360  # 19 sessions, one after the other; GitHub allows no more
     permissions:
       contents: read
     strategy:
@@ -90,7 +90,7 @@ jobs:
         if: steps.decide.outputs.run
         with:
           ref: ${{ matrix.release.commit }}
-          fetch-depth: 0  # the scenario `upgrade_r3` takes release 3's writer from the history
+          fetch-depth: 0  # the scenarios `upgrade_r3` and `upgrade_r4` take old writers from the history
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         if: steps.decide.outputs.run
@@ -105,9 +105,10 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Full suite
         if: steps.decide.outputs.run
+        timeout-minutes: 345  # leaves time to show the results of the sessions that did run
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: python3 e2e/phase5.py --out "$RUNNER_TEMP/full-suite"
+        run: python3 e2e/phase5.py --fail-on-skip --out "$RUNNER_TEMP/full-suite"
       - name: Show the results
         # The summary only. The session logs stay on the runner: the repository is public, and GitHub
         # hides a secret in a summary but not in an uploaded file.
