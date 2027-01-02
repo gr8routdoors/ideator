@@ -7,10 +7,11 @@ import fcntl
 import os
 import re
 from collections.abc import Callable, Generator, Iterable, Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from . import clock, closure, digests, flaws, gitutil, index, merged, migrate, review, state
+from . import addresses, clock, closure, digests, flaws, gitutil, index, merged, migrate, oldform, review, state
 from .apply import Refused, Result, apply_report, conflict_message, prunable, prune_entry
 from .check import Problem, check_idea, failures, parse_problem
 from .document import (
@@ -19,12 +20,12 @@ from .document import (
     Load,
     Ref,
     SchemaError,
-    free_text_error,
     idea_number,
     new_idea,
     parse,
     render,
 )
+from .freetext import free_text_error
 from .report import Report, ReportError, parse_report
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +41,9 @@ class Store:
         self.ideas_dir = Path(ideas_dir)
         self.state_dir = Path(state_dir)
         self.root = gitutil.toplevel(self.ideas_dir)
+        # What a path in a source's address starts from: the repository, or the folder that holds the
+        # ideas folder when git is not used.
+        self.base = self.root or self.ideas_dir.resolve().parent
         # What migrating the folder did in this command's writing sessions (release 3).
         self.migration = migrate.Migration()
 
@@ -148,6 +152,7 @@ def writing(store: Store, *, create: bool = False) -> Generator[Session, None, N
         try:
             merged.recover(s)
             store.migration.add(migrate.migrate_folder(s))
+            merged.drop_copies(s)  # of a merge from before the upgrade: the idea is another file now
             s.written, s.removed = [], []
             yield s
         except BaseException:
@@ -436,9 +441,7 @@ def _parsed_report(report_text: str, idea_id: str) -> Report:
     except ReportError as ex:
         raise Refused(str(ex), "fix that line of the report; nothing was written") from ex
     if rep.imports():
-        line = next((e.line for e in rep.new_entries if e.provenance.kind == "imported"), None) or next(
-            d.line for d in rep.directives if d.kind == "cite"
-        )
+        line = min([s.line for s in rep.sources] + [c.line for c in rep.citations()])
         raise Refused(
             f"report line {line}: an imported claim cannot be recorded in {idea_id} directly",
             f"imported claims are staged first: run `idea stage {idea_id}`",
@@ -957,6 +960,7 @@ def adopt(store: Store, idea_id: str, session: str | None = None, *, auto_check:
             ) from ex
         except UnicodeDecodeError:
             raise Refused(f"{idea_id} cannot be adopted: it is not UTF-8 text") from None
+        oldform.give_sources(idea, partial(addresses.of_name, root=store.base))
         s.reader.overrides[idea_id] = idea
         bad = failures(check_idea(idea, s.reader, path=p))
         if bad:
@@ -969,7 +973,9 @@ def adopt(store: Store, idea_id: str, session: str | None = None, *, auto_check:
         s.written.append(p)
         digests.record(store.state_dir, [p])
         store.migration.add(migrate.migrate_folder(s, trusted=(idea_id,)))
-        out = {"ok": True, "id": idea_id, "adopted": True}
+        out: dict[str, Any] = {"ok": True, "id": idea_id, "adopted": True}
+        if elsewhere := _files_elsewhere(idea):
+            out["addresses"] = elsewhere
         _after(
             store,
             s,
@@ -980,6 +986,26 @@ def adopt(store: Store, idea_id: str, session: str | None = None, *, auto_check:
             auto_check=auto_check,
             linked=contradicts_targets(idea),
         )
+    return out
+
+
+def _files_elsewhere(idea: Idea) -> list[dict[str, Any]]:
+    """Each address of a file in another repository, with the branch and the path read from it: a
+    person who writes one by hand can mean another branch than the one it says."""
+    out: list[dict[str, Any]] = []
+    for source in idea.sources:
+        for address in (source.address, *source.also_at):
+            file = addresses.read(address)
+            if file is not None:
+                out.append(
+                    {
+                        "source": source.id,
+                        "address": address,
+                        "repository": file.repository,
+                        "branch": file.branch,
+                        "path": file.path,
+                    }
+                )
     return out
 
 
@@ -1057,6 +1083,10 @@ def review_bundle(
                 else OUTSIDE_HINT.format(id=file_id)
             )
             raise Refused(f"{file_id} was changed outside the writer", hint)
+        if review.is_staging(file_id):
+            from . import staging
+
+            staging.refuse_unless_current(path)
         review.bring_up_to_date(store, file_id, checker)
         busy = review.running_refusal(store, file_id)
         if busy is not None:
@@ -1240,6 +1270,17 @@ def _index_problems(store: Store, ids: Iterable[str]) -> list[Problem]:
     return problems
 
 
+def _source_problems(store: Store, idea: Idea) -> list[Problem]:
+    """What an entry rests on and a file of the repository has no longer as it was read. The entry can
+    still hold, so it is never a failure."""
+    from . import comparing
+
+    return [
+        Problem(idea.id, entry, "warning", "source-changed", message)
+        for entry, message in comparing.changed(store, idea)
+    ]
+
+
 def check(store: Store, idea_id: str | None = None) -> list[Problem]:
     """Failures, warnings and information for one idea or staging file, or for every idea,
     every staging file and the index."""
@@ -1268,6 +1309,8 @@ def check(store: Store, idea_id: str | None = None) -> list[Problem]:
         problems += check_idea(idea, reader, path=paths[0])
         problems += _problems_between(idea, ideas.values(), reader)
         problems += _record_problems(store, idea)
+        if idea_id is not None:
+            problems += _source_problems(store, idea)
     if idea_id is None:
         problems += _index_problems(store, by_id)
         problems += staging.check_problems(store)

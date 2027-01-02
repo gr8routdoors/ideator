@@ -139,22 +139,21 @@ class ReportParseTest(unittest.TestCase):
         self.assertEqual([ln for ln, _ in r.reconciling()], [3, 6, 7, 10])
 
 
-IMP = "`imported` · doc.md, p2 · 2026-12-15"
+IMP = "`imported` · S-new1, line 2 · 2026-12-15 · Says so."
 
 
 class Release2ParseTest(unittest.TestCase):
     def test_cite(self):
-        d = parse_report("**cite R-1** · wiki/Retry-solutioning, Constraints").directives[0]
-        self.assertEqual(
-            (d.kind, d.entry, d.document, d.passage), ("cite", "R-1", "wiki/Retry-solutioning", "Constraints")
-        )
-        self.assertIn("cite needs a document and a passage, separated by ', '", err("**cite R-1** · just-a-doc")[1])
-        self.assertIn("' · '", err("**cite R-1** · doc.md, 00:14 · Priya")[1])
+        d = parse_report("**cite R-1** · S-new1, Constraints · Gives the limit.").directives[0]
+        self.assertEqual((d.kind, d.entry, d.citation.cited.source), ("cite", "R-1", "S-new1"))
+        self.assertEqual((d.citation.cited.passage, d.citation.reason), ("Constraints", "Gives the limit."))
+        self.assertIn("a citation starts with '<source>, <passage>'", err("**cite R-1** · just-a-doc")[1])
+        self.assertIn("' · '", err("**cite R-1** · S-new1, 00:14 · Priya · said so")[1])
 
-    def test_also_in_tail_line_refused_on_new_entry(self):
-        self.assertIn(
-            "use **cite** on the entry", err(f"**I-new1 — i**\n{IMP}\n*also in:* other.md, p3 · 2026-12-15")[1]
-        )
+    def test_a_new_entry_that_cites_twice(self):
+        also = "*also in:* S-new2, line 3 · 2026-12-15 · Agrees."
+        rep = parse_report(f"**I-new1 — i**\n{IMP}\n{also}")
+        self.assertEqual([c.citation.reason for c in rep.citations()], ["Says so.", "Agrees."])
 
     def test_imported_requirement_needs_priority(self):
         self.assertIn("an imported requirement needs a priority note", err(f"**R-new1 — r**\n{IMP}")[1])
@@ -198,7 +197,7 @@ class Release2ParseTest(unittest.TestCase):
 
     def test_imports_and_confirms(self):
         self.assertTrue(parse_report(f"**I-new1 — i**\n{IMP}").imports())
-        self.assertTrue(parse_report("**cite R-1** · doc.md, p1").imports())
+        self.assertTrue(parse_report("**cite R-1** · S-new1, line 1 · x").imports())
         self.assertFalse(parse_report("**I-new1 — i**\n`assumed` · - · 2026-12-15").imports())
         r = parse_report(
             "\n".join(

@@ -148,9 +148,9 @@ class OpenConflictLifecycleTest(unittest.TestCase):
         for link_on in ("I", "CN"):
             with self.subTest(link_on=link_on), temp_repo() as r:
                 if link_on == "I":
-                    text = make_idea(I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"], migrated=False)
+                    text = make_idea(I=["I-1 — no\n*contradicts:* CN-1"], CN=["CN-1 — c"], release=2)
                 else:
-                    text = make_idea(I=["I-1 — no"], CN=["CN-1 — c\n*contradicts:* I-1"], migrated=False)
+                    text = make_idea(I=["I-1 — no"], CN=["CN-1 — c\n*contradicts:* I-1"], release=2)
                 r.write_raw("IDEA-001", text)
                 r.adopt_all()
                 code, out, _ = r.run("resolve", "IDEA-001", "--summary", "done")
@@ -165,8 +165,8 @@ class OpenConflictLifecycleTest(unittest.TestCase):
         for direction in ("incoming", "outgoing"):
             with self.subTest(direction=direction), temp_repo() as r:
                 if direction == "incoming":
-                    one = make_idea(CN=["CN-1 — c", "CN-2 — d"], migrated=False)
-                    two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], migrated=False)
+                    one = make_idea(CN=["CN-1 — c", "CN-2 — d"], release=2)
+                    two = make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], release=2)
                     pair = (
                         "info",
                         "flaw-elsewhere",
@@ -175,8 +175,8 @@ class OpenConflictLifecycleTest(unittest.TestCase):
                     flaw = "FL-1 in IDEA-002 (contradiction); settle it there"
                     resolving = f"IDEA-001 is targeted by an open Flaw: {flaw}"
                 else:
-                    one = make_idea(CN=["CN-1 — c\n*contradicts:* I-2 in IDEA-002", "CN-2 — d"], migrated=False)
-                    two = make_idea(id="IDEA-002", I=["I-2 — no"], migrated=False)
+                    one = make_idea(CN=["CN-1 — c\n*contradicts:* I-2 in IDEA-002", "CN-2 — d"], release=2)
+                    two = make_idea(id="IDEA-002", I=["I-2 — no"], release=2)
                     pair = ("info", "flaw", "FL-1 (contradiction) is open")
                     flaw = "FL-1 (contradiction); fix or reject it first"
                     resolving = f"IDEA-001 has an open Flaw: {flaw}"
@@ -200,9 +200,9 @@ class OpenConflictLifecycleTest(unittest.TestCase):
 
     def test_cross_idea_conflict_settled_by_invalidating(self):
         with temp_repo() as r:
-            r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"], migrated=False))
+            r.write_raw("IDEA-001", make_idea(CN=["CN-1 — c", "CN-2 — d"], release=2))
             r.write_raw(
-                "IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], migrated=False)
+                "IDEA-002", make_idea(id="IDEA-002", I=["I-2 — no\n*contradicts:* CN-1 in IDEA-001"], release=2)
             )
             r.adopt_all()
             settle = "**move I-2 → D** · invalidated · wrong\n**flaw FL-1 → fixed by I-2** · Devon · I-2 was wrong"

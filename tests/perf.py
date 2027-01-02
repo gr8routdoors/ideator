@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 
-from tests.helpers import Repo, make_idea
+from tests.helpers import WHY, Page, Repo, imported, make_idea
 
 
 def populate(repo: Repo, ideas: int = 100, files: int = 100_000) -> None:
@@ -77,10 +77,16 @@ def big_idea(repo: Repo, lines: int = 1000, idea_id: str = "IDEA-001", flaw_coun
     return text.count("\n")
 
 
+BIG_PAGE = Page(
+    "docs/source.md",
+    "The long page",
+    "# The long page\n\n" + "".join(f"Line {n} says one thing about the vendor and the jobs.\n" for n in range(1, 200)),
+)
+
+
 def big_staging(items: int = 50) -> str:
     """A report of `items` imported entries and changes for a target from `big_idea`:
-    insights, options, questions and a few `cite` changes."""
-    prov = "`imported` · docs/source.md, lines {a}-{b} · 2026-12-15"
+    insights, options, questions and a few `cite` changes. They all cite BIG_PAGE."""
     out: list[str] = []
     for i in range(1, items - 3):
         kind = ("I", "O", "Q")[i % 3]
@@ -88,9 +94,9 @@ def big_staging(items: int = 50) -> str:
         tail = {"I": f"*supports:* A-{j}", "O": f"*addresses:* Q-{j}", "Q": f"*narrows:* R-{j}"}[kind]
         out.append(
             f"**{kind}-new{i} — Imported claim number {i} about the vendor and the jobs**\n"
-            f"{prov.format(a=i * 3, b=i * 3 + 2)}\n{tail}\n"
+            f"{imported(f'lines {i * 3}-{i * 3 + 2}')}\n{tail}\n"
         )
-    out.extend(f"**cite R-{i}** · docs/source.md, lines {i}-{i + 1}\n" for i in range(1, 5))
+    out.extend(f"**cite R-{i}** · S-new1, lines {i}-{i + 1} · {WHY}\n" for i in range(1, 5))
     return "\n".join(out)
 
 
@@ -104,7 +110,7 @@ def release2_folder(repo: Repo, ideas: int = 100, conflicts: int = 10) -> None:
             make_idea(
                 id=f"IDEA-{n:03d}",
                 title=f"Idea number {n}",
-                migrated=False,
+                release=2,
                 Q=[f"Q-{i} — Question {i}?" for i in range(1, 6)],
                 I=[f"I-1 — Insight 1{link}", *(f"I-{i} — Insight {i}" for i in range(2, 6))],
                 CN=["CN-1 — Conclusion 1\n*rests on:* I-2"],
@@ -112,3 +118,29 @@ def release2_folder(repo: Repo, ideas: int = 100, conflicts: int = 10) -> None:
         )
     subprocess.run(["git", "-C", str(repo.root), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo.root), "commit", "-q", "-m", "release 2"], check=True)
+
+
+def release4_folder(repo: Repo, ideas: int = 50, entries: int = 100) -> int:
+    """`ideas` release 4 idea files whose entries all cite one of ten documents by name, committed.
+    The lines of each are returned."""
+    text = ""
+    for i in range(10):
+        page = repo.root / f"docs/page-{i}.md"
+        page.parent.mkdir(exist_ok=True)
+        page.write_text(f"# Page {i}\n\n## Limits\n\nThree attempts.\n")
+    for n in range(1, ideas + 1):
+        text = make_idea(
+            id=f"IDEA-{n:03d}",
+            title=f"Idea number {n}",
+            release=4,
+            Q=[f"Q-{i} — Question {i}?" for i in range(1, 6)],
+            I=[
+                f"I-{i} — Insight {i}\n`imported` · docs/page-{i % 10}.md, lines {i}-{i + 2} · 2026-12-13\n"
+                f"The body explains it.\n*also in:* docs/page-{(i + 1) % 10}.md, Limits · 2026-12-13"
+                for i in range(1, entries + 1)
+            ],
+        )
+        repo.write_raw(f"IDEA-{n:03d}", text)
+    subprocess.run(["git", "-C", str(repo.root), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo.root), "commit", "-q", "-m", "release 4"], check=True)
+    return text.count("\n")

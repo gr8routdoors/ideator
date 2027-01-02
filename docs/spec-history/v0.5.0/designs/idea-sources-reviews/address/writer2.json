@@ -1,0 +1,350 @@
+{
+ "one": {
+  "1": {
+   "address": "docs/limits.md",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": null
+  },
+  "2": {
+   "address": "git+https://github.com/acme/platform//docs/api.md",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "3": {
+   "address": "git+https://github.com/Acme/platform//docs/api.md",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "4": {
+   "address": "git+https://github.com/acme/platform//docs/api.md · branch release/2",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "5": {
+   "address": "git+https://git.corp.example/finance/tools/billing//services/billing/README.md · branch feature/JIRA-12_new#caps",
+   "part": "",
+   "second_person": null,
+   "guess": null
+  },
+  "6": {
+   "address": "git+https://github.com/acme/platform//docs/Überblick%20&%20Ziele%20(v2)/Größe%20%231.md",
+   "part": "",
+   "second_person": null,
+   "guess": null
+  },
+  "7": {
+   "address": "git+https://github.com/acme/platform//docs/x.md · branch feature/limits",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": "The link does not say where the branch ends; took `feature/limits` with `docs/x.md`. Else: `git+https://github.com/acme/platform//limits/docs/x.md · branch feature`."
+  },
+  "8": {
+   "address": "https://github.com/acme/platform/wiki/On-Call",
+   "part": "Escalation",
+   "second_person": null,
+   "guess": "Took the wiki page as a web page with a URI. A GitHub wiki is also a git repository of its own (platform.wiki, file On-Call.md), so a second writer could use the git form. The part could also be `#escalation`."
+  },
+  "9": {
+   "address": "https://acme.atlassian.net/wiki/spaces/ENG/pages/123456789/On+Call+Guide",
+   "part": "",
+   "second_person": null,
+   "guess": "Judged that the page is the same without focusedCommentId; it opens the page at one comment, so a second writer may keep it, or name the comment as the part. Someone may also shorten the path to .../pages/123456789, since the title in it is not needed."
+  },
+  "10": {
+   "address": "https://docs.google.com/document/d/1AbCdEf/edit",
+   "part": "#heading=h.abc123",
+   "second_person": null,
+   "guess": "The fragment is not a plain id: `#heading=h.abc123`, `#h.abc123` or the heading's text all fit the rule. `/edit` kept because the rule only removes parameters and fragment; another may drop it."
+  },
+  "11": {
+   "address": "https://www.example.org/policies/retention/",
+   "part": "#section-3",
+   "second_person": "http://example.org/policies/retention",
+   "guess": null
+  },
+  "12": {
+   "address": "https://de.wikipedia.org/wiki/Größenordnung",
+   "part": "#Geschichte",
+   "second_person": null,
+   "guess": "Kept ö and ß as given; a browser copy gives `Gr%C3%B6%C3%9Fenordnung`, and the rule does not say which spelling stands for a URI. The part could be the heading's text, `Geschichte`; the rule does not say which goes first when both are known."
+  },
+  "13": {
+   "address": "https://www.example.org/reports/2026/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "14": {
+   "address": "assets/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "15": {
+   "address": "https://youtu.be/dQw4w9WgXcQ",
+   "part": "1:35–2:10",
+   "second_person": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "guess": "Judged si, t and list as not changing the page; list shows a playlist beside the video, so it may be kept. A video has no text for a timestamp to stand in, and no form is given for a range: `1:35 to 2:10` or `00:01:35–00:02:10` are as likely. The rule does not make the two hosts one address."
+  },
+  "16": {
+   "address": "s3://acme-research/interviews/2026-03-02 Ana.mp3",
+   "part": "12:40–13:05",
+   "second_person": "https://acme-research.s3.amazonaws.com/interviews/2026-03-02%20Ana.mp3",
+   "guess": "Left the space as given; a strict URI needs `%20`, and the rule does not say. The presigned link is not shown, so its host is a guess (region, path style), and whether a link that no longer opens without its signature should be written at all, or replaced by the s3 one, is not said. The form of a time range is not given."
+  },
+  "17": {
+   "address": "https://cdn.example.org/img/plan.png?v=3",
+   "part": "the upper left quarter",
+   "second_person": null,
+   "guess": "Cannot tell without looking whether v=3 is a cache number or picks a version; kept it. A second writer may drop it."
+  },
+  "18": {
+   "address": "file:///C:/Users/Kim%20Lee/Desktop/retro.txt",
+   "part": "00:14:20",
+   "second_person": null,
+   "guess": "The rule says `file://` and the path; for a Windows path the third slash, the turned slashes and the unencoded colon are from general knowledge. Others: `file://C:/Users/...`, `file:///C%3A/...`, `file://C:%5CUsers%5CKim%20Lee%5C...`."
+  },
+  "19": {
+   "address": "pasted by Kim",
+   "part": "",
+   "second_person": null,
+   "guess": null
+  },
+  "20": {
+   "address": "https://acme.slack.com/archives/C0123/p1711111111000200",
+   "part": "",
+   "second_person": null,
+   "guess": "Judged that the path names the message, and dropped thread_ts and cid. Without them Slack may open the channel instead of the thread, so a second writer may well keep them, or keep only thread_ts."
+  },
+  "21": {
+   "address": "https://doi.org/10.1000/xyz123",
+   "part": "section 4.2",
+   "second_person": null,
+   "guess": "A bare DOI is not a URI. `doi:10.1000/xyz123`, `info:doi/10.1000/xyz123` or the bare DOI are as likely."
+  },
+  "22": {
+   "address": "urn:ietf:rfc:3986",
+   "part": "section 3.5",
+   "second_person": "https://www.rfc-editor.org/rfc/rfc3986.html",
+   "guess": null
+  },
+  "23": {
+   "address": "mid:CAF=abc+12@mail.example.org",
+   "part": "",
+   "second_person": null,
+   "guess": "A Message-ID is not a URI as given; used the `mid:` scheme from general knowledge. Others: `<CAF=abc+12@mail.example.org>`, `message-id:...`, `mid:CAF%3Dabc%2B12@mail.example.org`, or `unknown`."
+  },
+  "24": {
+   "address": "kb://acme/team-a/doc/42?rev=9",
+   "part": "",
+   "second_person": null,
+   "guess": "Kept rev=9 because a revision probably shows other text. If 9 is the current revision the page is the same without it, and a second writer may drop it."
+  },
+  "25": {
+   "address": "git+https://github.com/acme/finance//finance/Budget%202026.xlsx",
+   "part": "sheet Q1, cells B2–D9",
+   "second_person": null,
+   "guess": "Took the alias work-github to be github.com. The rule does not mention aliases; a second writer may write the host as the remote has it, `git+https://work-github/acme/finance//...`. No form is given for sheets and cells: `sheet \"Q1\", cells B2 to D9` or `Q1!B2:D9` are as likely."
+  },
+  "26": {
+   "address": "ftp://ftp.example.org/pub/specs/v1.txt",
+   "part": "lines 5–9",
+   "second_person": null,
+   "guess": "Took `;type=a` as a parameter that does not change the file. The rule may mean only `?` parameters, so a second writer may keep it."
+  },
+  "27": {
+   "address": "git+https://dev.azure.com/acme/Core%20Platform/_git/limits//docs/limits.md",
+   "part": "",
+   "second_person": null,
+   "guess": "The path is given with a leading slash; dropped it, as a path from the root. Kept as given it would be `limits///docs/limits.md`. Dropped `acme@` because the form has no place for it, though the git line does not say so."
+  },
+  "28": {
+   "address": "git+https://gist.github.com/0a1b2c3d//notes.md",
+   "part": "",
+   "second_person": null,
+   "guess": "The remote is not given; from general knowledge a gist's remote has no user name. A second writer may take `kim/0a1b2c3d` from the link, or treat it as a web page with the part `notes.md`."
+  }
+ },
+ "two": {
+  "1": {
+   "address": "docs/limits.md",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": null
+  },
+  "2": {
+   "address": "https://github.com/acme/platform · path docs/api.md",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "3": {
+   "address": "https://github.com/Acme/platform · path docs/api.md",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": "Kept the capital A from the remote. The rule sets only HOST in lower case, and the address opens in either spelling, so another may write `acme`, the spelling the page shows."
+  },
+  "4": {
+   "address": "https://github.com/acme/platform · path docs/api.md · branch release/2",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "5": {
+   "address": "https://git.corp.example/finance/tools/billing · path services/billing/README.md · branch feature/JIRA-12_new#caps",
+   "part": "",
+   "second_person": null,
+   "guess": "The browser address is not given: guessed the same host and the standard HTTPS port. The web server may have another port or host, and a second writer may keep `:7999`."
+  },
+  "6": {
+   "address": "https://github.com/acme/platform · path docs/Überblick & Ziele (v2)/Größe #1.md",
+   "part": "",
+   "second_person": null,
+   "guess": null
+  },
+  "7": {
+   "address": "https://github.com/acme/platform · path docs/x.md · branch feature/limits",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": "The link does not say where the branch ends; took `feature/limits` with `docs/x.md`. Else: `https://github.com/acme/platform · path limits/docs/x.md · branch feature`."
+  },
+  "8": {
+   "address": "https://github.com/acme/platform/wiki/On-Call",
+   "part": "Escalation",
+   "second_person": null,
+   "guess": "Took the wiki page as a web page with a URI. A GitHub wiki is also a git repository of its own (platform.wiki, file On-Call.md), so a second writer could use the git form. The part could also be `#escalation`."
+  },
+  "9": {
+   "address": "https://acme.atlassian.net/wiki/spaces/ENG/pages/123456789/On+Call+Guide",
+   "part": "",
+   "second_person": null,
+   "guess": "Judged that the page is the same without focusedCommentId; it opens the page at one comment, so a second writer may keep it, or name the comment as the part. Someone may also shorten the path to .../pages/123456789, since the title in it is not needed."
+  },
+  "10": {
+   "address": "https://docs.google.com/document/d/1AbCdEf/edit",
+   "part": "#heading=h.abc123",
+   "second_person": null,
+   "guess": "The fragment is not a plain id: `#heading=h.abc123`, `#h.abc123` or the heading's text all fit the rule. `/edit` kept because the rule only removes parameters and fragment; another may drop it."
+  },
+  "11": {
+   "address": "https://www.example.org/policies/retention/",
+   "part": "#section-3",
+   "second_person": "http://example.org/policies/retention",
+   "guess": null
+  },
+  "12": {
+   "address": "https://de.wikipedia.org/wiki/Größenordnung",
+   "part": "#Geschichte",
+   "second_person": null,
+   "guess": "Kept ö and ß as given; a browser copy gives `Gr%C3%B6%C3%9Fenordnung`, and the rule does not say which spelling stands for a URI. The part could be the heading's text, `Geschichte`; the rule does not say which goes first when both are known."
+  },
+  "13": {
+   "address": "https://www.example.org/reports/2026/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "14": {
+   "address": "assets/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "15": {
+   "address": "https://youtu.be/dQw4w9WgXcQ",
+   "part": "1:35–2:10",
+   "second_person": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "guess": "Judged si, t and list as not changing the page; list shows a playlist beside the video, so it may be kept. A video has no text for a timestamp to stand in, and no form is given for a range: `1:35 to 2:10` or `00:01:35–00:02:10` are as likely. The rule does not make the two hosts one address."
+  },
+  "16": {
+   "address": "s3://acme-research/interviews/2026-03-02 Ana.mp3",
+   "part": "12:40–13:05",
+   "second_person": "https://acme-research.s3.amazonaws.com/interviews/2026-03-02%20Ana.mp3",
+   "guess": "Left the space as given; a strict URI needs `%20`, and the rule does not say. The presigned link is not shown, so its host is a guess (region, path style), and whether a link that no longer opens without its signature should be written at all, or replaced by the s3 one, is not said. The form of a time range is not given."
+  },
+  "17": {
+   "address": "https://cdn.example.org/img/plan.png?v=3",
+   "part": "the upper left quarter",
+   "second_person": null,
+   "guess": "Cannot tell without looking whether v=3 is a cache number or picks a version; kept it. A second writer may drop it."
+  },
+  "18": {
+   "address": "file:///C:/Users/Kim%20Lee/Desktop/retro.txt",
+   "part": "00:14:20",
+   "second_person": null,
+   "guess": "The rule says `file://` and the path; for a Windows path the third slash, the turned slashes and the unencoded colon are from general knowledge. Others: `file://C:/Users/...`, `file:///C%3A/...`, `file://C:%5CUsers%5CKim%20Lee%5C...`."
+  },
+  "19": {
+   "address": "pasted by Kim",
+   "part": "",
+   "second_person": null,
+   "guess": null
+  },
+  "20": {
+   "address": "https://acme.slack.com/archives/C0123/p1711111111000200",
+   "part": "",
+   "second_person": null,
+   "guess": "Judged that the path names the message, and dropped thread_ts and cid. Without them Slack may open the channel instead of the thread, so a second writer may well keep them, or keep only thread_ts."
+  },
+  "21": {
+   "address": "https://doi.org/10.1000/xyz123",
+   "part": "section 4.2",
+   "second_person": null,
+   "guess": "A bare DOI is not a URI. `doi:10.1000/xyz123`, `info:doi/10.1000/xyz123` or the bare DOI are as likely."
+  },
+  "22": {
+   "address": "urn:ietf:rfc:3986",
+   "part": "section 3.5",
+   "second_person": "https://www.rfc-editor.org/rfc/rfc3986.html",
+   "guess": null
+  },
+  "23": {
+   "address": "mid:CAF=abc+12@mail.example.org",
+   "part": "",
+   "second_person": null,
+   "guess": "A Message-ID is not a URI as given; used the `mid:` scheme from general knowledge. Others: `<CAF=abc+12@mail.example.org>`, `message-id:...`, `mid:CAF%3Dabc%2B12@mail.example.org`, or `unknown`."
+  },
+  "24": {
+   "address": "kb://acme/team-a/doc/42?rev=9",
+   "part": "",
+   "second_person": null,
+   "guess": "Kept rev=9 because a revision probably shows other text. If 9 is the current revision the page is the same without it, and a second writer may drop it."
+  },
+  "25": {
+   "address": "https://github.com/acme/finance · path finance/Budget 2026.xlsx",
+   "part": "sheet Q1, cells B2–D9",
+   "second_person": null,
+   "guess": "Took the alias work-github to be github.com. The rule does not mention aliases; a second writer may write the host as the remote has it, `https://work-github/acme/finance`. No form is given for sheets and cells: `sheet \"Q1\", cells B2 to D9` or `Q1!B2:D9` are as likely."
+  },
+  "26": {
+   "address": "ftp://ftp.example.org/pub/specs/v1.txt",
+   "part": "lines 5–9",
+   "second_person": null,
+   "guess": "Took `;type=a` as a parameter that does not change the file. The rule may mean only `?` parameters, so a second writer may keep it."
+  },
+  "27": {
+   "address": "https://dev.azure.com/acme/Core%20Platform/_git/limits · path docs/limits.md",
+   "part": "",
+   "second_person": null,
+   "guess": "The path is given with a leading slash; dropped it, as a path from the root. Kept `%20` in the repository address, as a browser copies it; `Core Platform` is possible, since \"nothing encoded\" is said of PATH only. Dropped `acme@`, which the git line does not mention but \"opens in a browser\" suggests."
+  },
+  "28": {
+   "address": "https://gist.github.com/kim/0a1b2c3d · path notes.md",
+   "part": "",
+   "second_person": null,
+   "guess": "Took the gist as a git repository. A second writer may treat it as a web page: `https://gist.github.com/kim/0a1b2c3d`, part `notes.md`."
+  }
+ },
+ "remarks": [
+  "An empty part means that the source names none (whole file, page or message). The rules do not say what to write then.",
+  "3 and 4 say only 'the same file as 2'; I carried over the section 'Rate limits'. That is the source list's gap, not the rules'.",
+  "11, 15, 16 and 22 give two people different addresses for one source, and 2 and 3 do so too under both rules (acme / Acme). In 11 and 22 each writer has nothing to guess, but neither rule says the two are one source or which to prefer.",
+  "Everything outside the git lines is word for word the same in both rules, so those answers and guesses are the same.",
+  "In 8 and 28 the rules do not say which line wins when a thing is both a git repository and a web page.",
+  "Neither rule says whether 'the URI' is to be written encoded or as a person reads it (12, 16)."
+ ]
+}

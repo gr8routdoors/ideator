@@ -88,10 +88,64 @@ class InvariantsTest(unittest.TestCase):
         )
 
 
+def page(number: int, address: str) -> str:
+    return f"S-{number} — Page {number}\n*address:* {address}\n*type:* wiki_page · text/markdown"
+
+
+class SourceChecksTest(unittest.TestCase):
+    """Invariants 15 and 16, and the warning for an address (idea-sources.md, release 5)."""
+
+    PIN = "sha256:0123456789abcdef"
+    WIKI = "https://wiki.example.org/pages/4711"
+
+    def cites(self, *tail: str, source: str = "S-1") -> str:
+        lines = [f"I-1 — i\n`imported` · {source}, Limits · {self.PIN} · 2026-12-10 · It sets the limit.", *tail]
+        return make_idea(I=["\n".join(lines)], S=[page(1, self.WIKI)])
+
+    def test_15_numbers(self):
+        self.assertEqual(codes(make_idea(S=[page(1, "`a.md`"), page(2, "`b.md`")])), [])
+        for numbers in ((1, 3), (2,), (1, 1)):
+            text = make_idea(S=[page(n, f"`{i}.md`") for i, n in enumerate(numbers)])
+            self.assertIn("sources", codes(text), numbers)
+
+    def test_15_addresses(self):
+        for one, other in (
+            (self.WIKI, "HTTPS://WIKI.example.org:443/pages/4711"),
+            ("`docs/gr\u00fc.md`", "`docs/gru\u0308.md`"),
+            (self.WIKI, f"https://elsewhere.example/\n*also at:* {self.WIKI}"),
+        ):
+            found = problems(make_idea(S=[page(1, one), page(2, other)]))
+            self.assertTrue([p for p in found if "invariant 15: S-2 has an address of S-1" in p.message], found)
+        for shared in ("none · not recorded", "none · pasted by Kim", "file:///home/kim/a.md"):
+            self.assertEqual(codes(make_idea(S=[page(1, shared), page(2, shared)])), [], shared)
+
+    def test_16(self):
+        self.assertEqual(codes(self.cites()), [])
+        self.assertEqual(codes(self.cites(source="S-2")), ["citation"])
+        new = "*also in:* S-1, Limits · sha256:fedcba9876543210 · 2026-12-12 · in place of S-1, Limits{} · Still so."
+        self.assertEqual(codes(self.cites(new.format(f" · {self.PIN}"))), [])
+        for wrong in ("", " · sha256:1111111111111111"):
+            self.assertEqual(codes(self.cites(new.format(wrong))), ["citation"], wrong)
+
+    def test_an_address_that_the_writer_would_not_store(self):
+        blob = "https://github.com/acme/docs/blob"
+        for address in (
+            f"{blob}/main/a.md?plain=1",
+            f"{blob}/main/a.md#L10",
+            f"{blob}/main/Gr%C3%B6%C3%9Fe.md",
+            "https://github.com/acme/docs.git/blob/main/a.md",
+        ):
+            text = make_idea(S=[page(1, address)])
+            self.assertEqual(codes(text), [], address)
+            self.assertIn("address", codes(text, severity="warning"), address)
+        for address in (f"{blob}/HEAD/a.md", f"{blob}/release%2F2/Größe%20%231.md", self.WIKI, "`docs/a b.md`"):
+            self.assertNotIn("address", codes(make_idea(S=[page(1, address)]), severity="warning"), address)
+
+
 class G4ItemsTest(unittest.TestCase):
     def test_warnings_and_information(self):
         text = make_idea(
-            migrated=False,
+            release=2,
             R=["R-1 — r"],
             CN=["CN-1 — c\n*fails:* R-1\n*contradicts:* I-1"],
             I=["I-1 — i\n*rests on:* A-1", "I-2 — j\n*set aside:* 2026-12-13 · killed by D-2"],
@@ -118,7 +172,7 @@ class G4ItemsTest(unittest.TestCase):
         )
 
     def test_cross_idea_answer_gone_is_warning(self):
-        here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"], migrated=False)
+        here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"], release=2)
         other = make_idea(id="IDEA-002", Q=["Q-1 — x?"], history=[("CN-2", "Q-1", "demoted", "x")])
         ps = problems(here, {"IDEA-002": other})
         self.assertEqual([(p.severity, p.code) for p in ps], [("warning", "answer-gone")])
@@ -134,15 +188,15 @@ class ContradictedAnswerTest(unittest.TestCase):
 
     def test_in_this_idea(self):
         text = make_idea(
-            migrated=False, Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"]
+            release=2, Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"]
         )
         self.assertEqual(
             self.warnings(text), [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")]
         )
 
     def test_in_the_answers_idea(self):
-        here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"], migrated=False)
-        other = make_idea(migrated=False, id="IDEA-002", CN=["CN-2 — c"], I=["I-1 — no\n*contradicts:* CN-2"])
+        here = make_idea(Qr=["Q-1 — q?\n*answered by:* CN-2 in IDEA-002"], release=2)
+        other = make_idea(release=2, id="IDEA-002", CN=["CN-2 — c"], I=["I-1 — no\n*contradicts:* CN-2"])
         self.assertEqual(
             self.warnings(here, {"IDEA-002": other}),
             [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-2 in IDEA-002, which I-1 in IDEA-002 contradicts")],
@@ -150,7 +204,7 @@ class ContradictedAnswerTest(unittest.TestCase):
 
     def test_link_on_the_answer_itself(self):
         text = make_idea(
-            migrated=False, Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c\n*contradicts:* I-3"], I=["I-3 — no"]
+            release=2, Qr=["Q-1 — q?\n*answered by:* CN-1"], CN=["CN-1 — c\n*contradicts:* I-3"], I=["I-3 — no"]
         )
         self.assertEqual(
             self.warnings(text), [("contradicted-answer", "Q-1", "Q-1 is resolved by CN-1, which I-3 contradicts")]
@@ -158,7 +212,7 @@ class ContradictedAnswerTest(unittest.TestCase):
 
     def test_followed_forward_and_none_once_reopened(self):
         moved = make_idea(
-            migrated=False,
+            release=2,
             Qr=["Q-1 — q?\n*answered by:* I-1"],
             CN=["CN-1 — c"],
             I=["I-3 — no\n*contradicts:* I-1"],
@@ -166,7 +220,7 @@ class ContradictedAnswerTest(unittest.TestCase):
         )
         self.assertEqual([w[0] for w in self.warnings(moved)], ["contradicted-answer"])
         reopened = make_idea(
-            migrated=False,
+            release=2,
             Q=["Q-1 — q?\n*answered by:* CN-1\n*reopened:* 2026-12-14 · answer now CN-1"],
             CN=["CN-1 — c"],
             I=["I-3 — no\n*contradicts:* CN-1"],
@@ -185,7 +239,7 @@ class ContradictedAnswerTest(unittest.TestCase):
 
 class FlawItemsTest(unittest.TestCase):
     def test_not_migrated_and_retired_links(self):
-        legacy = make_idea(migrated=False, CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"])
+        legacy = make_idea(release=2, CN=["CN-1 — c"], I=["I-3 — no\n*contradicts:* CN-1"])
         self.assertEqual(
             [(p.severity, p.code, p.message) for p in problems(legacy)],
             [
@@ -247,7 +301,7 @@ class FlawItemsTest(unittest.TestCase):
 
 
 IDEA12 = make_idea(
-    migrated=False,
+    release=2,
     id="IDEA-012",
     I=[
         "I-4 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
@@ -297,7 +351,7 @@ class TakeDownChecksTest(unittest.TestCase):
 
     def test_taking_entry_gone(self):
         gone = make_idea(
-            migrated=False,
+            release=2,
             id="IDEA-012",
             D=[
                 "D-1 — resends\n*contradicts:* A-2 in IDEA-003\n*invalidates:* A-2 in IDEA-003",
@@ -335,7 +389,7 @@ class TakeDownChecksTest(unittest.TestCase):
             history=[("Q-2", "I-1", "pruned", "Pruned?")],
         )
         twelve = make_idea(
-            migrated=False,
+            release=2,
             id="IDEA-012",
             I=["I-4 — resends\n*contradicts:* I-1 in IDEA-003\n*invalidates:* I-1 in IDEA-003"],
         )
@@ -471,9 +525,7 @@ def flawed(
     history: Sequence[tuple[str, str, str, str]] = (),
 ) -> str:
     """A migrated idea with R-1, I-1 and I-2 (unless given), and the given sections and History rows."""
-    return make_idea(
-        R=["R-1 — r"], I=list(i), O=list(o), D=list(d), FL=list(fl), FLf=list(fixed), history=history, migrated=True
-    )
+    return make_idea(R=["R-1 — r"], I=list(i), O=list(o), D=list(d), FL=list(fl), FLf=list(fixed), history=history)
 
 
 class FlawInvariantsTest(unittest.TestCase):
@@ -490,7 +542,7 @@ class FlawInvariantsTest(unittest.TestCase):
         self.assertEqual(codes(text), [])
 
     def test_1_flaws_need_the_section(self):
-        text = make_idea(history=[("FL-1", "-", "rejected", 'Priya: no (was: "gap: x")')], migrated=False)
+        text = make_idea(history=[("FL-1", "-", "rejected", 'Priya: no (was: "gap: x")')], release=2)
         self.assertEqual(codes(text), ["format"])
 
     def test_5_rejected_and_pruned_rows(self):

@@ -70,7 +70,7 @@ class SettingsTest(unittest.TestCase):
         """plugin.json's userConfig declares the settings the hooks read, with the same defaults
         (idea-import.md, Phase 4, step 19)."""
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.4.0")
+        self.assertEqual(manifest["version"], "0.5.0")
         config = manifest["userConfig"]
         defaults = dict(hooks.DEFAULTS, **hooks.CHECK_DEFAULTS, hostile_model=hooks.hostile_model({}))
         self.assertEqual(set(config), set(defaults))
@@ -241,6 +241,15 @@ class HooksTest(unittest.TestCase):
             )
             self.assertEqual(other["hookSpecificOutput"]["permissionDecision"], "deny")
 
+    def test_session_start_ignores_scratch(self):
+        """A download saved there by a command does not come through the guard."""
+        with temp_repo() as r:
+            hook("session-start", {"cwd": str(r.root), "session_id": "s"}, self.env(r))
+            self.assertFalse(r.ideas.exists())
+            r.ideas.mkdir(exist_ok=True)
+            hook("session-start", {"cwd": str(r.root), "session_id": "s"}, self.env(r))
+            self.assertEqual((r.ideas / ".scratch" / ".gitignore").read_text(), "*\n")
+
     def test_pre_tool_scratch(self):
         """The guard lets the agent write its temporary files in the ideas folder's `.scratch/`,
         which ignores itself, and nowhere else in the ideas folder (Devon's decision after Phase 5)."""
@@ -382,7 +391,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
-                    migrated=False,
+                    release=2,
                     title="Retry policy",
                     I=["I-1 — The client retries.\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],
@@ -392,7 +401,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw("IDEA-002", make_idea(id="IDEA-002", title="Other", CN=["CN-1 — d"]))
             r.write_raw(
                 "IDEA-003",
-                make_idea(migrated=False, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
+                make_idea(release=2, id="IDEA-003", title="Third", I=["I-1 — x\n*contradicts:* CN-1 in IDEA-002"]),
             )
             r.adopt_all()
             out = hook("session-start", {"cwd": str(r.root)}, self.env(r))
@@ -441,7 +450,7 @@ class CheckHooksTest(unittest.TestCase):
                 r.write_raw(
                     f"IDEA-{n:03d}",
                     make_idea(
-                        migrated=False,
+                        release=2,
                         id=f"IDEA-{n:03d}",
                         title=("A rather long title " * 6).strip(),
                         I=["I-1 — x\n*contradicts:* CN-1", "I-2 — y\n*contradicts:* CN-2"],
@@ -465,7 +474,7 @@ class CheckHooksTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
-                    migrated=False,
+                    release=2,
                     title="Retry policy",
                     I=["I-1 — x\n*contradicts:* CN-1"],
                     CN=["CN-1 — c"],

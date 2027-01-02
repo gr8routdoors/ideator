@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any
 
-from tests.helpers import Repo, make_idea, set_now, temp_repo
+from idea.sources import digest
+
+from tests.helpers import WIKI, Repo, make_idea, set_now, temp_repo
 from tests.test_staging import CUJ7, ST, merge, setup, stage
 
 
@@ -110,7 +113,7 @@ class CheckFieldsTest(unittest.TestCase):
             r.write_raw(
                 "IDEA-001",
                 make_idea(
-                    migrated=False,
+                    release=2,
                     Q=["Q-1 — q?"],
                     CN=["CN-1 — c"],
                     I=["I-1 — The vendor client retries.\n*contradicts:* CN-1"],
@@ -165,6 +168,7 @@ class StagingStatusTest(unittest.TestCase):
                         "flaws": 1,
                         "hostile": False,
                         "for_review": False,
+                        "before_pinning": None,
                         "blocked": [],
                     }
                 ],
@@ -188,12 +192,25 @@ class StagingStatusTest(unittest.TestCase):
                         "id": "IDEA-001",
                         "import": "IMPORT-001",
                         "merged": "2026-12-15T09:30:00Z",
-                        "sources": [{"name": "wiki/Retry"}],
+                        "sources": [{"source": "S-1", "title": WIKI.title, "text": digest(WIKI.text)}],
                     }
                 ],
             )
             r.run("record", "IDEA-001", stdin=f"**I-new1 — later**\n{ST}")
             self.assertEqual(r.run("status")[1]["undo"], [])
+
+    def test_status_undo_ends_with_the_migration(self):
+        """A merge that release 4 made: any command that could undo it migrates the idea first."""
+        with temp_repo() as r:
+            r.write_raw("IDEA-001", make_idea(release=4))
+            r.commit()
+            now = digest(r.read("IDEA-001"))
+            record = {"import": "IMPORT-001", "target": "IDEA-001", "new": False, "merged": "2026-12-15T09:30:00Z"}
+            folder = r.ideas / ".imports" / "merged" / "IMPORT-001"
+            (folder / "undo").mkdir(parents=True)
+            (folder / "record.json").write_text(json.dumps({**record, "sources": [], "after_sha256": now}))
+            out = r.run("status")[1]
+            self.assertEqual((out["unmigrated"]["ideas"], out["undo"]), (["IDEA-001"], []))
 
 
 if __name__ == "__main__":

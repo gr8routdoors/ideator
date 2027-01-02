@@ -8,8 +8,9 @@ from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 from typing import Callable as RuntimeCallable
 
-from . import closure, flaws, grammar
+from . import citations, closure, flaws, grammar
 from .check import Problem, check_idea, failures, take_down_problems
+from .citations import Citation
 from .document import (
     Entry,
     HistoryRow,
@@ -26,6 +27,7 @@ from .document import (
     fix_stands_for,
     prefix_of,
 )
+from .matching import BadMatch, SourceMatch, match_sources
 from .report import Directive, NewEntry, Report
 
 if TYPE_CHECKING:
@@ -56,6 +58,7 @@ class Refused(Exception):
 class Result:
     def __init__(self) -> None:
         self.assigned: dict[str, str] = {}
+        self.sources: list[SourceMatch] = []  # what each staged source that is cited became (release 5)
         self.moved: dict[str, str] = {}
         self.reopened: list[str] = []
         self.readded: list[dict[str, str]] = []
@@ -206,7 +209,9 @@ def _apply_report(
     changed = copy.deepcopy(idea)
     mapping = _number_placeholders(changed, report.placeholders)
     res.assigned = dict(mapping)
-    rep = report.renumber(mapping)
+    _refuse_lost_citations(idea, report)
+    res.sources = _match_sources(changed, report)
+    rep = report.renumber({**mapping, **{match.staged: match.source for match in res.sources}})
     run = _Run(changed, idea, orig_load, today, res)
     _file_new_entries(run, rep.new_entries)
     for d in rep.directives:
@@ -357,6 +362,39 @@ def _number_placeholders(idea: Idea, placeholders: list[str]) -> dict[str, str]:
     return mapping
 
 
+def _match_sources(idea: Idea, report: Report) -> list[SourceMatch]:
+    """Give the idea each staged source that an item of the report cites (release 5)."""
+    first_cited: dict[str, int] = {}
+    for reported in report.citations():
+        first_cited.setdefault(reported.citation.cited.source, reported.line)
+    staged = sorted((s.source for s in report.sources if s.source.id in first_cited), key=lambda s: s.number)
+    last_read: dict[str, str] = {}
+    for citation in (c for e in idea.entries() for c in e.passages()):
+        last_read[citation.cited.source] = max(citation.date, last_read.get(citation.cited.source, ""))
+    try:
+        return match_sources(idea.sources, staged, last_read)
+    except BadMatch as ex:
+        raise Refused(f"report line {first_cited[ex.staged]}: {ex.message}") from ex
+
+
+def _refuse_lost_citations(idea: Idea, report: Report) -> None:
+    """A staged entry that corrects one of the idea's can repeat its citations, as long as one still
+    has them: the idea may have changed since, and then `S-1` can be another document."""
+    there: list[Citation] | None = None
+    for reported in report.citations():
+        citation = reported.citation
+        if reported.is_cite or citation.names_document or citations.is_staged(citation.cited.source):
+            continue
+        if there is None:
+            there = [c for e in idea.entries() for c in citations.carried(e.passages())]
+        if citation not in there:
+            raise Refused(
+                f"report line {reported.line}: {reported.entry} repeats the citation '{citation.render()}', and no "
+                f"entry of {idea.id} has it any more",
+                f"give {reported.entry} a citation of a staged source, or leave it out",
+            )
+
+
 def _file_new_entries(run: _Run, new_entries: list[NewEntry]) -> None:
     """G§10 step 3: file new entries."""
     for ne in new_entries:
@@ -394,7 +432,21 @@ def _cite(run: _Run, d: Directive) -> None:
         aside_note = e.latest_note("set aside")
         why = "discarded" if e.prefix == "D" else f"set aside by {aside_note.by}" if aside_note else "taken down"
         raise Refused(f"report line {d.line}: {e.id} is not standing ({why}); cite needs a standing entry")
-    e.tail.append(Note("also in", run.today, document=d.document, passage=d.passage))
+    before = run.before.get(d.entry)
+    if err := citations.replacement_error(d.citation, before.passages() if before else []):
+        raise Refused(f"report line {d.line}: {err}")
+    _add_citation(e, d.citation, len(before.passages()) if before else 0)
+
+
+def _add_citation(e: Entry, citation: Citation, earlier: int) -> None:
+    """Add a citation to an entry that had `earlier` ones before this import. One that takes the place
+    of some goes right after those, because it leaves what this import adds as it is."""
+    at = len(e.tail)
+    if citation.in_place_of is not None:
+        cited = [(i, t.citation) for i, t in enumerate(e.tail) if isinstance(t, Note) and t.citation]
+        added = cited[earlier - (1 if e.provenance.citation else 0) :]
+        at = next((i for i, c in added if c.in_place_of is None), at)
+    e.tail.insert(at, Note.also_in(citation))
 
 
 def _move(run: _Run, d: Directive) -> None:
@@ -456,7 +508,8 @@ def _merge(run: _Run, d: Directive) -> None:
     _refuse_merging_a_contradiction(run, d, a, b)
     idea.remove_entry(a)
     idea.history.append(HistoryRow(a.id, b.id, "merged", run.today, f'{d.reason} (was: "{a.headline}")'))
-    # G§5: notes that count each, and take-down links, go to the kept entry, in order.
+    # G§5: its citations, notes that count each, and take-down links go to the kept entry, in order.
+    b.tail.extend(Note.also_in(c) for c in citations.carried(a.passages()))
     b.tail.extend(t for t in a.tail if _carried_by_merge(t, idea.id))
 
 
@@ -488,7 +541,7 @@ def _refuse_merging_a_contradiction(run: _Run, d: Directive, a: Entry, b: Entry)
 
 def _carried_by_merge(t: Link | Note, idea_id: str) -> bool:
     if isinstance(t, Note):
-        return t.kind in grammar.CUMULATIVE_NOTES
+        return t.kind in grammar.CUMULATIVE_NOTES and t.citation is None
     return t.name == "invalidates" or (t.name == "kills" and any(r.idea and r.idea != idea_id for r in t.refs))
 
 
@@ -1164,7 +1217,7 @@ def _take_down(run: _Run, d: Directive) -> None:
     c = run.copies[d.idea]
     old = c.entry(end)
     how = {"invalidate": "invalidated", "kill": "killed", "close": "closed"}[d.kind]
-    if run.idea.migrated:
+    if run.idea.has_flaws_section:
         _refuse_unless_contradiction_recorded(run, d, subject, end)
     rested_on_by = _rested_on_by(c, end)
     answers = _answers_resting_on(c, end)
@@ -1185,7 +1238,7 @@ def _take_down(run: _Run, d: Directive) -> None:
     run.res.taken_down.append(
         {"entry": f"{end} in {d.idea}", "how": how, "rested_on_by": rested_on_by, "answers": answers}
     )
-    if not run.idea.migrated:
+    if not run.idea.has_flaws_section:
         run.pending.append((d, subject.id, end))
 
 

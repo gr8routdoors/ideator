@@ -12,9 +12,14 @@ import shlex
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from . import gitutil, state
+from .index import SCRATCH
+
+if TYPE_CHECKING:
+    from .noticed import News
+    from .store import Store
 
 BIN = Path(__file__).resolve().parents[2] / "bin" / "idea"
 CONTEXT_CAP = 2000
@@ -29,7 +34,13 @@ GUARD_REASON = (
     "subcommand) with the command prefix from the session-start context instead. Temporary "
     "files (a long report, a pasted source) go in the ideas folder's .scratch/ folder."
 )
-SCRATCH = ".scratch"  # the agent's temporary files; the one place in the ideas folder it may write
+
+
+class Answer(NamedTuple):
+    """What a hook writes, and what is left to do once it is written."""
+
+    output: dict[str, Any]
+    then: Callable[[], None] | None = None
 
 
 def settings(env: Mapping[str, str] | None = None) -> dict[str, Any]:
@@ -141,6 +152,8 @@ def _import_line(m: Mapping[str, Any]) -> str:
     `- IMPORT-016 → IDEA-014, hostile review, 7 Flaws`."""
     if m.get("invalid"):
         return f"- {m['id']} is not a valid staging file: run `idea check {m['id']}`"
+    if m.get("before_pinning"):
+        return f"- {m['before_pinning']}"
     if m.get("hostile"):
         # "1 staged import: IMPORT-016, hostile review of IDEA-014, 7 Flaws" (release 3)
         if not m["items"]:
@@ -202,7 +215,7 @@ def _unmigrated_line(st: Mapping[str, Any]) -> list[str]:
     return [line + "; the next change migrates the folder, or run idea migrate"]
 
 
-def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any]:
+def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> Answer:
     root, ideas, data, cfg = locate(hook_input, env)
     cfg = dict(cfg, **check_settings(env))
     session_id = hook_input.get("session_id")
@@ -218,16 +231,36 @@ def session_start(hook_input: Mapping[str, Any], env: Mapping[str, str] | None =
     ]
     if not ideas.is_dir():
         ctx = "\n".join([*head, "No ideas yet."])
-        return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+        return Answer({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}})
+    if not (ideas / SCRATCH).is_symlink():
+        ignore_scratch(ideas / SCRATCH)
 
     from .status import status
     from .store import Store
 
-    st = status(Store(ideas, data))
+    store = Store(ideas, data)
+    st = status(store)
+    news = _source_news(store, st["selected"])
     selection = _selection_lines(root, st)
-    ctx = _fitted_context([*head, *selection], st, _unmigrated_line(st) + _status_tail(st))
-    msg = _session_message(st, auto_check=cfg["auto_check"])
-    return {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    ctx = _fitted_context([*head, *selection], st, _unmigrated_line(st) + _status_tail(st), news.line)
+    msg = _session_message(st, auto_check=cfg["auto_check"]) + (f"\n{news.line}" if news.line else "")
+    output = {"systemMessage": msg, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}
+    telling = news.told
+    if telling is None:
+        return Answer(output)
+    return Answer(output, lambda: state.set_told(data, ideas, st["selected"], telling))
+
+
+def _source_news(store: Store, selected: str | None) -> News:
+    """What changed in the sources of the selected idea. Whatever goes wrong here, the session still
+    gets the rest: how to run the writer at all."""
+    from .noticed import News, news
+
+    try:
+        idea = store.reader().load(selected) if selected else None
+        return news(store, idea) if idea is not None and idea.migrated else News()
+    except Exception:
+        return News()
 
 
 def _selection_lines(root: Path, st: dict[str, Any]) -> list[str]:
@@ -268,14 +301,17 @@ _CONTEXT_SIZES = [
 ]
 
 
-def _fitted_context(lines: list[str], st: dict[str, Any], tail: list[str]) -> str:
-    """The fullest status block that fits CONTEXT_CAP, cut to it if none does."""
+def _fitted_context(lines: list[str], st: dict[str, Any], tail: list[str], news: str) -> str:
+    """The fullest status block that fits CONTEXT_CAP, cut to it if none does. `news` of the sources is
+    in it only where every idea and import that can be shown is."""
+    all_shown = [size for size in _CONTEXT_SIZES if size[1:] == (MAX_ACTIVE, MAX_STALLED)] if news else []
     ctx = ""
-    for title_len, n_active, n_stalled in _CONTEXT_SIZES:
-        block = _active_block(st, title_len, n_active) + _imports_block(st, n_active) + _stalled_block(st, n_stalled)
-        ctx = "\n".join(lines + block + tail)
-        if len(ctx) <= CONTEXT_CAP:
-            break
+    for sizes, more in ((all_shown, [news]), (_CONTEXT_SIZES, [])):
+        for title_len, n_active, n_stalled in sizes:
+            shown = _active_block(st, title_len, n_active) + _imports_block(st, n_active)
+            ctx = "\n".join([*lines, *more, *shown, *_stalled_block(st, n_stalled), *tail])
+            if len(ctx) <= CONTEXT_CAP:
+                return ctx
     return ctx[:CONTEXT_CAP]
 
 
@@ -340,7 +376,7 @@ def _session_message(st: dict[str, Any], *, auto_check: bool) -> str:
     return msg
 
 
-def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:
+def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> Answer | None:
     _root, ideas, data, _cfg = locate(hook_input, env)
     sel = state.get_active(data, ideas)
     if not sel:
@@ -353,7 +389,7 @@ def prompt(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) 
             msg += _counts_text(counts)
     except (OSError, ValueError, AttributeError, TypeError, KeyError):
         pass
-    return {"systemMessage": msg}
+    return Answer({"systemMessage": msg})
 
 
 def _counts_text(counts: Mapping[str, Any]) -> str:
@@ -370,7 +406,7 @@ def _counts_text(counts: Mapping[str, Any]) -> str:
     return out
 
 
-def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> dict[str, Any] | None:
+def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None) -> Answer | None:
     _root, ideas, _data, _cfg = locate(hook_input, env)
     ti: Any = hook_input.get("tool_input") or {}
     raw = ti.get("file_path") or ti.get("notebook_path")
@@ -383,21 +419,24 @@ def pre_tool(hook_input: Mapping[str, Any], env: Mapping[str, str] | None = None
     if p == ideas or ideas in p.parents:
         scratch = ideas / SCRATCH
         if scratch in p.parents and Path(os.path.realpath(scratch)) == scratch:
-            _ignore_scratch(scratch)
+            ignore_scratch(scratch)
             return None
-        return {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": GUARD_REASON,
+        return Answer(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": GUARD_REASON,
+                }
             }
-        }
+        )
     return None
 
 
-def _ignore_scratch(scratch: Path) -> None:
+def ignore_scratch(scratch: Path) -> None:
     """The scratch folder ignores itself, so the agent's temporary files are never committed
-    (idea-import.md, "Data"). Done before the agent's first write there."""
+    (idea-import.md, "Data"). Done at session start, because a file that a command saves there does
+    not come through the guard, and before the agent's first write there."""
     try:
         scratch.mkdir(parents=True, exist_ok=True)
         gi = scratch / ".gitignore"
@@ -407,7 +446,7 @@ def _ignore_scratch(scratch: Path) -> None:
         pass
 
 
-HANDLERS: dict[str, Callable[[Mapping[str, Any]], dict[str, Any] | None]] = {
+HANDLERS: dict[str, Callable[[Mapping[str, Any]], Answer | None]] = {
     "session-start": session_start,
     "prompt": prompt,
     "pre-tool": pre_tool,
@@ -418,9 +457,12 @@ def main(name: str) -> None:
     try:
         raw = sys.stdin.read()
         hook_input: Any = json.loads(raw) if raw.strip() else {}
-        out = HANDLERS[name](hook_input)
-        if out is not None:
-            sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+        answer = HANDLERS[name](hook_input)
+        if answer is not None:
+            sys.stdout.write(json.dumps(answer.output, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+            if answer.then is not None:
+                answer.then()
     except Exception:
         if name == "pre-tool":
             sys.stdout.write(json.dumps({"systemMessage": "idea: edit guard failed; this edit was not checked"}) + "\n")

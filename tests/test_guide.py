@@ -13,7 +13,7 @@ import re
 import unittest
 from pathlib import Path
 
-from idea import grammar
+from idea import grammar, sources
 from idea.check import check_idea
 from idea.document import Idea, parse, render
 from idea.report import parse_report
@@ -193,6 +193,7 @@ class Reference(unittest.TestCase):
 
     def test_committed_column_matches_the_gitignore(self):
         lib = "\n".join(p.read_text(encoding="utf-8") for p in (PLUGIN / "lib" / "idea").glob("*.py"))
+        lib = lib.replace('f"{FOLDER}/"', f'"{sources.FOLDER}/"')
         ignored = set(re.findall(r'ensure_ignored\([^,]+, "([^"]+)"\)', lib))
         ignored |= set(re.findall(r'gi\.write_text\("([^"\\]+)\\n"', lib))
         self.assertIn(".lock", ignored)
@@ -217,7 +218,7 @@ class Troubleshooting(unittest.TestCase):
     """Each quoted message, split at the parts that vary, is still in the code."""
 
     def test_quoted_messages_exist_in_the_code(self):
-        sources = "\n".join(
+        code = "\n".join(
             p.read_text(encoding="utf-8")
             for p in [
                 *list((PLUGIN / "lib" / "idea").glob("*.py")),
@@ -226,7 +227,7 @@ class Troubleshooting(unittest.TestCase):
             ]
         )
         # Join string literals split over lines ("…; "\n    "the …") as Python does.
-        sources = re.sub(r'"\s*\n\s*f?"', "", sources)
+        code = re.sub(r'"\s*\n\s*f?"', "", code)
         text = (GUIDE / "troubleshooting.md").read_text(encoding="utf-8")
         missing: list[str] = []
         headings = re.findall(r"^### (.*)", text, re.MULTILINE)
@@ -239,7 +240,7 @@ class Troubleshooting(unittest.TestCase):
         for quoted in messages:
             for piece in re.split(r"…|\b(?:IDEA|IMPORT|[A-Z]{1,2})-\d+\b|\d+|\n|—.*", quoted):
                 chunk = piece.strip(" :;,.()")
-                if len(chunk) >= 12 and chunk not in sources:
+                if len(chunk) >= 12 and chunk not in code:
                     missing.append(chunk)
         self.assertEqual(missing, [])
 

@@ -4,21 +4,31 @@ import unittest
 from collections.abc import Iterable
 from typing import Any
 
+from idea import citations
 from idea.apply import Refused, Result, apply_report, prunable
 from idea.check import check_idea, failures
 from idea.document import Idea, parse, render
-from idea.report import parse_report
+from idea.report import Report, parse_report
 
-from tests.helpers import fixture, make_idea
+from tests.helpers import DEFAULT_PROV, fixture, make_idea
 
 TODAY = "2026-12-15"
 A = "`assumed` · - · 2026-12-15"
 
 
+def dated(report: str) -> Report:
+    """The report as staging and merging give it to the idea, with the day of each `cite`."""
+    rep = parse_report(report)
+    for d in rep.directives:
+        if d.kind == "cite":
+            d.fields["citation"] = d.citation._replace(date=TODAY)
+    return rep
+
+
 def rec(text: str, report: str, *, reconcile: bool = True, others: dict[str, str] | None = None) -> tuple[Idea, Result]:
     idea = parse(text)
     ideas = {k: parse(v) for k, v in (others or {}).items()}
-    new, res = apply_report(idea, parse_report(report), reconcile=reconcile, load=ideas.get, today=TODAY)
+    new, res = apply_report(idea, dated(report), reconcile=reconcile, load=ideas.get, today=TODAY)
     # Every result must render and re-parse identically.
     assert render(parse(render(new))) == render(new)
     return new, res
@@ -499,18 +509,46 @@ def refusal2(
     raise AssertionError("not refused")
 
 
+CAP = "S-1, Constraints · sha256:9be07712ac3d5e40"
+CITING = make_idea(
+    R=["R-1 — Must be fast."],
+    A=["A-1 — Assumed thing."],
+    I=["I-1 — Insight.\n`discovered` · a.py · 2026-12-13"],
+    S=["S-1 — Retry solutioning\n*address:* `docs/retry.md`\n*type:* wiki_page"],
+)
+
+
 class CiteTest(unittest.TestCase):
     def test_cite_standing_entry(self):
-        new, res = rec(BASE, "**cite R-1** · wiki/Retry, Constraints", reconcile=False)
-        self.assertEqual(new.entry("R-1").tail[-1].render(), "*also in:* wiki/Retry, Constraints · 2026-12-15")
+        new, res = rec(CITING, f"**cite R-1** · {CAP} · Gives the cap.", reconcile=False)
+        self.assertEqual(new.entry("R-1").tail[-1].render(), f"*also in:* {CAP} · 2026-12-15 · Gives the cap.")
         self.assertEqual(res.changed, [("R-1", "also in", 1)])
         self.assertEqual(new.history, [])
 
-    def test_cite_placeholder_and_moved_entry(self):
-        new, _ = rec(BASE, f"**I-new1 — i**\n{A}\n**cite I-new1** · doc.md, p1")
-        self.assertEqual(new.entry("I-2").tail[-1].render(), "*also in:* doc.md, p1 · 2026-12-15")
-        new, _ = rec(BASE, "**move A-1 → I** · promoted · found\n**cite A-1** · doc.md, p2")
-        self.assertEqual(new.entry("I-2").tail[-1].render(), "*also in:* doc.md, p2 · 2026-12-15")
+    def test_one_passage_for_two_reasons(self):
+        report = f"**cite R-1** · {CAP} · Gives the cap.\n**cite R-1** · {CAP} · Names who set it."
+        new, _ = rec(CITING, report, reconcile=False)
+        self.assertEqual([c.reason for c in new.entry("R-1").passages()], ["Gives the cap.", "Names who set it."])
+
+    def test_cite_a_moved_entry(self):
+        new, _ = rec(CITING, f"**move A-1 → I** · promoted · found\n**cite A-1** · {CAP} · Shows it.")
+        self.assertEqual(new.entry("I-2").tail[-1].render(), f"*also in:* {CAP} · 2026-12-15 · Shows it.")
+
+    def test_in_place_of(self):
+        text = CITING.replace(DEFAULT_PROV, f"`imported` · {CAP} · 2026-12-13 · Gives the cap.", 1)
+        new_pin = "S-1, Constraints · sha256:41d0c6a7e95b3f28"
+        new, _ = rec(text, f"**cite R-1** · {new_pin} · in place of {CAP} · Still gives the cap.")
+        r1 = new.entry("R-1")
+        self.assertEqual([c.reason for c in citations.compared(r1.passages())], ["Still gives the cap."])
+        self.assertEqual(len(r1.passages()), 2)
+        self.assertIn(
+            "nothing takes its place",
+            refusal(text, f"**cite R-1** · {CAP} · in place of {new_pin} · Still gives the cap."),
+        )
+        self.assertIn(
+            "is as it was: leave out 'in place of'",
+            refusal(text, f"**cite R-1** · {CAP} · in place of {CAP} · Still gives the cap."),
+        )
 
     def test_cite_refused(self):
         text = make_idea(
@@ -520,21 +558,21 @@ class CiteTest(unittest.TestCase):
             history=[("A-1", "D-1", "invalidated", "x")],
         )
         self.assertIn(
-            "D-1 is not standing (discarded); cite needs a standing entry", refusal(text, "**cite D-1** · doc.md, p1")
+            "D-1 is not standing (discarded); cite needs a standing entry", refusal(text, f"**cite D-1** · {CAP} · x")
         )
         self.assertIn(
             "Q-1 is not standing (set aside by I-1); cite needs a standing entry",
-            refusal(text, "**cite Q-1** · doc.md, p1"),
+            refusal(text, f"**cite Q-1** · {CAP} · x"),
         )
-        self.assertIn("A-1 is no longer live; its content is now D-1", refusal(text, "**cite A-1** · doc.md, p1"))
+        self.assertIn("A-1 is no longer live; its content is now D-1", refusal(text, f"**cite A-1** · {CAP} · x"))
 
 
 class AlsoInTest(unittest.TestCase):
     def test_several_kept_in_order_and_on_moves(self):
-        t, _ = rec(BASE, "**cite A-1** · one.md, p1\n**cite A-1** · two.md, p2")
-        self.assertEqual([n.document for n in t.entry("A-1").notes("also in")], ["one.md", "two.md"])
+        t, _ = rec(CITING, f"**cite A-1** · {CAP} · One.\n**cite A-1** · S-1, line 4 · sha256:41d0c6a7e95b3f28 · Two.")
+        self.assertEqual([c.reason for c in t.entry("A-1").passages()], ["One.", "Two."])
         t, _ = rec(render(t), "**move A-1 → I** · promoted · evidence")
-        self.assertEqual([n.document for n in t.entry("I-2").notes("also in")], ["one.md", "two.md"])
+        self.assertEqual([c.reason for c in t.entry("I-2").passages()], ["One.", "Two."])
 
     def test_carried_on_merge(self):
         text = make_idea(
@@ -557,7 +595,7 @@ class AlsoInTest(unittest.TestCase):
 def release2(**kw: Any) -> str:
     """A release 2 file (not migrated): release 2's open-conflict rule and take-down
     precondition still hold for it in `apply_report` (release 3, step 8)."""
-    return make_idea(migrated=False, **kw)
+    return make_idea(release=2, **kw)
 
 
 CONFLICT = release2(R=["R-1 — r"], O=["O-1 — o"], I=["I-1 — i\n*contradicts:* CN-1"], CN=["CN-1 — c", "CN-2 — d"])

@@ -17,10 +17,11 @@ import json
 import os
 import re
 from collections.abc import Container, Generator, Iterable
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, NamedTuple, Optional, Union, cast
 
-from . import clock, digests, gitutil, grammar, index
+from . import addresses, clock, digests, gitutil, grammar, index, oldform
 from .apply import Refused
 from .document import (
     ENTRY_ID_RE,
@@ -111,20 +112,8 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def ensure_ignored(ideas_dir: PathLike, line: str) -> None:
-    """Append `line` to the ideas folder's .gitignore when it is missing."""
-    gi = Path(ideas_dir) / ".gitignore"
-    text = gi.read_text(encoding="utf-8") if gi.exists() else ""
-    if line in text.splitlines():
-        return
-    if text and not text.endswith("\n"):
-        text += "\n"
-    gi.write_text(text + line + "\n", encoding="utf-8")
-
-
 def make_record_dir(store: Store, file_id: str) -> Path:
-    if not review_dir(store).is_dir():
-        ensure_ignored(store.ideas_dir, ".review/")
+    gitutil.ensure_ignored(store.ideas_dir, ".review/")  # each time: another branch's .gitignore may lack it
     d = record_dir(store, file_id)
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -289,12 +278,13 @@ def _parse_or_none(text: str) -> Idea | None:
         return None
 
 
-def _checked_idea(store: Store, file_id: str) -> Idea | None:
-    p = record_dir(store, file_id) / "checked.md"
-    try:
-        return _parse_or_none(p.read_text(encoding="utf-8"))
-    except OSError:
-        return None
+def _copy_of(store: Store, idea: Idea, name: str) -> Idea | None:
+    """The copy of the idea that a check read, `checked.md` or `full.md`. One from before release 5
+    is read with the sources that the idea has now, so that no entry looks changed for it."""
+    copy = _parse_or_none(read_text_or_empty(record_dir(store, idea.id) / name))
+    if copy is not None:
+        oldform.read_with(copy, idea.sources, partial(addresses.of_name, root=store.base))
+    return copy
 
 
 class Diff:
@@ -359,7 +349,7 @@ def uncovered(store: Store, file_id: str, idea: Idea | Staging | None = None) ->
             return Diff([], problem=False)
     if not isinstance(idea, Idea):
         raise TypeError(f"{file_id} is an idea: its record compares an Idea, not a staging file")
-    return diff(idea, _checked_idea(store, file_id))
+    return diff(idea, _copy_of(store, idea, "checked.md"))
 
 
 # ------------------------------------------------------------------ the bundle
@@ -692,8 +682,7 @@ def copy_reviewer_files(store: Store) -> ReviewerFiles:
     """Copy the standard, its extract and the two personas into `.review/reviewer/`, each
     written again when its source's or its copy's SHA-256 differs from `reviewer.json`'s
     ("Reviewer files"). Release 3's copies and its `persona` and `brief` entries go."""
-    if not review_dir(store).is_dir():
-        ensure_ignored(store.ideas_dir, ".review/")
+    gitutil.ensure_ignored(store.ideas_dir, ".review/")  # each time: another branch's .gitignore may lack it
     d = review_dir(store) / "reviewer"
     d.mkdir(parents=True, exist_ok=True)
     for old in RELEASE_3_COPIES:
@@ -739,7 +728,7 @@ def copy_sources(store: Store, import_id: str, sources: Iterable[tuple[str, Path
     `sources.json` ({"<n>": {"name", "sha256"}}). No path is built from a name."""
     d = make_record_dir(store, import_id) / "sources"
     d.mkdir(exist_ok=True)
-    sj: dict[str, Any] = read_json(d / "sources.json") or {}
+    sj = source_names(d)
     by_name: dict[str, str] = {v["name"]: k for k, v in sj.items()}
     for name, path in sources:
         data = Path(path).read_bytes()
@@ -753,6 +742,31 @@ def copy_sources(store: Store, import_id: str, sources: Iterable[tuple[str, Path
         sj[n] = {"name": name, "sha256": hashlib.sha256(data).hexdigest()}
     _write_json(d / "sources.json", dict(sorted(sj.items(), key=lambda kv: int(kv[0]))))
     return sj
+
+
+def source_names(folder: Path) -> dict[str, dict[str, str]]:
+    """What `sources.json` says of the texts that a hostile review was given."""
+    file = folder / "sources.json"
+    if not file.exists():
+        return {}
+    value: Any = read_json(file)
+    if not _is_names(value):
+        raise Refused(
+            f"{file} is damaged, so which texts the hostile review was given cannot be told",
+            "discard the review and start another; after its merge, delete its record with `idea undo IMPORT-NNN "
+            "--forget`",
+        )
+    return value
+
+
+def _is_names(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    rows = cast("dict[str, Any]", value)
+    return all(
+        n.isdecimal() and isinstance(row, dict) and isinstance(cast("Any", row).get("name"), str)
+        for n, row in rows.items()
+    )
 
 
 # ------------------------------------------------------------------ preparing a check
@@ -790,7 +804,7 @@ def prepare(
         idea = _parse_or_none(text)
         if idea is None:
             return None
-    d = diff(idea, _checked_idea(store, file_id))
+    d = diff(idea, _copy_of(store, idea, "checked.md"))
     if not d and not full:
         return None
     if reader is None:
@@ -1478,7 +1492,7 @@ class _IdeaStandIn(NamedTuple):
         return {"full": full_check, "quick": quick, "fixes": fixes}
 
     def _full_copy(self, full_check: int) -> Idea:
-        fcopy = _parse_or_none(read_text_or_empty(record_dir(self.store, self.file_id) / "full.md"))
+        fcopy = _copy_of(self.store, self.idea, "full.md")
         if fcopy is None:
             raise _NoStandIn(f"the copy check {full_check} read is missing")
         return fcopy

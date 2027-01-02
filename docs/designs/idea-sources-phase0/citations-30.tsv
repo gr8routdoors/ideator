@@ -1,0 +1,31 @@
+document	kind	entry	passage	reason
+transcript	R	The nightly run must finish within its thirty-minute window.	00:01:42 Priya	Priya gives the window and the reason for it, finance's import at 02:30, as an agreement with finance.
+transcript	R	Requests to the vendor must stay at or under 600 a minute, retries included.	00:14:20 Priya	Priya restates the contract's cap for the notes and says in so many words that retries count.
+transcript	R	Every retry should appear in the job log.	00:03:18 Lena	Lena first says must, then takes it back to a nice-to-have, so the priority is should.
+transcript	I	All 429s of the last thirty nights came between 02:00 and 02:10.	00:03:50 Lena	Lena reports what the dashboards show: fourteen nights of thirty, none after ten past.
+transcript	I	The 2019 vendor client retries a 429 three times with a fixed one-second wait.	00:04:59 Sam	Sam read the client's code and gives the count, the delay and that it then raises.
+transcript	A	The vendor client does not know the job's deadline.	lines 80–86	The question, Devon's unchecked guess and Priya's word that it is an assumption are three turns; all are needed for its kind.
+transcript	CN	Retry at the job level with the client's retries off.	00:11:01 Priya	Priya states the decision for the group: job level, client retries zero, backoff with jitter capped by the window.
+transcript	O	Add a second pass over the failed records at the end of the run.	00:08:12 Marco	Marco describes the option and why it would work, that the 429s are over by then.
+transcript	Q	What happens to records still failing when the window closes?	00:11:53 Lena	Lena asks it with both answers she can see, a partial file or a failed job.
+transcript	RK	Job retries on top of the client's own multiply calls by four and could trip the cap.	00:09:02 Lena	Lena names the multiplication and the consequence, an hour's throttling of the account.
+wiki	R	A nightly run must finish within its 30-minute window.	Constraints	The section sets the window and its two ends, 02:00 and 02:30.
+wiki	I	From version 3.2 the vendor client accepts a per-call deadline.	lines 13–14	Marco found it in the changelog; it replaces the assumption that the client knows no deadline.
+wiki	I	The vendor sends Retry-After on every 429.	lines 16–17	The claim is for every response, which is what lets the job rely on the header.
+wiki	RK	The Retry-After claim is unchecked and may be wrong.	Open points	The page itself says that nobody has compared it with the vendor's documentation.
+wiki	O	Honour Retry-After in the job, capped by the time left in the window.	line 21	One of the two options, with the cap as part of it.
+wiki	O	Give the client the time left as its deadline and let it retry.	line 23	The other option; it depends on the client taking a deadline.
+wiki	Q	Does the vendor's documentation confirm Retry-After on every 429?	Open points	It is listed as open and has no owner.
+wiki	I	Finance picks the file up at 02:30.	lines 8–9	The pick-up time is what the end of the window comes from.
+wiki	I	The two ways to wait were worked out in a session with Priya, Devon, Marco and Sam.	lines 3–4	It gives the day and who was there, so who can be asked.
+wiki	Q	Which of the two options do we take?	Options	The section lists two options and chooses neither.
+design	R	Checks must work with no other plugin installed.	lines 56–56	The paragraph says that an install without the other plugin's marketplace fails to load at all.
+design	CN	A quick undo writes no History row.	line 69	The goal defines the undo as byte for byte what was there before, with no row.
+design	R	A quick check of a 1,000-line idea should cost about 25,000 tokens.	line 67	It gives the target and the size of idea it is meant for.
+design	CN	Only the latest merge into an idea can be quickly undone.	line 108	It says why: the next write deletes the copies, and older ones would cost later work.
+design	CN	Withdrawing an entry goes only through a staged import.	line 114	The reason given is that each withdraw is then previewed, checked and approved.
+design	I	Taking a bad import back by hand needs a report for each entry.	The Problem	The section describes what release 3 leaves a person to do after a wrong import.
+design	I	After an upgrade the writer still accepts the old persona option and ignores it.	CUJ 23: Upgrading from release 3	Step 3 has a session from before the upgrade that still passes the option.
+design	CN	A quick undo is refused when another idea cites a number the merge gave out.	line 109	It lists the refusals and the one case that only warns, a committed file.
+design	NG	Bringing back what a bad import moved or closed is not attempted.	line 79	It says what a correcting import cannot restore and what to do in its place.
+design	R	What the plugin does when a correcting import is made too late for an undo must be told in one line.	CUJ 19: Too late for a quick undo	Step 2 has the agent say so in one line and offer the correcting import.

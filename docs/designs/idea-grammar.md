@@ -13,7 +13,7 @@ This document defines what an idea is made of and the rules for how the parts fi
 
 **Words from the plugin design used here.** The *writer* is the plugin's script (`bin/idea`), which makes every change to an idea file. `idea check` is its command that verifies the invariants in §11. A *report* is what the agent sends the writer for one turn (§10). The *person* is the human working on the idea; the *agent* is Claude, following the plugin's skill. The *ideas folder* is where idea files live (`.ideas/` by default). The *idea standard* is the plugin's written guide to the judgments in §12, which a fresh-context reviewer (the *fresh-reader check*) applies.
 
-Release 1 implements all of this document as it stood before release 2. Release 2 ([`idea-import.md`](idea-import.md)) adds: imported entries of every kind a new entry can have, the `also in` note and the `cite` directive, open conflicts, take-downs from another idea, and import staging files (§13). Release 3 ([`idea-hostile-review.md`](idea-hostile-review.md)) adds Flaws (kind `FL`, §3): the `reviewed` provenance, the `targets` link, the `fixed by` note, the `## Flaws` section, the `flaw` directive, `rejected` History rows, and reopening and re-adding Flaws. It retires the `contradicts` link and open conflicts: a contradiction is a Flaw (§4). Passages changed in release 3 are marked *(release 3)*.
+Release 1 implements all of this document as it stood before release 2. Release 2 ([`idea-import.md`](idea-import.md)) adds: imported entries of every kind a new entry can have, the `also in` note and the `cite` directive, open conflicts, take-downs from another idea, and import staging files (§13). Release 3 ([`idea-hostile-review.md`](idea-hostile-review.md)) adds Flaws (kind `FL`, §3): the `reviewed` provenance, the `targets` link, the `fixed by` note, the `## Flaws` section, the `flaw` directive, `rejected` History rows, and reopening and re-adding Flaws. It retires the `contradicts` link and open conflicts: a contradiction is a Flaw (§4). Passages changed in release 3 are marked *(release 3)*. Release 5 ([`idea-sources.md`](idea-sources.md)) adds sources: the `## Sources` section, the citation of a source with its hash and its reason in `imported` provenance, `also in` and `cite`, and staged sources (§10, §13). Passages it changed are marked *(release 5)*.
 
 ## Part 1: The model
 
@@ -141,9 +141,9 @@ A fix **stands** while: for (b), always (nothing brings back an entry taken down
 | `discovered` | Found by looking | The file, command or place |
 | `derived` | Reasoned from other entries | `from` and the entries it was reasoned from |
 | `assumed` | Taken as true for now | none |
-| `imported` | Taken from another document | The document and passage: a timestamp and speaker, a heading or a line range |
+| `imported` | Taken from another document | A citation *(release 5)*: a source of the idea (§9), the passage (a timestamp and speaker, a heading, an id in the page or a line range), a hash of that passage, the date and the reason the entry rests on it |
 
-A new entry with `imported` provenance may be of any kind a new entry can have (`D` entries are never new, §5). A conclusion with `imported` provenance, new or reached by a move, must carry a `confirmed by` note naming the person who agreed to it (§11, invariant 10); for an import, that is the person who approved it. A claim taken from a person speaking in a recorded source is `imported`, not `stated`: `stated` is for what a person says in the session, and the passage of an imported entry names the speaker. A new imported requirement always carries a `priority` note, even for `must`.
+A new entry with `imported` provenance may be of any kind a new entry can have (`D` entries are never new, §5). A conclusion with `imported` provenance, new or reached by a move, must carry a `confirmed by` note naming the person who agreed to it (§11, invariant 10); for an import, that is the person who approved it. A claim taken from a person speaking in a recorded source is `imported`, not `stated`: `stated` is for what a person says in the session, and the passage of an imported entry names the speaker. The form of a passage, and how the writer finds it in the source, are in [`idea-sources.md`](idea-sources.md), "A citation". A new imported requirement always carries a `priority` note, even for `must`.
 
 **Notes** are dated facts about an entry, appended to its tail. Each note kind on an entry is a history of its own: the latest one counts (except `also in`, where each note counts), and earlier ones stay as a record.
 
@@ -155,7 +155,7 @@ A new entry with `imported` provenance may be of any kind a new entry can have (
 | `state` | risks and Flaws | The risk's state (`open`, `mitigated` or `accepted`), when, why, and for `accepted` who. On a Flaw *(release 3)*: `accepted` or `open` (an acceptance withdrawn), each with when, who and why |
 | `fixed by` | Flaws | *(release 3)* The entry that settles the Flaw (its fix), when, who decided and why. Its entry is a citation. The latest counts; earlier ones stay as a record |
 | `set aside` | any kind | Written by the writer when a `kills` or `supersedes` link to the entry is recorded (§4): when, and by which entry. A set-aside entry stays where it is but is no longer standing. In a resolved idea, it is also written when an entry of an active idea kills this one (§5), and then names that entry with its idea |
-| `also in` | any kind | Another source says the same as this entry: the document and passage, and the date it was noted. Unlike other notes, every `also in` note counts, not only the latest; none replaces the provenance |
+| `also in` | any kind | *(release 5)* A further passage the entry rests on: a citation as in `imported` provenance, whose reason says how. The passage may say the same as the entry, or something else it needs. Unlike other notes, every `also in` note counts, not only the latest, and none replaces the provenance line. One may take the place of an earlier citation of the entry, which stays as a record but is no longer compared with its source ([`idea-sources.md`](idea-sources.md), "Citing again"). One source may be cited many times, by many entries or by one, each time with its own reason; no citation is joined with another or dropped as a repeat |
 | `invalidated by` | any kind | Written by the writer, only in a resolved idea, when an entry of an active idea invalidates this one (§5): when, and by which entry. The entry stays where it is but is no longer standing. The `invalidates` link limits which kinds can carry it |
 
 ### 4. Links
@@ -207,7 +207,7 @@ Every change to an idea is one of these, applied by the writer, which also updat
 | **add** | A new entry is filed at the end of its kind's section with the next number for its prefix. `D` entries cannot be added, only reached by a move | none | no |
 | **link** | A link line is appended to a live entry's tail | none | no |
 | **move** | A live entry's content is re-filed under a new kind with the next number for that prefix. Provenance, body and tail are unchanged; the headline is unchanged unless the move gives a new one. A move to `D` adds the first body line `Invalidated: <reason>` or `Killed: <reason>` | old → new, with the move's operation; if the headline changed, the note ends `(was: "<old headline>")` | yes |
-| **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped, except that the removed entry's `also in` notes, and its `invalidates` links and `kills` links into another idea, are appended to the kept entry, in order; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
+| **merge** | One entry is removed because it says the same as another standing entry of the same kind. The removed entry's tail is dropped, except that the removed entry's citations that are still compared, its `imported` provenance first, each as an `also in` note without its `in place of` *(release 5; before it, only its `also in` notes)*, and its `invalidates` links and `kills` links into another idea, are appended to the kept entry, in order; citations to it follow forward to the kept entry | removed → kept, `merged`, note keeps the removed headline | no |
 | **answer** | An open question moves, with its number, into `Resolved`, and gains an `answered by` link, to an entry in this idea or another | none | no |
 | **prune** | An answered question is removed to save space. *(release 3)* A fixed Flaw whose fix stands and leads to an entry of this idea is removed likewise | removed → answering entry, `pruned`, note is exactly its headline. For a Flaw: removed → its fix followed forward, `pruned`, note `<reviewer>; <type> of <targets>: <headline>` (`<reviewer>; <type>: <headline>` with no target), its targets as cited, joined by `, ` | no |
 | **fork** | An open question becomes a new idea; both sides gain a fork link | none | no |
@@ -317,8 +317,9 @@ Notation: `"…"` is literal text, `[…]` is optional, `{…}` repeats zero or 
 ```ebnf
 idea-file      = header title-line [forked-from] contract
                  problem requirements assumptions questions options insights
-                 conclusions risks [flaws] discarded resolution history ;
-                 (* [flaws]: absent only in a file release 3 has not yet written *)
+                 conclusions risks [flaws] discarded [sources] resolution history ;
+                 (* [flaws]: absent only in a file release 3 has not yet written;
+                    [sources]: absent only in a file release 5 has not yet written *)
 
 header         = "---" NL
                  "id: " json-string NL            (* "IDEA-001" *)
@@ -352,6 +353,7 @@ risks          = "## Risks" NL ( empty | entry-RK { entry-RK } ) ;
 flaws          = "## Flaws" NL ( empty | entry-FL { entry-FL } )
                  "### Fixed" NL ( empty | entry-FL { entry-FL } ) ;   (* release 3 *)
 discarded      = "## Discarded" NL ( empty | entry-D { entry-D } ) ;
+sources        = "## Sources" NL ( empty | source { source } ) ;                  (* release 5 *)
 resolution     = "## Resolution" NL ( empty | resolution-line { resolution-line } ) ;
 history        = "## History" NL ( empty | history-table ) ;
 empty          = "*(none yet)*" NL ;
@@ -364,6 +366,16 @@ heading-FL     = "**FL-" number " — " flaw-type ": " headline "**" ;   (* rele
 flaw-type      = "contradiction" | "inconsistency" | "error" | "gap" | "unsupported" ;
 number         = nonzero-digit { digit } ;
 headline       = text, one line, not ending in "*" ;
+
+source         = "**S-" number " — " title "**" NL                              (* release 5 *)
+                 "*address:* " source-address NL { "*also at:* " source-address NL }
+                 "*type:* " source-type NL ;
+source-address = path-name | url | "none · " text ;      (* the stored form *)
+path-name      = "`" { any character but "`" and a line end } "`" ;    (* a path or a branch, not empty *)
+                 (* url: a scheme, ":" and no space or control character *)
+source-type    = type-name [ " · " media-type ] [ " · generated" ] ;
+type-name      = lowercase { lowercase | digit | "_" } ;
+
 body-line      = text-line | blank ;              (* trailing blank lines belong to no entry *)
 tail-line      = link-line | note-line ;
 
@@ -371,7 +383,8 @@ provenance     = "`stated` · " person " · " date
                | "`discovered` · " location " · " date
                | "`derived` · from " entry-ref { ", " entry-ref } " · " date
                | "`assumed` · - · " date
-               | "`imported` · " document ", " passage " · " date
+               | "`imported` · " source-citation " · " date " · " reason        (* release 5 *)
+               | "`imported` · " old-citation " · " date
                | "`reviewed` · " reviewer " · " date ;       (* release 3; only on FL *)
 reviewer       = person ;                       (* and without "; " *)
 
@@ -392,7 +405,8 @@ note-line      = "*confirmed by:* " person " · " date
                | "*set aside:* " date " · " ( "killed by " | "superseded by " ) entry-id [ " in " idea-id ]
                | "*state:* " ( "open" | "mitigated" ) " · " date " · " reason
                | "*state:* accepted · " date " · " person " · " reason
-               | "*also in:* " document ", " passage " · " date
+               | "*also in:* " source-citation " · " date [ replaced ] " · " reason   (* release 5 *)
+               | "*also in:* " old-citation " · " date
                | "*invalidated by:* " date " · " entry-id " in " idea-id
                | "*fixed by:* " date " · " entry-ref " · " person " · " reason       (* release 3, on FL *)
                | "*reopened:* " date " · fix now " ( entry-ref | "-" )                (* on FL *)
@@ -436,11 +450,20 @@ rejected-note  = person ": " reason " (was: \"" flaw-type [ " of " entry-ref { "
 withdrawn-note = person ": " reason " (was: \"" headline "\")" ;     (* release 4 *)
 
 date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* local time *)
+
+source-citation = "S-" number ", " passage " · " hash ;                          (* release 5 *)
+old-citation   = "S-" number ", " passage ;      (* only written by the migration to release 5 *)
+replaced       = " · in place of S-" number ", " passage [ " · " hash ] ;  (* no hash for an old-citation *)
+hash           = [ "file " ] "sha256:" 16-hex ;
 ```
 
-**Free text.** `person`, `location`, `document`, `passage`, `reason`, `summary`, `note` and `title` are single lines of text. None may contain ` · `; `person` and `document` may not contain `, `. The writer refuses text that breaks this rather than escaping it.
+*(release 5)* **Sources and citations.** A source is one document the idea cites: its title, its address, any other addresses it has been read at, and its type. `generated` marks one produced from other documents. The addresses a person or agent may enter, and the one form the writer stores each in, are in [`idea-sources.md`](idea-sources.md), "Addresses". Sources are in number order, and a source is never removed; one that nothing cites any more stays. A source is not an entry: no link, move or History row names one, and an `S-n` written in prose is prose.
 
-`link-name` does not include `invalidates`, so no report writes it except through a take-down (§10); a `link` directive or a new entry may not write a `kills` link into another idea either. The `also in` note is not a citation (§4): its document and passage are prose, like a provenance's. The identifiers in a pruned or rejected Flaw's History note are prose to invariant 4, as every History note is; only the writer reads them, to re-add a pruned Flaw *(release 3)*.
+In a citation, the part after the passage tells the two forms apart: a hash, or, in one the migration wrote, a date. No part holds ` · `, so each is where the last ends. The writer refuses a reason that starts like a hash, or with `in place of S-`. The hash is of the passage alone, or, with `file`, of the bytes of a file that is not text.
+
+**Free text.** `person`, `location`, `passage`, `reason`, `summary`, `note` and `title` are single lines of text. None may contain ` · `; `person` may not contain `, `. The writer refuses text that breaks this rather than escaping it. A headline and the title of a source do not end in `*`.
+
+`link-name` does not include `invalidates`, so no report writes it except through a take-down (§10); a `link` directive or a new entry may not write a `kills` link into another idea either. The `also in` note cites a source, not an entry (§4): its passage and reason are prose, like a provenance's. The identifiers in a pruned or rejected Flaw's History note are prose to invariant 4, as every History note is; only the writer reads them, to re-add a pruned Flaw *(release 3)*.
 
 **Order.** Within each section, and within `Resolved`, entries are in number order. A new or moved entry has the highest number of its prefix, so it goes last; a reopened question goes back to its number's place.
 
@@ -453,7 +476,16 @@ date           = digit digit digit digit "-" digit digit "-" digit digit ;   (* 
 A report is what the agent sends the writer for one turn: new entries and directives. A directive is one line. An entry runs from its heading to the next entry heading or directive. Blank lines between items are ignored.
 
 ```ebnf
-report         = { new-entry | directive } ;
+report         = { staged-source | new-entry | directive } ;
+
+staged-source  = "**S-new" number " — " title "**" NL                           (* release 5 *)
+                 "*address:* " given-address NL "*type:* " source-type NL
+                 [ "*same as:* S-" number NL ] ;
+given-address  = source-address
+               | url [ " · " path-name ] " · " given-branch ;  (* a repository and a path, or a link to a file;
+                                                                  url may be git's short form, git@host:path *)
+given-branch   = "branch " path-name | "default branch" [ " " path-name ] ;
+staged-citation = "S-new" number ", " passage [ " · " hash ] ;    (* the writer writes the hash anew *)
 
 new-entry      = new-heading NL provenance NL { body-line NL } { new-tail-line NL } ;
 new-heading    = "**" new-prefix "-new" number " — " headline "**" ;
@@ -464,6 +496,7 @@ new-tail-line  = "*" link-name ":* " refs
                | "*addresses:* " address { ", " address }
                | "*confirmed by:* " person " · " date            (* on a new CN *)
                | "*targets:* " refs                              (* on a new FL, release 3 *)
+               | "*also in:* " ( ( staged-citation | source-citation ) " · " date " · " reason | old-citation )    (* release 5 *)
                | "*priority:* " priority " · " date " · " reason ; (* on a new R; omit for must
                                                                     (except on an imported requirement,
                                                                     which always carries one) *)
@@ -484,7 +517,7 @@ risk-state     = "**risk " entry-id arrow ( "open" | "mitigated" ) "** · " reas
                | "**risk " entry-id arrow "accepted** · " person " · " reason ;
 close-risk     = "**risk " entry-id arrow "closed** · " reason
                | "**risk " entry-id arrow "happened as " entry-id "** · " reason ;
-cite           = "**cite " entry-id "** · " document ", " passage ;
+cite           = "**cite " entry-id "** · " staged-citation [ replaced ] " · " reason ;   (* release 5 *)
 take-down      = "**" ( "invalidate" | "kill" | "close" ) " " entry-id " in " idea-id
                  " by " entry-id "** · " reason ;    (* the second entry-id: no placeholder *)
 flaw           = "**flaw " entry-id arrow "fixed by " entry-ref "** · " person " · " reason
@@ -495,9 +528,11 @@ withdraw       = "**withdraw " entry-id "** · " person " · " reason ;
 arrow          = " → " | " -> " ;
 ```
 
-Anywhere in a report, an `entry-id` may be a placeholder, except the subject of a take-down (after `by`), which must already be in the idea. The writer adds today's date to every note and History row a directive creates. `cite` only adds, so it is accepted without a reconciling report. A take-down changes another idea and records the person's decision, so it is accepted only in a reconciling report.
+Anywhere in a report, an `entry-id` may be a placeholder, except the subject of a take-down (after `by`), which must already be in the idea. The writer adds today's date to every note and History row a directive creates. A take-down changes another idea and records the person's decision, so it is accepted only in a reconciling report.
 
 *(release 3)* A new Flaw carries `reviewed` provenance and, unless it is a gap without targets, a `targets` tail line; it only adds, so it needs no reconciling report. A `contradicts` link is no longer written by a report, on a new entry or by `link`: a contradiction is recorded as a contradiction Flaw. In a `flaw` directive the fix E is cited as in a link (a placeholder of the same report is allowed) and means the entry as it stood when the report began, followed through moves made earlier in the same report; the `fixed by` note stores it as it is once the report is applied.
+
+*(release 5)* Staged sources, imported entries and `cite` stand only in a report sent to the writer for staging (§13); a report to an idea holds none of them. There, the provenance of an imported entry, and each `also in` line, has a `staged-citation`, or a citation that an entry of the target has and that still counts, word for word but for its `replaced`: with its hash and reason, or an old one with neither. A `cite` names an entry of the target, not a staged one, and `replaced` names a citation that entry has. A staged source's address is as the agent gives it, and the writer converts it.
 
 A new imported requirement must carry a `priority` tail line. A new imported conclusion in a report sent to the writer for staging (§13) needs no `confirmed by` line, and may not carry one: the merge adds it.
 
@@ -543,12 +578,14 @@ Everything else only adds, and is always accepted. (The plugin marks a reconcili
 12. Every `invalidated by` note, and every `set aside` note naming an entry of another idea, names an entry that, followed forward, carries the matching link to this entry (`invalidates` or `kills`); and every `invalidates` link, and every `kills` link into another idea, names an entry that, followed forward, carries the matching note naming this one.
 13. *(release 3)* Every Flaw's provenance is `reviewed`, or `derived` from exactly one identifier whose History row is a `pruned` Flaw; no other kind has `reviewed` provenance. A contradiction has exactly one `targets` link, naming exactly two different entries, at least one in its own idea; an `inconsistency`, `error` or `unsupported` Flaw has at least one target; a Flaw other than a contradiction names only entries of its own idea; a Flaw carries no link but `targets` and no note but `state`, `reopened` and `fixed by`, and no entry links to a Flaw.
 14. *(release 3)* A Flaw is under `### Fixed` exactly when the last of its `fixed by` and `reopened` notes is a `fixed by`, and then its fix stands (§3); its latest `state` note is not `accepted` then, nor on a contradiction ever. When the fix does not stand because it was taken down from another idea (the idea is resolved), a failure here is a warning instead, as invariant 8 does for questions; the Flaw reopens at the idea's next report once it is restored. *(release 4)* A fix of kind (b) that is a withdrawn target stands.
+15. *(release 5)* Sources are numbered from 1, with no number missing or used twice, and no two have the same address, `also at` lines included ([`idea-sources.md`](idea-sources.md), "Addresses"). Two sources whose address is `none · …` never have the same one.
+16. *(release 5)* Every citation of a source names one in the file, and an `in place of` names the source, passage and hash of a citation above it in the entry.
 
 The plugin adds its own checks on the index and on changes made outside the writer; see `idea-plugin.md`.
 
 ### 12. Judgments: not in the grammar
 
-These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said (from release 2 this one is the agent's rule when writing, and the reviewer no longer judges it, since it cannot know what was said); whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test. For imports: whether an imported entry says only what its passage says; whether its passage lets a reader find the words; whether an `also in` source really says the same; and whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made). *(release 3)* For Flaws: whether a Flaw is right, and whether its type fits, is the person's judgment at review; whether a fix really settles it is the person's judgment when fixing, recorded with their reason. Neither consistency check judges a Flaw.
+These are written in the idea standard and reviewed by the fresh-reader check, not enforced: whether an insight has enough evidence; whether a conclusion was really confirmed; whether a `stated` entry says only what the person said (from release 2 this one is the agent's rule when writing, and the reviewer no longer judges it, since it cannot know what was said); whether an option really meets or fails a requirement; whether a requirement's priority is right; whether a risk is mitigated enough; whether the links make sense; and whether the file passes the re-entry test. For imports: whether an imported entry says only what its passage says; whether its passage lets a reader find the words; whether the reason in a citation says what the entry takes from the passage, and whether the passage bears it out *(release 5)*; and whether the kind an imported entry claims is supported by the source (an aside is not a requirement; a suggestion is an option; a conclusion is a decision the source records as made). *(release 3)* For Flaws: whether a Flaw is right, and whether its type fits, is the person's judgment at review; whether a fix really settles it is the person's judgment when fixing, recorded with their reason. Neither consistency check judges a Flaw.
 
 ### 13. Import staging files
 
@@ -561,7 +598,7 @@ An **import staging file** holds an import the person has not yet approved: prop
 3.  `title`: for a target, the target's title; for `new`, the proposed title.
 4.  `created`: a date.
 5.  `updated`: a date.
-6.  `sources`: every document name used in the staged entries' provenance and in `cite` changes, in order of first use in the file.
+6.  `sources`: the titles of the staged sources that the entries and the changes cite, in order of first use in the file. *(release 5; before it, document names.)*
 7.  `target_digest`: the SHA-256 (64 lowercase hexadecimal characters) of the target file when Effects were last computed; `""` for `new`.
 8.  `last_used`: an object with the keys `R`, `A`, `Q`, `O`, `I`, `CN`, `RK`, `FL` and `C`, each the highest number used so far in this file for that prefix, dropped and replaced items included. *(release 3)* A release 2 staging file lacks `FL`, which then reads as 0 and is written at the next staging command.
 9.  `resolves_into`: for `new` only, the `resolves_into` list of the idea the merge opens (§7), from `--resolves-into`.
@@ -580,15 +617,21 @@ Keys 11 and 12 are optional and come last, in that order, each present only when
 5.  a blank line;
 6.  for `new` only: `## Problem`, a blank line, the problem's lines (escaped as in an idea file, §9), a blank line;
 7.  the sections `## Requirements`, `## Assumptions`, `## Open questions`, `## Options`, `## Insights`, `## Conclusions`, `## Risks` and *(release 3)* `## Flaws` (staged Flaws, without `### Fixed`; absent in a release 2 staging file), each written as in an idea file: the heading, a blank line, then each entry followed by a blank line, or `*(none yet)*` and a blank line. There is no `### Resolved`: a staged question can be answered only by a change, which takes effect at merge. There is no `Discarded`, `Resolution` or `History` section: nothing in a staging file has a history;
-8.  `## Changes to IDEA-NNN` (for `new`, `## Changes`), a blank line, one line per change in `C-n` order or `*(none yet)*`, and a blank line;
-9.  `## Effects`, a blank line, and the effects lines. The file ends with a line break after the last one.
+8.  *(release 5)* `## Sources`, a blank line, then each staged source followed by a blank line. The section is absent when nothing is staged there;
+9.  `## Changes to IDEA-NNN` (for `new`, `## Changes`), a blank line, one line per change in `C-n` order or `*(none yet)*`, and a blank line;
+10. `## Effects`, a blank line, and the effects lines. The file ends with a line break after the last one.
 
 ```ebnf
 change-line    = "- C-" number " · " directive ;        (* a G§10 directive, one line *)
-effects        = new-line changes-line reopens-line readds-line aside-line
+effects        = new-line { source-line } changes-line reopens-line readds-line aside-line
                  flaws-line blocked-line { warning-line } size-line ;
 new-line       = "- New entries: " ( "none" | number-map { ", " number-map } ) ;
 number-map     = placeholder " → " entry-id ;
+source-line    = "- Source: S-new" number " → S-" number                       (* release 5 *)
+                 " (" ( "known" [ " as " title ] | "new" [ ", same " ( "file name" | "title" ) " as S-" number ] ) ") · "
+                 source-address { " · " mark } ;
+mark           = "not as on the remote branch" | "default branch not known"
+               | "default branch taken to be " path-name ;
 changes-line   = "- Changes: " ( "none" | change { "; " change } ) ;
 change         = id ": " how " (C-" number ")" ;
 reopens-line   = "- Reopens: " ( "none" | id { ", " id } ) ;
@@ -609,6 +652,8 @@ Here `id` is a staged entry's placeholder or an identifier of the target, `item`
 
 A staged entry is written as a new entry of a report is (§10), with its placeholder in place of an identifier. It may not carry a `confirmed by` note: the merge adds the approver's.
 
+*(release 5)* **Staged sources.** A staged source is written as in a report (§10), with its address in the stored form (§9) and a last line the writer adds: `*read:* <date> · text sha256:<64 digits>`, then ` · file sha256:<64 digits>` for a file that is not text, ` · given` when the agent gave the text, and any marks of its Effects line. The digits of the text name the writer's copy of it. The writer puts a hash in every citation of a staged source. `S-newN` numbers follow the highest in the file; a staged source is never removed from it, so none is reused. A staging file of releases 2 to 4 that cites a document by name can still be shown and discarded, and nothing else: its items are staged again from the document.
+
 **Placeholders.** Each staged entry is headed by a placeholder (§10), which is its item ID for as long as it is staged: `I-new1`, `RK-new2`. The prefix fixes the kind. A new placeholder takes the number after `last_used` for its prefix, so placeholders are numbered per prefix in order of addition and never reused after a drop or a replace. A staged entry is added at the end of its section; the entries one report adds go there in placeholder-number order, whatever order the report gives them. So within a section entries are always in placeholder order. Links between staged entries, and from staged entries to the target's entries, use placeholders and the target's real IDs; a staged entry may cite a placeholder staged after it.
 
 **Staging-file order.** Where staged entries are numbered (in Effects, and at merge), they are taken in section order (`R`, `A`, `Q`, `O`, `I`, `CN`, `RK`, then `FL`, release 3), then by position within the section. A citation never changes that order: in the example below, `Q-new1` cites `I-new2`, and `I-new1` still becomes I-2. Final numbers appear only in Effects, as they would be if merged now. Because nothing else in a staging file uses final numbers, a change to the target never renumbers it.
@@ -618,6 +663,7 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
 **Effects** is written by the writer only. It is what applying the staging file to the target as it is now would do, with each number the merge would give a staged entry written as its placeholder. It lists:
 
 *   new entries, each placeholder with the number it would get;
+*   *(release 5)* staged sources, each with the source of the target it is, or the number it would get, and its address ([`idea-sources.md`](idea-sources.md), "Matching a staged source at the merge");
 *   changes to existing entries, each with what happens to it (`how`) and the change that does it:
     *   `cite`: `also in`;
     *   `answer Q by X`: `answered by X`;
@@ -633,10 +679,10 @@ A staged entry is written as a new entry of a report is (§10), with its placeho
 *   entries set aside;
 *   *(release 3)* Flaws the merge would reopen (`FL-3 (fix now D-4)`; *(release 4)* `fix now -` when the fix is withdrawn) and re-add (`FL-3 → FL-9 (re-added)`), in place of release 2's open conflicts added;
 *   blocked items: items the merge would refuse, or `the whole file` when a refusal belongs to no item, in which case the line reads `- Blocked: the whole file` whatever else is blocked;
-*   warnings the merge would add: those the result has and the target does not;
+*   warnings the merge would add: those the result has and the target does not; *(release 5)* and, for each source of the target that the import has read again, the citations whose passage has changed or is gone;
 *   the size after the merge against the budget.
 
-**Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm`, `risk … accepted`, *(release 3)* `flaw` and *(release 4)* `withdraw` directive. Staged Flaws are numbered in staging-file order, kept and rejected-at-staging alike: a Flaw rejected at staging is created and removed in the same write. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
+**Merging.** A merge turns the staging file into a report (§10): the staged entries in staging-file order, each a new entry headed by its placeholder, then each change's directive in `C-n` order. *(release 5)* Each `S-newN` in a citation is replaced by the source it is matched with, which is added to the target's Sources section when it is new. The approver's name is written in every confirmation: `*confirmed by:* <approver> · <date>` on every staged conclusion, and the approver in every staged `confirm`, `risk … accepted`, *(release 3)* `flaw` and *(release 4)* `withdraw` directive. Staged Flaws are numbered in staging-file order, kept and rejected-at-staging alike: a Flaw rejected at staging is created and removed in the same write. The report is applied to the target as a reconciling report, or, for `new`, to the idea the merge opens, in the same write.
 
 This example is a staging file against IDEA-001, after an agent staged a wiki page and the person dropped one proposed change. The page conflicts with CN-1, so the agent staged a contradiction Flaw beside the new insight. *(changed in release 3: release 2 staged a `contradicts` link on I-new2 and wrote `- Open conflicts added: I-new2 contradicts CN-1` in place of `- Flaws reopened`; release 3 still reads such a file.)*
 
@@ -647,7 +693,7 @@ target: "IDEA-001"
 title: "Retry policy for batch jobs"
 created: "2026-12-15"
 updated: "2026-12-15"
-sources: ["wiki/Retry-solutioning"]
+sources: ["Retry solutioning"]
 target_digest: "9c1e4b7a0d2f6e8c3b5a7d9f1e0c2b4a6d8f0e1c3b5a7d9f2e4c6b8a0d1f3e5c"
 last_used: {"R": 0, "A": 0, "Q": 1, "O": 2, "I": 2, "CN": 0, "RK": 0, "FL": 1, "C": 3}
 ---
@@ -672,21 +718,21 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 ## Options
 
 **O-new1 — Honour Retry-After in the job and cap the wait at the remaining window.**
-`imported` · wiki/Retry-solutioning, Options · 2026-12-15
+`imported` · S-new1, Options · sha256:a793ab8fcc2afce5 · 2026-12-15 · The page proposes it as its second option, with the cap.
 *addresses:* Q-1
 
 **O-new2 — Pass the remaining window to the vendor client as a deadline.**
-`imported` · wiki/Retry-solutioning, Options · 2026-12-15
+`imported` · S-new1, Options · sha256:a793ab8fcc2afce5 · 2026-12-15 · The page proposes it as its third option.
 *addresses:* Q-1
 
 ## Insights
 
 **I-new1 — The vendor client accepts a per-call deadline since version 3.2.**
-`imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
+`imported` · S-new1, Vendor behaviour · sha256:630ba09448af5221 · 2026-12-15 · The section names the version that brought the deadline.
 *supports:* A-1
 
 **I-new2 — The vendor now sends Retry-After on every 429.**
-`imported` · wiki/Retry-solutioning, Vendor behaviour · 2026-12-15
+`imported` · S-new1, Vendor behaviour · sha256:630ba09448af5221 · 2026-12-15 · The section reports it from the vendor's own release notes.
 
 ## Conclusions
 
@@ -703,14 +749,22 @@ Nothing in this file is in IDEA-001 yet. It is merged when the person approves i
 The page says the vendor now sends Retry-After on every 429; CN-1 retries with a fixed wait.
 *targets:* I-new2, CN-1
 
+## Sources
+
+**S-new1 — Retry solutioning**
+*address:* https://wiki.example.org/pages/4711
+*type:* wiki_page · text/html
+*read:* 2026-12-15 · text sha256:3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274 · given
+
 ## Changes to IDEA-001
 
-- C-1 · **cite R-1** · wiki/Retry-solutioning, Constraints
+- C-1 · **cite R-1** · S-new1, Constraints · sha256:e225063b944e4b1d · The page gives the same 30-minute window, and names the team that set it.
 - C-2 · **answer Q-2 by I-new1**
 
 ## Effects
 
 - New entries: Q-new1 → Q-3, O-new1 → O-3, O-new2 → O-4, I-new1 → I-2, I-new2 → I-3, FL-new1 → FL-1
+- Source: S-new1 → S-1 (new) · https://wiki.example.org/pages/4711
 - Changes: R-1: also in (C-1); Q-2: answered by I-new1 (C-2)
 - Reopens: none
 - Re-adds: none
@@ -719,7 +773,7 @@ The page says the vendor now sends Retry-After on every 429; CN-1 retries with a
 - Blocked: none
 - Warning: Q-1 is resolved by CN-1, which I-new2 contradicts
 - Warning: CN-1 stands with an open Flaw: FL-new1
-- Size after merge: 224 of 1000 lines
+- Size after merge: 228 of 1000 lines
 ```
 
 ## Choices made in this grammar
@@ -837,6 +891,10 @@ The retry happens inside the client library, before our code sees the error.
 **D-1 — The vendor client does not retry failed calls.**
 `assumed` · - · 2026-12-13
 Invalidated: The client retries 429 responses three times (I-1).
+
+## Sources
+
+*(none yet)*
 
 ## Resolution
 

@@ -9,7 +9,7 @@ import os
 import re
 import select
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn, cast
 
@@ -43,6 +43,7 @@ def build_parser() -> Parser:
     sub.required = True
     _add_report_commands(sub.add_parser)
     _add_idea_commands(sub.add_parser)
+    _add_source_commands(sub.add_parser)
     _add_check_commands(sub.add_parser)
     return p
 
@@ -52,8 +53,30 @@ def _add_writer_options(p: Parser) -> None:
     p.add_argument("--state", help="the plugin data folder (absolute)")
     p.add_argument("--default-budget", type=int, help="size budget for new ideas")
     p.add_argument("--session", help="the session ID: keep check records and apply their gates")
-    p.add_argument("--persona", help="ignored; kept so sessions started before 0.4.0 keep working")
     p.add_argument("--no-auto-check", action="store_true", help="prepare no check after ordinary changes")
+
+
+def _add_document_options(p: Parser, source: str, file: str) -> None:
+    """--source and --file, with what each is for in this command."""
+    p.add_argument(
+        "--source",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("NAME", "PATH"),
+        help=source,
+    )
+    p.add_argument(
+        "--file",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("NAME", "PATH"),
+        help=file,
+    )
+
+
+THE_FILE = "the document of a source itself, when the writer cannot open it and you have the file"
 
 
 def _add_report_commands(add_parser: AddParser) -> None:
@@ -67,7 +90,7 @@ def _add_report_commands(add_parser: AddParser) -> None:
     r.add_argument("idea", nargs="?")
     r.add_argument("--reconcile", action="store_true")
     r.add_argument("--repair", metavar="IDEA", help="add the link a take-down cut short left missing")
-    r.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    _add_document_options(r, "the text of a source of the report, S-newN", THE_FILE)
     r.add_argument("--report", metavar="PATH", help="read the report from PATH instead of stdin")
 
     sg = add_parser("stage", help="stage an import (report on stdin or in --report)")
@@ -77,21 +100,25 @@ def _add_report_commands(add_parser: AddParser) -> None:
     sg.add_argument("--problem")
     sg.add_argument("--resolves-into", action="append", default=[])
     sg.add_argument("--budget", type=int)
-    sg.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "PATH"))
+    _add_document_options(
+        sg,
+        "the text of a source: S-newN of the report, or, with --hostile, a source of the idea or a new document",
+        THE_FILE,
+    )
     sg.add_argument("--report", metavar="PATH")
     sg.add_argument("--for-review", action="store_true", help="stage decisions as options, to review them (OQ8)")
     sg.add_argument("--hostile", action="store_true", help="stage a hostile review of the idea (no report is read)")
     sg.add_argument(
         "--withdraw-from",
-        metavar="IMPORT-NNN|DOCUMENT",
-        help="stage a correcting import that withdraws what an import created, or what came from a document",
+        metavar="IMPORT-NNN|S-n",
+        help="stage a correcting import that withdraws what an import created, or what came from a source",
     )
 
     dr = add_parser("drop", help="remove items from a staging file")
     dr.add_argument("staging")
     dr.add_argument("--items", required=True)
 
-    rp = add_parser("replace", help="replace one item of a staging file (stdin)")
+    rp = add_parser("replace", help="replace one item or source of a staging file (stdin)")
     rp.add_argument("staging")
     rp.add_argument("--item", required=True)
 
@@ -155,12 +182,25 @@ def _add_idea_commands(add_parser: AddParser) -> None:
     se.add_argument("--none", action="store_true")
 
 
+def _add_source_commands(add_parser: AddParser) -> None:
+    so = add_parser("sources", help="the sources of an idea, and what became of each passage that it cites")
+    so.add_argument("idea")
+    so.add_argument("--forget", metavar="S-n", help="delete the copies of a source's text in this checkout")
+    _add_document_options(so, "the text of a source of the idea, S-n, as it is now", THE_FILE)
+
+    pa = add_parser("passages", help="print entries beside the passages they rest on")
+    pa.add_argument("idea", help="IMPORT-NNN, or IDEA-NNN with at least one entry")
+    pa.add_argument("items", nargs="*", metavar="ITEM", help="a staged entry or a change (I-new1, C-1), or an entry")
+    pa.add_argument("--from", dest="start", type=int, metavar="N", help="start at the Nth item of an import")
+    _add_document_options(pa, "the text of a source of the idea, S-n, as it is now", THE_FILE)
+
+
 def _add_check_commands(add_parser: AddParser) -> None:
     add_parser("status", help="active ideas, stalled ranking, outside changes")
     c = add_parser("check", help="failures, warnings and information")
     c.add_argument("idea", nargs="?")
     add_parser("reindex", help="rebuild index.yml")
-    add_parser("migrate", help="turn release 2's contradicts links into contradiction Flaws")
+    add_parser("migrate", help="bring every idea into the form of this release")
     rb = add_parser("review-bundle", help="prepare a consistency check by hand")
     rb.add_argument("idea")
     rb.add_argument("--full", action="store_true")
@@ -184,28 +224,32 @@ def _add_check_commands(add_parser: AddParser) -> None:
 
 
 def emit(obj: Any, code: int = 0) -> NoReturn:
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    """Write a result: text as it is, anything else as JSON."""
+    text = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False) + "\n"
+    sys.stdout.buffer.write(text.encode("utf-8", "backslashreplace"))  # whatever the terminal is set to
     sys.exit(code)
 
 
-SCRATCH = ".scratch"
-
-
-def clear_scratch(args: argparse.Namespace, *, succeeded: bool) -> None:
+def clear_scratch(args: argparse.Namespace, *, succeeded: bool, needed: Container[str]) -> None:
     """Delete the agent's temporary files in `<ideas folder>/.scratch/` (idea-import.md,
     "`--report PATH`"): a `--report` file once the command has run, whatever its result, and a
-    `--source` file once the command has succeeded, so that a refused command can be sent again
-    with the same source. Files anywhere else are never touched."""
+    `--source` or `--file` file once the command has succeeded, so that a refused command can be sent again
+    with the same source, and unless the source is one of those still `needed`. Files anywhere else are never
+    touched."""
+    from idea.index import SCRATCH
+
     if not args.dir:
         return
     scratch = Path(os.path.realpath(Path(args.dir) / SCRATCH))
-    paths: list[str] = [args.report] if getattr(args, "report", None) else []
+    done: set[str] = {args.report} if getattr(args, "report", None) else set()
+    given: list[list[str]] = [*(getattr(args, "source", None) or []), *(getattr(args, "file", None) or [])]
     if succeeded:
-        given: list[list[str]] = getattr(args, "source", None) or []
-        paths += [path for _name, path in given]
-    for raw in paths:
+        done |= {path for name, path in given if name not in needed}
+    # One file can be given for two sources, of which one is still needed.
+    kept = {os.path.realpath(path) for name, path in given if name in needed}
+    for path in {os.path.realpath(raw) for raw in done} - kept:
         try:
-            f = Path(os.path.realpath(raw))
+            f = Path(path)
             if scratch in f.parents and f.is_file():
                 f.unlink()
         except OSError:
@@ -241,11 +285,11 @@ class Run(NamedTuple):
 
     args: argparse.Namespace
     store: Store
+    needed: set[str]  # the sources whose given files stay in `.scratch/`
 
     @property
     def writer_options(self) -> dict[str, Any]:
-        """What --session and --no-auto-check change (idea-import.md, "What the writer keeps").
-        --persona is parsed and ignored (release 4)."""
+        """What --session and --no-auto-check change (idea-import.md, "What the writer keeps")."""
         a = self.args
         return {"session": a.session, "auto_check": not a.no_auto_check}
 
@@ -254,12 +298,23 @@ class Run(NamedTuple):
             usage_exit(f"{self.args.command} needs IMPORT-NNN")
         return v
 
-    def sources(self) -> list[tuple[str, str]]:
-        names: list[str] = [n for n, _ in self.args.source]
+    def texts(self) -> list[tuple[str, str]]:
+        """What `--source` gives, as (name, path)."""
+        return self._documents("source")
+
+    def documents(self) -> Any:
+        """What `--source` and `--file` give for the sources of a report."""
+        from idea.documents import Documents
+
+        return Documents(self.texts(), self._documents("file"))
+
+    def _documents(self, option: str) -> list[tuple[str, str]]:
+        given: list[list[str]] = getattr(self.args, option)
+        names = [name for name, _path in given]
         dup = next((n for n in names if names.count(n) > 1), None)
         if dup:
-            usage_exit(f"--source {dup} is given twice")
-        return [(name, path) for name, path in self.args.source]
+            usage_exit(f"--{option} {dup} is given twice")
+        return [(name, path) for name, path in given]
 
     def report_text(self) -> str:
         report = getattr(self.args, "report", None)
@@ -303,9 +358,9 @@ def record_command(run: Run) -> Any:
         if a.reconcile:
             usage_exit("a staging file needs no --reconcile")
         import_id = run.staging_id(a.idea)
-        return staging.record_staging(run.store, import_id, run.report_text(), run.sources(), **run.writer_options)
-    if a.source:
-        usage_exit("--source goes only with a staging file (stage, or record IMPORT-NNN)")
+        return staging.record_staging(run.store, import_id, run.report_text(), run.documents(), **run.writer_options)
+    if a.source or a.file:
+        usage_exit("--source and --file go only with a staging file (stage, or record IMPORT-NNN)")
     return store.record(run.store, a.idea, run.report_text(), reconcile=a.reconcile, **run.writer_options)
 
 
@@ -324,7 +379,7 @@ def stage_command(run: Run) -> Any:
             usage_exit("stage takes IDEA-NNN or --new, not both")
         if not a.title or not a.problem:
             usage_exit("stage --new needs --title and --problem")
-        sources = run.sources()
+        documents = run.documents()
         budget = run.budget(a.budget)
         return staging.stage_new(
             run.store,
@@ -333,7 +388,7 @@ def stage_command(run: Run) -> Any:
             a.resolves_into,
             budget,
             run.report_text(),
-            sources,
+            documents,
             for_review=a.for_review,
             **run.writer_options,
         )
@@ -341,19 +396,20 @@ def stage_command(run: Run) -> Any:
         usage_exit("stage needs IDEA-NNN or --new")
     if a.title or a.problem or a.resolves_into or a.budget is not None:
         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
-    sources = run.sources()
-    return staging.stage(run.store, a.idea, run.report_text(), sources, for_review=a.for_review, **run.writer_options)
+    documents = run.documents()
+    return staging.stage(run.store, a.idea, run.report_text(), documents, for_review=a.for_review, **run.writer_options)
 
 
 def _stage_withdraw(run: Run) -> Any:
-    """`stage IDEA-NNN --withdraw-from IMPORT-NNN|DOCUMENT` (release 4): the writer writes the
+    """`stage IDEA-NNN --withdraw-from IMPORT-NNN|S-n` (release 4): the writer writes the
     report itself, so none is read."""
     from idea import staging
 
     a = run.args
-    if a.new or a.for_review or a.source:
+    if a.new or a.for_review or a.source or a.file:
         usage_exit(
-            "--withdraw-from stages withdraws against an existing idea; it takes no --new, --for-review or --source"
+            "--withdraw-from stages withdraws against an existing idea; "
+            "it takes no --new, --for-review, --source or --file"
         )
     if a.title or a.problem or a.resolves_into or a.budget is not None:
         usage_exit("--title, --problem, --resolves-into and --budget go only with --new")
@@ -362,7 +418,7 @@ def _stage_withdraw(run: Run) -> Any:
     if not a.idea:
         usage_exit("stage --withdraw-from needs IDEA-NNN")
     if not a.withdraw_from.strip():
-        usage_exit("--withdraw-from needs IMPORT-NNN or a document")
+        usage_exit("--withdraw-from needs IMPORT-NNN or a source")
     return staging.stage_withdraw(run.store, a.idea, a.withdraw_from, **run.writer_options)
 
 
@@ -387,6 +443,8 @@ def _stage_hostile(run: Run) -> Any:
         usage_exit("--hostile reviews an existing idea; it does not go with --new")
     if a.for_review:
         usage_exit("--hostile stages only Flaws; it does not go with --for-review")
+    if a.file:
+        usage_exit("--hostile takes the text of a document, with --source; it does not go with --file")
     if a.report:
         usage_exit("--hostile reads no report; it does not go with --report")
     if a.title or a.problem or a.resolves_into or a.budget is not None:
@@ -395,7 +453,7 @@ def _stage_hostile(run: Run) -> Any:
         usage_exit("--hostile needs --session: the sources, bundle and reviewer files live in the check record")
     if not a.idea:
         usage_exit("stage --hostile needs IDEA-NNN")
-    return staging.stage_hostile(run.store, a.idea, run.sources(), session=a.session)
+    return staging.stage_hostile(run.store, a.idea, run.texts(), session=a.session)
 
 
 def drop_command(run: Run) -> Any:
@@ -580,6 +638,39 @@ def migrate_command(run: Run) -> Any:
     return store.migrate_ideas(run.store)
 
 
+def sources_command(run: Run) -> Any:
+    from idea import comparing, kept
+
+    a = run.args
+    documents = run.documents()
+    if a.forget is not None:
+        if documents.names():
+            usage_exit("--forget deletes the copies of a text; it goes without --source and --file")
+        return kept.forget(run.store, a.idea, a.forget)
+    out, needed = comparing.report(run.store, a.idea, documents)
+    run.needed.update(needed)
+    return out
+
+
+def passages_command(run: Run) -> Any:
+    from idea import passageview
+
+    a = run.args
+    documents = run.documents()
+    run.needed.update(documents.names())  # the person is still looking at what was given
+    if not re.match(r"^(IMPORT|IDEA)-\d{3,}$", a.idea):
+        usage_exit("passages needs IMPORT-NNN or IDEA-NNN")
+    if a.idea.startswith("IMPORT-"):
+        if documents.names():
+            usage_exit("an import keeps the texts it read: --source and --file go only with IDEA-NNN")
+        if a.start is not None and (a.items or a.start < 1):
+            usage_exit("--from takes a number from 1, and goes without items")
+        return passageview.of_import(run.store, a.idea, a.items, a.start or 1)
+    if not a.items or a.start is not None:
+        usage_exit("passages IDEA-NNN needs at least one entry, and takes no --from")
+    return passageview.of_idea(run.store, a.idea, a.items, documents)
+
+
 COMMANDS: dict[str, Callable[[Run], Any]] = {
     "open": open_command,
     "record": record_command,
@@ -601,6 +692,8 @@ COMMANDS: dict[str, Callable[[Run], Any]] = {
     "select": select_command,
     "status": status_command,
     "check": check_command,
+    "sources": sources_command,
+    "passages": passages_command,
     "review-bundle": review_bundle_command,
     "findings": findings_command,
     "reindex": reindex_command,
@@ -628,7 +721,7 @@ def main(argv: list[str]) -> None:
     from idea import store
     from idea.apply import Refused
 
-    run = Run(args, store.Store(args.dir, args.state))
+    run = Run(args, store.Store(args.dir, args.state), set())
     command = COMMANDS[args.command]
     succeeded = False
     try:
@@ -640,7 +733,7 @@ def main(argv: list[str]) -> None:
             )
         succeeded = True
     finally:
-        clear_scratch(args, succeeded=succeeded)
+        clear_scratch(args, succeeded=succeeded, needed=run.needed)
     emit(with_migration(out, run.store.migration.fields()), 0)
 
 

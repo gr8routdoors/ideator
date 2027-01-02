@@ -1,51 +1,54 @@
-"""Migrating release 2's contradictions (idea-hostile-review.md, "Migrating release 2's
-contradictions").
+"""Migrating ideas from before the upgrade (idea-sources.md, "Migrating existing ideas"; for release
+2's contradictions, idea-hostile-review.md).
 
 Every writing command migrates the folder first, inside its own `store.writing()` session and
-under its lock: each idea not yet migrated, of any status, gains `## Flaws` and `### Fixed`,
-and each legacy conflict (a pair of standing entries joined by a `contradicts` link, each side
-in an active or resolved idea, at least one active) becomes one open contradiction Flaw.
+under its lock. Each idea not yet in this release's form, of any status, gains the sections it
+lacks, `## Flaws` with `### Fixed` and `## Sources`; each document that its citations name becomes
+a source. In an idea from release 2, each legacy conflict (a pair of standing entries joined by a
+`contradicts` link, each side in an active or resolved idea, at least one active) becomes one open
+contradiction Flaw.
 
 Which idea receives a pair: the one idea of a pair within it; across two ideas, the active
 side; when both are active, the side that carries the link, and when both carry one, the
-lower-numbered idea. An idea changed outside the writer, or one that does not parse, is not
-migrated, and a pair that goes into it waits for it.
+lower-numbered idea. An idea changed outside the writer, one that does not parse, and one that
+would break an invariant are not migrated, and a pair that goes into one waits for it.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+from functools import cache, partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
-from . import clock, digests, index
-from .document import Entry, Idea, Link, Node, Provenance, Ref, SchemaError, idea_number, parse
+from . import addresses, clock, digests, index, oldform
+from .check import check_idea, failures
+from .document import Entry, Idea, Link, Node, Provenance, Ref, SchemaError, idea_number, parse, render
 
 if TYPE_CHECKING:
     from .store import Session, Store
 
 REVIEWER = "release 2 contradicts link"
 FOLLOWED = ("active", "resolved")
-_MIGRATED_RE = re.compile(r"^## Flaws$", re.MULTILINE)
+_MIGRATED_RE = re.compile(r"^## Sources$", re.MULTILINE)
 
 # Where a `contradicts` link line is: (idea number, entry's place in the file, link, ref).
 Place = tuple[int, int, int, int]
 
 
 class Migration:
-    """What migrating the folder did, for a command's result: the ideas that gained Flaws,
-    and those that could not be migrated, with why."""
+    """What migrating the folder did, for a command's result: each idea rewritten, with the Flaws
+    and the number of sources it gained, and those that could not be migrated, with why."""
 
     def __init__(self) -> None:
         self.migrated: list[dict[str, Any]] = []
         self.not_migrated: list[dict[str, str]] = []
-        self.done: list[str] = []  # every idea migrated, with Flaws or without
 
     def add(self, other: Migration) -> None:
         self.migrated += other.migrated
-        self.done += other.done
-        self.not_migrated = [x for x in self.not_migrated if x["id"] not in set(other.done)]
+        done = {x["id"] for x in other.migrated}
+        self.not_migrated = [x for x in self.not_migrated if x["id"] not in done]
         self.not_migrated += [x for x in other.not_migrated if x not in self.not_migrated]
 
     def fields(self) -> dict[str, Any]:
@@ -94,28 +97,41 @@ def migrate_folder(s: Session, trusted: tuple[str, ...] = ()) -> Migration:
     received: dict[str, list[tuple[tuple[int, Place], Side, Side]]] = {}
     for pair in pairs.values():
         home = _receiving_idea(pair, every)
-        if home in pending:
+        if home in pending and not every[home].has_flaws_section:
             first, second = _ordered(pair, home)
             key = (0 if any(n[0] == home for n in pair.links) else 1, _first_link(pair, home))
             received.setdefault(home, []).append((key, first, second))
+    address_of = cache(partial(addresses.of_name, root=store.base))  # ideas often cite the same documents
     today = clock.today()
     moved: dict[str, tuple[str, str]] = {}
     for idea_id, (idea, path) in pending.items():
         flaws = [_new_flaw(idea, first, second, today) for _key, first, second in sorted(received.get(idea_id, []))]
-        idea.migrated = True
+        idea.has_flaws_section = True
+        sources = oldform.give_sources(idea, address_of)
+        idea.has_sources_section = True  # until now a document's name could look like a source's number
+        if broken := _broken(idea, s, path):
+            result.not_migrated.append({"id": idea_id, "reason": "; ".join(broken[:3])})
+            continue
         idea.header["updated"] = today
         before = _digest(path)
         s.save(idea, path)
         moved[idea_id] = (before, _digest(path))
-        result.done.append(idea_id)
-        if flaws:
-            result.migrated.append({"id": idea_id, "flaws": flaws})
+        result.migrated.append({"id": idea_id, "flaws": flaws, "sources": sources})
     index.write(store.ideas_dir)
     digests.record(store.state_dir, s.written, s.removed)
     s.checker = digests.OutsideChecker(store.state_dir, store.root, store.ideas_dir)
-    _write_counts(s, [*pending, *(i for x in result.migrated for i in _sides_elsewhere(x, every))])
+    _write_counts(s, [*moved, *(i for x in result.migrated for i in _sides_elsewhere(x, every))])
     carry_digests(store, moved)
     return result
+
+
+def _broken(idea: Idea, s: Session, path: Path) -> list[str]:
+    """What is wrong with a migrated idea, in memory or as the file that it becomes."""
+    try:
+        parse(render(idea))
+    except SchemaError as ex:
+        return [f"invariant 1: {ex}"]
+    return [p.message for p in failures(check_idea(idea, s.reader, path))]
 
 
 def _digest(path: Path) -> str:
@@ -140,7 +156,7 @@ def carry_digests(store: Store, moved: dict[str, tuple[str, str]]) -> None:
             continue
         before, after = moved[st.target]
         changed = False
-        for key in ("last", "full"):
+        for key in ("last", "full", "running"):
             rec: Any = cj.get(key)
             if isinstance(rec, dict) and cast("dict[str, Any]", rec).get("target_digest") == before:
                 rec["target_digest"] = after

@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
+import re
 import time
 import unittest
 from typing import Any
@@ -16,11 +16,12 @@ from idea import digests, staging
 from idea.apply import Refused
 from idea.stagingfile import parse_staging
 
-from tests.helpers import FIXTURES, fixture, make_idea, temp_repo
+from tests.helpers import fixture, imported, make_idea, stage, temp_repo
 from tests.test_hooks import hook
 from tests.test_migrate import committed, release2
 
 S1 = "S1"
+FOR_REVIEW = ("--for-review", "--title", "T", "--problem", "P.")
 FLP = "`reviewed` · Devon · 2026-12-14"
 REJECTED_ROW = (
     "FL-2",
@@ -58,8 +59,8 @@ class ImportForReviewTest(unittest.TestCase):
 
     def test_header_and_summary(self):
         with temp_repo() as r:
-            report = "**O-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
-            out = ok(r.run("stage", "--new", "--for-review", "--title", "T", "--problem", "P.", stdin=report))
+            report = "**O-new1 — Deliver in order.**\n`imported` · S-new1, Options · 2026-12-15 · Its order.\n"
+            out = stage(r, "new", report, extra=FOR_REVIEW)
             text = (r.root / out["path"]).read_text(encoding="utf-8")
             self.assertIn("for_review: true", text)
             listed = ok(r.run("status"))["imports"][0]
@@ -67,7 +68,7 @@ class ImportForReviewTest(unittest.TestCase):
 
     def test_conclusion_refused(self):
         with temp_repo() as r:
-            report = "**CN-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
+            report = "**CN-new1 — Deliver in order.**\n`imported` · S-new1, Options · 2026-12-15 · Its order.\n"
             out = refused(r.run("stage", "--new", "--for-review", "--title", "T", "--problem", "P.", stdin=report))
             self.assertEqual(
                 out["error"], "report line 1: IMPORT-001 is an import for review: stage the decision as an option"
@@ -78,9 +79,7 @@ class ImportForReviewTest(unittest.TestCase):
         with temp_repo() as r:
             r.write_raw("IDEA-001", flawed_idea())
             r.adopt_all()
-            out = ok(
-                r.run("stage", "IDEA-001", "--for-review", stdin="**I-new1 — x**\n`imported` · d.md, s · 2026-12-15\n")
-            )
+            out = stage(r, "IDEA-001", f"**I-new1 — x**\n{imported('Options')}\n", extra=("--for-review",))
             n = out["id"]
             for report in ("**move O-2 → CN** · promoted · decided\n", "**confirm O-2** · Devon\n"):
                 with self.subTest(report=report):
@@ -89,8 +88,8 @@ class ImportForReviewTest(unittest.TestCase):
 
     def test_without_the_flag_a_conclusion_stages(self):
         with temp_repo() as r:
-            report = "**CN-new1 — Deliver in order.**\n`imported` · doc.md, Delivery · 2026-12-15\n"
-            ok(r.run("stage", "--new", "--title", "T", "--problem", "P.", stdin=report))
+            report = "**CN-new1 — Deliver in order.**\n`imported` · S-new1, Options · 2026-12-15 · Its order.\n"
+            stage(r, "new", report, extra=FOR_REVIEW[1:])
 
     def test_document_contradiction_kept_as_a_staged_flaw(self):
         """Phase 5: the check of an import for review reports the document's own contradiction,
@@ -98,13 +97,12 @@ class ImportForReviewTest(unittest.TestCase):
         by it, and the merge opens the idea with the Flaw open."""
         report = (
             "**O-new1 — Attempt each delivery at most four times.**\n"
-            "`imported` · doc.md, Retries · 2026-12-15\n\n"
+            "`imported` · S-new1, Limits · 2026-12-15 · Its count.\n\n"
             "**O-new2 — Dead-letter a delivery after its sixth failed attempt.**\n"
-            "`imported` · doc.md, Dead letters · 2026-12-15\n"
+            "`imported` · S-new1, Options · 2026-12-15 · Its count.\n"
         )
         with temp_repo() as r:
-            args = ["stage", "--new", "--for-review", "--title", "T", "--problem", "P."]
-            out = ok(r.run(*args, stdin=report, session=S1))
+            out = stage(r, "new", report, S1, extra=FOR_REVIEW)
             check = out["review"]["check"]
             line = "O-new2 | no delivery reaches a sixth attempt when O-new1 allows four | make the numbers agree"
             ok(r.run("findings", "IMPORT-001", "--record", str(check), stdin=line, session=S1))
@@ -132,6 +130,13 @@ class ImportForReviewTest(unittest.TestCase):
         section = skill.split("### Importing for review")[1].split("## Consistency checks")[0]
         self.assertIn("offer to keep each as a Flaw in the staging file", section)
         self.assertIn("`--entry FL-newN`", section)
+
+
+def without_documents(text: str) -> str:
+    """A staging file of before release 5 as it would be with nothing in it from a document."""
+    text = re.sub(r"`imported` · [^·]* · ", "`stated` · Priya · ", text)
+    text = text.replace("- C-1 · **cite R-1** · wiki/Retry-solutioning, Constraints\n", "")
+    return text.replace("- Changes: R-1: also in (C-1); ", "- Changes: ")
 
 
 class RetiredLinkTest(unittest.TestCase):
@@ -164,7 +169,7 @@ class RetiredLinkTest(unittest.TestCase):
             r.adopt_all()
             imports = r.ideas / ".imports"
             imports.mkdir(parents=True)
-            shutil.copy(str(FIXTURES / "staging-release2.md"), str(imports / "IMPORT-002.md"))
+            (imports / "IMPORT-002.md").write_text(without_documents(fixture("staging-release2.md")), encoding="utf-8")
             digests.record(r.state, [imports / "IMPORT-002.md"])
             out = refused(r.run("record", "IMPORT-002", stdin="**I-new3 — x**\n`stated` · Devon · 2026-12-15\n"))
             self.assertIn("IMPORT-002 stages a contradicts link (I-new2), retired in release 3", out["error"])
@@ -305,7 +310,7 @@ class FlawTimingTest(unittest.TestCase):
             t = time.monotonic()
             out = ok(r.run("migrate"))
             elapsed = time.monotonic() - t
-            self.assertEqual(len(out["migrated"]), 10)
+            self.assertEqual(len(out["migrated"]), 100)
             print(f"\nmigrating 100 ideas with 10 conflicts: {elapsed * 1000:.0f} ms")
             self.assertLess(elapsed, 2.0)
 

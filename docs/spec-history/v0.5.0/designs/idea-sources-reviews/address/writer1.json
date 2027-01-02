@@ -1,0 +1,351 @@
+{
+ "one": {
+  "1": {
+   "address": "docs/limits.md",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": null
+  },
+  "2": {
+   "address": "git+https://github.com/acme/platform//docs/api.md",
+   "part": "Rate limits",
+   "second_person": "git+https://github.com/Acme/platform//docs/api.md",
+   "guess": null
+  },
+  "3": {
+   "address": "git+https://github.com/Acme/platform//docs/api.md",
+   "part": "Rate limits",
+   "second_person": "git+https://github.com/acme/platform//docs/api.md",
+   "guess": null
+  },
+  "4": {
+   "address": "git+https://github.com/acme/platform//docs/api.md · branch release/2",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "5": {
+   "address": "git+https://git.corp.example/finance/tools/billing//services/billing/README.md · branch feature/JIRA-12_new#caps",
+   "part": null,
+   "second_person": null,
+   "guess": null
+  },
+  "6": {
+   "address": "git+https://github.com/acme/platform//docs/Überblick%20&%20Ziele%20(v2)/Größe%20%231.md",
+   "part": null,
+   "second_person": null,
+   "guess": null
+  },
+  "7": {
+   "address": "git+https://github.com/acme/platform//docs/x.md · branch feature/limits",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": "Where the branch name ends. I took feature/limits with docs/x.md. Another writer might write limits/docs/x.md on branch feature, or keep the blob link as a URI because it is what was given."
+  },
+  "8": {
+   "address": "https://github.com/acme/platform/wiki/On-Call",
+   "part": "Escalation",
+   "second_person": null,
+   "guess": "Whether a GitHub wiki page is 'a file in another git repository' (the wiki has its own repository) or 'anything else with a URI'. I took the page's URI. Another writer might write the file On-Call.md in acme/platform.wiki."
+  },
+  "9": {
+   "address": "https://acme.atlassian.net/wiki/spaces/ENG/pages/123456789/On+Call+Guide",
+   "part": null,
+   "second_person": null,
+   "guess": "That focusedCommentId and atlOrigin leave the page the same; if the comment is what is cited, the parameter matters. Whether the title at the end of the path may go (the rule covers only parameters). Another writer might keep ?focusedCommentId=987, or put 'comment 987' in the part."
+  },
+  "10": {
+   "address": "https://docs.google.com/document/d/1AbCdEf/edit",
+   "part": "#heading=h.abc123",
+   "second_person": null,
+   "guess": "The fragment is a key=value, not a plain id, and the heading's text is not given. Others: '#h.abc123', or the heading's own text. Whether '/edit' belongs to the address: another writer might end at the document's id."
+  },
+  "11": {
+   "address": "https://www.example.org/policies/retention/",
+   "part": "#section-3",
+   "second_person": "http://example.org/policies/retention",
+   "guess": "Which of two working URIs to use; the rule names no canonical one, so each person writes their own (http or https, www or not, final slash or not). That utm_source leaves the page the same."
+  },
+  "12": {
+   "address": "https://de.wikipedia.org/wiki/Größenordnung",
+   "part": "Geschichte",
+   "second_person": null,
+   "guess": "Whether the part is the heading's text ('Geschichte') or the fragment as an id ('#Geschichte'). Whether ö stays or is written Gr%C3%B6%C3%9Fenordnung, as many browsers copy it; the rule on encoding covers only git paths and file://."
+  },
+  "13": {
+   "address": "https://www.example.org/reports/2026/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "14": {
+   "address": "assets/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "15": {
+   "address": "https://youtu.be/dQw4w9WgXcQ",
+   "part": "1:35–2:10",
+   "second_person": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "guess": "Which of two URIs to use; the rule leaves two people with two addresses. That t names the part and goes though it is a parameter, not a fragment, and that list goes though the page then shows no playlist. The form of a time range: 'as it stands in the text' does not fit a video. Others: '01:35 to 2:10', '95–130 s', or keep t=95."
+  },
+  "16": {
+   "address": "s3://acme-research/interviews/2026-03-02 Ana.mp3",
+   "part": "12:40–13:05",
+   "second_person": "https://acme-research.s3.amazonaws.com/interviews/2026-03-02%20Ana.mp3",
+   "guess": "Whether the space in the s3 address stays or becomes %20. Whether someone holding only the presigned link writes that link without its query or turns it into s3://; the source does not give the link, so its host in second_person is my assumption. The form of the time range."
+  },
+  "17": {
+   "address": "https://cdn.example.org/img/plan.png?v=3",
+   "part": "upper left quarter",
+   "second_person": null,
+   "guess": "Whether ?v=3 changes the image (version) or only defeats a cache. I kept it because I could not tell. Another writer might drop it."
+  },
+  "18": {
+   "address": "file:///C:/Users/Kim%20Lee/Desktop/retro.txt",
+   "part": "00:14:20",
+   "second_person": null,
+   "guess": "How a Windows path becomes a file URI: 'file:// and the path' read literally gives file://C:%5CUsers%5CKim%20Lee%5CDesktop%5Cretro.txt. I turned the backslashes round and added the third slash."
+  },
+  "19": {
+   "address": "pasted by Kim",
+   "part": null,
+   "second_person": null,
+   "guess": null
+  },
+  "20": {
+   "address": "https://acme.slack.com/archives/C0123/p1711111111000200",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether the page is the same without thread_ts and cid. I took the p-number as enough to find the message. Another writer might keep both, because they open the thread."
+  },
+  "21": {
+   "address": "https://doi.org/10.1000/xyz123",
+   "part": "section 4.2",
+   "second_person": null,
+   "guess": "Which URI a bare DOI has. Others: doi:10.1000/xyz123, https://dx.doi.org/10.1000/xyz123, info:doi/..., or the publisher's page."
+  },
+  "22": {
+   "address": "urn:ietf:rfc:3986",
+   "part": "section 3.5",
+   "second_person": "https://www.rfc-editor.org/rfc/rfc3986.html",
+   "guess": "Which of several URIs to use; the rule does not join the URN and the web page, so the two people get two addresses. The part might also be the heading 'Fragment' or '#section-3.5'."
+  },
+  "23": {
+   "address": "mid:CAF=abc+12@mail.example.org",
+   "part": null,
+   "second_person": null,
+   "guess": "That a Message-ID counts as having a URI, and that it is mid: without the angle brackets. Whether = and + are encoded. Others: message-id:<...>, the bare Message-ID, 'unknown', or a webmail link."
+  },
+  "24": {
+   "address": "kb://acme/team-a/doc/42?rev=9",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether rev=9 pins a version (page differs, keep) or is noise. I kept it. Another writer might drop it, so that the address follows the current text."
+  },
+  "25": {
+   "address": "git+https://github.com/acme/finance//finance/Budget%202026.xlsx",
+   "part": "sheet \"Q1\", cells B2 to D9",
+   "second_person": null,
+   "guess": "The real host behind the SSH alias. The rule says only HOST; I took github.com from the alias's name. Another writer might write git+https://work-github/acme/finance//..., which is what the remote says. The wording of the part is free too."
+  },
+  "26": {
+   "address": "ftp://ftp.example.org/pub/specs/v1.txt",
+   "part": "lines 5–9",
+   "second_person": null,
+   "guess": "Whether ;type=a is a 'parameter' in the rule's sense, and whether the file is the same without it. I dropped it. Another writer might keep it as part of the URI."
+  },
+  "27": {
+   "address": "git+https://dev.azure.com/acme/Core%20Platform/_git/limits//docs/limits.md",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether the user name acme@ goes: the git bullet does not say so, only the URI bullet does. Whether the path's leading slash stays (that would give ///docs). 'As the remote has it' settles Core%20Platform for this remote; an SSH remote would give a different repository path (v3/acme/...)."
+  },
+  "28": {
+   "address": "git+https://gist.github.com/kim/0a1b2c3d//notes.md",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether a gist is a git repository or a web page with a URI. Whether REPOSITORY is kim/0a1b2c3d or 0a1b2c3d, since no remote is given. Another writer might write https://gist.github.com/kim/0a1b2c3d with the part 'notes.md' or '#file-notes-md'."
+  }
+ },
+ "two": {
+  "1": {
+   "address": "docs/limits.md",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": null
+  },
+  "2": {
+   "address": "https://github.com/acme/platform · path docs/api.md",
+   "part": "Rate limits",
+   "second_person": "https://github.com/Acme/platform · path docs/api.md",
+   "guess": null
+  },
+  "3": {
+   "address": "https://github.com/Acme/platform · path docs/api.md",
+   "part": "Rate limits",
+   "second_person": "https://github.com/acme/platform · path docs/api.md",
+   "guess": "Whether the capital A stays. The rule asks for the address at which a person opens the repository, and both spellings open; only HOST is put in lower case. Another writer might write acme, as the site shows it."
+  },
+  "4": {
+   "address": "https://github.com/acme/platform · path docs/api.md · branch release/2",
+   "part": "Rate limits",
+   "second_person": null,
+   "guess": null
+  },
+  "5": {
+   "address": "https://git.corp.example/finance/tools/billing · path services/billing/README.md · branch feature/JIRA-12_new#caps",
+   "part": null,
+   "second_person": null,
+   "guess": "The web address. The remote gives only an SSH host and an SSH port; I assumed that the site is at the same host on 443 with the same path. Another writer who knows the site may write another host or port."
+  },
+  "6": {
+   "address": "https://github.com/acme/platform · path docs/Überblick & Ziele (v2)/Größe #1.md",
+   "part": null,
+   "second_person": null,
+   "guess": null
+  },
+  "7": {
+   "address": "https://github.com/acme/platform · path docs/x.md · branch feature/limits",
+   "part": "lines 10–20",
+   "second_person": null,
+   "guess": "Where the branch name ends. I took feature/limits with docs/x.md. Another writer might write limits/docs/x.md on branch feature, or keep the blob link as a URI."
+  },
+  "8": {
+   "address": "https://github.com/acme/platform/wiki/On-Call",
+   "part": "Escalation",
+   "second_person": null,
+   "guess": "Whether a GitHub wiki page is 'a file in another git repository' (the wiki has its own repository) or 'anything else with a URI'. I took the page's URI. Another writer might write the file On-Call.md in acme/platform.wiki."
+  },
+  "9": {
+   "address": "https://acme.atlassian.net/wiki/spaces/ENG/pages/123456789/On+Call+Guide",
+   "part": null,
+   "second_person": null,
+   "guess": "That focusedCommentId and atlOrigin leave the page the same; if the comment is what is cited, the parameter matters. Whether the title at the end of the path may go (the rule covers only parameters). Another writer might keep ?focusedCommentId=987, or put 'comment 987' in the part."
+  },
+  "10": {
+   "address": "https://docs.google.com/document/d/1AbCdEf/edit",
+   "part": "#heading=h.abc123",
+   "second_person": null,
+   "guess": "The fragment is a key=value, not a plain id, and the heading's text is not given. Others: '#h.abc123', or the heading's own text. Whether '/edit' belongs to the address: another writer might end at the document's id."
+  },
+  "11": {
+   "address": "https://www.example.org/policies/retention/",
+   "part": "#section-3",
+   "second_person": "http://example.org/policies/retention",
+   "guess": "Which of two working URIs to use; the rule names no canonical one, so each person writes their own (http or https, www or not, final slash or not). That utm_source leaves the page the same."
+  },
+  "12": {
+   "address": "https://de.wikipedia.org/wiki/Größenordnung",
+   "part": "Geschichte",
+   "second_person": null,
+   "guess": "Whether the part is the heading's text ('Geschichte') or the fragment as an id ('#Geschichte'). Whether ö stays or is written Gr%C3%B6%C3%9Fenordnung, as many browsers copy it; the rule on encoding covers only git paths and file://."
+  },
+  "13": {
+   "address": "https://www.example.org/reports/2026/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "14": {
+   "address": "assets/annual.pdf",
+   "part": "page 7",
+   "second_person": null,
+   "guess": null
+  },
+  "15": {
+   "address": "https://youtu.be/dQw4w9WgXcQ",
+   "part": "1:35–2:10",
+   "second_person": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+   "guess": "Which of two URIs to use; the rule leaves two people with two addresses. That t names the part and goes though it is a parameter, not a fragment, and that list goes though the page then shows no playlist. The form of a time range: 'as it stands in the text' does not fit a video. Others: '01:35 to 2:10', '95–130 s', or keep t=95."
+  },
+  "16": {
+   "address": "s3://acme-research/interviews/2026-03-02 Ana.mp3",
+   "part": "12:40–13:05",
+   "second_person": "https://acme-research.s3.amazonaws.com/interviews/2026-03-02%20Ana.mp3",
+   "guess": "Whether the space in the s3 address stays or becomes %20. Whether someone holding only the presigned link writes that link without its query or turns it into s3://; the source does not give the link, so its host in second_person is my assumption. The form of the time range."
+  },
+  "17": {
+   "address": "https://cdn.example.org/img/plan.png?v=3",
+   "part": "upper left quarter",
+   "second_person": null,
+   "guess": "Whether ?v=3 changes the image (version) or only defeats a cache. I kept it because I could not tell. Another writer might drop it."
+  },
+  "18": {
+   "address": "file:///C:/Users/Kim%20Lee/Desktop/retro.txt",
+   "part": "00:14:20",
+   "second_person": null,
+   "guess": "How a Windows path becomes a file URI: 'file:// and the path' read literally gives file://C:%5CUsers%5CKim%20Lee%5CDesktop%5Cretro.txt. I turned the backslashes round and added the third slash."
+  },
+  "19": {
+   "address": "pasted by Kim",
+   "part": null,
+   "second_person": null,
+   "guess": null
+  },
+  "20": {
+   "address": "https://acme.slack.com/archives/C0123/p1711111111000200",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether the page is the same without thread_ts and cid. I took the p-number as enough to find the message. Another writer might keep both, because they open the thread."
+  },
+  "21": {
+   "address": "https://doi.org/10.1000/xyz123",
+   "part": "section 4.2",
+   "second_person": null,
+   "guess": "Which URI a bare DOI has. Others: doi:10.1000/xyz123, https://dx.doi.org/10.1000/xyz123, info:doi/..., or the publisher's page."
+  },
+  "22": {
+   "address": "urn:ietf:rfc:3986",
+   "part": "section 3.5",
+   "second_person": "https://www.rfc-editor.org/rfc/rfc3986.html",
+   "guess": "Which of several URIs to use; the rule does not join the URN and the web page, so the two people get two addresses. The part might also be the heading 'Fragment' or '#section-3.5'."
+  },
+  "23": {
+   "address": "mid:CAF=abc+12@mail.example.org",
+   "part": null,
+   "second_person": null,
+   "guess": "That a Message-ID counts as having a URI, and that it is mid: without the angle brackets. Whether = and + are encoded. Others: message-id:<...>, the bare Message-ID, 'unknown', or a webmail link."
+  },
+  "24": {
+   "address": "kb://acme/team-a/doc/42?rev=9",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether rev=9 pins a version (page differs, keep) or is noise. I kept it. Another writer might drop it, so that the address follows the current text."
+  },
+  "25": {
+   "address": "https://github.com/acme/finance · path finance/Budget 2026.xlsx",
+   "part": "sheet \"Q1\", cells B2 to D9",
+   "second_person": null,
+   "guess": "The real host behind the SSH alias. The rule makes clear that an alias will not do, since it opens in no browser, but not what the host is; I took github.com from the alias's name. The wording of the part is free too."
+  },
+  "26": {
+   "address": "ftp://ftp.example.org/pub/specs/v1.txt",
+   "part": "lines 5–9",
+   "second_person": null,
+   "guess": "Whether ;type=a is a 'parameter' in the rule's sense, and whether the file is the same without it. I dropped it. Another writer might keep it as part of the URI."
+  },
+  "27": {
+   "address": "https://dev.azure.com/acme/Core%20Platform/_git/limits · path docs/limits.md",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether the path's leading slash stays: 'as the file is named' could give '/docs/limits.md', as Azure shows it. Whether Core%20Platform stays encoded in REPOSITORY-URL or is written with a space."
+  },
+  "28": {
+   "address": "https://gist.github.com/kim/0a1b2c3d · path notes.md",
+   "part": null,
+   "second_person": null,
+   "guess": "Whether a gist is a git repository or a web page with a URI. Another writer might write only https://gist.github.com/kim/0a1b2c3d with the part 'notes.md' or '#file-notes-md', or leave out kim/."
+  }
+ },
+ "remarks": [
+  "part is null where the source names no part (5, 6, 9, 19, 20, 23, 24, 27, 28). Neither rule says what to write for a whole source: nothing, 'whole', or something else.",
+  "In 2 and 3, second_person holds the other of the two readers' addresses. In 11, 15 and 22 both rules give each person a different address for one source, and neither says that they are one source.",
+  "The two rules differ only for files in another git repository (2-7, 25, 27, 28). For all other sources the answers and the guesses are the same.",
+  "Neither rule says what decides when a source fits two bullets: a repository file reached by its web link (7), a wiki page (8), a gist (28).",
+  "'Parameters go when the page is the same without them' cannot be decided from the address alone; it needs a look or knowledge of the site (9, 11, 15, 17, 20, 24, 26).",
+  "14 is the same PDF as 13 but gets a repository path; both rules decide each address, and nothing links the two.",
+  "Rule ONE does not say whether a branch name is encoded; it lists encoding for PATH only, so I left # as it is in 5."
+ ]
+}

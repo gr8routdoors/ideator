@@ -6,6 +6,7 @@ import unittest
 from typing import Any
 
 from idea.frontmatter import SchemaError
+from idea.matching import SourceMatch
 from idea.stagingfile import parse_staging, render_effects, render_staging, same_but_for_numbers
 
 from tests.helpers import GRAMMAR, fixture
@@ -24,7 +25,7 @@ target: "new"
 title: "Vendor rate limits"
 created: "2026-12-15"
 updated: "2026-12-15"
-sources: ["docs/meetings/retries.md"]
+sources: ["Retry meeting"]
 target_digest: ""
 last_used: {LAST}
 resolves_into: ["docs/adr/"]
@@ -43,7 +44,7 @@ Batch jobs hit the vendor's rate limit.
 ## Requirements
 
 **R-new1 — A run must finish within 30 minutes.**
-`imported` · docs/meetings/retries.md, 00:14:20 Priya · 2026-12-15
+`imported` · S-new1, 00:14:20 Priya · sha256:0123456789abcdef · 2026-12-15 · Priya states the window and why it is fixed.
 *priority:* must · 2026-12-15 · Priya said it is a must
 
 ## Assumptions
@@ -76,6 +77,13 @@ Sam read it from the vendor's docs.
 
 *(none yet)*
 
+## Sources
+
+**S-new1 — Retry meeting**
+*address:* `docs/meetings/retries.md`
+*type:* document · text/markdown
+*read:* 2026-12-15 · text sha256:{"0123456789abcdef" * 4}
+
 ## Changes
 
 - C-2 · **link I-new2** · narrows · R-new1
@@ -92,8 +100,12 @@ Sam read it from the vendor's docs.
 - Size after merge: 61 of 1000 lines
 """
 
+KNOWN = SourceMatch("S-new1", "S-2", True, "", "`docs/a.md`", ("not as on the remote branch",))
+NEW_SOURCE = SourceMatch("S-new2", "S-3", False, "same file name as S-2", "https://example.org/a.md", ())
+
 EFFECTS: dict[str, Any] = {
     "numbers": {"I-new1": "I-2"},
+    "sources": [KNOWN, NEW_SOURCE],
     "changes": [
         {"entry": "CN-1", "how": "demoted to O-3", "item": "C-1"},
         {"entry": "R-1", "how": "also in", "item": "C-2"},
@@ -114,11 +126,39 @@ class RoundTripTest(unittest.TestCase):
         st = parse_staging(text)
         self.assertEqual(render_staging(st), text)
         self.assertEqual([e.id for e in st.entries()], ["Q-new1", "O-new1", "O-new2", "I-new1", "I-new2", "FL-new1"])
-        self.assertEqual(st.changes[0], ("C-1", "**cite R-1** · wiki/Retry-solutioning, Constraints"))
+        self.assertEqual(st.changes[0][0], "C-1")
+        self.assertRegex(st.changes[0][1], r"^\*\*cite R-1\*\* · S-new1, Constraints · sha256:[0-9a-f]{16} · The page ")
         self.assertEqual(st.effects["numbers"]["I-new1"], "I-2")
         self.assertEqual(st.effects["flaws"], [])
         self.assertNotIn("conflicts", st.effects)
-        self.assertEqual(st.effects["size"], {"lines": 224, "limit": 1000})
+        self.assertEqual(st.effects["size"], {"lines": 228, "limit": 1000})
+
+    def test_staged_source(self):
+        (source,) = parse_staging(g13_example()).sources
+        self.assertEqual(
+            (source.id, source.title, source.kind), ("S-new1", "Retry solutioning", "wiki_page · text/html")
+        )
+        assert source.reading is not None
+        self.assertEqual((source.reading.date, source.reading.file, source.reading.given), ("2026-12-15", None, True))
+
+    def test_what_a_staged_source_may_hold(self):
+        example = g13_example()
+        read = next(line for line in example.split("\n") if line.startswith("*read:*"))
+        digits = "ab" * 32
+        for new in (
+            read.replace(" · given", ""),
+            read.replace(" · given", f" · file sha256:{digits} · given"),
+            read + " · default branch taken to be `main` · not as on the remote branch",
+        ):
+            text = example.replace(read, "*same as:* S-3\n" + new)
+            st = parse_staging(text)
+            self.assertEqual(st.sources[0].same_as, "S-3")
+            self.assertEqual(render_staging(st), text)
+
+    def test_no_sources_section_when_there_are_none(self):
+        text = fixture("staging-release2.md")
+        self.assertNotIn("## Sources", render_staging(parse_staging(text)))
+        self.assertEqual(parse_staging(text).sources, [])
 
     def test_release_2_example_still_read(self):
         """The example as release 2 wrote it: a staged `contradicts` link and its Effects line."""
@@ -151,7 +191,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertIn("- Blocked: the whole file", render_effects(whole))
 
 
-class RefusalTest(unittest.TestCase):
+class Refusing(unittest.TestCase):
     def bad(self, old: str, new: str, text: str | None = None) -> str:
         text = text or g13_example()
         assert old in text, old
@@ -161,6 +201,8 @@ class RefusalTest(unittest.TestCase):
         self.assertRegex(msg, r"^line \d+: ")
         return msg
 
+
+class RefusalTest(Refusing):
     def test_heading_with_real_number(self):
         self.assertIn("placeholder", self.bad("**I-new1 — The vendor", "**I-2 — The vendor"))
 
@@ -193,13 +235,35 @@ class RefusalTest(unittest.TestCase):
     def test_malformed_effects_line(self):
         self.assertIn("Reopens", self.bad("- Reopens: none\n", ""))
         self.assertIn("is not", self.bad("- Reopens: none", "- Reopens: Q-1 and Q-2"))
-        self.assertIn("Size after merge", self.bad("- Size after merge: 224 of 1000 lines", "- Size: 224"))
+        self.assertIn("Size after merge", self.bad("- Size after merge: 228 of 1000 lines", "- Size: 228"))
 
     def test_other_deviations(self):
         self.bad("# IMPORT-002 — Import into IDEA-001: Retry", "# IMPORT-002 — Import into IDEA-009: Retry")
         self.bad("## Changes to IDEA-001", "## Changes")
         self.bad("\n## Effects\n", "\n\n## Effects\n")
         self.bad("## Insights\n\n", "## Insights\n")
+
+
+class SourceRefusalTest(Refusing):
+    def test_no_reading(self):
+        read = next(line for line in g13_example().split("\n") if line.startswith("*read:*"))
+        self.assertIn("*read:*", self.bad(read + "\n", ""))
+        self.assertIn("64 digits", self.bad(read, "*read:* 2026-12-15 · text sha256:ab"))
+
+    def test_address_not_as_stored(self):
+        address = "*address:* https://wiki.example.org/pages/4711"
+        self.assertIn("an address must be", self.bad(address, "*address:* docs/a.md"))
+
+    def test_source_of_an_idea(self):
+        self.assertIn("S-newN", self.bad("**S-new1 — Retry solutioning**", "**S-1 — Retry solutioning**"))
+
+    def test_section_in_its_place(self):
+        section = g13_example().split("## Sources\n", 1)[1].split("## Changes", 1)[0]
+        self.bad("## Sources\n" + section, "## Sources\n\n*(none yet)*\n\n")
+
+    def test_effects_line(self):
+        line = "- Source: S-new1 → S-1 (new) · https://wiki.example.org/pages/4711"
+        self.assertIn("Source", self.bad(line, line.replace("(new)", "(found)")))
 
 
 class SameButForNumbersTest(unittest.TestCase):
@@ -233,6 +297,19 @@ class SameButForNumbersTest(unittest.TestCase):
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(blocked=[{"item": "C-2", "message": "x"}])))
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(readds=[{"id": "Q-4", "from": "Q-3"}])))
         self.assertFalse(same_but_for_numbers(EFFECTS, self.changed(reopens=[])))
+
+    def test_sources(self):
+        """What the person saw of a source: its address, known or new, and which known one."""
+
+        def same(*sources: SourceMatch) -> bool:
+            return same_but_for_numbers(EFFECTS, self.changed(sources=list(sources)))
+
+        self.assertTrue(same(KNOWN, NEW_SOURCE._replace(source="S-7")))
+        self.assertTrue(same(KNOWN._replace(marks=()), NEW_SOURCE._replace(like="")))
+        self.assertFalse(same(KNOWN._replace(source="S-1"), NEW_SOURCE))
+        self.assertFalse(same(KNOWN, NEW_SOURCE._replace(known=True)))
+        self.assertFalse(same(KNOWN, NEW_SOURCE._replace(address="https://example.org/b.md")))
+        self.assertFalse(same(KNOWN))
 
     def test_release_2_effects_differ_from_release_3(self):
         """A release 2 file's Effects, read, differ from the same computed by release 3, even with
@@ -292,7 +369,7 @@ class FlawsInStagingTest(unittest.TestCase):
             "**FL-new2 — gap: No rollback is described**\n"
             "`reviewed` · hostile reviewer · 2026-12-16\n*targets:* O-new1\n\n"
         )
-        text = text.replace("\n## Changes to ", f"\n{gap}## Changes to ", 1).replace('"FL": 1', '"FL": 2')
+        text = text.replace("\n## Sources\n", f"\n{gap}## Sources\n", 1).replace('"FL": 1', '"FL": 2')
         return text.replace(
             "- Flaws reopened: none\n", "- Flaws reopened: FL-3 (fix now D-4), FL-2 → FL-9 (re-added)\n"
         )

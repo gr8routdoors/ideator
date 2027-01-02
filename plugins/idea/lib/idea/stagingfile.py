@@ -12,7 +12,8 @@ import re
 from collections.abc import Iterator
 from typing import Any, NoReturn
 
-from . import grammar
+from . import citations, grammar
+from .citations import MARK, Citation, StagedSource
 from .document import (
     NEW_PREFIX_ALT,
     NONE_YET,
@@ -22,12 +23,17 @@ from .document import (
     SchemaError,
     escape_line,
     parse_entries,
+    parse_one_source,
+    render_section,
+    source_chunks,
     split_sections,
     trim_blank_lines,
     unescape_line,
 )
+from .freetext import NUM, SEP
 from .frontmatter import STAGING_HEADER_FIELDS, read_staging_header, write_staging_header
-from .report import DIRECTIVE_START_RE, ReportError, parse_directive
+from .matching import SourceMatch
+from .report import DIRECTIVE_START_RE, Directive, ReportError, parse_directive
 
 CHANGE_RE = re.compile(r"^- (C-[1-9][0-9]*) · (\*\*.*)$")
 _PH = rf"(?:{NEW_PREFIX_ALT})-new[1-9][0-9]*"
@@ -68,6 +74,8 @@ class Staging:
         self.sections: dict[str, list[Entry]] = sections or {k: [] for k in grammar.STAGING_SECTION_KEYS}
         self.changes = list(changes or [])  # [(C-n, directive text)]
         self.effects = effects if effects is not None else empty_effects()
+        self.sources: list[StagedSource] = []  # the documents the import read (release 5), in number order
+        self.texts: dict[str, str] = {}  # {digest: text} of those read just now, which are not kept yet
         # written with `## Flaws` (release 3); False when read from a release 2 staging file
         self.has_flaws_section = True
 
@@ -88,10 +96,41 @@ class Staging:
         for k in grammar.STAGING_SECTION_KEYS:
             yield from self.sections[k]
 
+    def directives(self) -> Iterator[tuple[str, Directive]]:
+        """(C-n, the change) for each change of this release's form."""
+        for change_id, text in self.changes:
+            if not RETIRED_LINK_RE.match(text):
+                yield change_id, parse_directive(text, 0)
+
+    def names_documents(self) -> bool:
+        """Whether it was staged before release 5: a citation names a document, not a source."""
+        return any(c.names_document for _item, c in self.citations())
+
+    def citations(self) -> Iterator[tuple[str, Citation]]:
+        """(item, citation) for each citation of a source, in the file's order."""
+        for e in self.entries():
+            yield from ((e.id, c) for c in e.passages())
+        yield from ((item, d.citation) for item, d in self.directives() if d.kind == "cite")
+
+    def source(self, ident: str) -> StagedSource | None:
+        return next((s for s in self.sources if s.id == ident), None)
+
+    def cited_sources(self) -> list[StagedSource]:
+        """The staged sources that an item cites, in number order: the others are not merged."""
+        cited = {c.cited.source for _item, c in self.citations()}
+        return [s for s in self.sources if s.id in cited]
+
+
+_MATCH_RE = re.compile(
+    rf"^- Source: (S-new{NUM}) → (S-{NUM}) \((?:(known)(?: as (.+?))?|new(?:, (same (?:file name|title) as S-{NUM}))?)\)"
+    rf" · (.+?)((?: · {MARK})*)$"
+)
+
 
 def empty_effects() -> dict[str, Any]:
     return {
         "numbers": {},
+        "sources": [],
         "changes": [],
         "reopens": [],
         "readds": [],
@@ -168,6 +207,17 @@ class _EffectsLines:
         return out
 
 
+def _source_matches(lines: _EffectsLines) -> list[SourceMatch]:
+    out: list[SourceMatch] = []
+    while lines.labelled("Source"):
+        m = _MATCH_RE.match(lines.lines[lines.n])
+        if m is None or citations.address_error(m[6]):
+            lines.fail("a source line must be '- Source: S-newN → S-n (known or new) · <address>'")
+        out.append(SourceMatch(m[1], m[2], bool(m[3]), m[4] or m[5] or "", m[6], tuple(m[7].split(SEP)[1:])))
+        lines.n += 1
+    return out
+
+
 def _blocked(lines: _EffectsLines) -> list[dict[str, Any]]:
     rest = lines.take("Blocked")
     if rest == "the whole file":
@@ -209,6 +259,7 @@ def _parse_effects(lines: list[str], first: int) -> dict[str, Any]:
     value = empty_effects()
     numbers = at.listed("New entries", ", ", rf"({_PH}) → ({_EID})", "'<placeholder> → <entry>'")
     value["numbers"] = {m.group(1): m.group(2) for m in numbers}
+    value["sources"] = _source_matches(at)
     changes = at.listed("Changes", "; ", rf"({_ID}): (.+) \((C-[1-9][0-9]*)\)", "'<entry>: <how> (C-n)'")
     value["changes"] = [{"entry": m.group(1), "how": m.group(2), "item": m.group(3)} for m in changes]
     value["reopens"] = [m.group(0) for m in at.listed("Reopens", ", ", _ID, "an entry")]
@@ -249,6 +300,7 @@ def render_effects(value: dict[str, Any]) -> str:
         blocked_text = _or_none([b["item"] for b in blocked], ", ")
     out = [
         "- New entries: " + _or_none([f"{p} → {i}" for p, i in value["numbers"].items()], ", "),
+        *(f"- Source: {match.render()}" for match in value["sources"]),
         "- Changes: " + _or_none([f"{c['entry']}: {c['how']} ({c['item']})" for c in value["changes"]], "; "),
         "- Reopens: " + _or_none(value["reopens"], ", "),
         "- Re-adds: " + _or_none([f"{r['id']} (from {r['from']})" for r in value["readds"]], ", "),
@@ -282,6 +334,7 @@ def _normalized(value: dict[str, Any]) -> dict[str, Any]:
         return re.sub(rf"\b{_EID}\b", lambda m: "#" if m.group(0) in allocated else m.group(0), text)
 
     return {
+        "sources": [match.shown() for match in value["sources"]],
         "changes": [(hide(c["entry"]), hide(c["how"]), c["item"]) for c in value["changes"]],
         "reopens": [hide(x) for x in value["reopens"]],
         "readds": [(hide(r["id"]), hide(r["from"])) for r in value["readds"]],
@@ -357,6 +410,7 @@ def _check_section_order(
     expected = (
         (["## Problem"] if header["target"] == "new" else [])
         + [grammar.SECTION_TITLES[k] for k in keys]
+        + [grammar.SOURCES_TITLE for seg in segs[:-2] if seg[0] == grammar.SOURCES_TITLE][:1]
         + [changes_title(header), "## Effects"]
     )
     for n, want in enumerate(expected):
@@ -408,6 +462,13 @@ def _fill_section(st: Staging, heading: str, content: list[str], ln: int) -> Non
         st.effects = _parse_effects_section(content, ln)
     elif heading == changes_title(st.header):
         st.changes = _parse_changes(content, ln, st.header)
+    elif heading == grammar.SOURCES_TITLE:
+        st.sources = [
+            parse_one_source(chunk, at, citations.parse_staged_source) for at, chunk in source_chunks(content, ln)
+        ]
+        numbers = [s.number for s in st.sources]
+        if numbers != sorted(set(numbers)):
+            raise SchemaError(f"line {ln}: staged sources must be in number order, each once")
     else:
         key = next(k for k in grammar.STAGING_SECTION_KEYS if grammar.SECTION_TITLES[k] == heading)
         st.sections[key] = parse_entries(key, content, ln, placeholders=True)
@@ -456,11 +517,9 @@ def render_staging(st: Staging) -> str:
         entries = st.sections[key]
         if key == "FL" and not (entries or st.has_flaws_section):
             continue
-        out += [grammar.SECTION_TITLES[key], ""]
-        if not entries:
-            out += [NONE_YET, ""]
-        for e in entries:
-            out += [*e.render(), ""]
+        out += render_section(grammar.SECTION_TITLES[key], entries)
+    if st.sources:
+        out += render_section(grammar.SOURCES_TITLE, st.sources)
     out += [changes_title(st.header), ""]
     out += [f"- {cid} · {d}" for cid, d in st.changes] if st.changes else [NONE_YET]
     out += ["", "## Effects", "", render_effects(st.effects)]

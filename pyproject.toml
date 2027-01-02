@@ -4,7 +4,7 @@
 
 [tool.pyright]
 include = ["plugins/idea/lib", "plugins/idea/bin/idea", "tests", "e2e", "tools"]
-extraPaths = ["plugins/idea/lib"]
+extraPaths = ["plugins/idea/lib", "e2e"]
 pythonVersion = "3.9"
 typeCheckingMode = "strict"
 

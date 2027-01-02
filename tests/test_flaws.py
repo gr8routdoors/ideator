@@ -38,7 +38,6 @@ def idea(
         FL=list(fl),
         FLf=list(fixed),
         history=history,
-        migrated=True,
         R=list(r),
         CN=list(cn),
         D=list(d),
@@ -316,7 +315,6 @@ class TakeDownTest(unittest.TestCase):
         status="resolved",
         resolution=["2026-11-20 · resolved · done"],
         A=["A-2 — The vendor sends each callback once."],
-        migrated=True,
     )
 
     def test_needs_an_open_contradiction_flaw(self):

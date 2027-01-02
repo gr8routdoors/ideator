@@ -37,7 +37,7 @@ Claude asks you before recording any of these, and records the name you give. A 
 2.  **Weigh them.** Claude records which requirements each option `meets` and `fails`, and the risks that `threaten` it.
 3.  **Choose.** When you pick one, Claude asks you to confirm it and runs a full consistency check of the idea. A decision takes two reports: first, on its own, Claude promotes the option to a conclusion with your `confirmed by` note and answers the question with it; then, in the next report, it kills the other options with a reason. The [example](ideas.md#an-example) shows both.
 
-Confirming waits only for the check's findings on what the conclusion depends on ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). A chosen conclusion that fails a `must` requirement is a warning, not a refusal: the decision is yours.
+Confirming waits only for the check's findings on what the conclusion depends on ([What waits for a check](consistency-checks.md#what-waits-for-a-check)). A chosen conclusion that fails a `must` requirement is a warning, not a refusal: the decision is yours. So is a passage it rests on that has changed since it was imported ([When a source has changed](importing.md#when-a-source-has-changed)); Claude shows you both before you confirm.
 
 ## Changing your mind
 
@@ -79,7 +79,7 @@ Closing is your decision; no rule decides when an idea is finished.
 
 **Resolving** says the problem is answered. Ask Claude to resolve the idea, and it:
 
-1.  shows you what is still open: open questions, and where any was forked; risks not closed, including risks in other ideas that threaten this one; conclusions that fail a `must` requirement; open Flaws, with an offer to work through them and to prune the fixed ones;
+1.  shows you what is still open: open questions, and where any was forked; risks not closed, including risks in other ideas that threaten this one; conclusions that fail a `must` requirement; passages of sources that have changed; open Flaws, with an offer to work through them and to prune the fixed ones;
 2.  runs a full consistency check and shows you its findings;
 3.  asks whether the problem is answered, and agrees a one-line summary with you;
 4.  resolves it.

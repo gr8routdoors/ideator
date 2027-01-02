@@ -31,4 +31,4 @@ It also closes the last gap release 2 left in imports: a merged import can only 
 *   Source identifiers and pinned sources (waiting on a design talk with Devon).
 *   Two reviewers per review, or several personas in one review.
 *   Undoing ordinary reports, or any change that is not a merged import.
-*   Team Mind integration (release 5).
+*   Team Mind integration (later; [`../roadmap.md`](../roadmap.md)).
